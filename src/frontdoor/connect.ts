@@ -496,7 +496,8 @@ export async function startConnectServer(config: ConnectServerConfig, effects: C
     pumpTapSession(socket, async (clientAlpn) => await effects.connectTlsUpstream(host, HTTPS_PORT, clientAlpn), config.capture?.tapStream?.(host), Buffer.from(headText, "utf8"));
   };
   // Two session sets: the one every session not the local surface's is served by (each tap host byte-tapped, exactly as with no surface), and, when a surface is configured, the one its sessions are served by (every host parsed, since the surface answers them itself). A session is handed to one set or the other once its ownership is known, before its TLS is terminated on a CONNECT tunnel.
-  const sessionsFor = (ownedSet: boolean): readonly InterceptSession[] => config.interceptHosts.map((host) => {
+  // A self-hosted (owned) launch's minted credential names no identity, so the connector-proxy swap has nothing to check a grant against: this host stays off the owned set entirely, which is what keeps a self-hosted launch's CONNECT to it refused (`routeConnect`'s "no owned session for this host" branch), exactly as every other host the self-host surface does not serve.
+  const sessionsFor = (ownedSet: boolean): readonly InterceptSession[] => (ownedSet ? config.interceptHosts.filter((host) => host !== CONNECT_CONNECTOR_PROXY_HOST) : config.interceptHosts).map((host) => {
     if (config.tapHosts.includes(host) && !ownedSet) {
       const serveSecure = (secure: net.Socket): void => {
         pumpTapSession(secure, async (clientAlpn) => await effects.connectTlsUpstream(host, HTTPS_PORT, clientAlpn), config.capture?.tapStream?.(host));
