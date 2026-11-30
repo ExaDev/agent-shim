@@ -1,3 +1,9 @@
+## [14.12.3](https://github.com/ExaDev/agent-shim/compare/v14.12.2...v14.12.3) (2026-11-30)
+
+### Bug Fixes
+
+* **frontdoor:** serve self-hosted internal events in the shape claude reads ([0345c63](https://github.com/ExaDev/agent-shim/commit/0345c63fc47b49bb2228c44062855a1cfee650fe))
+
 ## [14.12.2](https://github.com/ExaDev/agent-shim/compare/v14.12.1...v14.12.2) (2026-11-28)
 
 ### Bug Fixes
