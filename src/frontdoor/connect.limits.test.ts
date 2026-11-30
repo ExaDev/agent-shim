@@ -52,7 +52,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
           // Basic with no colon at all: a user name and no password.
           [`Proxy-Authorization: Basic ${Buffer.from(TEST_CAPABILITY).toString("base64")}`],
         ];
-        for (const host of [CONNECT_INTERCEPT_HOST, "mcp-proxy.anthropic.com"]) {
+        for (const host of [CONNECT_INTERCEPT_HOST, "example.com"]) {
           for (const headerLines of cases) {
             const attempt = rawAttempt(connectPort, connectHead(host, headerLines));
             const answer = await attempt.answer;
@@ -78,11 +78,11 @@ describe("CONNECT authentication and limits over real sockets", () => {
       const world = makeTlsWorld(ca, upstreamCa, { limits: { headDeadlineMs: TEST_HEAD_DEADLINE_MS } });
       const { connectPort, close } = await world.start();
       try {
-        const tunnel = rawAttempt(connectPort, connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
+        const tunnel = rawAttempt(connectPort, connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
         expect(await tunnel.answer).toContain(String(HTTP_OK));
 
         const started = Date.now();
-        const slow = rawAttempt(connectPort, `CONNECT mcp-proxy.anthropic.com:443 HTTP/1.1\r\n${proxyAuthorizationFor(TEST_CAPABILITY)}\r\n`);
+        const slow = rawAttempt(connectPort, `CONNECT example.com:443 HTTP/1.1\r\n${proxyAuthorizationFor(TEST_CAPABILITY)}\r\n`);
         const answer = await slow.answer;
         await slow.closed;
         expect(answer.split("\r\n")[0]).toBe(`HTTP/1.1 ${String(HTTP_REQUEST_TIMEOUT)} Request Timeout`);
@@ -106,7 +106,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
       const world = makeTlsWorld(ca, upstreamCa);
       const { connectPort, close } = await world.start();
       try {
-        const oversized = rawAttempt(connectPort, connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY), `X-Pad: ${"a".repeat(MAX_CONNECT_HEAD_BYTES)}`]));
+        const oversized = rawAttempt(connectPort, connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY), `X-Pad: ${"a".repeat(MAX_CONNECT_HEAD_BYTES)}`]));
         expect((await oversized.answer).split("\r\n")[0]).toBe(`HTTP/1.1 ${String(HTTP_HEADERS_TOO_LARGE)} Request Header Fields Too Large`);
         await oversized.closed;
         expect(world.dials).toEqual([]);
@@ -125,7 +125,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
       const world = makeTlsWorld(ca, upstreamCa, { limits: { maxPendingHeads: 2, headDeadlineMs: KEYGEN_TIMEOUT_MS * 2 } });
       const { connectPort, close } = await world.start();
       try {
-        const partial = "CONNECT mcp-proxy.anthropic.com:443 HTTP/1.1\r\n";
+        const partial = "CONNECT example.com:443 HTTP/1.1\r\n";
         const first = rawAttempt(connectPort, partial);
         await first.connected;
         await settle();
@@ -139,7 +139,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
         await first.closed;
 
         // The cap is full of squatters again, yet a launch's connection still gets through: its head evicts the oldest squatter on accept and authenticates at once.
-        const launch = rawAttempt(connectPort, connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
+        const launch = rawAttempt(connectPort, connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
         expect(await launch.answer).toContain(String(HTTP_OK));
         expect((await second.answer).split("\r\n")[0]).toBe(`HTTP/1.1 ${String(HTTP_REQUEST_TIMEOUT)} Request Timeout`);
         expect(third.socket.destroyed).toBe(false);
@@ -160,7 +160,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
       const world = makeTlsWorld(ca, upstreamCa, { limits: { maxTunnels: 1 } });
       const { connectPort, close } = await world.start();
       try {
-        const head = connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]);
+        const head = connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]);
         const first = rawAttempt(connectPort, head);
         expect(await first.answer).toContain(String(HTTP_OK));
 
@@ -191,7 +191,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
       const { connectPort, openTunnels, close } = await world.start();
       try {
         expect(openTunnels()).toBe(0);
-        const head = connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]);
+        const head = connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]);
         const first = rawAttempt(connectPort, head);
         const second = rawAttempt(connectPort, head);
         expect(await first.answer).toContain(String(HTTP_OK));
@@ -217,7 +217,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
         const world = makeTlsWorld(ca, upstreamCa);
         const { connectPort, drain, close } = await world.start();
         try {
-          const tunnel = rawAttempt(connectPort, connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
+          const tunnel = rawAttempt(connectPort, connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
           expect(await tunnel.answer).toContain(String(HTTP_OK));
           const terminated = rawAttempt(connectPort, connectHead(CONNECT_INTERCEPT_HOST, [proxyAuthorizationFor(TEST_CAPABILITY)]));
           expect(await terminated.answer).toContain(String(HTTP_OK));
@@ -233,7 +233,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
           // The tunnel is untouched, the surface still waits on it, and the port no longer accepts.
           expect(await echoThrough(tunnel.socket, "during")).toContain("during");
           expect(drained).toBe(false);
-          const late = rawAttempt(connectPort, connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
+          const late = rawAttempt(connectPort, connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
           await late.closed;
           expect(world.dials).toHaveLength(1);
 
@@ -329,7 +329,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
             drained = true;
           });
           await settle();
-          late.socket.write(connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
+          late.socket.write(connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
           expect(await late.answer).toContain(String(HTTP_OK));
           expect(await echoThrough(late.socket, "late")).toContain("late");
           expect(drained).toBe(false);
@@ -429,7 +429,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
         const world = makeTlsWorld(ca, upstreamCa, { limits: { revalidateMs: TEST_REVALIDATE_MS }, isLiveCapability: () => live });
         const { connectPort, drain, close } = await world.start();
         try {
-          const tunnel = rawAttempt(connectPort, connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
+          const tunnel = rawAttempt(connectPort, connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
           expect(await tunnel.answer).toContain(String(HTTP_OK));
           const draining = drain();
           live = false;
@@ -460,7 +460,7 @@ describe("CONNECT authentication and limits over real sockets", () => {
       });
       const { connectPort, close } = await world.start();
       try {
-        const head = connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]);
+        const head = connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]);
         const tunnel = rawAttempt(connectPort, head);
         expect(await tunnel.answer).toContain(String(HTTP_OK));
         expect(await echoThrough(tunnel.socket, "while-live")).toContain("while-live");
