@@ -212,7 +212,7 @@ export function planKeychainLogin(run: RunPort, fromDir: string, toDir: string, 
  *
  * `-w` is not used because it prints a password that is not plain text as bare hex digits, with nothing to tell them from a password that happens to be hex, so a copy made from it stores the digits as the new password. `-g` says which form it printed.
  */
-function passwordBytesOf(stderr: string): Buffer | undefined {
+export function passwordBytesOf(stderr: string): Buffer | undefined {
   const groups = PASSWORD_LINE.exec(stderr)?.groups;
   if (groups === undefined) {
     return undefined;
