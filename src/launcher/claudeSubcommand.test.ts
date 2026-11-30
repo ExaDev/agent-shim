@@ -8,9 +8,22 @@ describe("isClaudeSubcommand", () => {
     expect(isClaudeSubcommand([name, "install", "miro@claude-plugins-official"])).toBe(true);
   });
 
-  it.each(["bridge", "daemon", "edit-hook", "import-conversations", "project", "rc", "remote", "remote-control", "sandbox", "self-hosted-agent-proxy", "self-hosted-runner", "sync", "workspace-trust"])("takes %s, which claude runs without listing it in its help, as a subcommand", (name) => {
-    expect(isClaudeSubcommand([name])).toBe(true);
+  it.each(["edit-hook", "import-conversations", "project", "rc", "remote-control", "sandbox", "workspace-trust"])("takes %s, which claude runs without listing it in its help, as a subcommand wherever claude reads one", (name) => {
     expect(isClaudeSubcommand([name, "--name", "work", "--spawn", "same-dir"])).toBe(true);
+    expect(isClaudeSubcommand(["--model", "opus", name])).toBe(true);
+  });
+
+  it.each(["bridge", "daemon", "remote", "self-hosted-agent-proxy", "self-hosted-runner", "sync"])("takes %s as a subcommand only where claude does, as the first argument, and as a prompt after an option", (name) => {
+    expect(isClaudeSubcommand([name])).toBe(true);
+    expect(isClaudeSubcommand([name, "--name", "work"])).toBe(true);
+    expect(isClaudeSubcommand(["--model", "opus", name])).toBe(false);
+    expect(isClaudeSubcommand(["--verbose", name])).toBe(false);
+  });
+
+  it("reads daemon past the permission flags claude skips before it", () => {
+    expect(isClaudeSubcommand(["--dangerously-skip-permissions", "daemon", "status"])).toBe(true);
+    expect(isClaudeSubcommand(["--allow-dangerously-skip-permissions", "--dangerously-skip-permissions", "daemon"])).toBe(true);
+    expect(isClaudeSubcommand(["--dangerously-skip-permissions", "sync"])).toBe(false);
   });
 
   it("takes arguments that start a session as none", () => {

@@ -1,11 +1,9 @@
-/** Every subcommand claude runs, aliases included: those `claude --help` lists and those it dispatches without listing (`claude remote-control` and its aliases `rc`, `remote`, `sync` and `bridge`, `daemon`, the commands its editor extension calls). They start no conversation in this process, so the options a launch adds to a session are not options they take. */
+/** The subcommands claude reads wherever its parser reads one, after any options, aliases included: those `claude --help` lists and those it leaves out (`remote-control` and `rc`, the commands its editor extension calls). They start no conversation in this process, so the options a launch adds to a session are not options they take. */
 const CLAUDE_SUBCOMMANDS: ReadonlySet<string> = new Set([
   "agents",
   "attach",
   "auth",
   "auto-mode",
-  "bridge",
-  "daemon",
   "doctor",
   "edit-hook",
   "gateway",
@@ -20,21 +18,23 @@ const CLAUDE_SUBCOMMANDS: ReadonlySet<string> = new Set([
   "project",
   "purge",
   "rc",
-  "remote",
   "remote-control",
   "respawn",
   "rm",
   "sandbox",
-  "self-hosted-agent-proxy",
-  "self-hosted-runner",
   "setup-token",
   "stop",
-  "sync",
   "ultrareview",
   "update",
   "upgrade",
   "workspace-trust",
 ]);
+
+/** The subcommands claude matches only as its first argument, none listed by `claude --help`: anywhere later the word is a prompt. */
+const FIRST_ARGUMENT_SUBCOMMANDS: ReadonlySet<string> = new Set(["bridge", "daemon", "remote", "self-hosted-agent-proxy", "self-hosted-runner", "sync"]);
+
+/** The flags claude skips before it looks for `daemon`, so that one counts as a subcommand after them too. */
+const FLAGS_BEFORE_DAEMON: ReadonlySet<string> = new Set(["--allow-dangerously-skip-permissions", "--dangerously-skip-permissions"]);
 
 /** The options `claude --help` lists that take one value, which follows them as the next argument (`--model opus`). An option written with `=` carries its value in the same argument. */
 const VALUE_OPTIONS: ReadonlySet<string> = new Set([
@@ -77,11 +77,16 @@ function isOptionValue(token: string | undefined): boolean {
 }
 
 /**
- * Whether the arguments claude receives run one of its subcommands: the first argument that is not an option or an option's value names one, read as claude's own parser (commander) reads it. A subcommand starts no session, so the launch applies only the identity, the configuration directory and the credential to it, and adds none of the options a session takes (its tool flags, `CLAUDE_EXTRA_FLAGS`, `--settings`, a conversation id), which a subcommand rejects as unknown.
+ * Whether the arguments claude receives run one of its subcommands: either claude matches it by position before parsing anything (`FIRST_ARGUMENT_SUBCOMMANDS`, and `daemon` after the permission flags), or the first argument that is not an option or an option's value names one, read as claude's own parser (commander) reads it. A subcommand starts no session, so the launch applies only the identity, the configuration directory and the credential to it, and adds none of the options a session takes (its tool flags, `CLAUDE_EXTRA_FLAGS`, `--settings`, a conversation id), which a subcommand rejects as unknown.
  *
  * Options before the subcommand are skipped with the values they take: one for the options in `VALUE_OPTIONS`, the arguments up to the next option for `VARIADIC_OPTIONS`, and the next argument unless it starts with a hyphen for `OPTIONAL_VALUE_OPTIONS`, so `claude --model opus plugin list` runs `plugin` while `claude --debug plugin list` gives `--debug` the filter `plugin`, as claude reads it. An option this table does not list is taken to have no value, so a newer claude's value option before a subcommand leaves the launch as it was for a session, and a `--` terminator ends the options with no subcommand.
  */
 export function isClaudeSubcommand(passthrough: readonly string[]): boolean {
+  const first = passthrough[0];
+  const afterPermissionFlags = passthrough.find((token) => !FLAGS_BEFORE_DAEMON.has(token));
+  if ((first !== undefined && FIRST_ARGUMENT_SUBCOMMANDS.has(first)) || afterPermissionFlags === "daemon") {
+    return true;
+  }
   let index = 0;
   while (index < passthrough.length) {
     const token = passthrough[index];
