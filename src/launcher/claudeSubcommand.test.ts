@@ -8,6 +8,11 @@ describe("isClaudeSubcommand", () => {
     expect(isClaudeSubcommand([name, "install", "miro@claude-plugins-official"])).toBe(true);
   });
 
+  it.each(["bridge", "daemon", "edit-hook", "import-conversations", "project", "rc", "remote", "remote-control", "sandbox", "self-hosted-agent-proxy", "self-hosted-runner", "sync", "workspace-trust"])("takes %s, which claude runs without listing it in its help, as a subcommand", (name) => {
+    expect(isClaudeSubcommand([name])).toBe(true);
+    expect(isClaudeSubcommand([name, "--name", "work", "--spawn", "same-dir"])).toBe(true);
+  });
+
   it("takes arguments that start a session as none", () => {
     expect(isClaudeSubcommand([])).toBe(false);
     expect(isClaudeSubcommand(["--continue"])).toBe(false);
