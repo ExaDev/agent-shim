@@ -3,7 +3,8 @@ import { identityCacheKey } from "./credential";
 import { Option, type Command } from "commander";
 import { confirmRemoval, printJson, reportMutation, withExamples, type CommandDeps } from "./cli/commandDeps";
 import { addCredentialCacheOptions, cacheChange, collectCredentialSource, CREDENTIAL_SOURCE_SYNTAX, type CredentialCacheOptions } from "./cli/credentialOption";
-import { collectAnchor } from "./cli/parsers";
+import { collectAnchor, collectGrantFeature } from "./cli/parsers";
+import { GRANT_FEATURES, type GrantFeature, type IdentityGrant } from "./identityGrants";
 import { CODEX_CATEGORIES } from "./codex/categories";
 import { loadClassification } from "./config/classify";
 import { CREDENTIAL_TARGETS, IdentitySchema, type Anchor, type CredentialSource, type CredentialTarget } from "./config/schema";
@@ -23,7 +24,7 @@ import { formatIdentityResync, resyncIdentityFarm } from "./identityResync";
 import { describeIdentityMove, describeIdentityRename, discardRenameJournal, moveIdentity, renameIdentity, type IdentityRenamePorts } from "./identityRename";
 import { realIdentityRenamePorts } from "./realIdentityRename";
 import { KEEP_KEYCHAIN_LOGIN_DESCRIPTION, KeychainCacheDeleteError, type KeychainProbe } from "./keychainLogin";
-import { InvalidIdentityNameError, REMOVED_STATE, identityExists, readIdentity, addIdentity, addNewIdentity, requireIdentityAddable, useIdentity, type IdentityListing, listIdentities, setDefaultConfigProfile, setIdentityLabel, setIdentityProvider, setAllowAmbientCredential, setIdentityCredential, setIdentityAnchors, removeIdentityWithLockHeld, requireNoUnfinishedRenameNaming, identityDirectory, requireIdentityId, identityNotFound } from "./identityStore";
+import { InvalidIdentityNameError, REMOVED_STATE, identityExists, readIdentity, addIdentity, addNewIdentity, requireIdentityAddable, useIdentity, type IdentityListing, listIdentities, setDefaultConfigProfile, setIdentityLabel, setIdentityProvider, setAllowAmbientCredential, setIdentityCredential, setIdentityAnchors, removeIdentityWithLockHeld, requireNoUnfinishedRenameNaming, identityDirectory, requireIdentityId, identityNotFound, grantIdentityLogin, revokeIdentityLogin, identityLabeller } from "./identityStore";
 import { realIdentityNamesLockPorts, withIdentityNamesLock } from "./identityNamesLock";
 import { describeAccountHolder, describeIdentityAccount, groupByLogin, loginKeyOf, readIdentityAccount, summariseIdentityAccount, type IdentityAccountRead, type IdentityAccountSummary } from "./identityAccounts";
 import { describeAccountPlan } from "./usage/accountDescription";
@@ -144,6 +145,8 @@ interface IdentityView {
   readonly credential?: CredentialSummary;
   /** When the front door should have a five-hour window open for the identity; absent when it opens none on a schedule. */
   readonly anchors?: readonly Anchor[];
+  /** Which identities may use this one's claude.ai login, by name (the id for one that no longer exists), and for what; absent when none may. */
+  readonly grants?: readonly IdentityGrant[];
   /** The email, organisation, role and plan of the identity's stored login; absent when it has none (a token or provider identity, or one never signed in). */
   readonly account?: IdentityAccountSummary;
   /** Why the stored login's profile could not be read, in place of `account`. */
@@ -163,6 +166,7 @@ interface IdentityWithAccount {
 }
 
 function toIdentityView(paths: LayoutPaths, { entry, read }: IdentityWithAccount, sharesLoginWith: readonly string[]): IdentityView {
+  const nameOf = identityLabeller(paths);
   const account = read?.account === undefined ? undefined : summariseIdentityAccount(read.account);
   return {
     name: entry.name,
@@ -178,6 +182,7 @@ function toIdentityView(paths: LayoutPaths, { entry, read }: IdentityWithAccount
           allowAmbientCredential: entry.identity.allowAmbientCredential,
           ...(entry.identity.credential === undefined ? {} : { credential: summariseCredential(entry.identity.credential) }),
           ...(entry.identity.anchors === undefined ? {} : { anchors: entry.identity.anchors }),
+          ...(entry.identity.grants === undefined ? {} : { grants: entry.identity.grants.map((grant) => ({ to: nameOf(grant.to), features: grant.features })) }),
         }
       : { problem: entry.problem, ...(entry.displaced === undefined ? {} : { displaced: entry.displaced }) }),
     ...(account === undefined ? {} : { account }),
@@ -220,7 +225,8 @@ function formatIdentityLine(entry: IdentityListing, view: IdentityView, shared: 
   const provider = entry.identity.provider === undefined ? "" : ` (provider: ${entry.identity.provider})`;
   const ambient = entry.identity.allowAmbientCredential ? " [allows ambient credential]" : "";
   const credential = entry.identity.credential === undefined ? "" : ` [credential ${describeCredential(entry.identity.credential)}]`;
-  return `${marker}${named}${entry.identity.agent === "codex" ? " [codex]" : ""}${label}${defaultProfile}${provider}${ambient}${credential}${account}${accountProblem}`;
+  const grants = (view.grants ?? []).map((grant) => ` [lends to ${grant.to}: ${grant.features.join(", ")}]`).join("");
+  return `${marker}${named}${entry.identity.agent === "codex" ? " [codex]" : ""}${label}${defaultProfile}${provider}${ambient}${credential}${grants}${account}${accountProblem}`;
 }
 
 /** Options `identity set` accepts. `label` is `false` for `--no-label`, `defaultProfile` is `false` for `--no-default-profile`, `provider` is `false` for `--no-provider`, `credential` is `false` for `--no-credential` and `anchor` is `false` for `--no-anchor`. */
@@ -470,6 +476,38 @@ export function registerIdentityCommand(program: Command, deps: CommandDeps, ren
       "agent-shim identity set work --anchor mon-fri@06:00",
       "agent-shim identity set work --no-anchor",
     ],
+  );
+
+  withExamples(
+    identity
+      .command("grant <lender>")
+      .description("Let another identity's sessions use this identity's claude.ai login for the named features, through the front door. Nothing is lent until granted.")
+      .requiredOption("--to <borrower>", "The identity whose sessions may use the login.")
+      .requiredOption("--feature <feature>", `What the login may be used for (repeatable): ${GRANT_FEATURES.join(", ")}.`, collectGrantFeature)
+      .option("--json", "Print the result as JSON.")
+      .action((lender: string, options: Readonly<{ to: string; feature: GrantFeature[]; json?: boolean }>) => {
+        const updated = grantIdentityLogin(paths, { lender, borrower: options.to }, options.feature);
+        reportMutation(options.json, { action: "updated", kind: "identity", name: lender, value: identityWriteView(updated) }, () => {
+          console.log(`Identity "${options.to}" may now use the login of "${lender}" for ${options.feature.join(", ")}.`);
+        });
+      }),
+    ["agent-shim identity grant personal --to work --feature artifacts --feature connectors"],
+  );
+
+  withExamples(
+    identity
+      .command("revoke <lender>")
+      .description("Stop another identity's sessions using this identity's claude.ai login, for the named features or for everything.")
+      .requiredOption("--to <borrower>", "The identity whose grant is taken back.")
+      .option("--feature <feature>", `What to stop (repeatable; everything when absent): ${GRANT_FEATURES.join(", ")}.`, collectGrantFeature)
+      .option("--json", "Print the result as JSON.")
+      .action((lender: string, options: Readonly<{ to: string; feature?: GrantFeature[]; json?: boolean }>) => {
+        const updated = revokeIdentityLogin(paths, { lender, borrower: options.to }, options.feature);
+        reportMutation(options.json, { action: "updated", kind: "identity", name: lender, value: identityWriteView(updated) }, () => {
+          console.log(`Identity "${options.to}" may no longer use the login of "${lender}" for ${options.feature === undefined ? "anything" : options.feature.join(", ")}.`);
+        });
+      }),
+    ["agent-shim identity revoke personal --to work --feature connectors", "agent-shim identity revoke personal --to work"],
   );
 
   withExamples(

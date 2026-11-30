@@ -9,6 +9,7 @@ import { PredicateNodeSchema } from "trilean";
 import { namesAModel } from "../models/identity";
 import { NUMERIC_DOTTED_VERSION_RE } from "../versionDiscovery";
 import { ownEntry } from "../ownEntry";
+import { GRANT_FEATURES } from "../identityGrants";
 
 /**
  * Every category a `~/.claude` entry can be classified into. `secret` is deliberately part of this list — it is a real classification the resolver acts on — but it is NOT part of `CategoryMapSchema`'s shape, because no configuration layer may ever toggle it. See OVERRIDABLE_CATEGORIES.
@@ -875,6 +876,12 @@ export type GlobalConfig = z.infer<typeof GlobalConfigSchema>;
 /**
  * An identity's own `identity.json`. `credential`, when present, authenticates the identity from a token instead of (or ahead of) its stored login: the launcher resolves it and exports it as its target (typically `oauthToken`, a `claude setup-token` token) in the child's environment only. Without it the identity uses the login stored in its own directory.
  */
+/** One grant on a lending identity: the borrowing identity's id and what it may use this login for. */
+export const IdentityGrantSchema = z.strictObject({
+  to: FileNameSchema,
+  features: z.array(z.enum(GRANT_FEATURES)).min(1),
+});
+
 export const IdentitySchema = z.strictObject({
   /** The CLI this login belongs to; absent means Claude Code for backwards compatibility. */
   agent: z.enum(["claude", "codex"]).optional(),
@@ -887,6 +894,8 @@ export const IdentitySchema = z.strictObject({
   provider: StoredNameSchema.optional(),
   allowAmbientCredential: z.boolean().default(false),
   credential: CredentialSchema.optional(),
+  /** Which other identities may use this identity's claude.ai login, and for what (`identity grant`). Absent: none may. */
+  grants: z.array(IdentityGrantSchema).min(1).optional(),
   /** When this identity's five-hour window should be open: the front door opens one at each anchor if none is. Absent, nothing is opened on a schedule. */
   anchors: z.array(AnchorSchema).min(1).optional(),
 });

@@ -6,6 +6,7 @@ import { CONFIG_PROFILE_DECISION_SOURCES, IDENTITY_DECISION_SOURCES } from "./la
 import { ENCODING_AMBIGUITY_REASONS } from "./resolve/projects";
 import { DECISION_VIAS, DIAGNOSTIC_CODES, DIAGNOSTIC_SEVERITIES, LAYER_KINDS } from "./resolve/types";
 import { PoolPickReportSchema } from "./usage/pickReportSchema";
+import { GRANT_FEATURES } from "./identityGrants";
 
 /**
  * The Zod schema of `agent-shim check --json`'s output: one definition of the report's wire shape, so the JSON conversion (`checkReportToJson`, whose return type is this schema's inferred type, which makes the compiler prove the two agree) and every programmatic consumer of the report (the front door's `check.run` procedure above all) validate through the same source. A plain Zod leaf mirroring the shapes the report's own modules define; the vocabularies it switches on (layer kinds, decision routes, diagnostic codes and severities, decision sources) are imported as const arrays from those modules rather than restated here, so a vocabulary added there is a compile error here until this schema names it.
@@ -115,6 +116,8 @@ const CheckClaudeVersionSchema = z.strictObject({
 /** Everything `agent-shim check` reports about one directory, as `check --json` prints it and the door's `check.run` procedure returns it. */
 export const CheckReportJsonSchema = z.strictObject({
   identity: z.strictObject({ name: z.string().nullable(), source: z.enum(IDENTITY_DECISION_SOURCES) }),
+  /** The logins other identities lend this one through the front door; absent when none does. */
+  borrowedLogins: z.readonly(z.array(z.strictObject({ from: z.string(), features: z.readonly(z.array(z.enum(GRANT_FEATURES))) }))).optional(),
   /** The pool ranking, when the launch named a pool instead of an identity. */
   pool: PoolPickReportSchema.optional(),
   configProfile: z.strictObject({ name: z.string().nullable(), source: z.enum(CONFIG_PROFILE_DECISION_SOURCES) }),

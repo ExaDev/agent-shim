@@ -40,6 +40,16 @@ function baseParams(overrides: Partial<RunCheckParams> = {}): RunCheckParams {
   };
 }
 
+describe("runCheck: borrowed logins", () => {
+  it("reports what other identities lend the resolved one, and nothing when none does", () => {
+    const borrowedLogins = [{ from: "home", features: ["artifacts", "connectors"] as const }];
+    const report = runCheck(baseParams({ borrowedLogins }));
+    expect(report.borrowedLogins).toEqual(borrowedLogins);
+    expect(formatCheckReport(report)).toContain("Borrows the login of home for artifacts, connectors.");
+    expect(runCheck(baseParams({ borrowedLogins: [] })).borrowedLogins).toBeUndefined();
+  });
+});
+
 describe("runCheck", () => {
   it("resolves every entry present under the canonical claude home, using the shipped defaults with no configured layers", () => {
     const farmFs = createFakeFarmFs({

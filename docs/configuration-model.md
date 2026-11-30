@@ -66,6 +66,10 @@ A rename writes a journal under `identity-renames/` before its first step and ma
 
 The rename is a CLI command only: the front door's configuration API and the MCP server do not offer it, as `provider rename` is not offered either, because the door must never block its event loop and a rename reads the process table, runs `security` and moves directories synchronously.
 
+### Lending a login between identities
+
+An identity may let another identity use its claude.ai login for named things: `agent-shim identity grant personal --to work --feature artifacts` lets sessions of `work` use the login of `personal` for artifacts. The features are `remote-control`, `artifacts`, `connectors` and `server-tools`. Nothing is lent until granted, and `identity revoke` takes back the named features or, with none named, everything. A grant is stored on the lender's `identity.json` and names the borrower by id, so renaming either identity changes nothing it says, and removing an identity removes the grants naming it. It is an identity setting with no cascade key, cannot be set from a committed `.agent-shim.json`, and is read only through the front door's configuration API, so nothing driving the door can widen what it may reach. A Codex identity has no claude.ai login, so it can neither lend nor borrow. `identity list` shows what each identity lends, `check` what the resolved identity borrows, and `doctor` warns of a lender with no stored login and of a grant naming no identity. What is lent is the lender's stored login, which Anthropic's terms restrict software from intermediating ([#156](https://github.com/ExaDev/agent-shim/issues/156)): grant only between your own accounts, and note that whatever a borrowed surface returns enters the borrowing account's conversation.
+
 ### Configuration profiles
 
 A configuration profile is a named, reusable JSON file at `~/.agent-shim/config-profiles/<name>.json` describing what to share: category toggles, individual path overrides, and launch flags. It isn't tied to any identity. Which profile applies, for a given launch, is resolved in this order:

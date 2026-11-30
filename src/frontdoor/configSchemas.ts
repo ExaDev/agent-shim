@@ -5,6 +5,7 @@ import {
   CodexProviderConfigSchema,
   ConfigProfileSchema,
   CREDENTIAL_TARGETS,
+  IdentityGrantSchema,
   CredentialCacheSchema,
   DirectoryRuleSchema,
   DURATION_RE,
@@ -70,6 +71,8 @@ const IdentityValueSchema = z.strictObject({
   allowAmbientCredential: z.boolean(),
   credential: CredentialSummarySchema.optional(),
   anchors: z.array(AnchorSchema).optional(),
+  /** Read only here: a grant is made and revoked from the command line alone, so a program driving the door cannot widen what it may reach. */
+  grants: z.array(IdentityGrantSchema).optional(),
 });
 
 /** One configuration profile as a write reports it: the file's own content, less its editor-only `$schema` pointer. */

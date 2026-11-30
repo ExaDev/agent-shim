@@ -20,7 +20,8 @@ import { ConfigFileNotJsonError, ConfigValidationError } from "./config/load";
 import { SHIPPED_CATEGORY_DEFAULTS, isHttpProvider, isRouterProvider, type CategoryClassification, type CategoryClassificationOverlay, type Credential, type Identity, type Provider } from "./config/schema";
 import { displayBaseUrl } from "./baseUrlDisplay";
 import { probeProviderReachability, realBaseUrlProbe, type BaseUrlProbe } from "./providerReachability";
-import { identityIdOf } from "./identityStore";
+import { identityIdOf, listIdentities } from "./identityStore";
+import { loginsLentTo, type BorrowedLogin } from "./identityGrants";
 import { formatCredentialSummary, identityCacheKey, summariseCredential, type CredentialCacheEnv, type CredentialSummary } from "./credential";
 import { resolveClaudeVersion, type PinnedClaudeVersion } from "./launcher/claudeVersion";
 import { describeCachedCredential, formatCachedCredentialState, type CachedCredentialState } from "./credentialCache";
@@ -291,6 +292,8 @@ export interface RunCheckParams {
   readonly poolPick?: PoolPickReport;
   readonly configProfileName?: string;
   readonly configProfileSource: ConfigProfileDecisionSource;
+  /** The logins other identities lend the resolved identity; absent or empty when none does. */
+  readonly borrowedLogins?: readonly BorrowedLogin[];
   /** The resolved identity's own `identity.json`, when one was found. */
   readonly identity?: Identity;
   /** Raw `settings.json`/`settings.local.json` contents, keyed by filename, undefined when a file does not exist. */
@@ -320,6 +323,8 @@ type ProviderReachabilityReport = { readonly name: string; readonly baseUrl: str
 export interface CheckReport {
   readonly identityName?: string;
   readonly identitySource: IdentityDecisionSource;
+  /** The logins other identities lend this one through the front door (`identity grant`); absent when none does. */
+  readonly borrowedLogins?: readonly BorrowedLogin[];
   readonly poolPick?: PoolPickReport;
   readonly configProfileName?: string;
   readonly configProfileSource: ConfigProfileDecisionSource;
@@ -410,6 +415,7 @@ export function runCheck(params: RunCheckParams): CheckReport {
   return {
     ...(params.identityName === undefined ? {} : { identityName: params.identityName }),
     identitySource: params.identitySource,
+    ...(params.borrowedLogins === undefined || params.borrowedLogins.length === 0 ? {} : { borrowedLogins: params.borrowedLogins }),
     ...(params.poolPick === undefined ? {} : { poolPick: params.poolPick }),
     ...(params.configProfileName === undefined ? {} : { configProfileName: params.configProfileName }),
     configProfileSource: params.configProfileSource,
@@ -440,6 +446,9 @@ function buildProviderReachability(provider: CheckProviderInput | undefined, pro
 export function formatCheckReport(report: CheckReport): string[] {
   const lines: string[] = [];
   lines.push(`Identity: ${report.identityName ?? "(none)"} (${report.identitySource})`);
+  for (const loan of report.borrowedLogins ?? []) {
+    lines.push(`Borrows the login of ${loan.from} for ${loan.features.join(", ")}.`);
+  }
   if (report.poolPick !== undefined) {
     const top = report.poolPick.candidates.find((candidate) => candidate.identity === report.poolPick?.pick);
     lines.push(`Pool: ${report.poolPick.pool}${top === undefined ? ", every member is refused right now" : `, would pick ${top.identity} (${top.reasons.join("; ")})`}`);
@@ -559,6 +568,7 @@ export function checkReportToJson(report: CheckReport): CheckReportJson {
   const decisions = [...report.resolved.decisions.values()].sort((a, b) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0));
   return {
     identity: { name: report.identityName ?? null, source: report.identitySource },
+    ...(report.borrowedLogins === undefined ? {} : { borrowedLogins: report.borrowedLogins }),
     ...(report.poolPick === undefined ? {} : { pool: report.poolPick }),
     configProfile: { name: report.configProfileName ?? null, source: report.configProfileSource },
     layers: report.resolved.assembled.layers.map((layer) => ({ id: layer.id, kind: layer.kind, source: layer.source })),
@@ -678,6 +688,7 @@ export function collectCheckReport(params: CollectCheckReportParams): CheckRepor
     ...(identityDecision.name === undefined ? {} : { identityName: identityDecision.name }),
     ...(identityId === undefined ? {} : { identityId }),
     identitySource: identityDecision.source,
+    ...(identityId === undefined ? {} : { borrowedLogins: loginsLentTo(listIdentities(paths).flatMap((entry) => (entry.problem === undefined ? [{ id: entry.id, name: entry.name, grants: entry.identity.grants }] : [])), identityId) }),
     ...(poolPick === undefined ? {} : { poolPick }),
     ...(configProfileDecision.name === undefined ? {} : { configProfileName: configProfileDecision.name }),
     configProfileSource: configProfileDecision.source,

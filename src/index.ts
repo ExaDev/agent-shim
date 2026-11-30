@@ -486,6 +486,8 @@ export {
   readIdentity,
   readIdentityById,
   removeIdentity,
+  grantIdentityLogin,
+  revokeIdentityLogin,
   setAllowAmbientCredential,
   setDefaultConfigProfile,
   setIdentityCredential,
