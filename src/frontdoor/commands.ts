@@ -13,13 +13,13 @@ import { codexHome, collectCodexStatus, createCodexRoutePorts, runCodexLogout } 
 import type { LayoutPaths } from "../paths";
 import { realSessionFs } from "../agents/realFs";
 import { collectSessionList, showSession } from "../agents/sessions";
-import { realFarmFs, realFsPort, realHeadroomSocketTrust, realIsProcessAlive, realIsProcessRunning, realRunningAmong, realAsyncCredentialPort, realContentSourcePath, realOwnExecutablePath, selfInvocation, spawnDetachedSupervisor, spawnSelfDetached } from "../realPorts";
+import { realFarmFs, realFsPort, realHeadroomSocketTrust, realIsProcessAlive, realIsProcessRunning, realRunningAmong, realAsyncCredentialPort, realContentSourcePath, realOwnExecutablePath, realRunPort, selfInvocation, spawnDetachedSupervisor, spawnSelfDetached } from "../realPorts";
 import { createHeadroomKeeper } from "../headroom/keeper";
 import { HEADROOM_POLL_MS } from "../headroom/supervisor";
 import { requestAccountMove } from "../supervise/registry";
 import { createTargetObservationStore } from "../selection/targetStore";
 import { checkForUpdate } from "../update/commands";
-import { createIdentityNameReader, identityDirectoryOfName, identityIdOf, identityLabeller, listAnchoredIdentities, listIdentities, usageSnapshotOfName } from "../identityStore";
+import { createIdentityNameReader, identityDirectoryOfName, identityIdOf, identityLabeller, listAnchoredIdentities, listIdentities, usageSnapshotOfName, wiredConnectorProxyAuthorizationRewriter } from "../identityStore";
 import { readJobs } from "../jobStore";
 import { refreshStalePoolMembers } from "../launcher/poolRefresh";
 import { ANTHROPIC_USAGE_FRESHNESS_MS } from "../usage/anthropicUsageRefresh";
@@ -55,7 +55,6 @@ import { realMemberProviderResolver } from "../poolProviderWiring";
 import { resolveClaudeLaunchAsync } from "../launchWiring";
 import { readPools } from "../poolStore";
 import { listUsageSnapshots, readUsageSnapshot } from "../usage/read";
-import type { UsageSnapshot } from "../usage/schema";
 import { createDoorApiNodeHandler } from "./controlApi";
 import { createDoorHealthPublisher } from "./doorHealthEvents";
 import { createDoorEventHub, rcFanoutOnDoorHub } from "./eventHub";
@@ -104,7 +103,7 @@ import { createUsageMiddleware } from "../usage/middleware";
 import { withQuotaRefresh } from "../usage/quotaRefresh";
 import { createRealQuotaRefresher } from "../usage/realQuotaRefresher";
 import { createUsageStore } from "../usage/store";
-import type { UsageRecord } from "../usage/schema";
+import type { UsageRecord, UsageSnapshot } from "../usage/schema";
 import { keepTicking } from "../keepTicking";
 
 /** macOS ships `sample` here: it samples a process's native stacks, the one tool that can say where a thread blocked inside a native call is held. */
@@ -708,6 +707,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
           },
           leafFor,
           upstreamFor: (host) => ({ host, port: HTTPS_PORT, tls: true }),
+          rewriteForwardedAuthorization: wiredConnectorProxyAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realRunPort, platform: process.platform }),
           isLiveCapability: isLiveToken,
           ...(wantedTransparentPort === undefined || Number.isNaN(wantedTransparentPort) ? {} : { transparentPort: wantedTransparentPort, ...(transparentCapability === undefined ? {} : { transparentCapability }) }),
           limits: CONNECT_LIMITS,

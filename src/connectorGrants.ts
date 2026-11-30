@@ -44,6 +44,20 @@ export function mergeConnectorLists(borrowerData: readonly ConnectorEntry[], len
   ];
 }
 
+const PROXY_PATH = /^(\/v1\/mcp\/)([^/?]+)(.*)$/;
+
+/** The connector id in a `POST /v1/mcp/{server_id}` proxy call's path, or undefined for anything else on that host. */
+export function connectorProxyServerId(path: string | undefined): string | undefined {
+  const [, , id] = PROXY_PATH.exec(path ?? "") ?? [];
+  return id === undefined ? undefined : decodeURIComponent(id);
+}
+
+/** The path a proxy call reaches the real connector `realId` on, carrying the rest of `path` (its query string) unchanged; `path` unchanged when it does not match the proxy's path shape. */
+export function connectorProxyPathFor(path: string, realId: string): string {
+  const [, prefix, , rest] = PROXY_PATH.exec(path) ?? [];
+  return prefix === undefined || rest === undefined ? path : `${prefix}${encodeURIComponent(realId)}${rest}`;
+}
+
 /**
  * Which login a proxy call for connector `serverId` should carry, given what `borrowerId` currently holds a `connectors` grant for (`identities`, as `lendersOf` reads it). Undefined for the borrower's own connector (the id was never encoded) or an id naming a lender the grant no longer covers, so the request keeps the borrower's own bearer and the proxy answers for an id that login does not own, exactly as it does today.
  */

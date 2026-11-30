@@ -23,6 +23,9 @@ import { ignoresCase, sameDirectory } from "./sameDirectory";
 import { FARM_SUFFIX_PATTERN, IDENTITY_FILE, freeIdentityId, identityIdIn, identityNameIn, nameOfParsed, readIdentityRecords, textRecordsPort, type IdentityRecord } from "./identityRecords";
 import { liveLaunchesOn } from "./launcher/launchRecords";
 import { withGrant, withoutGrant, type GrantFeature, type IdentityGrant } from "./identityGrants";
+import { connectorProxyAuthorizationRewriter } from "./connectorProxyAuth";
+import type { ConnectServerConfig } from "./frontdoor/connect";
+import type { LenderLoginPorts } from "./lenderLogin";
 
 /** Raised by any operation that requires an identity to already exist, when it does not. `remedy` says what to do, adding the identity unless given (`identityNotFound` gives it from the state on disk). */
 export class IdentityNotFoundError extends CliError {
@@ -630,6 +633,7 @@ function readIdentityForListing(paths: LayoutPaths, id: string): Identity | { re
  *
  * One identity whose `identity.json` cannot be read is reported as its own `UnreadableIdentityListEntry` rather than aborting the whole listing. A single bad file blocking `identity list` outright is exactly the failure mode that hides every *other* identity from view at the moment the user most needs to see them — and the file need not even be corrupt to land here, since a name written by a newer agent-shim whose naming rule has since widened is rejected outright by an older binary's own copy of `IdentitySchema`.
  */
+/** Every identity's grants, with none of the rest of its `identity.json`: a listing's `grants` field alongside the name and id a grant is read or checked by, skipping any identity whose own file could not be read. What the door's connector-proxy bearer swap (`connectorProxyAuth.ts`) reads fresh on every borrowed request, since a grant can change mid-session. */
 export function listIdentities(paths: LayoutPaths): readonly IdentityListing[] {
   if (!fs.existsSync(paths.identitiesDir)) {
     return [];
@@ -657,6 +661,19 @@ export function listIdentities(paths: LayoutPaths): readonly IdentityListing[] {
     result.push({ name, id: record.id, isActive: name === active, problem: DISPLACED_PROBLEM, displaced: true });
   }
   return result.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+}
+
+/**
+ * `rewriteForwardedAuthorization` wired to this machine: `paths` for the identities and their logins, `identityOfToken` for the capability-to-identity lookup every launch's CONNECT session carries (the door's own session registry), and the ports a lender's stored login is read through.
+ */
+export function wiredConnectorProxyAuthorizationRewriter(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, loginPorts: LenderLoginPorts): ConnectServerConfig["rewriteForwardedAuthorization"] {
+  return connectorProxyAuthorizationRewriter({
+    identityOfToken,
+    identities: () => listIdentities(paths).flatMap((entry) => (entry.problem === undefined ? [{ id: entry.id, name: entry.name, grants: entry.identity.grants }] : [])),
+    identitiesDir: paths.identitiesDir,
+    loginPorts,
+    now: Date.now,
+  });
 }
 
 /** Every identity that has anchors, with them and its id and name, read from each `identity.json` fresh. An identity whose file cannot be read is left out, as `listIdentities` reports it separately. */

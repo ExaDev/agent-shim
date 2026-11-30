@@ -28,7 +28,10 @@ export const CONNECT_INTERCEPT_HOST = "api.anthropic.com";
 /**
  * Every CONNECT host whose TLS this surface terminates, each with its own leaf and its own HTTP parser: the API host above, and `platform.claude.com`, the claude.ai control plane where Remote Control's long-lived channel and its handshake live. Terminating the second one is what makes a Remote Control login rejection observable at all: its bytes cross this surface either way, and blind-tunnelling them hides exactly the exchange that failed. Only the API host's `/v1/` paths ever reach the routed pipeline; everything else on either session is piped to that session's own real upstream, so the pipeline's identification and authorisation are never asked to serve another host's traffic.
  */
-export const CONNECT_INTERCEPT_HOSTS: readonly string[] = [CONNECT_INTERCEPT_HOST, "platform.claude.com"];
+/** The claude.ai connector proxy: the one other intercepted host, terminated so a borrowed connector call's `authorization` header can be swapped for its lending identity's own bearer before it is piped on (`rewriteForwardedAuthorization`). Every other path on this host is piped unchanged, exactly as a tap host's would be, since swapping a header is the only thing this surface does to it. */
+export const CONNECT_CONNECTOR_PROXY_HOST = "mcp-proxy.anthropic.com";
+
+export const CONNECT_INTERCEPT_HOSTS: readonly string[] = [CONNECT_INTERCEPT_HOST, "platform.claude.com", CONNECT_CONNECTOR_PROXY_HOST];
 
 /**
  * The intercept hosts the surface never parses as HTTP: terminated with ALPN for HTTP/2 and HTTP/1.1 both offered, pumped byte for byte to the real host over TLS (offering upstream only the protocol the client negotiated), and teed into the capture's stream tap when capturing is on. The claude.ai control plane's channel mixes an HTTP/1.1-shaped request with binary HTTP/2 frames, so parsing it as either protocol would destroy or distort it; tapping preserves the channel exactly as a blind tunnel served it while making its bytes observable.
@@ -366,6 +369,10 @@ export interface ConnectServerConfig {
   readonly leafFor: (host: string) => LeafCert;
   /** Where non-routed paths on one host's terminated session are piped: that host's own real upstream over TLS. */
   readonly upstreamFor: (host: string) => ConnectForwardTarget;
+  /**
+   * Rewrites a non-routed request's `authorization` header and, since the lender's own connector carries a different id than the one this swap decodes it from, its URL, before it is piped to `host`'s real upstream: the one host (`CONNECT_CONNECTOR_PROXY_HOST`) and reason this surface edits a request at all, a connector call whose id names a lender the session's identity currently holds a `connectors` grant from. Undefined, or no call at all, leaves the request exactly as the client sent it; `tunnelToken` is the CONNECT capability this session presented (absent on the transparent surface, which resolves no identity).
+   */
+  readonly rewriteForwardedAuthorization?: (host: string, request: IncomingMessage, tunnelToken: string | undefined) => { readonly authorization: string; readonly url: string } | undefined;
   /** Whether a capability presented as a CONNECT request's proxy credential belongs to a live launch: the same constant-time check against the same registry the routed pipeline's admission makes, read fresh on every call because launches come and go. */
   readonly isLiveCapability: (token: string) => boolean;
   /**
@@ -536,6 +543,11 @@ export async function startConnectServer(config: ConnectServerConfig, effects: C
         request.resume();
         answerAndClose(response, REQUEST_STATUS.notFound);
         return;
+      }
+      const rewritten = config.rewriteForwardedAuthorization?.(host, request, tunnelTokens.get(request.socket));
+      if (rewritten !== undefined) {
+        request.headers.authorization = rewritten.authorization;
+        request.url = rewritten.url;
       }
       effects.forwardHttp(config.upstreamFor(host), request, response, config.capture?.observePassthrough(request));
     };

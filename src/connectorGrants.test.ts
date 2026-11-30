@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { connectorBearerLender, decodeLenderConnectorId, encodeLenderConnectorId, mergeConnectorLists } from "./connectorGrants";
+import { connectorBearerLender, connectorProxyPathFor, connectorProxyServerId, decodeLenderConnectorId, encodeLenderConnectorId, mergeConnectorLists } from "./connectorGrants";
 
 const OBSERVED_REAL_ID_SUFFIX_LENGTH = 24;
 
@@ -48,5 +48,19 @@ describe("connectorBearerLender", () => {
   it("is undefined for the borrower's own id, and for a lender id the grant no longer covers", () => {
     expect(connectorBearerLender("mcpsrv_own", "work", identities)).toBeUndefined();
     expect(connectorBearerLender(encodeLenderConnectorId("home", "real"), "spare", identities)).toBeUndefined();
+  });
+});
+
+describe("connectorProxyServerId and connectorProxyPathFor", () => {
+  it("reads the id out of a proxy call's path, and nothing from any other path", () => {
+    expect(connectorProxyServerId("/v1/mcp/mcpsrv_abc")).toBe("mcpsrv_abc");
+    expect(connectorProxyServerId("/v1/mcp/mcpsrv_abc?x=1")).toBe("mcpsrv_abc");
+    expect(connectorProxyServerId("/v1/other")).toBeUndefined();
+    expect(connectorProxyServerId(undefined)).toBeUndefined();
+  });
+
+  it("swaps only the id segment, keeping the query string and leaving a non-matching path alone", () => {
+    expect(connectorProxyPathFor("/v1/mcp/encoded?x=1", "real")).toBe("/v1/mcp/real?x=1");
+    expect(connectorProxyPathFor("/v1/other", "real")).toBe("/v1/other");
   });
 });
