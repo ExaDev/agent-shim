@@ -1,3 +1,13 @@
+## [14.13.0](https://github.com/ExaDev/agent-shim/compare/v14.12.5...v14.13.0) (2026-11-30)
+
+### Features
+
+* **identity:** let one identity grant another the use of its login ([fb8104c](https://github.com/ExaDev/agent-shim/commit/fb8104ccf69dc5a7967080719997bb2b25643204)), references [#929](https://github.com/ExaDev/agent-shim/issues/929)
+
+### Documentation
+
+* record a live cross-login probe of connectors and artifacts ([01260e0](https://github.com/ExaDev/agent-shim/commit/01260e0512e9b0bdd48f08a76654ec8e0908d3f0)), references [#930](https://github.com/ExaDev/agent-shim/issues/930) [#932](https://github.com/ExaDev/agent-shim/issues/932) [#929](https://github.com/ExaDev/agent-shim/issues/929)
+
 ## [14.12.5](https://github.com/ExaDev/agent-shim/compare/v14.12.4...v14.12.5) (2026-11-30)
 
 ### Bug Fixes
