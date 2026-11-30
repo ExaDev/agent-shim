@@ -11,6 +11,10 @@ import { CLIENT_SESSION_HEADER, SERVED_MODEL_HEADER, identifyRequest, withCanoni
 import { isTransientReadError } from "../readableConfig";
 import { configFaultOf } from "../config/load";
 import { quietLog } from "../keepTicking";
+import { bufferingRoutedResponse } from "./bufferingRoutedResponse";
+
+/** The one path `mergeConnectorList` ever applies to. */
+const MCP_SERVERS_PATH = "/v1/mcp_servers";
 
 /** What one routed response looked like as it started back to the client: the typed event response middleware observes. */
 export interface RoutedResponseEvent {
@@ -92,6 +96,10 @@ export interface PipelineDeps {
    * The listener's admission step, run after identification and before anything is routed: it decides whether the request may be routed at all and with which headers. A client-facing listener admits a request carrying the per-launch capability of a live registered session, unchanged; the direct listener admits only what this process's own headroom hop sent back (the generation's hop secret plus a live custody id for the provider the path names) and swaps the hop's placeholder credentials for the real ones. A refused request is answered 401 without ever reaching a route, so a loopback process that never launched through agent-shim cannot spend a session's credentials or quota.
    */
   readonly admit: (request: AdmissionRequest) => Admission;
+  /**
+   * Merges each lender's own connector list into a borrower session's `GET /v1/mcp_servers` answer, given the session's identity id (undefined when none resolved, in which case the body passes through unchanged) and the body the route actually wrote. Absent on a listener that never serves this path meaningfully (the direct hop's own resolution, say) or when nothing in the configuration lends connectors to anyone, so the common case buffers nothing.
+   */
+  readonly mergeConnectorList?: (identityId: string | undefined, bodyText: string) => Promise<string>;
 }
 
 /** What the admission step sees of one request. */
@@ -372,16 +380,21 @@ export async function serveRouted(incoming: PipelineRequest, givenDeps: Pipeline
   const response = createRoutedResponse(request.response, { deps, session: identified.session, route: resolution.route.name, request: { ...observed, viaHeadroom }, servedPath: pathOf(resolution.request?.url ?? request.url), servedModel });
   try {
     resolution.route.observeDispatch?.(routed);
+    const { mergeConnectorList } = deps;
+    const servedResponse =
+      mergeConnectorList !== undefined && request.method === "GET" && pathOf(request.url) === MCP_SERVERS_PATH
+        ? bufferingRoutedResponse(response, async (_status, _headers, body) => await mergeConnectorList(identified.session.identity, body))
+        : response;
     if (viaHeadroom) {
       // The ordering the whole design turns on: headroom first, on the Anthropic-shaped request, then the route (a translator receives what headroom compressed). A route that opts out, or a listener that serves routes directly, falls through to serving.
-      await applyHeadroomHop(resolution.request ?? routed, response, resolution.route.headroomUpstream, deps.headroom, (facts) => {
+      await applyHeadroomHop(resolution.request ?? routed, servedResponse, resolution.route.headroomUpstream, deps.headroom, (facts) => {
         observed.thread.lineage = facts.lineage;
         observed.requestedModel.value = facts.requestedModel;
       }, (model) => {
         resolution.servedModelReport?.listener?.(model);
       });
     } else {
-      await resolution.route.serve(routed, response);
+      await resolution.route.serve(routed, servedResponse);
     }
   } catch (error) {
     if (request.signal.aborted) {

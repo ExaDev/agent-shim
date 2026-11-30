@@ -19,7 +19,7 @@ import { HEADROOM_POLL_MS } from "../headroom/supervisor";
 import { requestAccountMove } from "../supervise/registry";
 import { createTargetObservationStore } from "../selection/targetStore";
 import { checkForUpdate } from "../update/commands";
-import { createIdentityNameReader, identityDirectoryOfName, identityIdOf, identityLabeller, listAnchoredIdentities, listIdentities, usageSnapshotOfName, wiredConnectorProxyAuthorizationRewriter } from "../identityStore";
+import { createIdentityNameReader, identityDirectoryOfName, identityIdOf, identityLabeller, listAnchoredIdentities, listIdentities, usageSnapshotOfName, wiredConnectorProxyAuthorizationRewriter, wiredMergeConnectorList } from "../identityStore";
 import { readJobs } from "../jobStore";
 import { refreshStalePoolMembers } from "../launcher/poolRefresh";
 import { ANTHROPIC_USAGE_FRESHNESS_MS } from "../usage/anthropicUsageRefresh";
@@ -94,7 +94,8 @@ import { DOOR_AWAIT_PID_ENV, DOOR_RESPAWN_COOLDOWN_CAP_MS, DOOR_RESPAWN_DELAY_EN
 import { PROBE_TIMEOUT_MS } from "./probe";
 import { readFrontDoorListeners, realFrontDoorListenerProbes } from "./listenerReadings";
 import { collectFrontDoorStatus, formatFrontDoorListeners, formatFrontDoorStatus, headroomSocketTarget } from "./status";
-import { FRONT_DOOR_PROTOCOL, listFrontDoorSessions, launchRouteStore, removeFrontDoorSession, writeFrontDoorSession } from "./state";
+import { FRONT_DOOR_PROTOCOL, listFrontDoorSessions, launchRouteStore, writeFrontDoorSession } from "./state";
+import { connectListenerHandle } from "./connectListenerHandle";
 import { catalogueStatusPublisher } from "./catalogueState";
 import { declareThisProcessTheFrontDoor } from "./selfIdentity";
 import { awaitPidExit, runFrontDoorSupervisor, watchedInstallEntry, type FrontDoorSupervisorPorts, type OwnExecutableStat } from "./supervisor";
@@ -498,6 +499,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
     headroomDecision,
     custody: createCredentialCustody(() => randomUUID()),
     log,
+    mergeConnectorList: wiredMergeConnectorList(paths, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realRunPort, platform: process.platform }),
   });
 
   const onListenerError = (name: string) => (error: Error): void => {
@@ -720,23 +722,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
       // The bound transparent port is what the self-hosted mode's client-half dials name; recorded the moment it exists, exactly when the direct port is.
       transparentPort = server.transparentPort;
       trackTunnels(server.openTunnels);
-      return {
-        port: server.port,
-        listening: server.listening,
-        close: async () => {
-          rcSelfHostSurface?.close();
-          await server.close();
-        },
-        drain: async () => {
-          // The session the transparent surface minted for this door is no longer anything this door serves: the successor mints its own, and this one would hold its idle clock open.
-          if (transparentCapability !== undefined) {
-            removeFrontDoorSession(realFarmFs, paths.frontdoorSessionsDir, process.pid);
-            sessionRegistry.forget([process.pid]);
-          }
-          await server.drain();
-          rcSelfHostSurface?.close();
-        },
-      };
+      return connectListenerHandle(server, rcSelfHostSurface, transparentCapability, paths, realFarmFs, sessionRegistry);
     },
     startDirectListener: async (source) => {
       const server = createFrontDoorServer(async (request) => {

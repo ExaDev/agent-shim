@@ -11,7 +11,7 @@ const LENDER_LOGIN_GRACE_MS = 30000;
 /** What building the connector-proxy bearer swap needs: the door's own identity-from-capability lookup, every identity's grants (read fresh on every call, since a grant can change mid-session), where their directories are, and the ports a login read needs. */
 export interface ConnectorProxyAuthDeps {
   readonly identityOfToken: (token: string) => string | undefined;
-  /** Every identity's grants, read fresh on every call: a thin wrapper over `identityGrantsOf` (`identityStore.ts`) at the door's edge. */
+  /** Every identity's grants, read fresh on every call: a thin wrapper over `listIdentities` (`identityStore.ts`) at the door's edge. */
   readonly identities: () => readonly Readonly<{ id: string; name: string; grants?: readonly IdentityGrant[] }>[];
   readonly identitiesDir: string;
   readonly loginPorts: LenderLoginPorts;
