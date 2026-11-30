@@ -7,6 +7,8 @@
     "mcp-needs-auth-cache.json",
     "codex-quota.json",
     "file-transfers",
+    "bridge-spawn",
+    "child-logs",
     "shell-snapshots",
     "statsig",
     "telemetry",

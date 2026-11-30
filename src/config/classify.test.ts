@@ -30,6 +30,8 @@ describe("classifyEntries against the shipped map", () => {
     ["remote-settings.json.synced-at", "runtime"],
     ["state", "runtime"],
     ["file-transfers", "runtime"],
+    ["bridge-spawn", "runtime"],
+    ["child-logs", "runtime"],
     ["settings.json.bak-20260930103659", "secret"],
     ["settings.json.bak.20260529-214321", "secret"],
   ])("classifies %s as %s", (name, category) => {
