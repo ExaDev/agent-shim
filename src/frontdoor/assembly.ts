@@ -28,6 +28,8 @@ export interface DoorPipelineDeps {
   readonly canonicalProvider: (name: string) => string;
   readonly now: () => number;
   readonly log: (line: string) => void;
+  /** See `PipelineDeps.mergeConnectorList`; absent carries the client-facing pipeline's field as absent too, so a door with no connector grants wired adds nothing to this path. */
+  readonly mergeConnectorList?: (identityId: string | undefined, bodyText: string) => Promise<string>;
 }
 
 /** One header's single value: a repeated internal header is malformed, and admission refuses rather than guessing which copy counts. */
@@ -81,6 +83,7 @@ export function createDoorPipelines(deps: DoorPipelineDeps): { readonly clientFa
       canonicalProvider: deps.canonicalProvider,
       now: deps.now,
       log: deps.log,
+      ...(deps.mergeConnectorList === undefined ? {} : { mergeConnectorList: deps.mergeConnectorList }),
     },
     direct: {
       resolveRoute: deps.resolveRoute,

@@ -24,8 +24,10 @@ import { FARM_SUFFIX_PATTERN, IDENTITY_FILE, freeIdentityId, identityIdIn, ident
 import { liveLaunchesOn } from "./launcher/launchRecords";
 import { withGrant, withoutGrant, type GrantFeature, type IdentityGrant } from "./identityGrants";
 import { connectorProxyAuthorizationRewriter } from "./connectorProxyAuth";
+import { wiredMergeConnectorList as wiredMergeConnectorListFn } from "./connectorListMerge";
 import type { ConnectServerConfig } from "./frontdoor/connect";
-import type { LenderLoginPorts } from "./lenderLogin";
+import { lenderLoginUsable, readLenderLogin, type LenderLoginPorts } from "./lenderLogin";
+import { realQuotaHttpGet } from "./usage/quotaHttp";
 
 /** Raised by any operation that requires an identity to already exist, when it does not. `remedy` says what to do, adding the identity unless given (`identityNotFound` gives it from the state on disk). */
 export class IdentityNotFoundError extends CliError {
@@ -673,6 +675,28 @@ export function wiredConnectorProxyAuthorizationRewriter(paths: LayoutPaths, ide
     identitiesDir: paths.identitiesDir,
     loginPorts,
     now: Date.now,
+  });
+}
+
+/**
+ * `PipelineDeps.mergeConnectorList` wired to this machine: every identity's grants read fresh from `paths` for who currently lends `connectors` to whom, and each lender's own stored login read on demand (never cached across requests, since a grant or a login can change between them) for the bearer each lender's list is fetched with.
+ */
+const CONNECTOR_LENDER_LOGIN_GRACE_MS = 30000;
+
+export function wiredMergeConnectorList(paths: LayoutPaths, apiBase: string, loginPorts: LenderLoginPorts): (identityId: string | undefined, bodyText: string) => Promise<string> {
+  return wiredMergeConnectorListFn({
+    httpGet: realQuotaHttpGet,
+    apiBase,
+    connectorLenders: (borrowerId) =>
+      listIdentities(paths).flatMap((entry) =>
+        entry.problem === undefined && entry.id !== borrowerId && entry.identity.grants?.some((grant) => grant.to === borrowerId && grant.features.includes("connectors")) === true
+          ? [{ identityId: entry.id, name: entry.name }]
+          : [],
+      ),
+    lenderBearer: (identityId) => {
+      const login = readLenderLogin(loginPorts, paths.identitiesDir, identityId);
+      return login !== undefined && lenderLoginUsable(login, Date.now(), CONNECTOR_LENDER_LOGIN_GRACE_MS) ? login.token : undefined;
+    },
   });
 }
 
