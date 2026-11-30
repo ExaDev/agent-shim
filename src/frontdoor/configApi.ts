@@ -12,7 +12,7 @@ import { summariseCredential } from "../credential";
 import { identityWriteView } from "../identityWriteView";
 import { mergeCredentialCache } from "../credentialCacheChange";
 import { addDirectoryRule, DirectoryRuleAlreadyExistsError, DirectoryRuleNotFoundError, listDirectoryRules, removeDirectoryRule, requireRuleSelector, updateDirectoryRule } from "../directoryRulesStore";
-import { addIdentity, IdentityAlreadyExistsError, IdentityNotFoundError, identityExists, readIdentity, removeIdentityWithLockHeld, REMOVED_STATE, loggedIdentityIds, requireIdentityAddable, requireIdentityNames, setAllowAmbientCredential, setDefaultConfigProfile, setIdentityLabel, setIdentityProvider, setIdentityAnchors, setIdentityCredential, useIdentity, type IdentityCredentialChange, identityNotFound } from "../identityStore";
+import { addIdentity, IdentityAlreadyExistsError, IdentityNotFoundError, identityExists, readIdentity, removeIdentityWithLockHeld, REMOVED_STATE, loggedIdentityIds, requireIdentityAddable, requireIdentityNames, setAllowAmbientCredential, setDefaultConfigProfile, setIdentityLabel, setIdentityProvider, setIdentityAnchors, setIdentityCredential, useIdentity, type IdentityCredentialChange, identityNotFound, setToolLogin } from "../identityStore";
 import { KeychainCacheDeleteError, KeychainLoginError, KeychainLookupError, requireKeychainCacheDeleted } from "../keychainLogin";
 import { acquireIdentityNamesLock, nonWaitingIdentityNamesLockPorts } from "../identityNamesLock";
 import { IdentityLockBusyError } from "../launcher/lock";
@@ -220,7 +220,7 @@ export function createConfigApiRouter(deps: ConfigApiDeps) {
           .output(ConfigIdentitySetOutputSchema)
           .handler(({ input }) =>
             guarded(() => {
-              requireChange(input.label !== undefined || input.defaultConfigProfile !== undefined || input.provider !== undefined || input.allowAmbientCredential !== undefined || input.credential !== undefined || input.anchors !== undefined, "label, defaultConfigProfile, provider, allowAmbientCredential, credential or anchors");
+              requireChange(input.label !== undefined || input.defaultConfigProfile !== undefined || input.provider !== undefined || input.allowAmbientCredential !== undefined || input.credential !== undefined || input.anchors !== undefined || input.toolLogin !== undefined || input.clearToolLogin !== undefined, "label, defaultConfigProfile, provider, allowAmbientCredential, credential, anchors, toolLogin or clearToolLogin");
               if (!identityExists(paths, input.name)) {
                 throw identityNotFound(paths, input.name);
               }
@@ -256,6 +256,15 @@ export function createConfigApiRouter(deps: ConfigApiDeps) {
               }
               if (input.anchors !== undefined) {
                 setIdentityAnchors(paths, input.name, input.anchors === false ? undefined : input.anchors);
+              }
+              for (const surface of input.clearToolLogin ?? []) {
+                setToolLogin(paths, input.name, surface, false);
+              }
+              for (const { surface, lender } of input.toolLogin ?? []) {
+                if (!identityExists(paths, lender)) {
+                  throw identityNotFound(paths, lender);
+                }
+                setToolLogin(paths, input.name, surface, lender);
               }
               return { action: "updated" as const, kind: "identity" as const, name: input.name, value: identityValue(input.name, paths) };
             }),

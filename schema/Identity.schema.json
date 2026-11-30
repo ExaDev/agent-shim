@@ -236,6 +236,25 @@
         "additionalProperties": false
       }
     },
+    "toolLogins": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "design",
+          "claude-test",
+          "pages",
+          "triggers",
+          "web-search",
+          "web-fetch"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,196}$"
+      }
+    },
     "anchors": {
       "minItems": 1,
       "type": "array",

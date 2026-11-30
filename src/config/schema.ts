@@ -10,6 +10,7 @@ import { namesAModel } from "../models/identity";
 import { NUMERIC_DOTTED_VERSION_RE } from "../versionDiscovery";
 import { ownEntry } from "../ownEntry";
 import { GRANT_FEATURES } from "../identityGrants";
+import { TOOL_SURFACES } from "../toolLogins";
 
 /**
  * Every category a `~/.claude` entry can be classified into. `secret` is deliberately part of this list — it is a real classification the resolver acts on — but it is NOT part of `CategoryMapSchema`'s shape, because no configuration layer may ever toggle it. See OVERRIDABLE_CATEGORIES.
@@ -876,6 +877,9 @@ export type GlobalConfig = z.infer<typeof GlobalConfigSchema>;
 /**
  * An identity's own `identity.json`. `credential`, when present, authenticates the identity from a token instead of (or ahead of) its stored login: the launcher resolves it and exports it as its target (typically `oauthToken`, a `claude setup-token` token) in the child's environment only. Without it the identity uses the login stored in its own directory.
  */
+/** Which identity a borrower chooses to serve one server-tool surface (`identity set --tool-login`), keyed by surface name and naming the lending identity by id: the surfaces a session reaches outside a grant's other three features, each served once, never merged, so a borrower picks exactly one login per surface. */
+export const ToolLoginsSchema = z.partialRecord(z.enum(TOOL_SURFACES), FileNameSchema);
+
 /** One grant on a lending identity: the borrowing identity's id and what it may use this login for. */
 export const IdentityGrantSchema = z.strictObject({
   to: FileNameSchema,
@@ -896,6 +900,8 @@ export const IdentitySchema = z.strictObject({
   credential: CredentialSchema.optional(),
   /** Which other identities may use this identity's claude.ai login, and for what (`identity grant`). Absent: none may. */
   grants: z.array(IdentityGrantSchema).min(1).optional(),
+  /** Which lender serves each server-tool surface this identity (the borrower) has chosen one for (`identity set --tool-login`). Absent: this identity's own login serves every surface. */
+  toolLogins: ToolLoginsSchema.optional(),
   /** When this identity's five-hour window should be open: the front door opens one at each anchor if none is. Absent, nothing is opened on a schedule. */
   anchors: z.array(AnchorSchema).min(1).optional(),
 });

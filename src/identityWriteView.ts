@@ -15,5 +15,6 @@ export function identityWriteView(identity: Identity) {
     ...(identity.credential === undefined ? {} : { credential: summariseCredential(identity.credential) }),
     ...(identity.anchors === undefined ? {} : { anchors: identity.anchors }),
     ...(identity.grants === undefined ? {} : { grants: identity.grants }),
+    ...(identity.toolLogins === undefined ? {} : { toolLogins: identity.toolLogins }),
   };
 }
