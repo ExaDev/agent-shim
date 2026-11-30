@@ -205,10 +205,15 @@ export interface StoredEvent {
   readonly storedAt: number;
 }
 
-/** One internal event the worker filed through its own channel, replayed only through that channel's paginated read: the id the reader echoes back as its `cursor` or `after_event_id` anchor, beside the event's own body. */
+/** One internal event the worker filed through its own channel, replayed only through that channel's paginated read: the id the reader echoes back as its `cursor` or `after_event_id` anchor, the row itself, and the facts the upload carried beside it. */
 interface StoredInternalEvent {
   readonly eventId: string;
-  readonly body: Record<string, unknown>;
+  readonly eventType: string;
+  readonly payload: Record<string, unknown>;
+  readonly isCompaction: boolean;
+  /** The subagent whose row this is, or undefined for the main conversation's. */
+  readonly agentId: string | undefined;
+  readonly createdAt: string;
 }
 
 /** One open SSE stream this service is holding, whichever half it serves. */
@@ -331,6 +336,20 @@ function parseJsonObject(body: string): Record<string, unknown> | undefined {
     return undefined;
   }
   return isRecord(parsed) ? parsed : undefined;
+}
+
+/** One uploaded internal event as the channel keeps it, or undefined for one with no typed payload object: the CLI's uploader sends the row under `payload`, with `is_compaction` and `session_agent_id` beside it. */
+function internalEventOf(event: unknown, newUuid: () => string, now: () => number): StoredInternalEvent | undefined {
+  if (!isRecord(event) || !isRecord(event.payload)) {
+    return undefined;
+  }
+  const eventType = nonEmptyString(event.payload, "type");
+  return eventType === undefined ? undefined : { eventId: newUuid(), eventType, payload: event.payload, isCompaction: event.is_compaction === true, agentId: nonEmptyString(event, "session_agent_id"), createdAt: new Date(now()).toISOString() };
+}
+
+/** One internal event in the row shape the CLI's reader declares. */
+function internalEventRow(event: StoredInternalEvent): Record<string, unknown> {
+  return { event_id: event.eventId, event_type: event.eventType, payload: event.payload, is_compaction: event.isCompaction, created_at: event.createdAt, ...(event.agentId === undefined ? {} : { session_agent_id: event.agentId }) };
 }
 
 /** A JWT-shaped but locally minted worker credential: three base64url segments with an expiry inside the payload, because the CLI's 401 path decodes `exp` from its session token and a well-formed value keeps that decode on its happy path. The signature segment is random: nothing in the client ever verifies it ("JWT is opaque - do not decode", the trust rule the issue's spike verified). */
@@ -716,26 +735,23 @@ export function createRcSelfHostSurface(deps: RcSelfHostDeps): RcSelfHostSurface
           return;
         }
         const events = body?.events;
-        if (!Array.isArray(events)) {
-          await answerJson(response, HTTP_STATUS.badRequest, { type: "error", error: { type: "invalid_request_error", message: "an internal event batch is an array" } });
+        const posted = Array.isArray(events) ? events : undefined;
+        const filed = posted?.map((event) => internalEventOf(event, deps.newUuid, deps.now)).filter((event) => event !== undefined);
+        if (filed === undefined || filed.length !== posted?.length) {
+          await answerJson(response, HTTP_STATUS.badRequest, { type: "error", error: { type: "invalid_request_error", message: "an internal event batch is an array of events, each carrying one typed payload object" } });
           return;
         }
-        for (const event of events) {
-          if (isRecord(event)) {
-            session.internalEvents.push({ eventId: deps.newUuid(), body: event });
-          }
-        }
+        session.internalEvents.push(...filed);
         await answerJson(response, HTTP_STATUS.ok, {});
         return;
       }
       if (workerTail === "internal-events" && method === "GET") {
-        // The channel's own paginated read, in the shape the CLI's reader pages (verified in the 2.1.289 bundle): rows of `{event_id, payload}`, the anchor the reader's own vocabulary names (`after_event_id`, or the `cursor` a previous page's `next_cursor` became), and the whole channel served because this surface keeps exactly one per session. An agent-scoped read is refused rather than answered with the full channel, because silently serving rows the reader did not ask for is the one lie this endpoint could tell. An unknown anchor answers the protocol's own `after_event_id_not_found` error type, the code the CLI's reader matches to refetch without its anchor.
+        // The channel's own paginated read, in the row shape the CLI's reader declares (verified in the 2.1.332 bundle). The main conversation and its subagents are separate reads of one channel: `session_agent_id` names one agent's rows, `subagents` every agent's, and a read naming neither gets the main conversation's alone. An unknown anchor answers the protocol's own `after_event_id_not_found` error type, the code the CLI's reader matches to refetch without its anchor.
         const query = new URL(request.url, "http://127.0.0.1").searchParams;
-        if (query.get("session_agent_id") !== null || query.get("subagents") !== null) {
-          await answerJson(response, HTTP_STATUS.badRequest, { type: "error", error: { type: "invalid_request_error", message: "this surface keeps one internal-events channel per session, so an agent-scoped read has no subset to serve" } });
-          return;
-        }
-        const page = pageOfRcChannel(request.url, session.internalEvents, (event) => event.eventId, (event) => ({ event_id: event.eventId, payload: event.body }));
+        const agentId = query.get("session_agent_id");
+        const everyAgent = query.get("subagents") !== null;
+        const rows = session.internalEvents.filter((event) => (agentId !== null ? event.agentId === agentId : (event.agentId !== undefined) === everyAgent));
+        const page = pageOfRcChannel(request.url, rows, (event) => event.eventId, internalEventRow);
         if ("error" in page) {
           const anchorUnknown = query.get("after_event_id") !== null && page.error.startsWith("the anchor names an event id");
           await answerJson(response, HTTP_STATUS.badRequest, { type: "error", error: { type: anchorUnknown ? "after_event_id_not_found" : "invalid_request_error", message: page.error } });

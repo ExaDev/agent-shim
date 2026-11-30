@@ -380,26 +380,50 @@ describe("the self-hosted presence, read-receipt and teleport endpoints", () => 
 });
 
 describe("the self-hosted internal-events channel", () => {
+  /** One event of a worker's upload as the CLI frames it: the row under `payload`, with the row's flags beside it. */
+  const uploaded = (uuid: string, beside: Record<string, unknown> = {}): Record<string, unknown> => ({ payload: { type: "transcript", uuid }, ...beside });
+  interface Row { readonly event_id: string; readonly event_type: string; readonly payload: Record<string, unknown>; readonly is_compaction: boolean; readonly created_at: string; readonly session_agent_id?: string }
+
   it("serves the worker's filed events back in the reader's row shape, paging by its own anchor vocabulary", async () => {
     const world = await makeWorld();
     worlds.push(world);
     const { id, workerJwt } = await createSession(world);
     const workerAuth = { authorization: `Bearer ${workerJwt}` };
-    const filed = await call(world.port, "POST", `/v1/code/sessions/${id}/worker/internal-events`, { worker_epoch: 1, events: [{ type: "tool_call", tool_name: "Bash" }, { type: "tool_call", tool_name: "Read" }] }, workerAuth);
+    const path = `/v1/code/sessions/${id}/worker/internal-events`;
+    const filed = await call(world.port, "POST", path, { worker_epoch: 1, events: [uploaded("first"), uploaded("second", { is_compaction: true })] }, workerAuth);
     expect(filed.status).toBe(HTTP_STATUS.ok);
 
-    const page = JSON.parse((await call(world.port, "GET", `/v1/code/sessions/${id}/worker/internal-events?limit=1`, undefined, workerAuth)).body) as { data: { event_id: string; payload: Record<string, unknown> }[]; next_cursor?: string };
-    expect(page.data).toEqual([{ event_id: page.data[0]?.event_id, payload: { type: "tool_call", tool_name: "Bash" } }]);
-    const after = JSON.parse((await call(world.port, "GET", `/v1/code/sessions/${id}/worker/internal-events?after_event_id=${page.data[0]?.event_id ?? ""}`, undefined, workerAuth)).body) as { data: { payload: Record<string, unknown> }[]; next_cursor?: string };
-    expect(after.data.map((row) => row.payload.tool_name)).toEqual(["Read"]);
+    const page = JSON.parse((await call(world.port, "GET", `${path}?limit=1`, undefined, workerAuth)).body) as { data: Row[]; next_cursor?: string };
+    expect(page.data).toEqual([{ event_id: page.data[0]?.event_id, event_type: "transcript", payload: { type: "transcript", uuid: "first" }, is_compaction: false, created_at: new Date(Date.parse(page.data[0]?.created_at ?? "")).toISOString() }]);
+    const after = JSON.parse((await call(world.port, "GET", `${path}?after_event_id=${page.data[0]?.event_id ?? ""}`, undefined, workerAuth)).body) as { data: Row[] };
+    expect(after.data.map((row) => [row.payload.uuid, row.is_compaction])).toEqual([["second", true]]);
 
     // The protocol's own stale-anchor answer: the CLI's reader matches this error type and refetches without its anchor.
-    const stale = await call(world.port, "GET", `/v1/code/sessions/${id}/worker/internal-events?after_event_id=never-filed`, undefined, workerAuth);
+    const stale = await call(world.port, "GET", `${path}?after_event_id=never-filed`, undefined, workerAuth);
     expect(stale.status).toBe(HTTP_STATUS.badRequest);
     expect((JSON.parse(stale.body) as { error: { type: string } }).error.type).toBe("after_event_id_not_found");
-    // An agent-scoped read is refused rather than answered with the whole channel, because this surface keeps one.
-    const agentScoped = await call(world.port, "GET", `/v1/code/sessions/${id}/worker/internal-events?subagents=true`, undefined, workerAuth);
-    expect(agentScoped.status).toBe(HTTP_STATUS.badRequest);
+  });
+
+  it("keeps a subagent's rows out of the main read and serves them to the reads that ask for them", async () => {
+    const world = await makeWorld();
+    worlds.push(world);
+    const { id, workerJwt } = await createSession(world);
+    const workerAuth = { authorization: `Bearer ${workerJwt}` };
+    const path = `/v1/code/sessions/${id}/worker/internal-events`;
+    await call(world.port, "POST", path, { worker_epoch: 1, events: [uploaded("main"), uploaded("one", { session_agent_id: "agent-one" }), uploaded("two", { session_agent_id: "agent-two" })] }, workerAuth);
+    const read = async (query: string): Promise<readonly [unknown, string | undefined][]> => (JSON.parse((await call(world.port, "GET", `${path}${query}`, undefined, workerAuth)).body) as { data: Row[] }).data.map((row) => [row.payload.uuid, row.session_agent_id]);
+
+    expect(await read("")).toEqual([["main", undefined]]);
+    expect(await read("?subagents=true")).toEqual([["one", "agent-one"], ["two", "agent-two"]]);
+    expect(await read("?session_agent_id=agent-two")).toEqual([["two", "agent-two"]]);
+  });
+
+  it("refuses an upload carrying an event with no payload", async () => {
+    const world = await makeWorld();
+    worlds.push(world);
+    const { id, workerJwt } = await createSession(world);
+    const filed = await call(world.port, "POST", `/v1/code/sessions/${id}/worker/internal-events`, { worker_epoch: 1, events: [{ type: "transcript" }] }, { authorization: `Bearer ${workerJwt}` });
+    expect(filed.status).toBe(HTTP_STATUS.badRequest);
   });
 });
 

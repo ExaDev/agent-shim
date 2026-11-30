@@ -36,5 +36,5 @@ The door keeps these events per observed session, from the worker's event batche
 
 - Whether a subagent's own assistant and user turns appear on the stream: every assistant and user event seen had `parent_tool_use_id: null`.
 - Workflow progress and forks: neither was exercised.
-- The bodies the worker writes to `worker/internal-events` on the real API host. The self-hosted surface stores them and refuses agent-scoped reads; the real host's shape is unverified.
+- The bodies the worker writes to `worker/internal-events` on the real API host. The self-hosted surface stores each uploaded row and serves it back in the shape Claude Code's reader declares, a subagent's rows only to the reads that ask for them; what the real host does beyond that declared shape is unverified.
 - Task `status` values other than `completed`.
