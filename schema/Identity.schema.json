@@ -204,6 +204,38 @@
       ],
       "additionalProperties": false
     },
+    "grants": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]{0,196}$"
+          },
+          "features": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "remote-control",
+                "artifacts",
+                "connectors",
+                "server-tools"
+              ]
+            }
+          }
+        },
+        "required": [
+          "to",
+          "features"
+        ],
+        "additionalProperties": false
+      }
+    },
     "anchors": {
       "minItems": 1,
       "type": "array",

@@ -1,5 +1,6 @@
 import { InvalidArgumentError } from "commander";
 import { CompactAtUtilisationSchema, type Anchor } from "../config/schema";
+import { GRANT_FEATURES, type GrantFeature } from "../identityGrants";
 import { parseAnchor } from "../usage/anchor";
 import { parseDuration } from "../resolve/conditions";
 import { parsePair, parseBool } from "./pairs";
@@ -48,6 +49,17 @@ export function collectRepeated(value: string, previous: readonly string[] = [])
 /** Commander repeatable-option collector for `--anchor <days>@<HH:MM>[/<zone>]`: each occurrence appends one anchor, and a malformed one is a usage error naming what is wrong. */
 export function collectAnchor(value: string, previous: readonly Anchor[] = []): Anchor[] {
   return [...previous, asInvalidArgument(() => parseAnchor(value))];
+}
+
+/** Commander repeatable-option collector for `--feature <name>`: each occurrence appends one grant feature, and a name that is not one is a usage error listing them. */
+export function collectGrantFeature(value: string, previous: readonly GrantFeature[] = []): GrantFeature[] {
+  return [...previous, asInvalidArgument(() => {
+    const feature = GRANT_FEATURES.find((candidate) => candidate === value);
+    if (feature === undefined) {
+      throw new Error(`"${value}" is not one of ${GRANT_FEATURES.join(", ")}`);
+    }
+    return feature;
+  })];
 }
 
 /** Commander option parser for a share of a quota window in whole percent, 1 to 100. A malformed or out-of-range value is a usage error naming the option. */

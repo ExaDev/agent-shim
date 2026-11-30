@@ -642,12 +642,22 @@ export function runDoctor(params: RunDoctorParams): DoctorReport {
       `${entry.name} is valid and authenticates with ${authenticatesWith}${cache.text}.`,
       entry.name,
     );
+    // A grant names its borrower by id, and what is lent is the stored login whatever the identity's own launches authenticate with.
+    const keychainItem = params.platform === "darwin" && params.run !== undefined ? keychainHasItem(params.run, entry.farmRoot) : undefined;
+    for (const grant of validated.data.grants ?? []) {
+      if (!identityIds.has(grant.to)) {
+        push("identity", "warn", `${entry.name} lends its login to identity id "${grant.to}", which does not exist. Remove that entry from its identity.json.`, entry.name);
+      }
+    }
+    if (validated.data.grants !== undefined && keychainItem !== true && !entry.credentialsFilePresent) {
+      push("sign-in", "warn", `${entry.name} lends its login but has none stored, so every borrowed request fails. Run \`agent-shim run @${entry.name}\` and sign in.`, entry.name);
+    }
     // A `token` answer rests on the credential block or on the provider, never both being absent; anything else here is a stored login.
     const standing = credential !== undefined ? "uses a credential block" : identityProvider !== undefined ? `exists for provider "${identityProvider}"` : "is signed in";
     const signIn = decideSignIn({
       hasCredentialBlock: credential !== undefined,
       provider: identityProvider,
-      keychainItem: params.platform === "darwin" && params.run !== undefined ? keychainHasItem(params.run, entry.farmRoot) : undefined,
+      keychainItem,
       credentialsFile: entry.credentialsFilePresent,
       platform: params.platform,
     });

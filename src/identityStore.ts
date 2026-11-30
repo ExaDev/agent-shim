@@ -22,6 +22,7 @@ import { fileFaultCodeOf } from "./fileFaults";
 import { ignoresCase, sameDirectory } from "./sameDirectory";
 import { FARM_SUFFIX_PATTERN, IDENTITY_FILE, freeIdentityId, identityIdIn, identityNameIn, nameOfParsed, readIdentityRecords, textRecordsPort, type IdentityRecord } from "./identityRecords";
 import { liveLaunchesOn } from "./launcher/launchRecords";
+import { withGrant, withoutGrant, type GrantFeature, type IdentityGrant } from "./identityGrants";
 
 /** Raised by any operation that requires an identity to already exist, when it does not. `remedy` says what to do, adding the identity unless given (`identityNotFound` gives it from the state on disk). */
 export class IdentityNotFoundError extends CliError {
@@ -727,6 +728,53 @@ export function setAllowAmbientCredential(paths: LayoutPaths, identityName: stri
   });
 }
 
+/** Two identities named for a grant or a revocation: who lends the login and who borrows it. */
+export interface IdentityGrantParties {
+  readonly lender: string;
+  readonly borrower: string;
+}
+
+/** Rewrites the grants on `lender`'s `identity.json` through `change`, holding the identity names lock so neither party can be removed or renamed in between. */
+function changeIdentityGrants(paths: LayoutPaths, parties: IdentityGrantParties, change: (grants: readonly IdentityGrant[], borrowerId: string) => readonly IdentityGrant[], namesLock: IdentityNamesLockPorts): Identity {
+  return withIdentityNamesLock(paths, namesLock, () => {
+    const lenderId = requireStoredIdentityId(paths, parties.lender);
+    const borrowerId = requireStoredIdentityId(paths, parties.borrower);
+    if (lenderId === borrowerId) {
+      throw new UsageError(`Identity "${parties.lender}" already uses its own login, so there is nothing to grant to itself.`);
+    }
+    const lender = readIdentityById(paths, lenderId);
+    const borrower = readIdentityById(paths, borrowerId);
+    if (lender === undefined) {
+      throw identityNotFound(paths, parties.lender);
+    }
+    for (const identity of [lender, borrower]) {
+      if (identity?.agent === "codex") {
+        throw new UsageError(`Identity "${identity.name}" runs Codex, which has no claude.ai login to lend or borrow.`);
+      }
+    }
+    return writeIdentityGrants(paths, lenderId, change(lender.grants ?? [], borrowerId));
+  });
+}
+
+/** Stores `grants` on the identity `id`, removing the field when none is left. */
+function writeIdentityGrants(paths: LayoutPaths, id: string, grants: readonly IdentityGrant[]): Identity {
+  return applyPatch(identityJsonPath(paths, id), IdentitySchema, { grants: grants.length === 0 ? undefined : grants.map((grant) => ({ to: grant.to, features: [...grant.features] })) });
+}
+
+/**
+ * Lets `parties.borrower` use `parties.lender`'s claude.ai login for `features`, adding to what it already holds. Throws `IdentityNotFoundError` when either identity does not exist, and `UsageError` when both are one identity or either runs Codex.
+ */
+export function grantIdentityLogin(paths: LayoutPaths, parties: IdentityGrantParties, features: readonly GrantFeature[], namesLock: IdentityNamesLockPorts = realIdentityNamesLockPorts): Identity {
+  return changeIdentityGrants(paths, parties, (grants, borrowerId) => withGrant(grants, borrowerId, features), namesLock);
+}
+
+/**
+ * Takes `features` from what `parties.borrower` may do with `parties.lender`'s login, or everything when `features` is undefined. Revoking what was never granted changes nothing. Throws as `grantIdentityLogin` does.
+ */
+export function revokeIdentityLogin(paths: LayoutPaths, parties: IdentityGrantParties, features: readonly GrantFeature[] | undefined, namesLock: IdentityNamesLockPorts = realIdentityNamesLockPorts): Identity {
+  return changeIdentityGrants(paths, parties, (grants, borrowerId) => withoutGrant(grants, borrowerId, features), namesLock);
+}
+
 /** The change `setIdentityCredential` makes: new sources and/or a new target for the credential block, or `false` to remove the block and return the identity to its stored login. */
 export type IdentityCredentialChange = { readonly sources?: readonly CredentialSource[]; readonly target?: CredentialTarget; readonly cache?: CredentialCache | false } | false;
 
@@ -862,6 +910,12 @@ export function removeIdentityWithLockHeld(paths: LayoutPaths, name: string, nam
     createRealCredentialCache(paths.root).remove("file", identityCacheKey(id));
     if (readActiveIdentity(paths) === name) {
       fs.rmSync(paths.activeIdentityFile);
+    }
+    // A grant names its borrower by id, and a later identity may be given this one, so none is left naming it.
+    for (const listing of listIdentities(paths)) {
+      if (listing.problem === undefined && listing.identity.grants?.some((grant) => grant.to === id) === true) {
+        writeIdentityGrants(paths, listing.id, withoutGrant(listing.identity.grants, id, undefined));
+      }
     }
     return id;
   } finally {

@@ -14,5 +14,6 @@ export function identityWriteView(identity: Identity) {
     allowAmbientCredential: identity.allowAmbientCredential,
     ...(identity.credential === undefined ? {} : { credential: summariseCredential(identity.credential) }),
     ...(identity.anchors === undefined ? {} : { anchors: identity.anchors }),
+    ...(identity.grants === undefined ? {} : { grants: identity.grants }),
   };
 }
