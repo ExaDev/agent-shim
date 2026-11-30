@@ -1,3 +1,9 @@
+## [14.12.5](https://github.com/ExaDev/agent-shim/compare/v14.12.4...v14.12.5) (2026-11-30)
+
+### Bug Fixes
+
+* **config:** classify the directories remote control server mode creates ([25e551a](https://github.com/ExaDev/agent-shim/commit/25e551a26341354752a63a054d2f6e26e1089216))
+
 ## [14.12.4](https://github.com/ExaDev/agent-shim/compare/v14.12.3...v14.12.4) (2026-11-30)
 
 ### Bug Fixes
