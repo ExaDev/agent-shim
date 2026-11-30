@@ -483,6 +483,29 @@ function pushLegacyName(
  *
  * Every check aggregates rather than throws: a malformed file becomes one `fail` finding for that file, not an aborted report. This is the one place in the codebase that deliberately breaks the "throw a validation error and let it propagate" convention every other command relies on — `doctor`'s whole purpose is to survive a broken file and keep auditing everything else.
  */
+
+/** Whether the identity stored under `lenderId` currently grants `borrowerId` the `server-tools` feature, read tolerantly from its raw file: a lender that cannot be parsed is reported by its own findings elsewhere, so this reads as "not covered" rather than throwing. */
+function grantsCoverServerTools(identities: readonly DoctorIdentityInput[], lenderId: string, borrowerId: string): boolean {
+  const lender = identities.find((entry) => entry.id === lenderId);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(lender?.raw ?? "");
+  } catch {
+    return false;
+  }
+  const grants = typeof parsed === "object" && parsed !== null && "grants" in parsed ? Reflect.get(parsed, "grants") : undefined;
+  return Array.isArray(grants) && grants.some((grant) => isServerToolsGrantTo(grant, borrowerId));
+}
+
+/** Whether `grant` is a grant naming `borrowerId` and covering the `server-tools` feature, read tolerantly from unvalidated JSON. */
+function isServerToolsGrantTo(grant: unknown, borrowerId: string): boolean {
+  if (typeof grant !== "object" || grant === null || Reflect.get(grant, "to") !== borrowerId) {
+    return false;
+  }
+  const features: unknown = Reflect.get(grant, "features");
+  return Array.isArray(features) && features.includes("server-tools");
+}
+
 export function runDoctor(params: RunDoctorParams): DoctorReport {
   const findings: DoctorFinding[] = [];
   const push = (section: DoctorSection, severity: DoctorSeverity, message: string, subject?: string): void => {
@@ -647,6 +670,13 @@ export function runDoctor(params: RunDoctorParams): DoctorReport {
     for (const grant of validated.data.grants ?? []) {
       if (!identityIds.has(grant.to)) {
         push("identity", "warn", `${entry.name} lends its login to identity id "${grant.to}", which does not exist. Remove that entry from its identity.json.`, entry.name);
+      }
+    }
+    for (const [surface, lenderId] of Object.entries(validated.data.toolLogins ?? {})) {
+      if (!identityIds.has(lenderId)) {
+        push("identity", "warn", `${entry.name} serves "${surface}" from identity id "${lenderId}", which does not exist. Remove that entry from its identity.json.`, entry.name);
+      } else if (!grantsCoverServerTools(params.identities, lenderId, entry.id)) {
+        push("identity", "warn", `${entry.name} serves "${surface}" from identity id "${lenderId}", which does not currently grant it "server-tools". Grant it, or remove the tool login.`, entry.name);
       }
     }
     if (validated.data.grants !== undefined && keychainItem !== true && !entry.credentialsFilePresent) {

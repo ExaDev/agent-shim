@@ -28,6 +28,7 @@ import { wiredMergeConnectorList as wiredMergeConnectorListFn } from "./connecto
 import type { ConnectServerConfig } from "./frontdoor/connect";
 import { lenderLoginUsable, readLenderLogin, type LenderLoginPorts } from "./lenderLogin";
 import { realQuotaHttpGet } from "./usage/quotaHttp";
+import { withoutToolLogin, withToolLogin, type ToolSurface } from "./toolLogins";
 
 /** Raised by any operation that requires an identity to already exist, when it does not. `remedy` says what to do, adding the identity unless given (`identityNotFound` gives it from the state on disk). */
 export class IdentityNotFoundError extends CliError {
@@ -807,6 +808,21 @@ function writeIdentityGrants(paths: LayoutPaths, id: string, grants: readonly Id
  */
 export function grantIdentityLogin(paths: LayoutPaths, parties: IdentityGrantParties, features: readonly GrantFeature[], namesLock: IdentityNamesLockPorts = realIdentityNamesLockPorts): Identity {
   return changeIdentityGrants(paths, parties, (grants, borrowerId) => withGrant(grants, borrowerId, features), namesLock);
+}
+
+/**
+ * Sets, for `borrowerName`, which identity serves `surface` instead of its own login, or clears it (`lender: false`) so the identity's own login serves it again. The lender is stored by id, so a rename changes nothing this records. Throws `IdentityNotFoundError` when either identity does not exist; does not itself check that the lender currently grants `borrowerName` `server-tools` (`doctor` reports that as a drift, since a tool login can be set before, or outlive, the grant it depends on).
+ */
+export function setToolLogin(paths: LayoutPaths, borrowerName: string, surface: ToolSurface, lender: string | false, namesLock: IdentityNamesLockPorts = realIdentityNamesLockPorts): Identity {
+  return withIdentityNamesLock(paths, namesLock, () => {
+    const borrowerId = requireStoredIdentityId(paths, borrowerName);
+    const borrower = readIdentityById(paths, borrowerId);
+    if (borrower === undefined) {
+      throw identityNotFound(paths, borrowerName);
+    }
+    const updated = lender === false ? withoutToolLogin(borrower.toolLogins, surface) : withToolLogin(borrower.toolLogins, surface, requireStoredIdentityId(paths, lender));
+    return applyPatch(identityJsonPath(paths, borrowerId), IdentitySchema, { toolLogins: Object.keys(updated).length === 0 ? undefined : updated });
+  });
 }
 
 /**

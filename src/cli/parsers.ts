@@ -1,5 +1,6 @@
 import { InvalidArgumentError } from "commander";
 import { CompactAtUtilisationSchema, type Anchor } from "../config/schema";
+import { TOOL_SURFACES, type ToolSurface } from "../toolLogins";
 import { GRANT_FEATURES, type GrantFeature } from "../identityGrants";
 import { parseAnchor } from "../usage/anchor";
 import { parseDuration } from "../resolve/conditions";
@@ -49,6 +50,29 @@ export function collectRepeated(value: string, previous: readonly string[] = [])
 /** Commander repeatable-option collector for `--anchor <days>@<HH:MM>[/<zone>]`: each occurrence appends one anchor, and a malformed one is a usage error naming what is wrong. */
 export function collectAnchor(value: string, previous: readonly Anchor[] = []): Anchor[] {
   return [...previous, asInvalidArgument(() => parseAnchor(value))];
+}
+
+/** Commander repeatable-option collector for `--tool-login <surface>=<lender>`: each occurrence appends one assignment, and a surface outside the documented list is a usage error naming it. */
+export function collectToolLoginAssignment(value: string, previous: readonly { readonly surface: ToolSurface; readonly lender: string }[] = []): { readonly surface: ToolSurface; readonly lender: string }[] {
+  return [...previous, asInvalidArgument(() => {
+    const { key, value: lender } = parsePair(value);
+    const surface = TOOL_SURFACES.find((candidate) => candidate === key);
+    if (surface === undefined) {
+      throw new Error(`"${key}" is not one of ${TOOL_SURFACES.join(", ")}`);
+    }
+    return { surface, lender };
+  })];
+}
+
+/** Commander repeatable-option collector for `--no-tool-login <surface>`: each occurrence appends one surface to clear, and a surface outside the documented list is a usage error naming it. */
+export function collectToolLoginSurface(value: string, previous: readonly ToolSurface[] = []): ToolSurface[] {
+  return [...previous, asInvalidArgument(() => {
+    const surface = TOOL_SURFACES.find((candidate) => candidate === value);
+    if (surface === undefined) {
+      throw new Error(`"${value}" is not one of ${TOOL_SURFACES.join(", ")}`);
+    }
+    return surface;
+  })];
 }
 
 /** Commander repeatable-option collector for `--feature <name>`: each occurrence appends one grant feature, and a name that is not one is a usage error listing them. */

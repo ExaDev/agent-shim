@@ -3,7 +3,8 @@ import { identityCacheKey } from "./credential";
 import { Option, type Command } from "commander";
 import { confirmRemoval, printJson, reportMutation, withExamples, type CommandDeps } from "./cli/commandDeps";
 import { addCredentialCacheOptions, cacheChange, collectCredentialSource, CREDENTIAL_SOURCE_SYNTAX, type CredentialCacheOptions } from "./cli/credentialOption";
-import { collectAnchor, collectGrantFeature } from "./cli/parsers";
+import { collectAnchor, collectGrantFeature, collectToolLoginAssignment, collectToolLoginSurface } from "./cli/parsers";
+import { TOOL_SURFACES, type ToolSurface } from "./toolLogins";
 import { GRANT_FEATURES, type GrantFeature, type IdentityGrant } from "./identityGrants";
 import { CODEX_CATEGORIES } from "./codex/categories";
 import { loadClassification } from "./config/classify";
@@ -24,7 +25,7 @@ import { formatIdentityResync, resyncIdentityFarm } from "./identityResync";
 import { describeIdentityMove, describeIdentityRename, discardRenameJournal, moveIdentity, renameIdentity, type IdentityRenamePorts } from "./identityRename";
 import { realIdentityRenamePorts } from "./realIdentityRename";
 import { KEEP_KEYCHAIN_LOGIN_DESCRIPTION, KeychainCacheDeleteError, type KeychainProbe } from "./keychainLogin";
-import { InvalidIdentityNameError, REMOVED_STATE, identityExists, readIdentity, addIdentity, addNewIdentity, requireIdentityAddable, useIdentity, type IdentityListing, listIdentities, setDefaultConfigProfile, setIdentityLabel, setIdentityProvider, setAllowAmbientCredential, setIdentityCredential, setIdentityAnchors, removeIdentityWithLockHeld, requireNoUnfinishedRenameNaming, identityDirectory, requireIdentityId, identityNotFound, grantIdentityLogin, revokeIdentityLogin, identityLabeller } from "./identityStore";
+import { InvalidIdentityNameError, REMOVED_STATE, identityExists, readIdentity, addIdentity, addNewIdentity, requireIdentityAddable, useIdentity, type IdentityListing, listIdentities, setDefaultConfigProfile, setIdentityLabel, setIdentityProvider, setAllowAmbientCredential, setIdentityCredential, setIdentityAnchors, removeIdentityWithLockHeld, requireNoUnfinishedRenameNaming, identityDirectory, requireIdentityId, identityNotFound, grantIdentityLogin, revokeIdentityLogin, identityLabeller, setToolLogin } from "./identityStore";
 import { realIdentityNamesLockPorts, withIdentityNamesLock } from "./identityNamesLock";
 import { describeAccountHolder, describeIdentityAccount, groupByLogin, loginKeyOf, readIdentityAccount, summariseIdentityAccount, type IdentityAccountRead, type IdentityAccountSummary } from "./identityAccounts";
 import { describeAccountPlan } from "./usage/accountDescription";
@@ -147,6 +148,8 @@ interface IdentityView {
   readonly anchors?: readonly Anchor[];
   /** Which identities may use this one's claude.ai login, by name (the id for one that no longer exists), and for what; absent when none may. */
   readonly grants?: readonly IdentityGrant[];
+  /** Which lender's login serves each surface this identity chose one for, by surface and the lender's current name. */
+  readonly toolLogins?: Readonly<Partial<Record<ToolSurface, string>>>;
   /** The email, organisation, role and plan of the identity's stored login; absent when it has none (a token or provider identity, or one never signed in). */
   readonly account?: IdentityAccountSummary;
   /** Why the stored login's profile could not be read, in place of `account`. */
@@ -183,6 +186,7 @@ function toIdentityView(paths: LayoutPaths, { entry, read }: IdentityWithAccount
           ...(entry.identity.credential === undefined ? {} : { credential: summariseCredential(entry.identity.credential) }),
           ...(entry.identity.anchors === undefined ? {} : { anchors: entry.identity.anchors }),
           ...(entry.identity.grants === undefined ? {} : { grants: entry.identity.grants.map((grant) => ({ to: nameOf(grant.to), features: grant.features })) }),
+          ...(entry.identity.toolLogins === undefined ? {} : { toolLogins: Object.fromEntries(Object.entries(entry.identity.toolLogins).map(([surface, lender]) => [surface, nameOf(lender)])) }),
         }
       : { problem: entry.problem, ...(entry.displaced === undefined ? {} : { displaced: entry.displaced }) }),
     ...(account === undefined ? {} : { account }),
@@ -226,7 +230,8 @@ function formatIdentityLine(entry: IdentityListing, view: IdentityView, shared: 
   const ambient = entry.identity.allowAmbientCredential ? " [allows ambient credential]" : "";
   const credential = entry.identity.credential === undefined ? "" : ` [credential ${describeCredential(entry.identity.credential)}]`;
   const grants = (view.grants ?? []).map((grant) => ` [lends to ${grant.to}: ${grant.features.join(", ")}]`).join("");
-  return `${marker}${named}${entry.identity.agent === "codex" ? " [codex]" : ""}${label}${defaultProfile}${provider}${ambient}${credential}${grants}${account}${accountProblem}`;
+  const toolLogins = Object.entries(view.toolLogins ?? {}).map(([surface, lender]) => ` [${surface} from ${lender}]`).join("");
+  return `${marker}${named}${entry.identity.agent === "codex" ? " [codex]" : ""}${label}${defaultProfile}${provider}${ambient}${credential}${grants}${toolLogins}${account}${accountProblem}`;
 }
 
 /** Options `identity set` accepts. `label` is `false` for `--no-label`, `defaultProfile` is `false` for `--no-default-profile`, `provider` is `false` for `--no-provider`, `credential` is `false` for `--no-credential` and `anchor` is `false` for `--no-anchor`. */
@@ -238,6 +243,8 @@ interface IdentitySetOptions extends CredentialCacheOptions {
   readonly credential?: CredentialSource[] | false;
   readonly credentialTarget?: CredentialTarget;
   readonly anchor?: Anchor[] | false;
+  readonly toolLogin?: { readonly surface: ToolSurface; readonly lender: string }[];
+  readonly clearToolLogin?: ToolSurface[];
   readonly json?: boolean;
 }
 
@@ -385,6 +392,12 @@ export function registerIdentityCommand(program: Command, deps: CommandDeps, ren
         collectAnchor,
       )
       .option("--no-anchor", "Remove this identity's anchors.")
+      .option(
+        "--tool-login <surface>=<lender>",
+        `Serve one of this identity's server-tool surfaces from a granted lender's login instead of its own (repeatable, one assignment per surface): ${TOOL_SURFACES.join(", ")}.`,
+        collectToolLoginAssignment,
+      )
+      .option("--clear-tool-login <surface>", "Return one surface to this identity's own login (repeatable).", collectToolLoginSurface)
       .addOption(
         new Option(
           "--credential-target <target>",
@@ -398,7 +411,7 @@ export function registerIdentityCommand(program: Command, deps: CommandDeps, ren
         const { json, ...options } = allOptions;
         if (Object.entries(allOptions).every(([key, value]) => key === "json" || value === undefined)) {
           throw new UsageError(
-            "Nothing to change: pass --label, --no-label, --default-profile, --no-default-profile, --provider, --no-provider, --allow-ambient-credential, --no-allow-ambient-credential, --credential, --no-credential, --credential-target, --anchor, --no-anchor or a --credential-cache option.",
+            "Nothing to change: pass --label, --no-label, --default-profile, --no-default-profile, --provider, --no-provider, --allow-ambient-credential, --no-allow-ambient-credential, --credential, --no-credential, --credential-target, --anchor, --no-anchor, --tool-login, --clear-tool-login or a --credential-cache option.",
           );
         }
         if (!identityExists(paths, name)) {
@@ -455,6 +468,14 @@ export function registerIdentityCommand(program: Command, deps: CommandDeps, ren
         if (options.anchor !== undefined) {
           const updated = setIdentityAnchors(paths, name, options.anchor === false ? undefined : options.anchor);
           messages.push(updated.anchors === undefined ? `Identity "${name}" no longer has anchors.` : `Identity "${name}" now has anchors ${updated.anchors.map(formatAnchor).join(" ")}.`);
+        }
+        for (const surface of options.clearToolLogin ?? []) {
+          setToolLogin(paths, name, surface, false);
+          messages.push(`Identity "${name}" serves "${surface}" from its own login again.`);
+        }
+        for (const { surface, lender } of options.toolLogin ?? []) {
+          setToolLogin(paths, name, surface, lender);
+          messages.push(`Identity "${name}" now serves "${surface}" from "${lender}"'s login.`);
         }
         const stored = readIdentity(paths, name);
         if (stored === undefined) {

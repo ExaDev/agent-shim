@@ -6,6 +6,7 @@ import {
   ConfigProfileSchema,
   CREDENTIAL_TARGETS,
   IdentityGrantSchema,
+  ToolLoginsSchema,
   CredentialCacheSchema,
   DirectoryRuleSchema,
   DURATION_RE,
@@ -19,6 +20,7 @@ import {
 import { IdentityLabelSchema } from "../config/names";
 import { KEEP_KEYCHAIN_LOGIN_DESCRIPTION } from "../keychainLogin";
 import { STATUSLINE_EXTRA_GROUP } from "../config/statusline";
+import { TOOL_SURFACES } from "../toolLogins";
 
 /**
  * The Zod schemas of the door's configuration-management procedures: the inputs `config.identity.*`, `config.profile.*`, `config.pool.*`, `config.provider.*` and `config.rule.*` accept and the stored objects they answer with, one shape each so the API's contract and the stores it writes through validate against the same definitions.
@@ -73,6 +75,7 @@ const IdentityValueSchema = z.strictObject({
   anchors: z.array(AnchorSchema).optional(),
   /** Read only here: a grant is made and revoked from the command line alone, so a program driving the door cannot widen what it may reach. */
   grants: z.array(IdentityGrantSchema).optional(),
+  toolLogins: ToolLoginsSchema.optional(),
 });
 
 /** One configuration profile as a write reports it: the file's own content, less its editor-only `$schema` pointer. */
@@ -109,6 +112,10 @@ export const ConfigIdentitySetInputSchema = z.strictObject({
   credential: z.union([z.literal(false), CredentialWriteSchema(CREDENTIAL_TARGETS)]).optional(),
   /** `false` removes the anchors; a list replaces them. */
   anchors: z.union([z.literal(false), z.array(AnchorSchema).min(1)]).optional(),
+  /** Each assignment replaces whatever that surface already named. */
+  toolLogin: z.array(z.strictObject({ surface: z.enum(TOOL_SURFACES), lender: z.string().min(1) })).optional(),
+  /** Surfaces to return to the identity's own login. */
+  clearToolLogin: z.array(z.enum(TOOL_SURFACES)).optional(),
 });
 export const ConfigIdentitySetOutputSchema = storedMutationOutput("identity", "updated", IdentityValueSchema);
 
