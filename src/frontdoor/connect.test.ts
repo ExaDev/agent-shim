@@ -3,7 +3,7 @@ import * as tls from "node:tls";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { ConnectCapture, PassthroughObserver } from "./capture";
-import { CONNECT_INTERCEPT_HOST, CONNECT_TAP_HOSTS, generateCa, HTTPS_PORT, SELF_HOSTED_TUNNEL_REFUSAL, type CaMaterial } from "./connect";
+import { CONNECT_CONNECTOR_PROXY_HOST, CONNECT_INTERCEPT_HOST, CONNECT_TAP_HOSTS, generateCa, HTTPS_PORT, SELF_HOSTED_TUNNEL_REFUSAL, type CaMaterial } from "./connect";
 import {
   connectHead,
   connectRedirected,
@@ -100,6 +100,33 @@ describe("MITM proxy over real sockets", () => {
         expect(upstreamSide.body).toBe("upstream-says-no");
         expect(world.routedRequests.map((seen) => seen.url)).toEqual(["/v1/messages"]);
         expect(world.upstreamRequests.map((seen) => seen.url)).toEqual(["/api/oauth/token"]);
+        secure.destroy();
+      } finally {
+        await close();
+        await world.stop();
+      }
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
+
+  it(
+    "terminates the connector proxy host and rewrites a request's authorization and path when the config's rewrite hook asks, piping every other request there unchanged",
+    async () => {
+      const world = makeTlsWorld(ca, upstreamCa, {
+        rewriteForwardedAuthorization: (host, request) =>
+          host === CONNECT_CONNECTOR_PROXY_HOST && request.url === "/v1/mcp/encoded-id?x=1" ? { authorization: "Bearer lender-token", url: "/v1/mcp/real-id?x=1" } : undefined,
+      });
+      const { connectPort, close } = await world.start();
+      try {
+        const secure = await connectThroughProxy(connectPort, CONNECT_CONNECTOR_PROXY_HOST, ca.certPem);
+        const rewritten = await requestOn(secure, `GET /v1/mcp/encoded-id?x=1 HTTP/1.1\r\nHost: ${CONNECT_CONNECTOR_PROXY_HOST}\r\nAuthorization: Bearer own-token\r\n\r\n`);
+        const unmatched = await requestOn(secure, `GET /v1/mcp/own-id HTTP/1.1\r\nHost: ${CONNECT_CONNECTOR_PROXY_HOST}\r\nAuthorization: Bearer own-token\r\n\r\n`);
+        expect(rewritten.statusLine).toContain(String(HTTP_UNAUTHORIZED));
+        expect(unmatched.statusLine).toContain(String(HTTP_UNAUTHORIZED));
+        expect(world.upstreamRequests.map((seen) => ({ url: seen.url, authorization: seen.headers.authorization }))).toEqual([
+          { url: "/v1/mcp/real-id?x=1", authorization: "Bearer lender-token" },
+          { url: "/v1/mcp/own-id", authorization: "Bearer own-token" },
+        ]);
         secure.destroy();
       } finally {
         await close();
@@ -509,9 +536,10 @@ describe("MITM proxy over real sockets", () => {
       const world = makeTlsWorld(ca, upstreamCa, { capture });
       const { connectPort, close } = await world.start();
       try {
-        const attempt = rawAttempt(connectPort, connectHead("mcp-proxy.anthropic.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
+        const attempt = rawAttempt(connectPort, connectHead("example.com", [proxyAuthorizationFor(TEST_CAPABILITY)]));
         expect((await attempt.answer).split("\r\n")[0]).toContain(String(HTTP_OK));
-        expect(connects).toEqual([{ host: "mcp-proxy.anthropic.com", port: HTTPS_PORT, intercepted: false }]);
+        expect(connects).toEqual([{ host: "example.com", port: HTTPS_PORT, intercepted: false }]);
+        // mcp-proxy.anthropic.com is covered separately below: it is intercepted, not blind-tunnelled, now that this surface swaps a borrowed connector call's bearer on it.
         attempt.socket.destroy();
       } finally {
         await close();
@@ -570,7 +598,7 @@ describe("MITM proxy over real sockets", () => {
       const { connectPort, close } = await world.start();
       try {
         const raw = net.connect(connectPort, "127.0.0.1");
-        raw.write(`CONNECT mcp-proxy.anthropic.com:443 HTTP/1.1\r\nHost: mcp-proxy.anthropic.com:443\r\n${proxyAuthorizationFor(TEST_CAPABILITY)}\r\n\r\n`);
+        raw.write(`CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\n${proxyAuthorizationFor(TEST_CAPABILITY)}\r\n\r\n`);
         const echoed = await new Promise<string>((resolve, reject) => {
           let buffer = "";
           function onData(chunk: Buffer): void {

@@ -17,6 +17,7 @@ import {
   type ConnectEffects,
   type ConnectLimits,
   type ConnectLocalSurface,
+  type ConnectServerConfig,
 } from "./connect";
 import { realConnectEffects, realRcEventDial, realRcStreamDial } from "./connectEffects";
 import { rcObserverAsPassthrough, type RcSessionTracker } from "./rcSessions";
@@ -172,6 +173,7 @@ export function makeTlsWorld(
     readonly tapHosts?: readonly string[];
     readonly transparent?: { readonly port: number; readonly capability: string };
     readonly rc?: { readonly tracker: RcSessionTracker; readonly onExchangeSettled?: () => void };
+    readonly rewriteForwardedAuthorization?: ConnectServerConfig["rewriteForwardedAuthorization"];
   } = {},
 ) {
   /** Every tunnel target the surface dialled, so a refusal can be shown never to have reached one. */
@@ -366,6 +368,7 @@ export function makeTlsWorld(
             rejectUnauthorized: true,
           }),
           isLiveCapability: options.isLiveCapability ?? ((token) => token === TEST_CAPABILITY),
+          ...(options.rewriteForwardedAuthorization === undefined ? {} : { rewriteForwardedAuthorization: options.rewriteForwardedAuthorization }),
           ...(options.transparent === undefined
             ? {}
             : {
