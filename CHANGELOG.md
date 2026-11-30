@@ -1,3 +1,10 @@
+## [14.12.4](https://github.com/ExaDev/agent-shim/compare/v14.12.3...v14.12.4) (2026-11-30)
+
+### Bug Fixes
+
+* **launcher:** launch claude's unlisted subcommands without session options ([fa183c0](https://github.com/ExaDev/agent-shim/commit/fa183c0de4d61746ad106ff307b8f4325a80683f))
+* **launcher:** match positional subcommands only where claude does ([154ff7a](https://github.com/ExaDev/agent-shim/commit/154ff7a41947081b243bd0ef558e899e95bd7c94))
+
 ## [14.12.3](https://github.com/ExaDev/agent-shim/compare/v14.12.2...v14.12.3) (2026-11-30)
 
 ### Bug Fixes
