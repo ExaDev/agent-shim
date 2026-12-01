@@ -1,3 +1,9 @@
+## [14.17.0](https://github.com/ExaDev/agent-shim/compare/v14.16.1...v14.17.0) (2026-12-01)
+
+### Features
+
+* **identity:** choose which granted lender serves a server-tool surface ([7f6d378](https://github.com/ExaDev/agent-shim/commit/7f6d3781ed77ac34bb52ea5aa130a22c04d101f5)), references [#929](https://github.com/ExaDev/agent-shim/issues/929) [#932](https://github.com/ExaDev/agent-shim/issues/932)
+
 ## [14.16.1](https://github.com/ExaDev/agent-shim/compare/v14.16.0...v14.16.1) (2026-12-01)
 
 ### Documentation
