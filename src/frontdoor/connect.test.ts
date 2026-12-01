@@ -25,6 +25,8 @@ import {
 
 /** The capability the transparent surface's synthetic session carries in the tests that exercise it. */
 const TRANSPARENT_CAPABILITY = "transparent-test-capability";
+/** How long a rewrite hook's own test delay waits before resolving, to prove the caller really awaits it rather than racing ahead. */
+const REWRITE_DELAY_MS = 5;
 
 
 describe("MITM proxy over real sockets", () => {
@@ -127,6 +129,32 @@ describe("MITM proxy over real sockets", () => {
           { url: "/v1/mcp/real-id?x=1", authorization: "Bearer lender-token" },
           { url: "/v1/mcp/own-id", authorization: "Bearer own-token" },
         ]);
+        secure.destroy();
+      } finally {
+        await close();
+        await world.stop();
+      }
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
+
+  it(
+    "awaits the rewrite hook when it returns a promise, applying its answer before piping",
+    async () => {
+      const world = makeTlsWorld(ca, upstreamCa, {
+        rewriteForwardedAuthorization: async (host, request) => {
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, REWRITE_DELAY_MS);
+          });
+          return host === CONNECT_CONNECTOR_PROXY_HOST && request.url === "/v1/mcp/encoded-id?x=1" ? { authorization: "Bearer lender-token", url: "/v1/mcp/real-id?x=1" } : undefined;
+        },
+      });
+      const { connectPort, close } = await world.start();
+      try {
+        const secure = await connectThroughProxy(connectPort, CONNECT_CONNECTOR_PROXY_HOST, ca.certPem);
+        const rewritten = await requestOn(secure, `GET /v1/mcp/encoded-id?x=1 HTTP/1.1\r\nHost: ${CONNECT_CONNECTOR_PROXY_HOST}\r\nAuthorization: Bearer own-token\r\n\r\n`);
+        expect(rewritten.statusLine).toContain(String(HTTP_UNAUTHORIZED));
+        expect(world.upstreamRequests.map((seen) => ({ url: seen.url, authorization: seen.headers.authorization }))).toEqual([{ url: "/v1/mcp/real-id?x=1", authorization: "Bearer lender-token" }]);
         secure.destroy();
       } finally {
         await close();

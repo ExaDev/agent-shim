@@ -370,9 +370,9 @@ export interface ConnectServerConfig {
   /** Where non-routed paths on one host's terminated session are piped: that host's own real upstream over TLS. */
   readonly upstreamFor: (host: string) => ConnectForwardTarget;
   /**
-   * Rewrites a non-routed request's `authorization` header and, since the lender's own connector carries a different id than the one this swap decodes it from, its URL, before it is piped to `host`'s real upstream: the one host (`CONNECT_CONNECTOR_PROXY_HOST`) and reason this surface edits a request at all, a connector call whose id names a lender the session's identity currently holds a `connectors` grant from. Undefined, or no call at all, leaves the request exactly as the client sent it; `tunnelToken` is the CONNECT capability this session presented (absent on the transparent surface, which resolves no identity).
+   * Rewrites a non-routed request's `authorization` header and, since a lender's own connector or artifact carries a different id or needs a different slug lookup than the one this swap decodes it from, its URL, before it is piped to `host`'s real upstream: a connector call whose id names a lender the session's identity currently holds a `connectors` grant from (`CONNECT_CONNECTOR_PROXY_HOST` only), or an artifact path naming a slug a `artifacts`-granted lender owns (any intercepted host, since artifacts share the API host with everything else). Undefined, or no call at all, leaves the request exactly as the client sent it; `tunnelToken` is the CONNECT capability this session presented (absent on the transparent surface, which resolves no identity). May return a promise: the caller already awaits other effects before this one runs, and the request stays paused until it is piped, so awaiting here loses no body.
    */
-  readonly rewriteForwardedAuthorization?: (host: string, request: IncomingMessage, tunnelToken: string | undefined) => { readonly authorization: string; readonly url: string } | undefined;
+  readonly rewriteForwardedAuthorization?: (host: string, request: IncomingMessage, tunnelToken: string | undefined) => { readonly authorization: string; readonly url: string } | undefined | Promise<{ readonly authorization: string; readonly url: string } | undefined>;
   /** Whether a capability presented as a CONNECT request's proxy credential belongs to a live launch: the same constant-time check against the same registry the routed pipeline's admission makes, read fresh on every call because launches come and go. */
   readonly isLiveCapability: (token: string) => boolean;
   /**
@@ -545,7 +545,7 @@ export async function startConnectServer(config: ConnectServerConfig, effects: C
         answerAndClose(response, REQUEST_STATUS.notFound);
         return;
       }
-      const rewritten = config.rewriteForwardedAuthorization?.(host, request, tunnelTokens.get(request.socket));
+      const rewritten = await config.rewriteForwardedAuthorization?.(host, request, tunnelTokens.get(request.socket));
       if (rewritten !== undefined) {
         request.headers.authorization = rewritten.authorization;
         request.url = rewritten.url;
