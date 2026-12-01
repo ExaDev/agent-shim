@@ -1,3 +1,9 @@
+## [14.17.2](https://github.com/ExaDev/agent-shim/compare/v14.17.1...v14.17.2) (2026-12-01)
+
+### Bug Fixes
+
+* **frontdoor:** send anthropic-version when fetching a lender's connector list ([6f356e0](https://github.com/ExaDev/agent-shim/commit/6f356e0f6cbe197e307190d14337dc1f13926484))
+
 ## [14.17.1](https://github.com/ExaDev/agent-shim/compare/v14.17.0...v14.17.1) (2026-12-01)
 
 ### Documentation
