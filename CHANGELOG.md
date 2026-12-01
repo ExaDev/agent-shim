@@ -1,3 +1,9 @@
+## [14.19.0](https://github.com/ExaDev/agent-shim/compare/v14.18.0...v14.19.0) (2026-12-01)
+
+### Features
+
+* **frontdoor:** let the connect-path authorization rewrite hook return a promise ([241d213](https://github.com/ExaDev/agent-shim/commit/241d213886eac78f82127d997cc30966e1499d32)), references [#931](https://github.com/ExaDev/agent-shim/issues/931)
+
 ## [14.18.0](https://github.com/ExaDev/agent-shim/compare/v14.17.2...v14.18.0) (2026-12-01)
 
 ### Features
