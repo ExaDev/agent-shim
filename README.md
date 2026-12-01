@@ -19,11 +19,13 @@ Keeping these separate matters because they answer different questions. "Which l
 
 ## Install
 
+[Claude Code](https://claude.com/claude-code) must already be installed; agent-shim launches it rather than bundling it.
+
 ```bash
 curl -fsSL https://github.com/ExaDev/agent-shim/releases/latest/download/install.sh | sh
 ```
 
-This installs `agent-shim` alone into `~/.local/bin`; your existing `claude` command is left untouched. `agent-shim run [args...]` reaches the same identity-resolve, farm-resync, spawn pipeline a `claude`-named binary would, so every feature already works with no further setup. Run `agent-shim shim enable` once for the shorter `claude @<name>` form (`shim disable` reverses it).
+This installs `agent-shim` alone into `~/.local/bin`; your existing `claude` command is left untouched. Add `~/.local/bin` to `PATH` if a shell's default doesn't already include it (`export PATH="$HOME/.local/bin:$PATH"`), since the commands below run `agent-shim` by bare name. `agent-shim run [args...]` reaches the same identity-resolve, farm-resync, spawn pipeline a `claude`-named binary would, so every feature already works with no further setup. Run `agent-shim shim enable` once for the shorter `claude @<name>` form (`shim disable` reverses it).
 
 Also available: npm (`npm install -g agent-shim`, needs Node 22.18 or later, or 24 and above), Homebrew (`brew install ExaDev/agent-shim/agent-shim`), Scoop on Windows, a scoped GitHub Packages alias, and installing straight from the git repository with no registry at all. Each channel's exact commands, the platform support matrix, and the one architecture (macOS x64) that needs a different install path are in [docs/installation.md](docs/installation.md).
 
@@ -193,6 +195,7 @@ Issues and pull requests are welcome. Please keep the tool itself free of assump
 - [docs/rc-agent-events.md](docs/rc-agent-events.md): the task and subagent lifecycle events a Remote Control session's read stream carries, and the keys that join them to the transcripts on disk.
 - [docs/rc-session-events.md](docs/rc-session-events.md): one event stream across every observed Remote Control session (appearances and endings, worker state changes, pending-request births and retirements), its cursors and resume, and the explicit expiry when a cursor can no longer be honoured.
 - [docs/agent-transcripts.md](docs/agent-transcripts.md): how Claude Code lays out a session's subagents, forks, workflow runs, tasks, teams and jobs on disk, and which fields are always present.
+- [docs/claude-code-service-contracts.md](docs/claude-code-service-contracts.md): captured contracts of Claude Code's own service calls (connectors, artifacts, Remote Control, tool surfaces, login renewal), including a live cross-login probe against two real logins.
 
 ## License
 
