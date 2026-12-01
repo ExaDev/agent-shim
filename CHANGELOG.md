@@ -1,3 +1,10 @@
+## [14.17.1](https://github.com/ExaDev/agent-shim/compare/v14.17.0...v14.17.1) (2026-12-01)
+
+### Documentation
+
+* confirm the real client publishes despite the REST route's 404 ([0a08a1b](https://github.com/ExaDev/agent-shim/commit/0a08a1bd321d62e2329891498034e133b105ccbf))
+* state the Claude Code prerequisite, PATH note, and the missing contracts doc reference ([a563ad7](https://github.com/ExaDev/agent-shim/commit/a563ad7708ee3ed86c67cd737e66ecaac100aafd))
+
 ## [14.17.0](https://github.com/ExaDev/agent-shim/compare/v14.16.1...v14.17.0) (2026-12-01)
 
 ### Features
