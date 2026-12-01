@@ -1,3 +1,12 @@
+## [14.16.1](https://github.com/ExaDev/agent-shim/compare/v14.16.0...v14.16.1) (2026-12-01)
+
+### Documentation
+
+* record a live cross-login probe of connectors, artifacts and tools ([08491a2](https://github.com/ExaDev/agent-shim/commit/08491a2a48d6f0f497a3137e410f80e95d66f56b))
+* record that a Remote Control session is scoped to its creator ([a66b5fc](https://github.com/ExaDev/agent-shim/commit/a66b5fc6ea25092b31ff12ad0353d4ce60442b73))
+* record that auth status does not refresh an expired login ([5b6e670](https://github.com/ExaDev/agent-shim/commit/5b6e670f9a52281d3499cc92af5141ed81db7467))
+* record that claude.ai accepts a door-originated worker's writes ([95bb953](https://github.com/ExaDev/agent-shim/commit/95bb953cf9283270184544189362596879657e2c))
+
 ## [14.16.0](https://github.com/ExaDev/agent-shim/compare/v14.15.0...v14.16.0) (2026-12-01)
 
 ### Features
