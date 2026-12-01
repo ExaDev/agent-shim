@@ -1,3 +1,9 @@
+## [14.14.0](https://github.com/ExaDev/agent-shim/compare/v14.13.0...v14.14.0) (2026-12-01)
+
+### Features
+
+* **frontdoor:** name a session's Remote Control controllers ([c401d3e](https://github.com/ExaDev/agent-shim/commit/c401d3e77bed8caaf496e5649de35170db6631a7)), references [#932](https://github.com/ExaDev/agent-shim/issues/932) [#929](https://github.com/ExaDev/agent-shim/issues/929) [#930](https://github.com/ExaDev/agent-shim/issues/930)
+
 ## [14.13.0](https://github.com/ExaDev/agent-shim/compare/v14.12.5...v14.13.0) (2026-11-30)
 
 ### Features
