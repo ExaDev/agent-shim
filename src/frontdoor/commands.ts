@@ -72,6 +72,7 @@ import { FRONTDOOR_START_TIMEOUT_MS } from "./ensure";
 import type { ListenSource, Predecessor } from "./handover";
 import { predecessorOfThisProcess, realHandOverListeners } from "./realHandover";
 import { realRestartFrontDoor } from "./realFrontDoorPort";
+import { registerFrontdoorStartCommand } from "./frontdoorStartCommand";
 import { registerRcCommand } from "./rcCommands";
 import { createRcControlHandler } from "./rcControl";
 import { createRcCredentialStore } from "./rcCredentialStore";
@@ -837,6 +838,8 @@ export function registerFrontDoorCommand(program: Command, deps: CommandDeps): v
       }),
     ["agent-shim frontdoor restart", "agent-shim frontdoor restart --json"],
   );
+
+  registerFrontdoorStartCommand(frontdoor, paths, spawnDetachedSupervisor);
 
   // The whole `frontdoor rc` verb tree lives in its own module, registered here so the command layout reads in one place.
   registerRcCommand(frontdoor, paths);

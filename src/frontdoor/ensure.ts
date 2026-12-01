@@ -244,6 +244,29 @@ export function ensureFrontDoor(params: {
 /** The outcome of `restartFrontDoor`: `not-running` when no door was serving (nothing is started: a door exists only for sessions that need one), else the pid replaced and the pid now serving. */
 export type RestartFrontDoorResult = { readonly action: "not-running" } | { readonly action: "restarted"; readonly previousPid: number; readonly pid: number };
 
+export type StartFrontDoorResult = { readonly action: "already-running"; readonly pid: number } | { readonly action: "started"; readonly pid: number };
+
+/**
+ * Starts a front door when none is serving, exactly as a launch's own lazy start would, without spawning a `claude` process: the one gap `restartFrontDoor` leaves, since it is deliberately a no-op with nothing already running. Attaches to an existing, healthy door rather than starting a second one. The watchdog that notices a dead supervisor calls this, not `restartFrontDoor`.
+ */
+export function startFrontDoor(params: { readonly paths: LayoutPaths; readonly pid: number; readonly ports: EnsureFrontDoorPorts }): StartFrontDoorResult {
+  const { paths, ports } = params;
+  const previousPid = readFrontDoorState(ports.fs, paths.frontdoorStateFile)?.supervisorPid;
+  if (previousPid !== undefined && ports.isRunning(previousPid)) {
+    return { action: "already-running", pid: previousPid };
+  }
+  try {
+    ensureFrontDoor({ paths, launcherPid: params.pid, ports });
+  } finally {
+    removeFrontDoorSession(ports.fs, paths.frontdoorSessionsDir, params.pid);
+  }
+  const pid = readFrontDoorState(ports.fs, paths.frontdoorStateFile)?.supervisorPid;
+  if (pid === undefined) {
+    throw new FrontDoorStartError(`the front door was started but its state records no supervisor. Daemon log: ${paths.frontdoorLogPath}`);
+  }
+  return { action: "started", pid };
+}
+
 /**
  * Replaces the serving front door in place, and the session registry is on disk, so every session already running reaches the new door on its next request. A door that can hand its listeners over (protocol `FRONT_DOOR_HANDOVER_PROTOCOL` or later, on a platform that can deliver the request) starts its successor from the installed binary itself and passes it the listening sockets, so the sticky addresses never stop accepting; an older door is asked to exit and a fresh one binds the same sticky ports once it has let them go, and connections made in between are refused. Either way the old door drains (see `FrontDoorSupervisorPorts.retire`): tunnels and responses already open finish on it, while the sessions it terminates, Remote Control attachments among them, reconnect to the new door and resume from their persisted cursors. A door from before the drain exits at once and drops everything it carried.
  *

@@ -11,7 +11,7 @@ import { savedCatalogueFingerprint } from "../codex/catalogueCredential";
 import { realFarmFs, realIsFrontDoorSupervisor, realIsProcessRunning, realSleepSync, type DaemonSpawner } from "../realPorts";
 import { appendDoorLog } from "./doorLog";
 import type { RequestedReplacementReason } from "./replacement";
-import { ensureFrontDoor, FRONTDOOR_LAUNCHER_POLL_MS, restartFrontDoor, type EnsureFrontDoorPorts, type RestartFrontDoorResult } from "./ensure";
+import { ensureFrontDoor, FRONTDOOR_LAUNCHER_POLL_MS, restartFrontDoor, startFrontDoor, type EnsureFrontDoorPorts, type RestartFrontDoorResult, type StartFrontDoorResult } from "./ensure";
 import { readFrontDoorCodexRecord, readFrontDoorState, removeFrontDoorSession } from "./state";
 import { readCatalogueFailure, readCatalogueStatus } from "./catalogueState";
 import { probeFrontDoorSync, requestCatalogueRefreshSync } from "./probe";
@@ -67,6 +67,10 @@ function realEnsurePorts(paths: LayoutPaths, spawnDaemon: DaemonSpawner): Ensure
 /** `restartFrontDoor` over the real effects, spawning the replacement through `spawnDaemon`. */
 export function realRestartFrontDoor(paths: LayoutPaths, spawnDaemon: DaemonSpawner, reason: RequestedReplacementReason): RestartFrontDoorResult {
   return restartFrontDoor({ paths, pid: process.pid, reason, ports: realEnsurePorts(paths, spawnDaemon) });
+}
+
+export function realStartFrontDoor(paths: LayoutPaths, spawnDaemon: DaemonSpawner): StartFrontDoorResult {
+  return startFrontDoor({ paths, pid: process.pid, ports: realEnsurePorts(paths, spawnDaemon) });
 }
 
 /** The real `FrontDoorPort` for one launch: `ensure` runs the lock-and-poll coordination, authenticates the listener and registers this launcher; `release` removes its registration. */

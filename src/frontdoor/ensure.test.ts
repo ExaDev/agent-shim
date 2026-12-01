@@ -4,7 +4,7 @@ import { buildLayoutPaths } from "../paths";
 import { createFakeFarmFs } from "../test-helpers";
 import { enterProcessRole, BlockingInEventLoopError } from "../processRole";
 import { realSleepSync } from "../realPorts";
-import { FRONTDOOR_START_TIMEOUT_MS, ensureFrontDoor, FrontDoorStartError, restartFrontDoor } from "./ensure";
+import { FRONTDOOR_START_TIMEOUT_MS, ensureFrontDoor, FrontDoorStartError, restartFrontDoor, startFrontDoor } from "./ensure";
 import type { ListenerVerdict } from "./probe";
 import { FRONT_DOOR_HANDOVER_PROTOCOL, FRONT_DOOR_PROTOCOL, writeFrontDoorSession, writeFrontDoorState } from "./state";
 
@@ -616,6 +616,24 @@ describe("ensureFrontDoor", () => {
     expect(restartFrontDoor({ paths, pid: LAUNCHER_PID, reason: "restart-command", ports: world.ports })).toEqual({ action: "not-running" });
     expect(world.spawns).toEqual([]);
     expect(world.stops).toEqual([]);
+  });
+});
+
+describe("startFrontDoor", () => {
+  it("starts a fresh door when none is serving, the gap restartFrontDoor leaves on purpose", () => {
+    const world = makeWorld({ spawnedPid: SUPERVISOR_PID, spawnedPort: PORT });
+    const result = startFrontDoor({ paths, pid: LAUNCHER_PID, ports: world.ports });
+    expect(result).toEqual({ action: "started", pid: SUPERVISOR_PID });
+    expect(world.spawns.length).toBeGreaterThan(0);
+    expect(world.sessionToken(LAUNCHER_PID)).toBeUndefined();
+  });
+
+  it("attaches to an existing, healthy door rather than starting a second one", () => {
+    const world = makeWorld();
+    world.writeReadyState(PORT, SUPERVISOR_PID, FRONT_DOOR_PROTOCOL);
+    const result = startFrontDoor({ paths, pid: LAUNCHER_PID, ports: world.ports });
+    expect(result).toEqual({ action: "already-running", pid: SUPERVISOR_PID });
+    expect(world.spawns).toEqual([]);
   });
 });
 
