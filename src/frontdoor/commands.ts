@@ -19,7 +19,7 @@ import { HEADROOM_POLL_MS } from "../headroom/supervisor";
 import { requestAccountMove } from "../supervise/registry";
 import { createTargetObservationStore } from "../selection/targetStore";
 import { checkForUpdate } from "../update/commands";
-import { createIdentityNameReader, identityDirectoryOfName, identityIdOf, identityLabeller, listAnchoredIdentities, listIdentities, usageSnapshotOfName, wiredConnectorProxyAuthorizationRewriter, wiredMergeConnectorList } from "../identityStore";
+import { createIdentityNameReader, identityDirectoryOfName, identityIdOf, identityLabeller, listAnchoredIdentities, listIdentities, usageSnapshotOfName, wiredAuthorizationRewriter, wiredMergeConnectorList } from "../identityStore";
 import { readJobs } from "../jobStore";
 import { refreshStalePoolMembers } from "../launcher/poolRefresh";
 import { ANTHROPIC_USAGE_FRESHNESS_MS } from "../usage/anthropicUsageRefresh";
@@ -710,7 +710,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
           },
           leafFor,
           upstreamFor: (host) => ({ host, port: HTTPS_PORT, tls: true }),
-          rewriteForwardedAuthorization: wiredConnectorProxyAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realRunPort, platform: process.platform }),
+          rewriteForwardedAuthorization: wiredAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realRunPort, platform: process.platform }),
           isLiveCapability: isLiveToken,
           ...(wantedTransparentPort === undefined || Number.isNaN(wantedTransparentPort) ? {} : { transparentPort: wantedTransparentPort, ...(transparentCapability === undefined ? {} : { transparentCapability }) }),
           limits: CONNECT_LIMITS,

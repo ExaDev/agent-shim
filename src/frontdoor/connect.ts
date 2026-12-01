@@ -530,6 +530,14 @@ export async function startConnectServer(config: ConnectServerConfig, effects: C
         return;
       }
       if (host === config.routedHost && servedByPipeline(request.url)) {
+        // A first-party tool-surface call whose borrower chose a lender is piped upstream under that lender's bearer instead of served by the pipeline, which only knows the launch's own login; with no choice the hook answers undefined and the pipeline serves it as before.
+        const lent = ownedBySurface(request.socket) ? undefined : await config.rewriteForwardedAuthorization?.(host, request, tunnelTokens.get(request.socket));
+        if (lent !== undefined) {
+          request.headers.authorization = lent.authorization;
+          request.url = lent.url;
+          effects.forwardHttp(config.upstreamFor(host), request, response, config.capture?.observePassthrough(request));
+          return;
+        }
         const tunnelToken = tunnelTokens.get(request.socket);
         if (tunnelToken !== undefined && request.headers[AUTH_HEADER] === undefined) {
           request.headers[AUTH_HEADER] = tunnelToken;

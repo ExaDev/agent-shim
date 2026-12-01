@@ -24,6 +24,7 @@ import { FARM_SUFFIX_PATTERN, IDENTITY_FILE, freeIdentityId, identityIdIn, ident
 import { liveLaunchesOn } from "./launcher/launchRecords";
 import { withGrant, withoutGrant, type GrantFeature, type IdentityGrant } from "./identityGrants";
 import { connectorProxyAuthorizationRewriter } from "./connectorProxyAuth";
+import { toolSurfaceAuthorizationRewriter } from "./toolSurfaceAuth";
 import { wiredMergeConnectorList as wiredMergeConnectorListFn } from "./connectorListMerge";
 import type { ConnectServerConfig } from "./frontdoor/connect";
 import { lenderLoginUsable, readLenderLogin, type LenderLoginPorts } from "./lenderLogin";
@@ -667,16 +668,24 @@ export function listIdentities(paths: LayoutPaths): readonly IdentityListing[] {
 }
 
 /**
- * `rewriteForwardedAuthorization` wired to this machine: `paths` for the identities and their logins, `identityOfToken` for the capability-to-identity lookup every launch's CONNECT session carries (the door's own session registry), and the ports a lender's stored login is read through.
+ * The door's whole `rewriteForwardedAuthorization`: the connector-proxy swap and the first-party tool-surface swap over the same grants, each answering only for its own host and paths, so the first answer wins and a request neither claims is left as the client sent it.
  */
-export function wiredConnectorProxyAuthorizationRewriter(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, loginPorts: LenderLoginPorts): ConnectServerConfig["rewriteForwardedAuthorization"] {
-  return connectorProxyAuthorizationRewriter({
+export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, loginPorts: LenderLoginPorts): NonNullable<ConnectServerConfig["rewriteForwardedAuthorization"]> {
+  const connector = connectorProxyAuthorizationRewriter({
     identityOfToken,
     identities: () => listIdentities(paths).flatMap((entry) => (entry.problem === undefined ? [{ id: entry.id, name: entry.name, grants: entry.identity.grants }] : [])),
     identitiesDir: paths.identitiesDir,
     loginPorts,
     now: Date.now,
   });
+  const tools = toolSurfaceAuthorizationRewriter({
+    identityOfToken,
+    identities: () => listIdentities(paths).flatMap((entry) => (entry.problem === undefined ? [{ id: entry.id, name: entry.name, grants: entry.identity.grants, toolLogins: entry.identity.toolLogins }] : [])),
+    identitiesDir: paths.identitiesDir,
+    loginPorts,
+    now: Date.now,
+  });
+  return (host, request, tunnelToken) => connector(host, request, tunnelToken) ?? tools(host, request, tunnelToken);
 }
 
 /**
