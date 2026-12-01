@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 
+import { markLaunchedChild } from "../launcher/launchLoop";
 import type { LogPort, SpawnResult, SupervisedSpawnPort } from "../launcher/ports";
 import { realFarmFs } from "../realPorts";
 import { spawnSyncBlocking } from "../blockingSpawn";
@@ -9,7 +10,7 @@ import type { SignalPort, TimerPort } from "./supervise";
 /** The real `SupervisedSpawnPort`: the child keeps the terminal, and its exit is a promise that never rejects. */
 export const realSupervisedSpawnPort: SupervisedSpawnPort = {
   spawn(command, args, options) {
-    const child = spawn(command, [...args], { stdio: options.stdio, env: { ...options.env } });
+    const child = spawn(command, [...args], { stdio: options.stdio, env: markLaunchedChild(options.env, process.pid) });
     const exit = new Promise<SpawnResult>((resolve) => {
       child.once("error", (error) => {
         resolve({ status: null, signal: null, error });

@@ -22,6 +22,7 @@ import { sameDirectory } from "./sameDirectory";
 import type { FarmFs, FsPort, HeadroomPort, LogPort, ProcPort, RunPort, SpawnPort } from "./launcher/ports";
 import type { AsyncRun } from "./replayRun";
 import type { HoldPort } from "./launcher/hold";
+import { markLaunchedChild } from "./launcher/launchLoop";
 import { createLogPort, styleTextFor } from "./logStyle";
 
 function isEnoent(error: unknown): boolean {
@@ -777,7 +778,7 @@ export function realHeadroomPort(paths: LayoutPaths, options: { readonly spawnDa
 /** The real `SpawnPort`, backed by `node:child_process`'s `spawnSync` — the Node equivalent of the legacy bash tool's `exec`. */
 export const realSpawnPort: SpawnPort = {
   spawnSync(command, args, options) {
-    const result = spawnSyncUnbounded("a spawned program", command, args, options);
+    const result = spawnSyncUnbounded("a spawned program", command, args, { ...options, env: markLaunchedChild(options.env, process.pid) });
     return { status: result.status, signal: result.signal, ...(result.error === undefined ? {} : { error: result.error }) };
   },
 };

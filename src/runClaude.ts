@@ -11,6 +11,7 @@ import { refreshPools } from "./poolUsageRefresh";
 import { runSupervised, supervisesLaunch } from "./supervise/launch";
 import { prepareLaunch, runLauncher } from "./launcher";
 import { parseLauncherArgv } from "./launcher/argv";
+import { refuseLaunchLoop } from "./launcher/launchLoop";
 import { splitExtraFlags } from "./launcher/extraFlags";
 import { IdentityPickerCancelledError } from "./launcher/runPicker";
 import { runNativeLaunch } from "./launcher/native";
@@ -21,6 +22,7 @@ import { ownEntry } from "./ownEntry";
 
 /** Runs the launcher pipeline. `argvOverride`, when given, replaces `realProcPort`'s own `process.argv.slice(2)`; this is what lets `agent-shim run [args...]` reach the identical pipeline the `claude` binary name uses, fed the args Commander collected instead of the real argv. */
 export async function runClaude(argvOverride?: readonly string[]): Promise<void> {
+  refuseLaunchLoop(process.env, process.ppid);
   const paths = resolveLayoutPaths();
   const launchProc = argvOverride === undefined ? realProcPort : { ...realProcPort, argv: argvOverride };
   const nativeArgv = parseLauncherArgv(launchProc.argv);

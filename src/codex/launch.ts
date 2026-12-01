@@ -15,6 +15,7 @@ import { buildCliOverride } from "../launcher/cliOverride";
 import { recoverFarmWarning, resyncFarm } from "../launcher/farm";
 import { decideConfigProfile, decideIdentity, readActiveIdentity } from "../launcher/identity";
 import type { FarmFs, SupervisedSpawnPort } from "../launcher/ports";
+import { refuseLaunchLoop } from "../launcher/launchLoop";
 import { childExitCode } from "../launcher/spawn";
 import type { LayoutPaths } from "../paths";
 import { findExecutableInDir, realContentSourcePath, realFarmFs, realIsProcessRunning, realRunPort, realSleepSync, resolveGitBranch } from "../realPorts";
@@ -149,6 +150,7 @@ export async function runCodexChild(plan: ReturnType<typeof prepareCodexLaunch>,
 
 /** Real CLI wiring. Construction of buildProgram never calls this function. */
 export async function runCodex(paths: LayoutPaths, argv: readonly string[]): Promise<void> {
+  refuseLaunchLoop(process.env, process.ppid);
   const own = resolveOwnBinaryCheck(paths, realContentSourcePath());
   const resolveBinary = (): string => {
     const explicit = process.env.AGENT_SHIM_CODEX_BIN;
