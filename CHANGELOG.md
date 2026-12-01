@@ -1,3 +1,9 @@
+## [14.18.0](https://github.com/ExaDev/agent-shim/compare/v14.17.2...v14.18.0) (2026-12-01)
+
+### Features
+
+* **frontdoor:** add frontdoor start, the lazy-start path restart leaves out ([b655967](https://github.com/ExaDev/agent-shim/commit/b655967f94ae2c60a9b1d08332e15a4208e1a0ae))
+
 ## [14.17.2](https://github.com/ExaDev/agent-shim/compare/v14.17.1...v14.17.2) (2026-12-01)
 
 ### Bug Fixes
