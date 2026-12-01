@@ -1,3 +1,9 @@
+## [14.16.0](https://github.com/ExaDev/agent-shim/compare/v14.15.0...v14.16.0) (2026-12-01)
+
+### Features
+
+* **frontdoor:** decide an artifact's owner across a borrower's grants ([8aa01a2](https://github.com/ExaDev/agent-shim/commit/8aa01a28df44ed89de6dd4b65696727e2859705b)), references [#932](https://github.com/ExaDev/agent-shim/issues/932) [#929](https://github.com/ExaDev/agent-shim/issues/929) [#931](https://github.com/ExaDev/agent-shim/issues/931)
+
 ## [14.15.0](https://github.com/ExaDev/agent-shim/compare/v14.14.0...v14.15.0) (2026-12-01)
 
 ### Features
