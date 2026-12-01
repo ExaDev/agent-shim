@@ -1,3 +1,15 @@
+## [14.15.0](https://github.com/ExaDev/agent-shim/compare/v14.14.0...v14.15.0) (2026-12-01)
+
+### Features
+
+* **frontdoor:** merge a borrower's connectors into GET /v1/mcp_servers ([c1f9c20](https://github.com/ExaDev/agent-shim/commit/c1f9c20bc9c036943c32beaa48ec0536475510da)), references [#929](https://github.com/ExaDev/agent-shim/issues/929) [#932](https://github.com/ExaDev/agent-shim/issues/932)
+* **frontdoor:** swap a borrowed connector call's bearer at the door ([99047f9](https://github.com/ExaDev/agent-shim/commit/99047f9e3256fecccd7b5e49a7801474f1728e1f)), references [#929](https://github.com/ExaDev/agent-shim/issues/929) [#932](https://github.com/ExaDev/agent-shim/issues/932)
+* **identity:** read a lender's stored claude.ai login for a borrowed request ([dc31aca](https://github.com/ExaDev/agent-shim/commit/dc31acad049ccfd9ef35347d9528b42d08a801aa)), references [#929](https://github.com/ExaDev/agent-shim/issues/929) [#932](https://github.com/ExaDev/agent-shim/issues/932)
+
+### Bug Fixes
+
+* **frontdoor:** keep a self-hosted launch off the connector-proxy host ([09fb4bd](https://github.com/ExaDev/agent-shim/commit/09fb4bd182d416a2b5926445dacaafb9fe9cda6b)), references [#929](https://github.com/ExaDev/agent-shim/issues/929) [#932](https://github.com/ExaDev/agent-shim/issues/932)
+
 ## [14.14.0](https://github.com/ExaDev/agent-shim/compare/v14.13.0...v14.14.0) (2026-12-01)
 
 ### Features
