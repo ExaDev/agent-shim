@@ -20,7 +20,7 @@ describe("fetchLenderConnectors", () => {
   it("returns the data array on a 200 answer in the documented shape", async () => {
     const httpGet = vi.fn().mockResolvedValue({ status: HTTP_OK, text: JSON.stringify({ data: [{ id: "a" }], next_page: null }) });
     expect(await fetchLenderConnectors(httpGet, "https://api.example", "tok")).toEqual([{ id: "a" }]);
-    expect(httpGet).toHaveBeenCalledWith("https://api.example/v1/mcp_servers?limit=1000&include_additional_installs=true", expect.objectContaining({ authorization: "Bearer tok" }), expect.anything());
+    expect(httpGet).toHaveBeenCalledWith("https://api.example/v1/mcp_servers?limit=1000&include_additional_installs=true", { authorization: "Bearer tok", "anthropic-beta": "mcp-servers-2025-12-04", "mcp-protocol-version": "2025-11-25", "anthropic-version": "2023-06-01" }, expect.anything());
   });
 
   it("returns undefined for a non-200 answer, an unparseable body, or a thrown error, never throwing itself", async () => {
