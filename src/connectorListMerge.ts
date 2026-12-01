@@ -20,6 +20,7 @@ const LENDER_CONNECTORS_TIMEOUT_MS = 5000;
 /** The exact query Claude Code sends for its own connector list, replayed by the door for each lender with that lender's own bearer. */
 const MCP_SERVERS_PATH = "/v1/mcp_servers?limit=1000&include_additional_installs=true";
 const MCP_SERVERS_BETA = "mcp-servers-2025-12-04";
+const ANTHROPIC_VERSION = "2023-06-01";
 
 /** `data` from one lender's own `GET /v1/mcp_servers` answer, or undefined when the call failed, timed out, or did not answer the documented shape: a lender the door cannot currently read contributes nothing, never an error the borrower's own list has to carry. */
 export async function fetchLenderConnectors(httpGet: ConnectorListHttpGet, apiBase: string, bearer: string): Promise<readonly ConnectorEntry[] | undefined> {
@@ -28,7 +29,7 @@ export async function fetchLenderConnectors(httpGet: ConnectorListHttpGet, apiBa
     controller.abort();
   }, LENDER_CONNECTORS_TIMEOUT_MS);
   try {
-    const response = await httpGet(`${apiBase}${MCP_SERVERS_PATH}`, { authorization: `Bearer ${bearer}`, "anthropic-beta": MCP_SERVERS_BETA, "mcp-protocol-version": "2025-11-25" }, controller.signal);
+    const response = await httpGet(`${apiBase}${MCP_SERVERS_PATH}`, { authorization: `Bearer ${bearer}`, "anthropic-beta": MCP_SERVERS_BETA, "mcp-protocol-version": "2025-11-25", "anthropic-version": ANTHROPIC_VERSION }, controller.signal);
     if (response.status !== HTTP_STATUS.ok) {
       return undefined;
     }
