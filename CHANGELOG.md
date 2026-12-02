@@ -1,3 +1,9 @@
+## [14.19.2](https://github.com/ExaDev/agent-shim/compare/v14.19.1...v14.19.2) (2026-12-02)
+
+### Bug Fixes
+
+* **launcher:** name the Remote Control session from --name ([dcfbe61](https://github.com/ExaDev/agent-shim/commit/dcfbe61442a005eb24141dae287832c2d86a55a0))
+
 ## [14.19.1](https://github.com/ExaDev/agent-shim/compare/v14.19.0...v14.19.1) (2026-12-02)
 
 ### Bug Fixes
