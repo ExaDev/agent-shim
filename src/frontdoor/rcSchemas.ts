@@ -47,6 +47,15 @@ export const RcPendingRequestSummarySchema = z.strictObject({
   observedAt: z.number(),
 });
 
+/** What the API host says about one session: its own `status` (`active`, or `archived` once the user archives it in claude.ai) with the worker and connection facts it reports beside it, or why the door could not read it. `unknown` is never `active`: a refused or unreachable read says nothing about the session. */
+const RcServerStateSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("read"), status: z.string(), workerStatus: z.string().optional(), connectionStatus: z.string().optional() }),
+  z.strictObject({ kind: z.literal("unknown"), reason: z.string() }),
+]);
+
+/** One session's server-side state, as the status surface reports it. */
+export type RcServerState = z.infer<typeof RcServerStateSchema>;
+
 /** One observed session as the status surface reports it: the list summary plus what the worker's own exchanges carried and the requests awaiting an answer. */
 const RcSessionStatusSchema = z.strictObject({
   ...RcSessionSummarySchema.shape,
@@ -273,7 +282,7 @@ export const RcVersionGateWarningsSchema = z.readonly(z.array(z.string()).min(1)
 const RcSessionRouteSchema = z.union([z.strictObject({ route: RcSessionCommandRouteSchema, warnings: RcVersionGateWarningsSchema }), z.strictObject({ route: z.null(), refused: z.string() })]);
 
 /** The status read's answer: each session's status with the route the verbs would take for it. */
-export const RcStatusOutputSchema = z.strictObject({ statuses: z.readonly(z.array(z.strictObject({ ...RcSessionStatusSchema.shape, route: RcSessionRouteSchema }))) });
+export const RcStatusOutputSchema = z.strictObject({ statuses: z.readonly(z.array(z.strictObject({ ...RcSessionStatusSchema.shape, route: RcSessionRouteSchema, serverState: RcServerStateSchema }))) });
 
 /** One session as the status read reports it, its route included. */
 export type RcSessionStatusWithRoute = z.infer<typeof RcStatusOutputSchema>["statuses"][number];

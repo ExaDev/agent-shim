@@ -257,6 +257,7 @@ describe("the page's script against the door's protocol", () => {
       compact: unexercisedCommand,
       turn: unexercisedCommand,
       routeOf: async () => await Promise.resolve({ route: null, refused: "unexercised" }),
+      serverStateOf: async () => await Promise.resolve({ kind: "unknown" as const, reason: "unexercised" }),
       fanout: { publish: () => undefined, subscribe: () => () => undefined },
     });
     const server = http.createServer((request, response) => {

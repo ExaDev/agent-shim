@@ -14,7 +14,7 @@ import { createRcControlHandler, frontDoorRcControl, realRcControlTransport, typ
 import { createRcCredentialStore } from "./rcCredentialStore";
 import { RC_SESSION_EVENT_LOG_CAPACITY, createRcSessionEventLog, type RcSessionEventLog } from "./rcEventLog";
 import { RC_IDLE_EXPIRY_MS, createRcSessionTracker, type RcSessionTracker } from "./rcSessions";
-import { answerRcControlRequest, authenticateRcSessionMcpServer, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, teleportRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcEventDial, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
+import { answerRcControlRequest, authenticateRcSessionMcpServer, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcServerState, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, teleportRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcEventDial, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
 import { RC_STREAM_BACKOFF_MS, createRcEventFanout, createRcStreamHub, type RcStreamHub } from "./rcStream";
 import type { RcStreamEvent } from "./rcSchemas";
 import { createFrontDoorServer } from "./server";
@@ -111,6 +111,7 @@ function controlRequestOperations(tracker: RcSessionTracker, dial: RcEventDial, 
     compact: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
     turn: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
     routeOf: async () => await Promise.resolve({ route: null, refused: "unexercised" }),
+    serverStateOf: async () => await Promise.resolve({ kind: "unknown" as const, reason: "unexercised" }),
   };
 }
 
@@ -167,6 +168,29 @@ describe("Remote Control observation and injection over the connect surface", ()
   afterEach(() => {
     tracker.close();
   });
+
+  it(
+    "reads the session's server-side state through the door's dial: a GET with the observed bearer, answered as archived",
+    async () => {
+      const world = makeTlsWorld(ca, upstreamCa, { rc: { tracker } });
+      const { connectPort, rcDial, close } = await world.start();
+      try {
+        const secure = await connectThroughProxy(connectPort, CONNECT_INTERCEPT_HOST, ca.certPem);
+        await postOn(secure, "/v1/code/sessions", CREATE_BEARER, JSON.stringify({ bridge: {} }));
+        await settle();
+        const state = await readRcServerState({ credentialOf: tracker.credentialOf, dial: rcDial }, RC_TEST_SESSION_ID);
+        expect(state).toEqual({ kind: "read", status: "archived", workerStatus: "idle", connectionStatus: "disconnected" });
+        const read = world.upstreamRequests.find((seen) => seen.method === "GET" && seen.url === `/v1/code/sessions/${RC_TEST_SESSION_ID}`);
+        expect(read?.headers.authorization).toBe(CREATE_BEARER);
+        expect(read?.headers["anthropic-version"]).toBe(VERSION);
+        expect(read?.headers["content-length"]).toBeUndefined();
+        secure.destroy();
+      } finally {
+        await close();
+      }
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
 
   it(
     "records the session and bearer the door observed from the CLI's own calls, and injects through the door's dial so the API host receives the client-half write",

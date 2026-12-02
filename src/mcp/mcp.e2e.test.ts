@@ -96,6 +96,7 @@ describe("the MCP server over a real door handler", () => {
       compact: async () => await Promise.resolve({ ok: true as const, report: { route: "supervised" as const, trigger: "plugin" } }),
       turn: async () => await Promise.resolve({ ok: true as const, report: { route: "supervised" as const, uuid: "00000000-0000-4000-8000-0000000000a1" } }),
       routeOf: async () => await Promise.resolve({ route: "supervised" as const }),
+      serverStateOf: async () => await Promise.resolve({ kind: "unknown" as const, reason: "unexercised" }),
       fanout: rcFanoutOnDoorHub(createRcEventFanout(), events),
       sessionEvents,
       usageSnapshots: () => [],

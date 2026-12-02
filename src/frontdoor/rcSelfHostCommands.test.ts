@@ -57,6 +57,7 @@ function makeWorld(answer: readonly RcStreamEvent[] = [], injectResult?: RcEvent
       return await Promise.resolve({ status: 200, body: JSON.stringify({ results: [{ sequence_num: String(COMMAND_SEQUENCE) }] }) });
     },
     writeTeleportEvents: async () => await Promise.reject(new Error("unused")),
+    readSession: async () => await Promise.reject(new Error("the status read is not under test")),
   });
   const deps: RcSelfHostCommandDeps = {
     fanout,

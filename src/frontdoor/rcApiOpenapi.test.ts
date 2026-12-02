@@ -163,6 +163,7 @@ const WRITE_DIAL: RcEventDial = {
     return { status: HTTP_STATUS.ok, body: JSON.stringify({ results: [{ sequence_num: WRITE_SEQUENCE_NUM }] }) };
   },
   writeTeleportEvents: async () => await Promise.reject(new Error("no REST test drives the teleport dial")),
+  readSession: async () => await Promise.reject(new Error("the status read is not under test")),
 };
 
 /** The credential the write operations read: the tracker's, except that the worker-only session holds none a client-half write can use (only a worker JWT crossed the door), as the tracker reports for one it observed only through its worker. */
@@ -267,6 +268,7 @@ describe("the door's typed API served as REST with an OpenAPI document", () => {
       compact: async () => await Promise.resolve({ ok: true as const, report: { route: "supervised" as const, trigger: "plugin" } }),
       turn: SESSION_VERBS.turn,
       routeOf: async () => await Promise.resolve({ route: "supervised" as const }),
+      serverStateOf: async () => await Promise.resolve({ kind: "unknown" as const, reason: "unexercised" }),
       fanout,
       sessionEvents: createRcSessionEventLog({ generation: "00000000-0000-4000-8000-0000000000ee", capacity: RC_SESSION_EVENT_LOG_CAPACITY }),
       usageSnapshots: () => [],

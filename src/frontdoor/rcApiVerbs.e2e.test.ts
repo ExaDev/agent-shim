@@ -83,6 +83,7 @@ describe("the wider control-verb family on the door's typed API, end to end over
       goalClear: async (session, options) => noteCommand("goalClear", [session, withoutSignal(options)], { route: "supervised" as const, cleared: null, warnings: [UNVERIFIED_WARNING] }),
       turn: async (session, text, options) => noteCommand("turn", [session, text, withoutSignal(options)], { route: "supervised" as const, uuid: TURN_UUID }),
       routeOf: async () => await Promise.resolve({ route: null, refused: "unexercised" }),
+      serverStateOf: async () => await Promise.resolve({ kind: "unknown" as const, reason: "unexercised" }),
       compact: async (session, options) => noteCommand("compact", [session, withoutSignal(options), options.signal instanceof AbortSignal], { route: "supervised" as const, trigger: "plugin", preTokens: COMPACT_PRE_TOKENS, postTokens: COMPACT_POST_TOKENS }),
       fanout: createRcEventFanout(),
     });
@@ -201,6 +202,7 @@ describe("the wider control-verb family on the door's typed API, end to end over
       compact: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
       turn: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
       routeOf: async () => await Promise.resolve({ route: null, refused: "unexercised" }),
+      serverStateOf: async () => await Promise.resolve({ kind: "unknown" as const, reason: "unexercised" }),
       fanout: createRcEventFanout(),
     });
     const server = createFrontDoorServer(
@@ -261,6 +263,7 @@ describe("the wider control-verb family on the door's typed API, end to end over
       compact: unusedCommand,
       turn: unusedCommand,
       routeOf: async (id: string) => await Promise.resolve({ route: null, refused: `no route for ${id}` }),
+      serverStateOf: async (id: string) => await Promise.resolve({ kind: "read" as const, status: "archived", connectionStatus: `seen ${id}` }),
       fanout: createRcEventFanout(),
     });
     const server = createFrontDoorServer(
@@ -285,6 +288,8 @@ describe("the wider control-verb family on the door's typed API, end to end over
       // The status read carries, beside each session, the route the goal, compaction and turn verbs would take for it, read through the same router they use.
       const status = await api.rc.status({ session });
       expect(status.statuses.map((entry) => [entry.id, entry.route])).toEqual([[session, { route: null, refused: `no route for ${session}` }]]);
+      // Beside the route it carries what the API host says about the session, read per session through the same call.
+      expect(status.statuses.map((entry) => [entry.id, entry.serverState])).toEqual([[session, { kind: "read", status: "archived", connectionStatus: `seen ${session}` }]]);
     } finally {
       await handle.close();
     }
