@@ -1,3 +1,9 @@
+## [14.19.1](https://github.com/ExaDev/agent-shim/compare/v14.19.0...v14.19.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** override minimatch to a release that clears the audit advisories ([2ffde11](https://github.com/ExaDev/agent-shim/commit/2ffde11264120e0fcbda457a03c7c0aed71eb609))
+
 ## [14.19.0](https://github.com/ExaDev/agent-shim/compare/v14.18.0...v14.19.0) (2026-12-01)
 
 ### Features
