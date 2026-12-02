@@ -85,7 +85,7 @@ import { realRcSessionRegistryFs } from "./rcSessionRegistryFs";
 import { createRcSessionRegistryReader, rcRegistryIdentitiesOf, rcStatusWithRegistry } from "./rcSessionRegistry";
 import { RC_IDLE_EXPIRY_MS, createRcSessionTracker, isRcSessionExchange, observingRoutedRoute } from "./rcSessions";
 import { targetRefs } from "../models/targets";
-import { answerRcControlRequest, authenticateRcSessionMcpServer, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, teleportRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
+import { answerRcControlRequest, authenticateRcSessionMcpServer, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, forkRcConversation, askRcSideQuestion, teleportRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
 import { createDoorRcSessionCommands } from "./doorSessionCommands";
 import { createRcClaudeCodeVersions, rcSelfHostEventDial, selfHostSurfaceUnboundReason } from "./rcSelfHostCommands";
 import { RC_STREAM_BACKOFF_MS, createRcEventFanout, createRcStreamHub, type RcStreamHub } from "./rcStream";
@@ -542,6 +542,8 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
       const rcGetContextUsage = async (sessionId: string, detail: RcContextUsageDetail | undefined) => await getRcSessionContextUsage(rcControlRequestDeps, sessionId, detail);
       const rcReadFile = async (sessionId: string, filePath: string, options: RcReadFileOptions | undefined) => await readRcSessionFile(rcControlRequestDeps, sessionId, filePath, options);
       const rcFileSuggestions = async (sessionId: string, query: string) => await suggestRcSessionFiles(rcControlRequestDeps, sessionId, query);
+      const rcFork = async (sessionId: string, message: string, title: string | undefined) => await forkRcConversation(rcControlRequestDeps, sessionId, message, title);
+      const rcSideQuestion = async (sessionId: string, question: string) => await askRcSideQuestion(rcControlRequestDeps, sessionId, question);
       const rcKeepAlive = async (sessionId: string) => await sendRcKeepAlive(rcControlRequestDeps, sessionId);
       const rcMcpStatus = async (sessionId: string) => await getRcSessionMcpStatus(rcControlRequestDeps, sessionId);
       const rcMcpReconnect = async (sessionId: string, serverName: string) => await reconnectRcSessionMcpServer(rcControlRequestDeps, sessionId, serverName);
@@ -617,7 +619,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
         },
         log,
         mintLeaf(authority, LOOPBACK_LEAF_NAMES, new Date()),
-        createRcControlHandler({ expectedToken: rcControlToken, list: rcTracker.list, statusOf: rcStatusOf, pendingOf: rcTracker.pendingOf, inject: rcInject, answer: rcAnswer, interrupt: rcInterrupt, setModel: rcSetModel, setPermissionMode: rcSetPermissionMode, endSession: rcEndSession, getUsage: rcGetUsage, getContextUsage: rcGetContextUsage, readFile: rcReadFile, fileSuggestions: rcFileSuggestions, keepAlive: rcKeepAlive, mcpStatus: rcMcpStatus, mcpReconnect: rcMcpReconnect, mcpAuthenticate: rcMcpAuthenticate, mcpOAuthCallbackUrl: rcMcpOAuthCallbackUrl, teleport: rcTeleport }),
+        createRcControlHandler({ expectedToken: rcControlToken, list: rcTracker.list, statusOf: rcStatusOf, pendingOf: rcTracker.pendingOf, inject: rcInject, answer: rcAnswer, interrupt: rcInterrupt, setModel: rcSetModel, setPermissionMode: rcSetPermissionMode, endSession: rcEndSession, getUsage: rcGetUsage, getContextUsage: rcGetContextUsage, readFile: rcReadFile, fileSuggestions: rcFileSuggestions, fork: rcFork, sideQuestion: rcSideQuestion, keepAlive: rcKeepAlive, mcpStatus: rcMcpStatus, mcpReconnect: rcMcpReconnect, mcpAuthenticate: rcMcpAuthenticate, mcpOAuthCallbackUrl: rcMcpOAuthCallbackUrl, teleport: rcTeleport }),
         [
           createDoorApiNodeHandler({
             expectedToken: rcControlToken,
@@ -634,6 +636,8 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
             getContextUsage: rcGetContextUsage,
             readFile: rcReadFile,
             fileSuggestions: rcFileSuggestions,
+            fork: rcFork,
+            sideQuestion: rcSideQuestion,
             keepAlive: rcKeepAlive,
             mcpStatus: rcMcpStatus,
             mcpReconnect: rcMcpReconnect,

@@ -110,6 +110,8 @@ function handlerDeps(overrides: Readonly<Partial<Parameters<typeof createRcContr
     getContextUsage: writeAnswering({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID }),
     readFile: writeAnswering({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID }),
     fileSuggestions: writeAnswering({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID }),
+    fork: writeAnswering({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID }),
+    sideQuestion: writeAnswering({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID }),
     keepAlive: writeAnswering({ ok: true, sequenceNums: [SEQUENCE_NUM] }),
     mcpStatus: writeAnswering({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID }),
     mcpReconnect: writeAnswering({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID }),
@@ -329,6 +331,8 @@ describe("the Remote Control control handler", () => {
           getContextUsage: recording("getContextUsage"),
           readFile: recording("readFile"),
           fileSuggestions: recording("fileSuggestions"),
+          fork: recording("fork"),
+          sideQuestion: recording("sideQuestion"),
           keepAlive: recording("keepAlive"),
           mcpStatus: recording("mcpStatus"),
           mcpReconnect: recording("mcpReconnect"),
@@ -354,6 +358,9 @@ describe("the Remote Control control handler", () => {
       { path: "read-file", body: { session: SESSION_ID, path: "src/index.ts" }, expectArgs: [SESSION_ID, "src/index.ts", undefined] },
       { path: "file-suggestions", body: { session: SESSION_ID, query: "src/front" }, expectArgs: [SESSION_ID, "src/front"] },
       { path: "file-suggestions", body: { session: SESSION_ID, query: "" }, expectArgs: [SESSION_ID, ""] },
+      { path: "fork", body: { session: SESSION_ID, message: "message-uuid", title: "A title" }, expectArgs: [SESSION_ID, "message-uuid", "A title"] },
+      { path: "fork", body: { session: SESSION_ID, message: "message-uuid" }, expectArgs: [SESSION_ID, "message-uuid", undefined] },
+      { path: "side-question", body: { session: SESSION_ID, question: "What is 2+2?" }, expectArgs: [SESSION_ID, "What is 2+2?"] },
       { path: "keep-alive", body: { session: SESSION_ID }, expectArgs: [SESSION_ID] },
       { path: "mcp-status", body: { session: SESSION_ID }, expectArgs: [SESSION_ID] },
       { path: "mcp-reconnect", body: { session: SESSION_ID, serverName: "github" }, expectArgs: [SESSION_ID, "github"] },
@@ -368,7 +375,7 @@ describe("the Remote Control control handler", () => {
       // The teleport write mints no request id (no request envelope rides it), so its answer is the plain write shape.
       expect(JSON.parse(answered.body)).toEqual(testCase.path === "teleport" ? { session: SESSION_ID, sequenceNums: [SEQUENCE_NUM] } : withRequest);
     }
-    expect(Object.keys(seen).sort()).toEqual(["endSession", "fileSuggestions", "getContextUsage", "getUsage", "keepAlive", "mcpAuthenticate", "mcpOAuthCallbackUrl", "mcpReconnect", "mcpStatus", "readFile", "teleport"]);
+    expect(Object.keys(seen).sort()).toEqual(["endSession", "fileSuggestions", "fork", "getContextUsage", "getUsage", "keepAlive", "mcpAuthenticate", "mcpOAuthCallbackUrl", "mcpReconnect", "mcpStatus", "readFile", "sideQuestion", "teleport"]);
     // Every malformed shape is refused before the operation runs: an empty reason, a non-boolean skipBehaviors, a detail outside the SDK's enum, an empty path, a non-positive or fractional maxBytes, an encoding outside the enum, and an empty server name or URI.
     for (const [path, body] of [
       [`${CONTROL_PATH_PREFIX}/end-session`, JSON.stringify({ session: SESSION_ID, reason: "" })],
@@ -380,6 +387,9 @@ describe("the Remote Control control handler", () => {
       [`${CONTROL_PATH_PREFIX}/read-file`, JSON.stringify({ session: SESSION_ID, path: "src/index.ts", maxBytes: 1.5 })],
       [`${CONTROL_PATH_PREFIX}/read-file`, JSON.stringify({ session: SESSION_ID, path: "src/index.ts", encoding: "hex" })],
       [`${CONTROL_PATH_PREFIX}/file-suggestions`, JSON.stringify({ session: SESSION_ID })],
+      [`${CONTROL_PATH_PREFIX}/fork`, JSON.stringify({ session: SESSION_ID })],
+      [`${CONTROL_PATH_PREFIX}/fork`, JSON.stringify({ session: SESSION_ID, message: "message-uuid", title: "" })],
+      [`${CONTROL_PATH_PREFIX}/side-question`, JSON.stringify({ session: SESSION_ID, question: "" })],
       [`${CONTROL_PATH_PREFIX}/mcp-reconnect`, JSON.stringify({ session: SESSION_ID, serverName: "" })],
       [`${CONTROL_PATH_PREFIX}/mcp-authenticate`, JSON.stringify({ session: SESSION_ID, serverName: "github" })],
       [`${CONTROL_PATH_PREFIX}/mcp-oauth-callback-url`, JSON.stringify({ session: SESSION_ID, serverName: "github", callbackUrl: "" })],
@@ -437,6 +447,8 @@ describe("the control client", () => {
     expect(await control.getContextUsage(SESSION_ID, "summary")).toEqual({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID });
     expect(await control.readFile(SESSION_ID, "src/index.ts", { maxBytes: 4096, encoding: "base64" })).toEqual({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID });
     expect(await control.fileSuggestions(SESSION_ID, "src/front")).toEqual({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID });
+    expect(await control.fork(SESSION_ID, "message-uuid", "A title")).toEqual({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID });
+    expect(await control.sideQuestion(SESSION_ID, "What is 2+2?")).toEqual({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID });
     expect(await control.keepAlive(SESSION_ID)).toEqual({ ok: true, sequenceNums: [SEQUENCE_NUM] });
     expect(await control.mcpStatus(SESSION_ID)).toEqual({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID });
     expect(await control.mcpReconnect(SESSION_ID, "github")).toEqual({ ok: true, sequenceNums: [SEQUENCE_NUM], requestId: MINTED_REQUEST_ID });

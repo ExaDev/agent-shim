@@ -245,6 +245,8 @@ describe("the page's script against the door's protocol", () => {
       getContextUsage: unexercised,
       readFile: unexercised,
       fileSuggestions: unexercised,
+      fork: unexercised,
+      sideQuestion: unexercised,
       keepAlive: unexercised,
       mcpStatus: unexercised,
       mcpReconnect: unexercised,

@@ -60,6 +60,10 @@ export interface RcControlHandlerDeps {
   readonly readFile: (sessionId: string, path: string, options: RcReadFileOptions | undefined) => Promise<RcEventWriteResult>;
   /** The file-suggestions operation, already wired to the tracker and the door's API-host dial. */
   readonly fileSuggestions: (sessionId: string, query: string) => Promise<RcEventWriteResult>;
+  /** The fork operation, already wired to the tracker and the door's API-host dial. */
+  readonly fork: (sessionId: string, message: string, title: string | undefined) => Promise<RcEventWriteResult>;
+  /** The side-question operation, already wired to the tracker and the door's API-host dial. */
+  readonly sideQuestion: (sessionId: string, question: string) => Promise<RcEventWriteResult>;
   /** The keep-alive operation, already wired to the tracker and the door's API-host dial. */
   readonly keepAlive: (sessionId: string) => Promise<RcEventWriteResult>;
   /** The mcp-status operation, already wired to the tracker and the door's API-host dial. */
@@ -218,6 +222,27 @@ export function createRcControlHandler(deps: RcControlHandlerDeps): (request: In
         return refused
           ? { error: `the read-file body must be JSON naming a non-empty session id and path, maxBytes only as a positive whole number or absent, and an encoding the SDK's own type permits (${RC_READ_FILE_ENCODINGS.join(", ")}) or none` }
           : { session, run: async () => await deps.readFile(session, path, { ...(maxBytes === undefined ? {} : { maxBytes }), ...(encoding === undefined ? {} : { encoding }) }) };
+      },
+    },
+    {
+      name: "fork",
+      path: "fork",
+      read: (body) => {
+        const session = bodyString(body, "session");
+        const message = bodyString(body, "message");
+        const title = bodyString(body, "title");
+        return session === undefined || message === undefined || ("title" in body && title === undefined)
+          ? { error: "the fork body must be JSON naming a non-empty session id and message uuid, and a title only as a non-empty string or absent" }
+          : { session, run: async () => await deps.fork(session, message, title) };
+      },
+    },
+    {
+      name: "side-question",
+      path: "side-question",
+      read: (body) => {
+        const session = bodyString(body, "session");
+        const question = bodyString(body, "question");
+        return session === undefined || question === undefined ? { error: "the side-question body must be JSON naming a non-empty session id and a non-empty question" } : { session, run: async () => await deps.sideQuestion(session, question) };
       },
     },
     {
@@ -600,6 +625,8 @@ export interface FrontDoorRcControl {
   readonly readFile: (sessionId: string, path: string, options: RcReadFileOptions | undefined) => Promise<RcEventWriteResult>;
   /** Asks one session's worker for its at-mention file suggestions, returning the minted request id and the sequence numbers, or the verbose failure. */
   readonly fileSuggestions: (sessionId: string, query: string) => Promise<RcEventWriteResult>;
+  readonly fork: (sessionId: string, message: string, title: string | undefined) => Promise<RcEventWriteResult>;
+  readonly sideQuestion: (sessionId: string, question: string) => Promise<RcEventWriteResult>;
   /** Sends one liveness heartbeat into a session, returning the sequence numbers the real service assigned or the verbose failure. */
   readonly keepAlive: (sessionId: string) => Promise<RcEventWriteResult>;
   /** Asks one session's worker for the status of its MCP server connections, returning the minted request id and the sequence numbers, or the verbose failure. */
@@ -744,6 +771,10 @@ export function frontDoorRcControl(transport: RcControlTransport, token: string)
       ),
     fileSuggestions: async (sessionId, query) =>
       await writeOf(`${CONTROL_PATH_PREFIX}/file-suggestions`, JSON.stringify({ session: sessionId, query }), (status, message) => `requesting file suggestions from ${sessionId} failed (HTTP ${String(status)}): ${message}`),
+    fork: async (sessionId, message, title) =>
+      await writeOf(`${CONTROL_PATH_PREFIX}/fork`, JSON.stringify({ session: sessionId, message, ...(title === undefined ? {} : { title }) }), (status, text) => `forking ${sessionId} failed (HTTP ${String(status)}): ${text}`),
+    sideQuestion: async (sessionId, question) =>
+      await writeOf(`${CONTROL_PATH_PREFIX}/side-question`, JSON.stringify({ session: sessionId, question }), (status, text) => `asking ${sessionId} a side question failed (HTTP ${String(status)}): ${text}`),
     keepAlive: async (sessionId) =>
       await writeOf(`${CONTROL_PATH_PREFIX}/keep-alive`, JSON.stringify({ session: sessionId }), (status, message) => `keeping ${sessionId} alive failed (HTTP ${String(status)}): ${message}`),
     mcpStatus: async (sessionId) =>

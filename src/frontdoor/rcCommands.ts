@@ -484,6 +484,33 @@ export function registerRcCommand(frontdoor: Command, paths: LayoutPaths): void 
 
   withExamples(
     rc
+      .command("fork")
+      .description("Ask one observed session's worker to fork its conversation at a message, as an attached client's fork action would. A session started with `--remote-control` refuses it (reason requires_remote_control_server); `claude remote-control` server mode forks. The worker's answer arrives on `frontdoor rc watch` as the control_response echoing the printed request id.")
+      .requiredOption("--session <id>", "The cse_ session id, as `frontdoor rc list` shows it.")
+      .requiredOption("--message <uuid>", "The uuid of the message to fork at.")
+      .option("--title <title>", "A title for the fork.")
+      .option("--json", "Print the delivery result as JSON.")
+      .action(async (options: Readonly<{ session: string; message: string; title?: string; json?: boolean }>) => {
+        reportControlWrite(`requested a fork at ${options.message}`, options.session, await frontDoorRcControlFromState(realFarmFs, paths).fork(options.session, options.message, options.title), options.json);
+      }),
+    ["agent-shim frontdoor rc fork --session cse_00000000-0000-4000-8000-000000000000 --message 00000000-0000-4000-8000-000000000001"],
+  );
+
+  withExamples(
+    rc
+      .command("side-question")
+      .description("Ask one observed session's worker a side question (/btw), answered without joining the conversation. The worker's answer arrives on `frontdoor rc watch` as the control_response echoing the printed request id.")
+      .requiredOption("--session <id>", "The cse_ session id, as `frontdoor rc list` shows it.")
+      .requiredOption("--question <text>", "The question to ask.")
+      .option("--json", "Print the delivery result as JSON.")
+      .action(async (options: Readonly<{ session: string; question: string; json?: boolean }>) => {
+        reportControlWrite("asked a side question", options.session, await frontDoorRcControlFromState(realFarmFs, paths).sideQuestion(options.session, options.question), options.json);
+      }),
+    ['agent-shim frontdoor rc side-question --session cse_00000000-0000-4000-8000-000000000000 --question "What does this repository do?"'],
+  );
+
+  withExamples(
+    rc
       .command("file-suggestions")
       .description("Ask one observed session's worker for its at-mention file suggestions for a partial path prefix, the same fuzzy-matched results the TUI shows. The worker's answer arrives on `frontdoor rc watch` as the control_response echoing the printed request id.")
       .requiredOption("--session <id>", "The cse_ session id, as `frontdoor rc list` shows it.")

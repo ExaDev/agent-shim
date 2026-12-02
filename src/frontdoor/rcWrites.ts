@@ -297,6 +297,20 @@ export function buildRcReadFilePayload(requestId: string, path: string, options:
 }
 
 /**
+ * Builds the `control_request` payload event for one fork: the envelope carrying the `fork_conversation` subtype the Claude Code worker answers in server mode (an interactive `--remote-control` session answers it `{ forked: false, error: "unsupported", reason: "requires_remote_control_server" }`). The fields are the ones the app sends: the message to fork at (`target_message_uuid`) and an optional `title` for the fork, left out when absent rather than sent empty.
+ */
+export function buildRcForkConversationPayload(requestId: string, targetMessageUuid: string, title: string | undefined): Record<string, unknown> {
+  return buildRcControlRequestPayload(requestId, { subtype: "fork_conversation", target_message_uuid: targetMessageUuid, ...(title === undefined ? {} : { title }) });
+}
+
+/**
+ * Builds the `control_request` payload event for one side question (`/btw`): the SDK's `side_question` subtype, whose one required field is the `question` the worker answers without adding it to the conversation.
+ */
+export function buildRcSideQuestionPayload(requestId: string, question: string): Record<string, unknown> {
+  return buildRcControlRequestPayload(requestId, { subtype: "side_question", question });
+}
+
+/**
  * Builds the `control_request` payload event for one file-suggestion query: the SDK's request envelope carrying the `file_suggestions` subtype's own shape, whose one required field is the `query` string (the partial path prefix the TUI's at-mention autocomplete fuzzy-matches; the SDK imposes no minimum, so an empty query is sent as the empty prefix it is).
  */
 export function buildRcFileSuggestionsPayload(requestId: string, query: string): Record<string, unknown> {
@@ -532,6 +546,30 @@ export async function readRcSessionFile(deps: RcControlRequestDeps, sessionId: s
   }
   const requestId = deps.newUuid();
   const result = await deliverRcClientPayload(deps, sessionId, buildRcReadFilePayload(requestId, path, options), `read ${path} from session ${sessionId}`);
+  return result.ok ? { ...result, requestId } : result;
+}
+
+/**
+ * Asks one observed session's worker to fork its conversation at one message: the client-half write carrying the `fork_conversation` control request. The worker's answer (`forked`, or the `reason` it refused with, such as `turn_running` or `requires_remote_control_server`) arrives later as the `control_response` echoing the minted request id on the stream the door already fans out.
+ */
+export async function forkRcConversation(deps: RcControlRequestDeps, sessionId: string, targetMessageUuid: string, title: string | undefined): Promise<RcEventWriteResult> {
+  if (targetMessageUuid === "") {
+    return { ok: false, message: "a fork write needs a non-empty target message uuid: the worker forks the conversation at that message, and an empty string names none", refusal: "invalid-input" };
+  }
+  const requestId = deps.newUuid();
+  const result = await deliverRcClientPayload(deps, sessionId, buildRcForkConversationPayload(requestId, targetMessageUuid, title), `fork session ${sessionId}`);
+  return result.ok ? { ...result, requestId } : result;
+}
+
+/**
+ * Asks one observed session's worker a side question (`/btw`): the client-half write carrying the `side_question` control request. The answer arrives later as the `control_response` echoing the minted request id on the stream the door already fans out.
+ */
+export async function askRcSideQuestion(deps: RcControlRequestDeps, sessionId: string, question: string): Promise<RcEventWriteResult> {
+  if (question === "") {
+    return { ok: false, message: "a side-question write needs a non-empty question: the worker answers it, and an empty string asks nothing", refusal: "invalid-input" };
+  }
+  const requestId = deps.newUuid();
+  const result = await deliverRcClientPayload(deps, sessionId, buildRcSideQuestionPayload(requestId, question), `ask session ${sessionId} a side question`);
   return result.ok ? { ...result, requestId } : result;
 }
 

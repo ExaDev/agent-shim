@@ -14,6 +14,8 @@ import {
   buildRcEndSessionPayload,
   buildRcEventWriteBody,
   buildRcFileSuggestionsPayload,
+  buildRcForkConversationPayload,
+  buildRcSideQuestionPayload,
   buildRcGetContextUsagePayload,
   buildRcGetUsagePayload,
   buildRcInterruptPayload,
@@ -43,6 +45,8 @@ import {
   setRcSessionPermissionMode,
   submitRcSessionMcpOAuthCallbackUrl,
   suggestRcSessionFiles,
+  forkRcConversation,
+  askRcSideQuestion,
   teleportRcSession,
   buildRcMarkReadBody,
   type RcEventDial,
@@ -631,6 +635,9 @@ describe("the wider client-half verb family: the SDK's remaining control subtype
     expect(buildRcReadFilePayload(MINTED_ID, FILE_PATH, { maxBytes: 4096, encoding: "base64" })).toEqual({ type: "control_request", request_id: MINTED_ID, request: { subtype: "read_file", path: FILE_PATH, max_bytes: 4096, encoding: "base64" } });
     expect(buildRcFileSuggestionsPayload(MINTED_ID, QUERY)).toEqual({ type: "control_request", request_id: MINTED_ID, request: { subtype: "file_suggestions", query: QUERY } });
     expect(buildRcFileSuggestionsPayload(MINTED_ID, "")).toEqual({ type: "control_request", request_id: MINTED_ID, request: { subtype: "file_suggestions", query: "" } });
+    expect(buildRcForkConversationPayload(MINTED_ID, "message-uuid", undefined)).toEqual({ type: "control_request", request_id: MINTED_ID, request: { subtype: "fork_conversation", target_message_uuid: "message-uuid" } });
+    expect(buildRcForkConversationPayload(MINTED_ID, "message-uuid", "A title")).toEqual({ type: "control_request", request_id: MINTED_ID, request: { subtype: "fork_conversation", target_message_uuid: "message-uuid", title: "A title" } });
+    expect(buildRcSideQuestionPayload(MINTED_ID, "What is 2+2?")).toEqual({ type: "control_request", request_id: MINTED_ID, request: { subtype: "side_question", question: "What is 2+2?" } });
     expect(buildRcMcpStatusPayload(MINTED_ID)).toEqual({ type: "control_request", request_id: MINTED_ID, request: { subtype: "mcp_status" } });
     expect(buildRcMcpReconnectPayload(MINTED_ID, SERVER_NAME)).toEqual({ type: "control_request", request_id: MINTED_ID, request: { subtype: "mcp_reconnect", serverName: SERVER_NAME } });
     expect(buildRcMcpAuthenticatePayload(MINTED_ID, SERVER_NAME, REDIRECT_URI)).toEqual({ type: "control_request", request_id: MINTED_ID, request: { subtype: "mcp_authenticate", serverName: SERVER_NAME, redirectUri: REDIRECT_URI } });
@@ -665,6 +672,8 @@ describe("the wider client-half verb family: the SDK's remaining control subtype
     expect(await getRcSessionContextUsage(deps, SESSION_ID, DETAIL)).toEqual({ ok: true, sequenceNums: [SECOND_SEQUENCE_NUM], requestId: MINTED_ID });
     expect(await readRcSessionFile(deps, SESSION_ID, FILE_PATH, { maxBytes: 4096 })).toEqual({ ok: true, sequenceNums: [SECOND_SEQUENCE_NUM], requestId: MINTED_ID });
     expect(await suggestRcSessionFiles(deps, SESSION_ID, QUERY)).toEqual({ ok: true, sequenceNums: [SECOND_SEQUENCE_NUM], requestId: MINTED_ID });
+    expect(await forkRcConversation(deps, SESSION_ID, "message-uuid", "A title")).toEqual({ ok: true, sequenceNums: [SECOND_SEQUENCE_NUM], requestId: MINTED_ID });
+    expect(await askRcSideQuestion(deps, SESSION_ID, "What is 2+2?")).toEqual({ ok: true, sequenceNums: [SECOND_SEQUENCE_NUM], requestId: MINTED_ID });
     expect(await getRcSessionMcpStatus(deps, SESSION_ID)).toEqual({ ok: true, sequenceNums: [SECOND_SEQUENCE_NUM], requestId: MINTED_ID });
     expect(await reconnectRcSessionMcpServer(deps, SESSION_ID, SERVER_NAME)).toEqual({ ok: true, sequenceNums: [SECOND_SEQUENCE_NUM], requestId: MINTED_ID });
     expect(await authenticateRcSessionMcpServer(deps, SESSION_ID, SERVER_NAME, REDIRECT_URI)).toEqual({ ok: true, sequenceNums: [SECOND_SEQUENCE_NUM], requestId: MINTED_ID });
@@ -675,6 +684,8 @@ describe("the wider client-half verb family: the SDK's remaining control subtype
       { sessionId: SESSION_ID, headers: EXPECTED_HEADERS, body: JSON.stringify(buildRcEventWriteBody(buildRcGetContextUsagePayload(MINTED_ID, DETAIL))) },
       { sessionId: SESSION_ID, headers: EXPECTED_HEADERS, body: JSON.stringify(buildRcEventWriteBody(buildRcReadFilePayload(MINTED_ID, FILE_PATH, { maxBytes: 4096 }))) },
       { sessionId: SESSION_ID, headers: EXPECTED_HEADERS, body: JSON.stringify(buildRcEventWriteBody(buildRcFileSuggestionsPayload(MINTED_ID, QUERY))) },
+      { sessionId: SESSION_ID, headers: EXPECTED_HEADERS, body: JSON.stringify(buildRcEventWriteBody(buildRcForkConversationPayload(MINTED_ID, "message-uuid", "A title"))) },
+      { sessionId: SESSION_ID, headers: EXPECTED_HEADERS, body: JSON.stringify(buildRcEventWriteBody(buildRcSideQuestionPayload(MINTED_ID, "What is 2+2?"))) },
       { sessionId: SESSION_ID, headers: EXPECTED_HEADERS, body: JSON.stringify(buildRcEventWriteBody(buildRcMcpStatusPayload(MINTED_ID))) },
       { sessionId: SESSION_ID, headers: EXPECTED_HEADERS, body: JSON.stringify(buildRcEventWriteBody(buildRcMcpReconnectPayload(MINTED_ID, SERVER_NAME))) },
       { sessionId: SESSION_ID, headers: EXPECTED_HEADERS, body: JSON.stringify(buildRcEventWriteBody(buildRcMcpAuthenticatePayload(MINTED_ID, SERVER_NAME, REDIRECT_URI))) },

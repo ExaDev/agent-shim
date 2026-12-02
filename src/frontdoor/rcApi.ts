@@ -21,6 +21,8 @@ import {
   RcControlWriteOutputSchema,
   RcEndSessionInputSchema,
   RcFileSuggestionsInputSchema,
+  RcForkInputSchema,
+  RcSideQuestionInputSchema,
   RcGetContextUsageInputSchema,
   RcGetUsageInputSchema,
   RcInterruptInputSchema,
@@ -98,6 +100,10 @@ export interface RcApiDeps {
   readonly readFile: (sessionId: string, path: string, options: RcReadFileOptions | undefined) => Promise<RcEventWriteResult>;
   /** The file-suggestions operation, already wired to the tracker and the door's API-host dial. */
   readonly fileSuggestions: (sessionId: string, query: string) => Promise<RcEventWriteResult>;
+  /** The fork operation, already wired to the tracker and the door's API-host dial. */
+  readonly fork: (sessionId: string, message: string, title: string | undefined) => Promise<RcEventWriteResult>;
+  /** The side-question operation, already wired to the tracker and the door's API-host dial. */
+  readonly sideQuestion: (sessionId: string, question: string) => Promise<RcEventWriteResult>;
   /** The keep-alive operation, already wired to the tracker and the door's API-host dial. */
   readonly keepAlive: (sessionId: string) => Promise<RcEventWriteResult>;
   /** The mcp-status operation, already wired to the tracker and the door's API-host dial. */
@@ -292,6 +298,16 @@ export function createRcApiRouter(deps: RcApiDeps) {
         .input(RcFileSuggestionsInputSchema)
         .output(RcControlWriteOutputSchema)
         .handler(async ({ input }) => ({ session: input.session, ...deliveredControl(input.session, await deps.fileSuggestions(input.session, input.query)) })),
+      fork: authed
+        .meta(openapi({ method: "POST", path: "/rest/rc/fork", summary: "Fork a session's conversation at a message", tags: [RC_API_TAG] }))
+        .input(RcForkInputSchema)
+        .output(RcControlWriteOutputSchema)
+        .handler(async ({ input }) => ({ session: input.session, ...deliveredControl(input.session, await deps.fork(input.session, input.message, input.title)) })),
+      sideQuestion: authed
+        .meta(openapi({ method: "POST", path: "/rest/rc/side-question", summary: "Ask a session a side question", tags: [RC_API_TAG] }))
+        .input(RcSideQuestionInputSchema)
+        .output(RcControlWriteOutputSchema)
+        .handler(async ({ input }) => ({ session: input.session, ...deliveredControl(input.session, await deps.sideQuestion(input.session, input.question)) })),
       keepAlive: authed
         .meta(openapi({ method: "POST", path: "/rest/rc/keep-alive", summary: "Keep a session's bridge alive", tags: [RC_API_TAG] }))
         .input(RcKeepAliveInputSchema)

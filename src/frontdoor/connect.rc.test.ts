@@ -14,7 +14,7 @@ import { createRcControlHandler, frontDoorRcControl, realRcControlTransport, typ
 import { createRcCredentialStore } from "./rcCredentialStore";
 import { RC_SESSION_EVENT_LOG_CAPACITY, createRcSessionEventLog, type RcSessionEventLog } from "./rcEventLog";
 import { RC_IDLE_EXPIRY_MS, createRcSessionTracker, type RcSessionTracker } from "./rcSessions";
-import { answerRcControlRequest, authenticateRcSessionMcpServer, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, teleportRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcEventDial, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
+import { answerRcControlRequest, askRcSideQuestion, authenticateRcSessionMcpServer, forkRcConversation, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, teleportRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcEventDial, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
 import { RC_STREAM_BACKOFF_MS, createRcEventFanout, createRcStreamHub, type RcStreamHub } from "./rcStream";
 import type { RcStreamEvent } from "./rcSchemas";
 import { createFrontDoorServer } from "./server";
@@ -99,6 +99,8 @@ function controlRequestOperations(tracker: RcSessionTracker, dial: RcEventDial, 
     getContextUsage: async (sessionId: string, detail: RcContextUsageDetail | undefined) => await getRcSessionContextUsage(deps, sessionId, detail),
     readFile: async (sessionId: string, path: string, options: RcReadFileOptions | undefined) => await readRcSessionFile(deps, sessionId, path, options),
     fileSuggestions: async (sessionId: string, query: string) => await suggestRcSessionFiles(deps, sessionId, query),
+    fork: async (sessionId: string, message: string, title: string | undefined) => await forkRcConversation(deps, sessionId, message, title),
+    sideQuestion: async (sessionId: string, question: string) => await askRcSideQuestion(deps, sessionId, question),
     keepAlive: async (sessionId: string) => await sendRcKeepAlive(deps, sessionId),
     mcpStatus: async (sessionId: string) => await getRcSessionMcpStatus(deps, sessionId),
     mcpReconnect: async (sessionId: string, serverName: string) => await reconnectRcSessionMcpServer(deps, sessionId, serverName),

@@ -224,6 +224,19 @@ export const RcFileSuggestionsInputSchema = z.strictObject({
   query: z.string(),
 });
 
+/** The fork operation's input: one non-empty session id, the uuid of the message to fork at, and an optional title for the fork. */
+export const RcForkInputSchema = z.strictObject({
+  session: z.string().min(1),
+  message: z.string().min(1),
+  title: z.string().optional(),
+});
+
+/** The side-question operation's input: one non-empty session id and the non-empty question. */
+export const RcSideQuestionInputSchema = z.strictObject({
+  session: z.string().min(1),
+  question: z.string().min(1),
+});
+
 /** The keep-alive operation's input: one non-empty session id; the payload itself carries nothing, which is the SDK's own shape for it. */
 export const RcKeepAliveInputSchema = z.strictObject({
   session: z.string().min(1),

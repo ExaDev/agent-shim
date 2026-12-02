@@ -135,6 +135,8 @@ describe("the door's typed API with the control plane mounted beside Remote Cont
       getContextUsage: unexercised,
       readFile: unexercised,
       fileSuggestions: unexercised,
+      fork: unexercised,
+      sideQuestion: unexercised,
       keepAlive: unexercised,
       mcpStatus: unexercised,
       mcpReconnect: unexercised,
