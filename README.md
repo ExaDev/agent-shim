@@ -48,8 +48,6 @@ agent-shim identity add personal      # create your first identity (a fresh logi
 agent-shim run @personal              # log in and start using it
 ```
 
-Want the shorter `claude @personal` instead? Run `agent-shim shim enable` once — see [Install](#install).
-
 That's it — with no further configuration, everything in `~/.claude` that isn't credentials or daemon runtime is classified into categories (see below) and shared according to sensible defaults. Add a second identity, add configuration profiles, and add directory rules only once you actually need more control than that.
 
 ## Codex CLI
