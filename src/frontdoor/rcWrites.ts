@@ -1,4 +1,7 @@
+import { z } from "zod";
+
 import { HTTP_STATUS } from "../codex/http";
+import type { RcServerState } from "./rcSchemas";
 import { isSuccessful, type RcPendingRequestSummary } from "./rcSessions";
 import { resolveRcQuestionAnswers, type RcQuestionSelection } from "./rcQuestions";
 
@@ -55,6 +58,8 @@ export interface RcEventDial {
    * Posts one write to the session's teleport-events path instead of its events path: the write half of the channel the CLI only ever reads (`GET /teleport-events`, the teleport-to-local hydration's page source, verified in the 2.1.289 bundle, which contains no POST sender for it at all). The door's own client half is the one sender this surface has, so this method exists for `teleportRcSession` alone.
    */
   readonly writeTeleportEvents: (sessionId: string, headers: Readonly<Record<string, string>>, body: string) => Promise<RcDialAnswer>;
+  /** Reads the session's own record, `GET /v1/code/sessions/{id}`: the one read the client half makes, and the only place the host says whether the user archived the session. */
+  readonly readSession: (sessionId: string, headers: Readonly<Record<string, string>>) => Promise<RcDialAnswer>;
 }
 
 /** Why the door refused an operation itself, before the session, the API host or the worker could fail it: `invalid-input` is a request that can never succeed as written, `not-observed` names a session (or, for an answer, a control request) the door does not observe, and `session-state` is a session the door observes but whose state does not let the operation run now (no route reaches it, its version is unverified, two launches claim it, only worker calls crossed the door, another answer is being written, its transcript is not recorded yet). A failure without one was attempted and not delivered: the API host, the plugin or the worker did not deliver it. */
@@ -126,9 +131,14 @@ export interface RcInjectDeps {
   readonly newUuid: () => string;
 }
 
+/** The message every client-half call answers with when the tracker holds no OAuth-kind bearer for the session: only worker calls were observed, and the worker JWT they carry does not authorise the client half. */
+export function noOAuthCredentialMessage(sessionId: string): string {
+  return `no claude.ai OAuth bearer has been observed for session ${sessionId}: only worker calls crossed this door, and the worker JWT they carry is answered 401 on the client half. Reconnect Remote Control through this door and the create's own bearer will be observed`;
+}
+
 /** The failure every client-half write returns when the tracker holds no OAuth-kind bearer for the session: only worker calls were observed, and the worker JWT they carry does not authorise the client half. */
 export function noOAuthCredentialResult(sessionId: string): RcEventWriteResult {
-  return { ok: false, message: `no claude.ai OAuth bearer has been observed for session ${sessionId}: only worker calls crossed this door, and the worker JWT they carry is answered 401 on the client half. Reconnect Remote Control through this door and the create's own bearer will be observed`, refusal: "session-state" };
+  return { ok: false, message: noOAuthCredentialMessage(sessionId), refusal: "session-state" };
 }
 
 /** The verbose refusal every surface answers a session it has not observed with, in one place so the routes, the typed API and the operations all name the same reason. */
@@ -138,7 +148,12 @@ export function rcSessionNotObservedMessage(sessionId: string): string {
 
 /** The headers every client-half write sends, from the observed credential: the observed values replayed verbatim. The authorization is present by construction, since every caller guards on it (the write refuses to go out unauthenticated rather than surface as a confusing 401). */
 export function rcWriteHeaders(credential: RcObservedCredential): Record<string, string> {
-  const headers: Record<string, string> = { "content-type": "application/json" };
+  return { "content-type": "application/json", ...rcReadHeaders(credential) };
+}
+
+/** The headers a client-half read sends: the observed credential's values replayed verbatim, and nothing of a body. */
+function rcReadHeaders(credential: RcObservedCredential): Record<string, string> {
+  const headers: Record<string, string> = {};
   if (credential.authorization !== undefined) {
     headers.authorization = credential.authorization;
   }
@@ -611,4 +626,41 @@ export async function teleportRcSession(deps: RcControlRequestDeps, sessionId: s
  */
 export function buildRcMarkReadBody(eventId: string | undefined): Record<string, unknown> {
   return eventId === undefined ? {} : { event_id: eventId };
+}
+
+/** The fields of the host's session record the door reports; the host wraps the record under `response_shape`, and the unwrapped form is read too. */
+const RcSessionRecordSchema = z.looseObject({ status: z.string(), worker_status: z.string().optional(), connection_status: z.string().optional() });
+const RcSessionAnswerSchema = z.union([z.looseObject({ response_shape: RcSessionRecordSchema }).transform((answer) => answer.response_shape), RcSessionRecordSchema]);
+
+/**
+ * Reads one observed session's server-side state with the credential the door observed for it: `read` carries the host's `status` (`archived` once the user archives the session in claude.ai) and its worker and connection facts; `unknown` names why the host could not say (an unobserved session, a refusal, an unreadable body or an unreachable host), and is never to be read as `active`.
+ */
+export async function readRcServerState(deps: Pick<RcControlRequestDeps, "credentialOf" | "dial">, sessionId: string): Promise<RcServerState> {
+  const credential = deps.credentialOf(sessionId);
+  if (credential === undefined) {
+    return { kind: "unknown", reason: rcSessionNotObservedMessage(sessionId) };
+  }
+  if (credential.authorization === undefined) {
+    return { kind: "unknown", reason: noOAuthCredentialMessage(sessionId) };
+  }
+  let answer: RcDialAnswer;
+  try {
+    answer = await deps.dial.readSession(sessionId, rcReadHeaders(credential));
+  } catch (error) {
+    return { kind: "unknown", reason: `the door could not reach the API host to read the session: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (!isSuccessful(answer.status)) {
+    return { kind: "unknown", reason: `the API host answered ${String(answer.status)} to the session read` };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(answer.body);
+  } catch {
+    return { kind: "unknown", reason: "the session read answered no status" };
+  }
+  const record = RcSessionAnswerSchema.safeParse(parsed);
+  if (!record.success) {
+    return { kind: "unknown", reason: "the session read answered no status" };
+  }
+  return { kind: "read", status: record.data.status, ...(record.data.worker_status === undefined ? {} : { workerStatus: record.data.worker_status }), ...(record.data.connection_status === undefined ? {} : { connectionStatus: record.data.connection_status }) };
 }

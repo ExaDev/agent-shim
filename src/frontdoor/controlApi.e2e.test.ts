@@ -147,6 +147,7 @@ describe("the door's typed API with the control plane mounted beside Remote Cont
       compact: unexercisedCommand,
       turn: unexercisedCommand,
       routeOf: async () => await Promise.resolve({ route: null, refused: "unexercised" }),
+      serverStateOf: async () => await Promise.resolve({ kind: "unknown" as const, reason: "unexercised" }),
       fanout: rcFanout,
       sessionEvents: createRcSessionEventLog({ generation: "00000000-0000-4000-8000-0000000000ee", capacity: RC_SESSION_EVENT_LOG_CAPACITY }),
       events: doorEvents,

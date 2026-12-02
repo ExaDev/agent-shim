@@ -75,6 +75,7 @@ export function formatRcSessionStatus(statuses: readonly RcSessionStatusWithRout
             status.workerIdleSeconds === undefined ? "idle unknown" : `idle ${String(status.workerIdleSeconds.value)} s as of ${new Date(status.workerIdleSeconds.observedAt).toISOString()}`,
           ].join(", ");
     lines.push(`  worker: ${worker}`);
+    lines.push(status.serverState.kind === "read" ? `  server: ${status.serverState.status}${[status.serverState.workerStatus === undefined ? undefined : `worker ${status.serverState.workerStatus}`, status.serverState.connectionStatus === undefined ? undefined : `connection ${status.serverState.connectionStatus}`].filter((part) => part !== undefined).map((part) => `, ${part}`).join("")}` : `  server: unknown (${status.serverState.reason})`);
     lines.push(status.route.route === null ? `  goal, compaction and turn verbs: refused: ${status.route.refused}` : `  goal, compaction and turn verbs: ${status.route.route} route`);
     if (status.route.route !== null) {
       lines.push(...(status.route.warnings ?? []).map((warning) => `  warning: ${warning}`));

@@ -40,6 +40,7 @@ import {
   RcStatusOutputSchema,
   RcStreamEventSchema,
   RcWriteOutputSchema,
+  type RcServerState,
   type RcStreamEvent,
 } from "./rcSchemas";
 import { RcCompactInputSchema, RcCompactOutputSchema, RcCompactWithInstructionsInputSchema, RcGoalClearOutputSchema, RcGoalGetOutputSchema, RcGoalSessionInputSchema, RcGoalSetInputSchema, RcGoalSetOutputSchema, RcTurnInputSchema, RcTurnOutputSchema } from "./rcSlashCommandSchemas";
@@ -122,6 +123,8 @@ export interface RcApiDeps {
   readonly turn: (sessionId: string, text: string, options: RcSessionCommandOptions) => Promise<RcSessionCommandResult<RcTurnReport>>;
   /** Which route those verbs would take for a session now, or why none would; read for every session the status read reports. */
   readonly routeOf: (sessionId: string) => Promise<RcSessionRoute>;
+  /** What the API host says about a session now (archived or active, its worker and connection facts), or why it could not be read; read for every session the status read reports. */
+  readonly serverStateOf: (sessionId: string) => Promise<RcServerState>;
   /** The client attachment's fan-out, whose events the subscription yields. */
   readonly fanout: RcEventFanout;
 }
@@ -224,7 +227,7 @@ export function createRcApiRouter(deps: RcApiDeps) {
           if (input.session !== undefined && !statuses.some((entry) => entry.id === input.session)) {
             throw new ORPCError("NOT_FOUND", { message: rcSessionNotObservedMessage(input.session) });
           }
-          return { statuses: await Promise.all(statuses.map(async (status) => ({ ...status, route: await deps.routeOf(status.id) }))) };
+          return { statuses: await Promise.all(statuses.map(async (status) => ({ ...status, route: await deps.routeOf(status.id), serverState: await deps.serverStateOf(status.id) }))) };
         }),
       pending: authed
         .meta(openapi({ method: "GET", path: "/rest/rc/pending", summary: "Read the control requests awaiting an answer", tags: [RC_API_TAG] }))

@@ -252,6 +252,13 @@ export function makeTlsWorld(
       res.end(answer);
       return;
     }
+    if (options.rc !== undefined && req.method === "GET" && (req.url ?? "") === `/v1/code/sessions/${RC_TEST_SESSION_ID}`) {
+      // The session record the client half reads: the host wraps it under `response_shape`, and an archived session reports so in `status`.
+      const answer = JSON.stringify({ response_shape: { id: RC_TEST_SESSION_ID, status: "archived", worker_status: "idle", connection_status: "disconnected" } });
+      res.writeHead(HTTP_OK, { "content-type": "application/json", "content-length": String(answer.length) });
+      res.end(answer);
+      return;
+    }
     const answer = "upstream-says-no";
     res.writeHead(HTTP_UNAUTHORIZED, { "content-type": "text/plain", "content-length": String(answer.length) });
     res.end(answer);
