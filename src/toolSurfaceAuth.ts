@@ -37,22 +37,24 @@ export interface ToolSurfaceAuthDeps {
 }
 
 /**
+ * The bearer of the lender a borrower chose for `surface`, when that lender still grants `server-tools` to the borrower and its stored login is usable; undefined otherwise, so the caller leaves the request on the borrower's own login. Grants and choices are read fresh on every call, since either can change mid-session.
+ */
+export function lendingBearer(deps: Omit<ToolSurfaceAuthDeps, "identityOfToken">, borrowerId: string, surface: ToolSurface): string | undefined {
+  const identities = deps.identities();
+  const lenderId = identities.find((identity) => identity.id === borrowerId)?.toolLogins?.[surface];
+  const granted = lenderId !== undefined && identities.find((identity) => identity.id === lenderId)?.grants?.some((grant) => grant.to === borrowerId && grant.features.includes("server-tools")) === true;
+  const login = granted ? readLenderLogin(deps.loginPorts, deps.identitiesDir, lenderId) : undefined;
+  return login !== undefined && lenderLoginUsable(login, deps.now(), LENDER_LOGIN_GRACE_MS) ? login.token : undefined;
+}
+
+/**
  * The `rewriteForwardedAuthorization` hook for the first-party tool surfaces: the lender's bearer, with the path unchanged, for a launch whose identity chose that lender for the surface and is still granted `server-tools` by it; undefined otherwise, so the request keeps its own login exactly as it does with no choice made.
  */
 export function toolSurfaceAuthorizationRewriter(deps: ToolSurfaceAuthDeps): (host: string, request: IncomingMessage, tunnelToken: string | undefined) => { readonly authorization: string; readonly url: string } | undefined {
   return (host, request, tunnelToken) => {
     const surface = host === CONNECT_INTERCEPT_HOST && tunnelToken !== undefined ? toolSurfaceOfPath(request.url) : undefined;
     const borrowerId = surface === undefined || tunnelToken === undefined ? undefined : deps.identityOfToken(tunnelToken);
-    if (surface === undefined || borrowerId === undefined || request.url === undefined) {
-      return undefined;
-    }
-    const identities = deps.identities();
-    const lenderId = identities.find((identity) => identity.id === borrowerId)?.toolLogins?.[surface];
-    const granted = lenderId !== undefined && identities.find((identity) => identity.id === lenderId)?.grants?.some((grant) => grant.to === borrowerId && grant.features.includes("server-tools")) === true;
-    const login = granted ? readLenderLogin(deps.loginPorts, deps.identitiesDir, lenderId) : undefined;
-    if (login === undefined || !lenderLoginUsable(login, deps.now(), LENDER_LOGIN_GRACE_MS)) {
-      return undefined;
-    }
-    return { authorization: `Bearer ${login.token}`, url: request.url };
+    const token = surface === undefined || borrowerId === undefined || request.url === undefined ? undefined : lendingBearer(deps, borrowerId, surface);
+    return token === undefined || request.url === undefined ? undefined : { authorization: `Bearer ${token}`, url: request.url };
   };
 }

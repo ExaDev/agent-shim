@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { Readable } from "node:stream";
 import type { IncomingMessage } from "node:http";
 import { describe, expect, it } from "vitest";
 
@@ -161,6 +162,34 @@ describe("createRoutedResponse", () => {
 });
 
 describe("serveRouted", () => {
+  describe("lending web search", () => {
+    const SEARCH = JSON.stringify({ tools: [{ type: "web_search_20250305", name: "web_search" }] });
+    const CHAT = JSON.stringify({ tools: [{ name: "WebSearch", input_schema: {} }] });
+
+    /** What the route receives when a request on `body` is served by a pipeline whose admission names identity `borrower` and whose lender, when `lend` is given, answers `lender-token` for it. */
+    async function served(body: string, lend: PipelineDeps["lendWebSearch"]): Promise<{ readonly authorization: unknown; readonly body: string }> {
+      const route = recordingRoute();
+      const request: PipelineRequest = { method: "POST", url: "/v1/messages", headers: { authorization: "Bearer borrower", "content-length": String(Buffer.byteLength(body)) }, body: Readable.from([Buffer.from(body)]) as unknown as IncomingMessage, signal: new AbortController().signal, response: new FakeServerResponse() as unknown as PipelineRequest["response"] };
+      const pipeline = deps({ ok: true, route }, [], lend === undefined ? {} : { lendWebSearch: lend }).deps;
+      await serveRouted(request, { ...pipeline, admit: () => ({ ok: true, headers: request.headers, identity: "borrower" }) });
+      const received = route.seen[0];
+      const chunks: Buffer[] = [];
+      for await (const chunk of received?.body ?? []) {
+        chunks.push(Buffer.from(chunk as Buffer));
+      }
+      return { authorization: received?.headers.authorization, body: Buffer.concat(chunks).toString("utf8") };
+    }
+
+    it("sends the search side call on the lender's bearer, the route still reading the whole body", async () => {
+      expect(await served(SEARCH, (id) => (id === "borrower" ? "lender-token" : undefined))).toEqual({ authorization: "Bearer lender-token", body: SEARCH });
+    });
+
+    it("leaves a conversation request, and every request when nothing is wired, on the borrower's own login", async () => {
+      expect(await served(CHAT, () => "lender-token")).toEqual({ authorization: "Bearer borrower", body: CHAT });
+      expect(await served(SEARCH, undefined)).toEqual({ authorization: "Bearer borrower", body: SEARCH });
+    });
+  });
+
   it("identifies the session, strips the internal headers, and hands the route what may leave the machine", async () => {
     const route = recordingRoute();
     const { request } = pipelineRequest({ [IDENTITY_HEADER]: "work", [SESSION_HEADER]: "session-9", [HEADROOM_FLAG_HEADER]: "1", authorization: "Bearer tok" });

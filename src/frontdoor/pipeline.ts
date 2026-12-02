@@ -12,6 +12,7 @@ import { isTransientReadError } from "../readableConfig";
 import { configFaultOf } from "../config/load";
 import { quietLog } from "../keepTicking";
 import { bufferingRoutedResponse } from "./bufferingRoutedResponse";
+import { withLentWebSearch } from "./webSearchLending";
 
 /** The one path `mergeConnectorList` ever applies to. */
 const MCP_SERVERS_PATH = "/v1/mcp_servers";
@@ -100,6 +101,10 @@ export interface PipelineDeps {
    * Merges each lender's own connector list into a borrower session's `GET /v1/mcp_servers` answer, given the session's identity id (undefined when none resolved, in which case the body passes through unchanged) and the body the route actually wrote. Absent on a listener that never serves this path meaningfully (the direct hop's own resolution, say) or when nothing in the configuration lends connectors to anyone, so the common case buffers nothing.
    */
   readonly mergeConnectorList?: (identityId: string | undefined, bodyText: string) => Promise<string>;
+  /**
+   * The bearer of the lender the admitting launch's identity chose to serve web search, given that identity's id (taken from the admission, never from a client header), or undefined when it chose none or the lender no longer grants it. Claude Code's web-search side call is then sent on that bearer instead of the borrower's own. Absent when nothing in the configuration lends web search to anyone, so no request is read for it.
+   */
+  readonly lendWebSearch?: (identityId: string) => string | undefined;
 }
 
 /** What the admission step sees of one request. */
@@ -336,7 +341,7 @@ export async function serveRouted(incoming: PipelineRequest, givenDeps: Pipeline
     response.end();
     return;
   }
-  const routed: RoutedRequest = {
+  const unlent: RoutedRequest = {
     method: request.method,
     url: request.url,
     headers: admission.headers,
@@ -348,6 +353,7 @@ export async function serveRouted(incoming: PipelineRequest, givenDeps: Pipeline
       ...(admission.launch === undefined ? {} : { launch: admission.launch }),
     },
   };
+  const routed = await withLentWebSearch(unlent, admission.identity, deps.lendWebSearch);
   const resolution = await deps.resolveRoute(routed);
   if (!resolution.ok) {
     const response = createRoutedResponse(request.response, { deps, session: identified.session, route: "(unrouted)", request: observed, servedPath: observed.path });

@@ -30,6 +30,8 @@ export interface DoorPipelineDeps {
   readonly log: (line: string) => void;
   /** See `PipelineDeps.mergeConnectorList`; absent carries the client-facing pipeline's field as absent too, so a door with no connector grants wired adds nothing to this path. */
   readonly mergeConnectorList?: (identityId: string | undefined, bodyText: string) => Promise<string>;
+  /** See `PipelineDeps.lendWebSearch`; absent carries the client-facing pipeline's field as absent too. */
+  readonly lendWebSearch?: (identityId: string) => string | undefined;
 }
 
 /** One header's single value: a repeated internal header is malformed, and admission refuses rather than guessing which copy counts. */
@@ -84,6 +86,7 @@ export function createDoorPipelines(deps: DoorPipelineDeps): { readonly clientFa
       now: deps.now,
       log: deps.log,
       ...(deps.mergeConnectorList === undefined ? {} : { mergeConnectorList: deps.mergeConnectorList }),
+      ...(deps.lendWebSearch === undefined ? {} : { lendWebSearch: deps.lendWebSearch }),
     },
     direct: {
       resolveRoute: deps.resolveRoute,
