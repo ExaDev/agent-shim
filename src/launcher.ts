@@ -16,7 +16,7 @@ import { evaluateAmbientCredentialGuard } from "./launcher/guard";
 import { IDENTITY_FILE } from "./identityRecords";
 import { missingIdentityRemedy } from "./identityNameRenameRecord";
 import { decideConfigProfile, decideIdentity, loadIdentity, resolveIdentityId, type ConfigProfileDecisionSource, type IdentityDecision, type IdentityDecisionSource } from "./launcher/identity";
-import { buildArgv, buildEnv, buildFlagArgs, resolveLaunchFlags, type ResolvedLaunchFlags, type ResolvedProvider } from "./launcher/flags";
+import { buildArgv, buildEnv, buildFlagArgs, resolveLaunchFlags, sessionNameFromArgs, type ResolvedLaunchFlags, type ResolvedProvider } from "./launcher/flags";
 import { splitExtraFlags } from "./launcher/extraFlags";
 import { hasSettingsArgument, mergeSettings, withLauncherSettings, withSupervision, type SupervisedLaunch } from "./launcher/claudeSession";
 import { isClaudeSubcommand } from "./launcher/claudeSubcommand";
@@ -649,7 +649,7 @@ function decideLaunch(params: PrepareLaunchParams, readOnly: boolean, onRecorded
     // A claude subcommand (`plugin install`, `auth status`) starts no session and rejects the options a session takes, so it receives the caller's arguments as typed.
     const args = startsSession
       ? buildArgv({
-          toolFlags: buildFlagArgs(flags),
+          toolFlags: buildFlagArgs(flags, sessionNameFromArgs(parsedArgv.rest)),
           extraFlags,
           passthrough: withLauncherSettings(params.supervised === undefined ? parsedArgv.rest : withSupervision(parsedArgv.rest, params.supervised), launcherSettings),
         })

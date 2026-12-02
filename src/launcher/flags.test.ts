@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { InvalidEnvBoolError } from "../cli/envBool";
-import { buildArgv, buildEnv, buildFlagArgs, resolveLaunchFlags, type ResolvedProvider } from "./flags";
+import { buildArgv, buildEnv, buildFlagArgs, resolveLaunchFlags, sessionNameFromArgs, type ResolvedProvider } from "./flags";
 
 describe("resolveLaunchFlags", () => {
   it("defaults skipPermissions, remoteControl and headroom to off and trackUsage to on when nothing sets them", () => {
@@ -187,6 +187,28 @@ describe("buildFlagArgs", () => {
       "--dangerously-skip-permissions",
       "--remote-control=",
     ]);
+  });
+});
+
+describe("remote control session title", () => {
+  it("carries the session name as the --remote-control value so claude.ai titles the session with it", () => {
+    expect(buildFlagArgs({ skipPermissions: false, remoteControl: true }, "demo")).toEqual(["--remote-control=demo"]);
+  });
+
+  it("keeps the name out of the flags when remote control is off", () => {
+    expect(buildFlagArgs({ skipPermissions: false, remoteControl: false }, "demo")).toEqual([]);
+  });
+
+  it.each([
+    [["--name", "demo"], "demo"],
+    [["--name=demo"], "demo"],
+    [["-n", "demo"], "demo"],
+    [["--resume", "abc", "--name", "first", "-n", "second"], "second"],
+    [["--name", ""], undefined],
+    [["--verbose"], undefined],
+    [["--", "--name", "demo"], undefined],
+  ])("reads the session name from %j", (args, expected) => {
+    expect(sessionNameFromArgs(args)).toBe(expected);
   });
 });
 

@@ -128,17 +128,37 @@ function resolveDelayMs(params: Readonly<ResolveLaunchFlagsParams>): number {
 }
 
 /**
+ * The session name the caller gave Claude Code (`--name <name>`, `--name=<name>` or `-n <name>`), the last occurrence winning as it does for Claude Code, or undefined when none was given or it is empty. Arguments after a bare `--` are the prompt, never options.
+ */
+export function sessionNameFromArgs(args: readonly string[]): string | undefined {
+  let name: string | undefined;
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index];
+    if (arg === undefined || arg === "--") {
+      break;
+    }
+    if (arg.startsWith("--name=")) {
+      name = arg.slice("--name=".length);
+    } else if (arg === "--name" || arg === "-n") {
+      name = args[index + 1];
+      index++;
+    }
+  }
+  return name === undefined || name === "" ? undefined : name;
+}
+
+/**
  * Builds the tool's own flag arguments from resolved launch flags.
  *
- * `--remote-control=` always carries a literal trailing `=` with an empty value — never bare `--remote-control` — confirmed as a deliberate fix in the legacy script's own git history to stop the flag from consuming the next positional argument as its value.
+ * `--remote-control=` always carries a literal trailing `=` — never bare `--remote-control` — confirmed as a deliberate fix in the legacy script's own git history to stop the flag from consuming the next positional argument as its value. The value is the session's name when it has one: Claude Code titles the claude.ai Remote Control session from `--remote-control`'s own value and never from `--name`, so an empty value leaves the session under its automatic `<hostname>-<two words>` title however it was named.
  */
-export function buildFlagArgs(flags: Readonly<Pick<ResolvedLaunchFlags, "skipPermissions" | "remoteControl">>): string[] {
+export function buildFlagArgs(flags: Readonly<Pick<ResolvedLaunchFlags, "skipPermissions" | "remoteControl">>, sessionName?: string): string[] {
   const args: string[] = [];
   if (flags.skipPermissions) {
     args.push("--dangerously-skip-permissions");
   }
   if (flags.remoteControl) {
-    args.push("--remote-control=");
+    args.push(`--remote-control=${sessionName ?? ""}`);
   }
   return args;
 }
