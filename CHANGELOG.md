@@ -1,3 +1,9 @@
+## [14.22.0](https://github.com/ExaDev/agent-shim/compare/v14.21.0...v14.22.0) (2026-12-02)
+
+### Features
+
+* **frontdoor:** serve Claude Code's web-search side call under a chosen lender login ([efb0bb9](https://github.com/ExaDev/agent-shim/commit/efb0bb9ef9f1ff84ffb40afc42be77709f75c81d)), references [#932](https://github.com/ExaDev/agent-shim/issues/932)
+
 ## [14.21.0](https://github.com/ExaDev/agent-shim/compare/v14.20.1...v14.21.0) (2026-12-02)
 
 ### Features
