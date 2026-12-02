@@ -1,3 +1,10 @@
+## [14.21.0](https://github.com/ExaDev/agent-shim/compare/v14.20.1...v14.21.0) (2026-12-02)
+
+### Features
+
+* **frontdoor:** report a session's server-side state in rc status ([5ed16c5](https://github.com/ExaDev/agent-shim/commit/5ed16c589cf11f2108876421f4cf59fdb4cf032a)), references [#959](https://github.com/ExaDev/agent-shim/issues/959) [#956](https://github.com/ExaDev/agent-shim/issues/956)
+* **frontdoor:** serve first-party tool surfaces under a chosen lender login ([2793c26](https://github.com/ExaDev/agent-shim/commit/2793c2605b0f8f14eb6fe88aa31b7d1d30b0db6e)), references [#932](https://github.com/ExaDev/agent-shim/issues/932)
+
 ## [14.20.1](https://github.com/ExaDev/agent-shim/compare/v14.20.0...v14.20.1) (2026-12-02)
 
 ### Bug Fixes
