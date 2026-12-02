@@ -1,3 +1,9 @@
+## [14.20.0](https://github.com/ExaDev/agent-shim/compare/v14.19.2...v14.20.0) (2026-12-02)
+
+### Features
+
+* **rc:** verify the goal, compaction and turn verbs on Claude Code 2.1.330 2.1.331 2.1.332 2.1.333 2.1.334 ([2627fda](https://github.com/ExaDev/agent-shim/commit/2627fdab17a146bdcca7bf17fe9617b2dcf36786))
+
 ## [14.19.2](https://github.com/ExaDev/agent-shim/compare/v14.19.1...v14.19.2) (2026-12-02)
 
 ### Bug Fixes
