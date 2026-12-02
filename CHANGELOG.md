@@ -1,3 +1,13 @@
+## [14.20.1](https://github.com/ExaDev/agent-shim/compare/v14.20.0...v14.20.1) (2026-12-02)
+
+### Bug Fixes
+
+* refuse a launch started by the program a launch just ran ([29eba04](https://github.com/ExaDev/agent-shim/commit/29eba04144b94531db54a6ef20bf320b5c201601))
+
+### Documentation
+
+* drop the Quick start's repeat of the shim instruction ([efeb8f3](https://github.com/ExaDev/agent-shim/commit/efeb8f344f5394a0e41d3940bad2b6a464ed0267))
+
 ## [14.20.0](https://github.com/ExaDev/agent-shim/compare/v14.19.2...v14.20.0) (2026-12-02)
 
 ### Features
