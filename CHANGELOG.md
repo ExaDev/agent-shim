@@ -1,3 +1,11 @@
+## [14.26.0](https://github.com/ExaDev/agent-shim/compare/v14.25.2...v14.26.0) (2026-12-03)
+
+### Features
+
+* **frontdoor:** mirror a self-hosted session to each login that granted remote-control ([2d8194d](https://github.com/ExaDev/agent-shim/commit/2d8194d3d94c26078bb63e8ef2562398c5fcd536)), references [#930](https://github.com/ExaDev/agent-shim/issues/930)
+* **frontdoor:** relay a session to a mirror session under another login ([a30b93a](https://github.com/ExaDev/agent-shim/commit/a30b93ac7ad8f6a378a0a934174ad7e5ffc9f155)), references [#930](https://github.com/ExaDev/agent-shim/issues/930)
+* **frontdoor:** speak the Remote Control worker protocol upstream under a login ([d6c1eb6](https://github.com/ExaDev/agent-shim/commit/d6c1eb6687e190d53e211db23df588d980cea92c)), references [#930](https://github.com/ExaDev/agent-shim/issues/930)
+
 ## [14.25.2](https://github.com/ExaDev/agent-shim/compare/v14.25.1...v14.25.2) (2026-12-03)
 
 ### Documentation
