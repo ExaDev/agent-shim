@@ -7,7 +7,16 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use agent_shim::parse::{Outcome, parse};
+use agent_shim_core::colour::{blend_rgb, rgb_of_hex};
 use agent_shim_core::graphemes::graphemes_of;
+use agent_shim_core::memory::{format_bytes, memory_use_from_meminfo, used_bytes_from_vm_stat};
+use agent_shim_core::numbers::written_percent;
+use agent_shim_core::platform::{
+    Env, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
+};
+use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_path};
+use agent_shim_core::sanitise::{sanitise_display_text, strip_escape_sequences};
+use agent_shim_core::speed::{SpeedSample, speed_between};
 use agent_shim_core::truncate::{truncate_to_columns, truncate_with_ellipsis};
 use agent_shim_core::width::{draws_nothing, string_width};
 use serde_json::{Value, json};
@@ -44,6 +53,20 @@ fn registered(name: &str) -> bool {
             | "graphemesOf"
             | "truncateToColumns"
             | "truncateWithEllipsis"
+            | "writtenPercent"
+            | "formatBytes"
+            | "usedBytesFromVmStat"
+            | "memoryUseFromMeminfo"
+            | "modelPlatformOf"
+            | "isBedrockModelId"
+            | "hidesSubscriptionWindows"
+            | "rgbOfHex"
+            | "blendRgb"
+            | "speedBetween"
+            | "formatProjectPath"
+            | "addedDirNames"
+            | "sanitiseDisplayText"
+            | "stripEscapeSequences"
     )
 }
 
@@ -59,6 +82,58 @@ fn columns_arg(args: &[Value], index: usize) -> usize {
         .and_then(Value::as_u64)
         .and_then(|columns| usize::try_from(columns).ok())
         .unwrap_or_default()
+}
+
+fn number_arg(args: &[Value], index: usize) -> f64 {
+    args.get(index).and_then(Value::as_f64).unwrap_or_default()
+}
+
+fn optional_text_arg(args: &[Value], index: usize) -> Option<String> {
+    args.get(index).and_then(Value::as_str).map(str::to_owned)
+}
+
+fn env_arg(args: &[Value], index: usize) -> Env {
+    args.get(index)
+        .and_then(Value::as_object)
+        .map(|members| {
+            members
+                .iter()
+                .filter_map(|(name, value)| {
+                    value.as_str().map(|text| (name.clone(), text.to_owned()))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn rgb_arg(args: &[Value], index: usize) -> [u8; 3] {
+    let channels: Vec<u8> = args
+        .get(index)
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .filter_map(|channel| {
+                    channel
+                        .as_u64()
+                        .and_then(|number| u8::try_from(number).ok())
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    [
+        channels.first().copied().unwrap_or_default(),
+        channels.get(1).copied().unwrap_or_default(),
+        channels.get(2).copied().unwrap_or_default(),
+    ]
+}
+
+fn sample_arg(args: &[Value], index: usize) -> Option<SpeedSample> {
+    let sample = args.get(index).filter(|value| value.is_object())?;
+    Some(SpeedSample {
+        at: sample["at"].as_f64().unwrap_or_default(),
+        output_tokens: sample["outputTokens"].as_f64(),
+        transcript_bytes: sample["transcriptBytes"].as_f64(),
+    })
 }
 
 /// The result of calling the registered function `name` with the case's arguments.
@@ -86,7 +161,76 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             columns_arg(args, 1),
             &text_arg(args, 2)
         ))),
+        "writtenPercent" => Some(json!(written_percent(number_arg(args, 0)))),
+        "formatBytes" => Some(json!(format_bytes(number_arg(args, 0)))),
+        "usedBytesFromVmStat" => Some(json!(used_bytes_from_vm_stat(&text_arg(args, 0)))),
+        "memoryUseFromMeminfo" => Some(json!(memory_use_from_meminfo(&text_arg(args, 0)).map(
+            |usage| json!({ "totalBytes": usage.total_bytes, "usedBytes": usage.used_bytes })
+        ))),
+        "modelPlatformOf" => Some(json!(
+            model_platform_of(&env_arg(args, 0), optional_text_arg(args, 1).as_deref())
+                .map(|platform| platform.label())
+        )),
+        "isBedrockModelId" => Some(json!(is_bedrock_model_id(
+            optional_text_arg(args, 0).as_deref()
+        ))),
+        "hidesSubscriptionWindows" => Some(json!(hides_subscription_windows(
+            &env_arg(args, 0),
+            optional_text_arg(args, 1).as_deref()
+        ))),
+        "rgbOfHex" => Some(json!(rgb_of_hex(&text_arg(args, 0)))),
+        "blendRgb" => Some(json!(blend_rgb(
+            rgb_arg(args, 0),
+            rgb_arg(args, 1),
+            number_arg(args, 2)
+        ))),
+        "speedBetween" => {
+            let current = sample_arg(args, 1)?;
+            let result = speed_between(sample_arg(args, 0), current);
+            Some(
+                json!({ "remember": result.remember, "tokensPerSecond": result.tokens_per_second }),
+            )
+        }
+        "formatProjectPath" => {
+            let levels = match text_arg(args, 1).as_str() {
+                "full" => PathLevels::Full,
+                count => PathLevels::Last(count.parse().ok()?),
+            };
+            Some(json!(format_project_path(&text_arg(args, 0), levels)))
+        }
+        "addedDirNames" => {
+            let dirs: Vec<String> = args
+                .first()
+                .and_then(Value::as_array)
+                .map(|list| {
+                    list.iter()
+                        .filter_map(|dir| dir.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let (names, more) = added_dir_names(&dirs);
+            Some(json!({ "more": more, "names": names }))
+        }
+        "sanitiseDisplayText" => Some(json!(sanitise_display_text(&text_arg(args, 0)))),
+        "stripEscapeSequences" => Some(json!(strip_escape_sequences(&text_arg(args, 0)))),
         _ => None,
+    }
+}
+
+/// `value` with every number held as a float, so that `4` read from the corpus and `4.0` computed here are the same value.
+fn numbers_as_floats(value: Value) -> Value {
+    match value {
+        Value::Number(number) => number
+            .as_f64()
+            .map_or(Value::Number(number), |float| json!(float)),
+        Value::Array(items) => Value::Array(items.into_iter().map(numbers_as_floats).collect()),
+        Value::Object(members) => Value::Object(
+            members
+                .into_iter()
+                .map(|(name, member)| (name, numbers_as_floats(member)))
+                .collect(),
+        ),
+        other => other,
     }
 }
 
@@ -134,7 +278,8 @@ fn main() -> ExitCode {
                 let function = step["fn"].as_str().unwrap_or("");
                 let args = step["args"].as_array().cloned().unwrap_or_default();
                 let actual = call(function, &args);
-                let expected = step["expect"]["value"].clone();
+                let expected = numbers_as_floats(step["expect"]["value"].clone());
+                let actual = actual.map(numbers_as_floats);
                 if actual.as_ref() != Some(&expected) {
                     let shown =
                         actual.map_or_else(|| "nothing".to_owned(), |value| value.to_string());

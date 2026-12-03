@@ -1,0 +1,1926 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline (percent.ts writtenPercent rounds to one decimal and drops a zero decimal)",
+      "id": "statusline-text.written-percent",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            0
+          ],
+          "expect": {
+            "value": "0"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            4
+          ],
+          "expect": {
+            "value": "4"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            37
+          ],
+          "expect": {
+            "value": "37"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            37.4
+          ],
+          "expect": {
+            "value": "37.4"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            37.25
+          ],
+          "expect": {
+            "value": "37.3"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            37.35
+          ],
+          "expect": {
+            "value": "37.4"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            37.05
+          ],
+          "expect": {
+            "value": "37"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            0.05
+          ],
+          "expect": {
+            "value": "0.1"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            0.04
+          ],
+          "expect": {
+            "value": "0"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            99.95
+          ],
+          "expect": {
+            "value": "100"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            100
+          ],
+          "expect": {
+            "value": "100"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            -0.04
+          ],
+          "expect": {
+            "value": "0"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            -37.25
+          ],
+          "expect": {
+            "value": "-37.3"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            12.349999
+          ],
+          "expect": {
+            "value": "12.3"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            1e-7
+          ],
+          "expect": {
+            "value": "0"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            250.5
+          ],
+          "expect": {
+            "value": "250.5"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            1.45
+          ],
+          "expect": {
+            "value": "1.4"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            2.5
+          ],
+          "expect": {
+            "value": "2.5"
+          },
+          "fn": "writtenPercent"
+        },
+        {
+          "args": [
+            0.5
+          ],
+          "expect": {
+            "value": "0.5"
+          },
+          "fn": "writtenPercent"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (memoryUse.ts formatBytes writes the largest unit with one decimal below ten)",
+      "id": "statusline-text.format-bytes",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            0
+          ],
+          "expect": {
+            "value": "0 B"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            -5
+          ],
+          "expect": {
+            "value": "0 B"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            1
+          ],
+          "expect": {
+            "value": "1 B"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            1023
+          ],
+          "expect": {
+            "value": "1023 B"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            1024
+          ],
+          "expect": {
+            "value": "1.0 KB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            1536
+          ],
+          "expect": {
+            "value": "1.5 KB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            10239
+          ],
+          "expect": {
+            "value": "10.0 KB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            10240
+          ],
+          "expect": {
+            "value": "10 KB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            524288000
+          ],
+          "expect": {
+            "value": "500 MB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            8165337088
+          ],
+          "expect": {
+            "value": "7.6 GB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            17179869184
+          ],
+          "expect": {
+            "value": "16 GB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            1099511627776
+          ],
+          "expect": {
+            "value": "1.0 TB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            5500000000000000
+          ],
+          "expect": {
+            "value": "5002 TB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            1023.5
+          ],
+          "expect": {
+            "value": "1024 B"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            10433331.2
+          ],
+          "expect": {
+            "value": "9.9 MB"
+          },
+          "fn": "formatBytes"
+        },
+        {
+          "args": [
+            10432282.624
+          ],
+          "expect": {
+            "value": "9.9 MB"
+          },
+          "fn": "formatBytes"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (memoryUse.ts usedBytesFromVmStat)",
+      "id": "statusline-text.vm-stat",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               3744.\nPages active:                           300000.\nPages wired down:                       100000.\nPages occupied by compressor:            50000.\n"
+          ],
+          "expect": {
+            "value": 7372800000
+          },
+          "fn": "usedBytesFromVmStat"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "usedBytesFromVmStat"
+        },
+        {
+          "args": [
+            "Pages active: 1\nPages wired down: 2\n"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "usedBytesFromVmStat"
+        },
+        {
+          "args": [
+            "Mach Virtual Memory Statistics: (page size of 4096 bytes)\nPages free:                               3744.\nPages active:                           300000.\nPages wired down:                       100000.\nPages occupied by compressor:            50000.\n"
+          ],
+          "expect": {
+            "value": 1843200000
+          },
+          "fn": "usedBytesFromVmStat"
+        },
+        {
+          "args": [
+            "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               3744.\nPages active                           300000.\nPages wired down:                       100000.\nPages occupied by compressor:            50000.\n"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "usedBytesFromVmStat"
+        },
+        {
+          "args": [
+            "page size of 4096 bytesPages active:   1 Pages wired down:  2 Pages occupied by compressor: 3"
+          ],
+          "expect": {
+            "value": 24576
+          },
+          "fn": "usedBytesFromVmStat"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (memoryUse.ts memoryUseFromMeminfo)",
+      "id": "statusline-text.meminfo",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "MemTotal:       16384000 kB\nMemFree:         1000000 kB\nMemAvailable:    8192000 kB\n"
+          ],
+          "expect": {
+            "value": {
+              "totalBytes": 16777216000,
+              "usedBytes": 8388608000
+            }
+          },
+          "fn": "memoryUseFromMeminfo"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "memoryUseFromMeminfo"
+        },
+        {
+          "args": [
+            "MemTotal: 100 kB\n"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "memoryUseFromMeminfo"
+        },
+        {
+          "args": [
+            "MemTotal:\t100 kB\nMemAvailable:\t40 kB"
+          ],
+          "expect": {
+            "value": {
+              "totalBytes": 102400,
+              "usedBytes": 61440
+            }
+          },
+          "fn": "memoryUseFromMeminfo"
+        },
+        {
+          "args": [
+            "  MemTotal: 100 kB\nMemAvailable: 40 kB"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "memoryUseFromMeminfo"
+        },
+        {
+          "args": [
+            "MemTotal:100 kB\nMemAvailable: 40 kB"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "memoryUseFromMeminfo"
+        },
+        {
+          "args": [
+            "MemTotal: 100kB\nMemAvailable: 40 kB"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "memoryUseFromMeminfo"
+        },
+        {
+          "args": [
+            "MemTotal: 100 kB\nxMemAvailable: 40 kB\nMemAvailable: 30 kB"
+          ],
+          "expect": {
+            "value": {
+              "totalBytes": 102400,
+              "usedBytes": 71680
+            }
+          },
+          "fn": "memoryUseFromMeminfo"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (platform.ts modelPlatformOf, isBedrockModelId and hidesSubscriptionWindows)",
+      "id": "statusline-text.model-platform",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            null
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_CODE_USE_BEDROCK": "1"
+            },
+            null
+          ],
+          "expect": {
+            "value": "Bedrock"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_CODE_USE_VERTEX": "1"
+            },
+            null
+          ],
+          "expect": {
+            "value": "Vertex"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_CODE_USE_BEDROCK": "1",
+              "CLAUDE_CODE_USE_VERTEX": "1"
+            },
+            null
+          ],
+          "expect": {
+            "value": "Bedrock"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_CODE_USE_BEDROCK": "true"
+            },
+            null
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_BASE_URL": "https://api.minimax.io/anthropic"
+            },
+            null
+          ],
+          "expect": {
+            "value": "MiniMax"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_BASE_URL": "https://api.minimax.io/anthropic/"
+            },
+            null
+          ],
+          "expect": {
+            "value": "MiniMax"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_BASE_URL": "https://API.MINIMAXI.COM/anthropic//"
+            },
+            null
+          ],
+          "expect": {
+            "value": "MiniMax"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_BASE_URL": "  https://api.minimaxi.com:443/anthropic?x=1#y  "
+            },
+            null
+          ],
+          "expect": {
+            "value": "MiniMax"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_BASE_URL": "https://api.minimax.io:8443/anthropic"
+            },
+            null
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_BASE_URL": "http://api.minimax.io/anthropic"
+            },
+            null
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_BASE_URL": "https://api.minimax.io/other"
+            },
+            null
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_API_BASE_URL": "https://api.minimax.io/anthropic",
+              "ANTHROPIC_BASE_URL": ""
+            },
+            null
+          ],
+          "expect": {
+            "value": "MiniMax"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_API_BASE_URL": "https://api.minimax.io/anthropic",
+              "ANTHROPIC_BASE_URL": "https://example.com"
+            },
+            null
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "ANTHROPIC_BASE_URL": "not a url"
+            },
+            null
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {},
+            "opusplan"
+          ],
+          "expect": {
+            "value": "Enterprise"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {},
+            "SonnetPlan"
+          ],
+          "expect": {
+            "value": "Enterprise"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {},
+            "claude-opus-5-5"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_CODE_USE_VERTEX": "1"
+            },
+            "opusplan"
+          ],
+          "expect": {
+            "value": "Vertex"
+          },
+          "fn": "modelPlatformOf"
+        },
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBedrockModelId"
+        },
+        {
+          "args": [
+            "anthropic.claude-3-haiku"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBedrockModelId"
+        },
+        {
+          "args": [
+            "ANTHROPIC.CLAUDE-x"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBedrockModelId"
+        },
+        {
+          "args": [
+            "us.anthropic.claude-sonnet"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBedrockModelId"
+        },
+        {
+          "args": [
+            "claude-opus"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBedrockModelId"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBedrockModelId"
+        },
+        {
+          "args": [
+            {},
+            null
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "hidesSubscriptionWindows"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_CODE_USE_BEDROCK": "1"
+            },
+            null
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "hidesSubscriptionWindows"
+        },
+        {
+          "args": [
+            {},
+            "anthropic.claude-v2"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "hidesSubscriptionWindows"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_CODE_USE_VERTEX": "1"
+            },
+            "claude"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "hidesSubscriptionWindows"
+        },
+        {
+          "args": [
+            {},
+            "opusplan"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "hidesSubscriptionWindows"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (colour.ts rgbOfHex and blendRgb)",
+      "id": "statusline-text.colour",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "#000000"
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfHex"
+        },
+        {
+          "args": [
+            "#ffffff"
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              255
+            ]
+          },
+          "fn": "rgbOfHex"
+        },
+        {
+          "args": [
+            "#ff8000"
+          ],
+          "expect": {
+            "value": [
+              255,
+              128,
+              0
+            ]
+          },
+          "fn": "rgbOfHex"
+        },
+        {
+          "args": [
+            "#1a2B3c"
+          ],
+          "expect": {
+            "value": [
+              26,
+              43,
+              60
+            ]
+          },
+          "fn": "rgbOfHex"
+        },
+        {
+          "args": [
+            "#FFD700"
+          ],
+          "expect": {
+            "value": [
+              255,
+              215,
+              0
+            ]
+          },
+          "fn": "rgbOfHex"
+        },
+        {
+          "args": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            0
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fn": "blendRgb"
+        },
+        {
+          "args": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            1
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              255
+            ]
+          },
+          "fn": "blendRgb"
+        },
+        {
+          "args": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            0.5
+          ],
+          "expect": {
+            "value": [
+              128,
+              128,
+              128
+            ]
+          },
+          "fn": "blendRgb"
+        },
+        {
+          "args": [
+            [
+              10,
+              20,
+              30
+            ],
+            [
+              11,
+              22,
+              33
+            ],
+            0.5
+          ],
+          "expect": {
+            "value": [
+              11,
+              21,
+              32
+            ]
+          },
+          "fn": "blendRgb"
+        },
+        {
+          "args": [
+            [
+              255,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              255
+            ],
+            0.25
+          ],
+          "expect": {
+            "value": [
+              191,
+              0,
+              64
+            ]
+          },
+          "fn": "blendRgb"
+        },
+        {
+          "args": [
+            [
+              255,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              255
+            ],
+            0.75
+          ],
+          "expect": {
+            "value": [
+              64,
+              0,
+              191
+            ]
+          },
+          "fn": "blendRgb"
+        },
+        {
+          "args": [
+            [
+              100,
+              100,
+              100
+            ],
+            [
+              101,
+              101,
+              101
+            ],
+            0.49999999999999994
+          ],
+          "expect": {
+            "value": [
+              101,
+              101,
+              101
+            ]
+          },
+          "fn": "blendRgb"
+        },
+        {
+          "args": [
+            [
+              0,
+              128,
+              255
+            ],
+            [
+              255,
+              128,
+              0
+            ],
+            0.333
+          ],
+          "expect": {
+            "value": [
+              85,
+              128,
+              170
+            ]
+          },
+          "fn": "blendRgb"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (speed.ts speedBetween)",
+      "id": "statusline-text.speed",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            null,
+            {
+              "at": 0,
+              "outputTokens": 10
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": null
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            null,
+            {
+              "at": 0
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": false,
+              "tokensPerSecond": null
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 10
+            },
+            {
+              "at": 1000,
+              "outputTokens": 110
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": 100
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 10
+            },
+            {
+              "at": 400,
+              "outputTokens": 110
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": false,
+              "tokensPerSecond": null
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 10
+            },
+            {
+              "at": 500,
+              "outputTokens": 110
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": 200
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 10
+            },
+            {
+              "at": 2000,
+              "outputTokens": 110
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": 50
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 10
+            },
+            {
+              "at": 2001,
+              "outputTokens": 110
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": null
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 10
+            },
+            {
+              "at": 1000,
+              "outputTokens": 10
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": null
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 100
+            },
+            {
+              "at": 1000,
+              "outputTokens": 10
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": null
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "transcriptBytes": 1000
+            },
+            {
+              "at": 1000,
+              "transcriptBytes": 5000
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": 1000
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 10
+            },
+            {
+              "at": 1000,
+              "transcriptBytes": 5000
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": null
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "transcriptBytes": 100
+            },
+            {
+              "at": 1000,
+              "outputTokens": 50
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": null
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 1
+            },
+            {
+              "at": 750,
+              "outputTokens": 2
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": 1.3333333333333333
+            }
+          },
+          "fn": "speedBetween"
+        },
+        {
+          "args": [
+            {
+              "at": 0,
+              "outputTokens": 1
+            },
+            {
+              "at": 1500,
+              "outputTokens": 8
+            }
+          ],
+          "expect": {
+            "value": {
+              "remember": true,
+              "tokensPerSecond": 4.666666666666667
+            }
+          },
+          "fn": "speedBetween"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (projectPath.ts formatProjectPath and addedDirNames)",
+      "id": "statusline-text.project-path",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/srv/work/org/app",
+            "1"
+          ],
+          "expect": {
+            "value": "app"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "/srv/work/org/app",
+            "2"
+          ],
+          "expect": {
+            "value": "org/app"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "/srv/work/org/app",
+            "3"
+          ],
+          "expect": {
+            "value": "work/org/app"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "/srv/work/org/app",
+            "full"
+          ],
+          "expect": {
+            "value": "/srv/work/org/app"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "/a",
+            "3"
+          ],
+          "expect": {
+            "value": "a"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "/",
+            "1"
+          ],
+          "expect": {
+            "value": "/"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "/",
+            "full"
+          ],
+          "expect": {
+            "value": "/"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "",
+            "1"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "",
+            "full"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "C:\\Work\\team\\code",
+            "2"
+          ],
+          "expect": {
+            "value": "team/code"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "C:\\Work\\team\\code",
+            "full"
+          ],
+          "expect": {
+            "value": "C:/Work/team/code"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "C:\\",
+            "full"
+          ],
+          "expect": {
+            "value": "C:/"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "C:/",
+            "1"
+          ],
+          "expect": {
+            "value": "C:"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "\\\\server\\share\\dir",
+            "full"
+          ],
+          "expect": {
+            "value": "//server/share/dir"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "\\\\server\\share\\dir",
+            "2"
+          ],
+          "expect": {
+            "value": "share/dir"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "//",
+            "full"
+          ],
+          "expect": {
+            "value": "//"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "relative/dir/x",
+            "full"
+          ],
+          "expect": {
+            "value": "relative/dir/x"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "relative//dir///x/",
+            "2"
+          ],
+          "expect": {
+            "value": "dir/x"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "dir",
+            "1"
+          ],
+          "expect": {
+            "value": "dir"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "/tmp/\u001b[31mred\u001b[0m/x\u0007y",
+            "full"
+          ],
+          "expect": {
+            "value": "/tmp/red/xy"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "/tmp/a‮b/c",
+            "2"
+          ],
+          "expect": {
+            "value": "ab/c"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "///",
+            "1"
+          ],
+          "expect": {
+            "value": "/"
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            "  ",
+            "1"
+          ],
+          "expect": {
+            "value": "  "
+          },
+          "fn": "formatProjectPath"
+        },
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": {
+              "more": 0,
+              "names": []
+            }
+          },
+          "fn": "addedDirNames"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {
+              "more": 0,
+              "names": []
+            }
+          },
+          "fn": "addedDirNames"
+        },
+        {
+          "args": [
+            [
+              "/a/b",
+              "/c/d/"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "more": 0,
+              "names": [
+                "b",
+                "d"
+              ]
+            }
+          },
+          "fn": "addedDirNames"
+        },
+        {
+          "args": [
+            [
+              "/one",
+              "/two",
+              "/three",
+              "/four",
+              "/five",
+              "/six",
+              "/seven"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "more": 2,
+              "names": [
+                "one",
+                "two",
+                "three",
+                "four",
+                "five"
+              ]
+            }
+          },
+          "fn": "addedDirNames"
+        },
+        {
+          "args": [
+            [
+              "/x/abcdefghijklmnopqrstuvwxyz",
+              "/x/abcdefghijklmnopqrstuvwx",
+              "/x/abcdefghijklmnopqrstuvw"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "more": 0,
+              "names": [
+                "abcdefghijklmnopqrstuvw…",
+                "abcdefghijklmnopqrstuvwx",
+                "abcdefghijklmnopqrstuvw"
+              ]
+            }
+          },
+          "fn": "addedDirNames"
+        },
+        {
+          "args": [
+            [
+              "C:\\proj\\lib",
+              "",
+              "/",
+              "/x/\u001b[1m\u001b[0m"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "more": 0,
+              "names": [
+                "lib",
+                "/"
+              ]
+            }
+          },
+          "fn": "addedDirNames"
+        },
+        {
+          "args": [
+            [
+              "/x/日本語日本語日本語日本語日本語日本語日本語日本語日本語"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "more": 0,
+              "names": [
+                "日本語日本語日本語日本語日本語日本語日本語日本…"
+              ]
+            }
+          },
+          "fn": "addedDirNames"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (sanitise.ts stripEscapeSequences and sanitiseDisplayText)",
+      "id": "statusline-text.sanitise",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "plain"
+          ],
+          "expect": {
+            "value": "plain"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "\u001b[31mred\u001b[0m"
+          ],
+          "expect": {
+            "value": "red"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "a\u001b]0;title\u0007b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "a\u001b]8;;https://x\u001b\\link\u001b]8;;\u001b\\b"
+          ],
+          "expect": {
+            "value": "alinkb"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "\u001b]unterminated"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "\u001b]x\u001b[1mbold"
+          ],
+          "expect": {
+            "value": "bold"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "\u001b7\u001b8z"
+          ],
+          "expect": {
+            "value": "\u001b7\u001b8z"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "\u001b"
+          ],
+          "expect": {
+            "value": "\u001b"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "\u001b["
+          ],
+          "expect": {
+            "value": "\u001b["
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "\u001b[1;2"
+          ],
+          "expect": {
+            "value": "\u001b[1;2"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "x\u001b[2K\u001b[1Gy"
+          ],
+          "expect": {
+            "value": "xy"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "\u001bc\u001bM"
+          ],
+          "expect": {
+            "value": "\u001bc"
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            "\u001b[?25h\u001b[?25l"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "stripEscapeSequences"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "sanitiseDisplayText"
+        },
+        {
+          "args": [
+            "clean"
+          ],
+          "expect": {
+            "value": "clean"
+          },
+          "fn": "sanitiseDisplayText"
+        },
+        {
+          "args": [
+            "tab\there"
+          ],
+          "expect": {
+            "value": "tabhere"
+          },
+          "fn": "sanitiseDisplayText"
+        },
+        {
+          "args": [
+            "line\nbreak\r\n"
+          ],
+          "expect": {
+            "value": "linebreak"
+          },
+          "fn": "sanitiseDisplayText"
+        },
+        {
+          "args": [
+            "\u001b[31mred\u001b[0m text"
+          ],
+          "expect": {
+            "value": "red text"
+          },
+          "fn": "sanitiseDisplayText"
+        },
+        {
+          "args": [
+            "a‮b⁦c‎d؜e"
+          ],
+          "expect": {
+            "value": "abcde"
+          },
+          "fn": "sanitiseDisplayText"
+        },
+        {
+          "args": [
+            "\u0000\u001fok"
+          ],
+          "expect": {
+            "value": "ok"
+          },
+          "fn": "sanitiseDisplayText"
+        },
+        {
+          "args": [
+            "zero​width‍join"
+          ],
+          "expect": {
+            "value": "zero​width‍join"
+          },
+          "fn": "sanitiseDisplayText"
+        },
+        {
+          "args": [
+            "emoji 👨‍👩‍👧‍👦 ok"
+          ],
+          "expect": {
+            "value": "emoji 👨‍👩‍👧‍👦 ok"
+          },
+          "fn": "sanitiseDisplayText"
+        },
+        {
+          "args": [
+            "日本語"
+          ],
+          "expect": {
+            "value": "日本語"
+          },
+          "fn": "sanitiseDisplayText"
+        }
+      ]
+    }
+  ]
+}
