@@ -1,0 +1,1123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "zh-Hans",
+        "zh-Hant",
+        "zh",
+        "zh-TW"
+      ]
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "full",
+        "essential",
+        "minimal"
+      ]
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "header": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "model",
+              "provider",
+              "route",
+              "account",
+              "identity",
+              "headroom",
+              "project",
+              "vcs",
+              "effort",
+              "advisor",
+              "version",
+              "outputStyle",
+              "cost",
+              "dailyCost",
+              "sessionName",
+              "duration",
+              "speed",
+              "extra"
+            ]
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "context",
+              "quota",
+              "addedDirs",
+              "gitFiles",
+              "memory",
+              "environment",
+              "sessionTime",
+              "promptCache",
+              "compactions",
+              "tokens",
+              "tools",
+              "skills",
+              "mcp",
+              "agents",
+              "todos"
+            ]
+          }
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "expanded",
+            "compact"
+          ]
+        },
+        "rule": {
+          "type": "string",
+          "enum": [
+            "none",
+            "belowHeader"
+          ]
+        },
+        "mergeBars": {
+          "type": "boolean"
+        },
+        "merge": {
+          "type": "array",
+          "items": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "context",
+                "quota",
+                "addedDirs",
+                "gitFiles",
+                "memory",
+                "environment",
+                "sessionTime",
+                "promptCache",
+                "compactions",
+                "tokens",
+                "tools",
+                "skills",
+                "mcp",
+                "agents",
+                "todos"
+              ]
+            }
+          }
+        },
+        "rightAlign": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "context",
+              "quota",
+              "addedDirs",
+              "gitFiles",
+              "memory",
+              "environment",
+              "sessionTime",
+              "promptCache",
+              "compactions",
+              "tokens",
+              "tools",
+              "skills",
+              "mcp",
+              "agents",
+              "todos"
+            ]
+          }
+        },
+        "maxWidth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "forceMaxWidth": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "full",
+            "compact",
+            "short"
+          ]
+        },
+        "override": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "client",
+            "transcript",
+            "auto"
+          ]
+        },
+        "platform": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "provider": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "user",
+              "organisation",
+              "plan"
+            ]
+          }
+        },
+        "userLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        }
+      },
+      "additionalProperties": false
+    },
+    "effort": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "full",
+            "symbol",
+            "text"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "advisor": {
+      "type": "object",
+      "properties": {
+        "override": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "bar": {
+          "type": "string",
+          "enum": [
+            "shown",
+            "hidden"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "enum": [
+            "both",
+            "percent",
+            "tokens",
+            "remaining"
+          ]
+        },
+        "warnAt": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "criticalAt": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "breakdownAt": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "autoCompactWindow": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimate": {
+          "type": "string",
+          "enum": [
+            "never",
+            "raw",
+            "buffered"
+          ]
+        },
+        "breakdown": {
+          "type": "string",
+          "enum": [
+            "never",
+            "critical"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "customLine": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$"
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "first",
+            "last"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "extra": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "bands": {
+      "type": "object",
+      "properties": {
+        "warnAt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "criticalAt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "labels": {
+      "type": "object",
+      "properties": {
+        "fiveHour": {
+          "type": "string"
+        },
+        "sevenDay": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "bar": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "gradient": {
+          "type": "string",
+          "enum": [
+            "off",
+            "use",
+            "width"
+          ]
+        },
+        "filled": {
+          "type": "string"
+        },
+        "empty": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "usage": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "enum": [
+            "used",
+            "remaining"
+          ]
+        },
+        "bar": {
+          "type": "boolean"
+        },
+        "compact": {
+          "type": "boolean"
+        },
+        "resetLabel": {
+          "type": "boolean"
+        },
+        "modelScoped": {
+          "type": "boolean"
+        },
+        "timeFormat": {
+          "type": "string",
+          "enum": [
+            "relative",
+            "absolute",
+            "both",
+            "elapsed",
+            "elapsedAndAbsolute"
+          ]
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "sevenDayThreshold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "clock": {
+      "type": "object",
+      "properties": {
+        "hourCycle": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "h11",
+            "h12",
+            "h23",
+            "h24"
+          ]
+        },
+        "seconds": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "cost": {
+      "type": "object",
+      "properties": {
+        "routed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "threshold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false
+    },
+    "sessionTime": {
+      "type": "object",
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "started",
+              "lastReply"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "promptCache": {
+      "type": "object",
+      "properties": {
+        "ttlSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false
+    },
+    "tools": {
+      "type": "object",
+      "properties": {
+        "nameMaxLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxVisible": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false
+    },
+    "colours": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "warning": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "usageWarning": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "critical": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "empty": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "project": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "git": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "gitBranch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "activity": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        },
+        "custom": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "default",
+                "dim",
+                "black",
+                "red",
+                "green",
+                "yellow",
+                "blue",
+                "magenta",
+                "cyan",
+                "white",
+                "brightBlack",
+                "brightRed",
+                "brightGreen",
+                "brightYellow",
+                "brightBlue",
+                "brightMagenta",
+                "brightCyan",
+                "brightWhite"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "pathLevels": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "full"
+          ]
+        },
+        "addedDirsLayout": {
+          "type": "string",
+          "enum": [
+            "inline",
+            "row"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "git": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "showDirty": {
+          "type": "boolean"
+        },
+        "showAheadBehind": {
+          "type": "boolean"
+        },
+        "showLineDiff": {
+          "type": "boolean"
+        },
+        "branchOverflow": {
+          "type": "string",
+          "enum": [
+            "truncate",
+            "wrap"
+          ]
+        },
+        "pushWarnAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "pushCriticalAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false
+    },
+    "jj": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "showDirty": {
+          "type": "boolean"
+        },
+        "showConflicts": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,5251 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/config/statusline.ts (resolveStatusline with nothing, and with each preset)",
+      "id": "statusline-settings.defaults",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "preset": "standard"
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "preset": "full"
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": true,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "effort",
+                  "advisor",
+                  "version",
+                  "extra",
+                  "outputStyle",
+                  "cost",
+                  "sessionName",
+                  "duration"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs",
+                  "memory",
+                  "environment",
+                  "tools",
+                  "skills",
+                  "mcp",
+                  "agents",
+                  "todos",
+                  "promptCache",
+                  "compactions",
+                  "tokens"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "full",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "preset": "essential"
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "never",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "extra",
+                  "duration"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "addedDirs",
+                  "tools",
+                  "agents",
+                  "todos"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "essential",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "preset": "minimal"
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "never",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "minimal",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/statusline.ts (resolveStatusline lays a layer over the defaults and a null returns a key to its default or unsets it)",
+      "id": "statusline-settings.layers",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "layout": {
+                "header": [
+                  "model",
+                  "cost"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "cost"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "bar": {
+                "empty": ".",
+                "filled": "#",
+                "width": 20
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": ".",
+                "filled": "#",
+                "gradient": "off",
+                "width": 20
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "context": {
+                "autoCompactWindow": 160000,
+                "breakdownAt": 75,
+                "criticalAt": 80,
+                "warnAt": 60
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "autoCompactWindow": 160000,
+                "bar": "shown",
+                "breakdown": "critical",
+                "breakdownAt": 75,
+                "criticalAt": 80,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 60
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "context": {
+                "warnAt": null
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "context": {
+                "autoCompactWindow": null,
+                "breakdownAt": null
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "language": "zh"
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "zh-Hans",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "language": "zh-TW"
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "zh-Hant",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "language": "zh-Hans"
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "zh-Hans",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "language": "fr"
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "colours": {
+                "context": "#12abEF",
+                "custom": 0,
+                "usage": 208,
+                "warning": "brightRed"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "#12abEF",
+                "critical": "red",
+                "custom": 0,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": 208,
+                "usageWarning": "yellow",
+                "warning": "brightRed"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "git": {
+                "showLineDiff": true
+              },
+              "preset": "full"
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": true
+              },
+              "jj": {
+                "enabled": true,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "effort",
+                  "advisor",
+                  "version",
+                  "extra",
+                  "outputStyle",
+                  "cost",
+                  "sessionName",
+                  "duration"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs",
+                  "memory",
+                  "environment",
+                  "tools",
+                  "skills",
+                  "mcp",
+                  "agents",
+                  "todos",
+                  "promptCache",
+                  "compactions",
+                  "tokens"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "full",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "rows": [
+                  "context"
+                ]
+              },
+              "preset": "minimal"
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "never",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "minimal",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "maxWidth": 40,
+                "merge": [
+                  [
+                    "context",
+                    "quota"
+                  ]
+                ],
+                "rightAlign": [
+                  "quota"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 40,
+                "merge": [
+                  [
+                    "context",
+                    "quota"
+                  ]
+                ],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [
+                  "quota"
+                ],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "forceMaxWidth": true,
+                "maxWidth": 20
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": true,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 20,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "extra": {
+                "command": [
+                  "/usr/bin/git",
+                  "describe"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": [
+                  "/usr/bin/git",
+                  "describe"
+                ]
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "labels": {
+                "fiveHour": "5h",
+                "sevenDay": "週"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "5h",
+                "sevenDay": "週"
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "advisor": {
+                "override": "Adv"
+              },
+              "customLine": {
+                "text": "hello world"
+              },
+              "model": {
+                "override": "My model"
+              },
+              "provider": {
+                "name": "Router"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": "Adv"
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": "hello world"
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "My model",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": "Router"
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/statusline.ts (resolveStatusline refuses a combination that cannot be drawn)",
+      "id": "statusline-settings.not-drawable",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 90
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "statusline bands.warnAt (90) must be below bands.criticalAt (90)"
+              },
+              "name": "RangeError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "bands": {
+                "warnAt": 95
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "statusline bands.warnAt (95) must be below bands.criticalAt (90)"
+              },
+              "name": "RangeError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "context": {
+                "warnAt": 90
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "statusline context.warnAt (90) must be below context.criticalAt (85); set both when moving one"
+              },
+              "name": "RangeError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "context": {
+                "criticalAt": 85,
+                "warnAt": 85
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "statusline context.warnAt (85) must be below context.criticalAt (85); set both when moving one"
+              },
+              "name": "RangeError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "rightAlign": [
+                  "quota"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "statusline layout.rightAlign names quota, which no group in layout.merge contains"
+              },
+              "name": "RangeError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "merge": [
+                  [
+                    "context",
+                    "quota"
+                  ]
+                ],
+                "rightAlign": [
+                  "quota",
+                  "tokens"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "statusline layout.rightAlign names tokens, which no group in layout.merge contains"
+              },
+              "name": "RangeError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "forceMaxWidth": true
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "statusline layout.forceMaxWidth needs layout.maxWidth to be set"
+              },
+              "name": "RangeError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "forceMaxWidth": true,
+                "maxWidth": 0
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "statusline layout.forceMaxWidth needs layout.maxWidth to be set"
+              },
+              "name": "RangeError"
+            }
+          },
+          "fn": "resolveStatusline"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/statusline.ts (StatuslineSchema refuses what a layer may not write)",
+      "id": "statusline-settings.invalid",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "unknown": 1
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "nope": true
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "header": "model"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "header": [
+                  "model",
+                  "model"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "header": [
+                  "nothing"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs",
+                  "gitFiles",
+                  "context"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "maxWidth": 10
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "maxWidth": 1001
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "maxWidth": 25.5
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "merge": [
+                  [
+                    "context"
+                  ]
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "merge": [
+                  [
+                    "context",
+                    "quota"
+                  ],
+                  [
+                    "quota",
+                    "tokens"
+                  ]
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "merge": [
+                  [
+                    "context",
+                    "context"
+                  ]
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "bar": {
+                "width": 0
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "bar": {
+                "width": 41
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "bar": {
+                "filled": "ab"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "bar": {
+                "filled": "日"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "bar": {
+                "empty": ""
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "bar": {
+                "filled": "⠀"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "bar": {
+                "filled": " "
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "context": {
+                "warnAt": 0
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "context": {
+                "warnAt": 101
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "context": {
+                "autoCompactWindow": 0
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "colours": {
+                "context": "#12345"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "colours": {
+                "context": "#12345g"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "colours": {
+                "context": 256
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "colours": {
+                "context": -1
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "colours": {
+                "context": "purple"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "labels": {
+                "fiveHour": "thirteen char!"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "labels": {
+                "fiveHour": "́"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "labels": {
+                "fiveHour": "a  b"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "labels": {
+                "fiveHour": "a\u0007"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "labels": {
+                "fiveHour": " a"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "extra": {
+                "command": [
+                  "-rf"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "extra": {
+                "command": [
+                  "ok",
+                  "a\u0000b"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "extra": {
+                "command": [
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x",
+                  "x"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "model": {
+                "override": "a\nb"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "model": {
+                "override": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "model": {
+                "override": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "1"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "customLine": {
+                "text": "tab\there"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "preset": "bogus"
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "hourCycle": "h99"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "account": {
+                "parts": [
+                  "user",
+                  "user"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "started"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "git": {
+                "enabled": "yes"
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "project": {
+                "pathLevels": 1
+              }
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            {
+              "project": {
+                "pathLevels": "2"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "parts": [
+                  "user",
+                  "organisation",
+                  "plan"
+                ],
+                "userLength": 0
+              },
+              "advisor": {
+                "override": ""
+              },
+              "bands": {
+                "criticalAt": 90,
+                "warnAt": 70
+              },
+              "bar": {
+                "empty": "░",
+                "filled": "█",
+                "gradient": "off",
+                "width": 10
+              },
+              "clock": {
+                "hourCycle": "auto",
+                "seconds": false
+              },
+              "colours": {
+                "activity": "cyan",
+                "agent": "magenta",
+                "context": "green",
+                "critical": "red",
+                "custom": 208,
+                "empty": "brightBlack",
+                "git": "magenta",
+                "gitBranch": "cyan",
+                "label": "default",
+                "model": "default",
+                "project": "yellow",
+                "usage": "green",
+                "usageWarning": "yellow",
+                "warning": "yellow"
+              },
+              "context": {
+                "bar": "shown",
+                "breakdown": "critical",
+                "criticalAt": 85,
+                "estimate": "buffered",
+                "value": "both",
+                "warnAt": 70
+              },
+              "cost": {
+                "routed": false
+              },
+              "customLine": {
+                "position": "last",
+                "text": ""
+              },
+              "effort": {
+                "format": "full"
+              },
+              "environment": {
+                "threshold": 0
+              },
+              "extra": {
+                "command": []
+              },
+              "git": {
+                "branchOverflow": "truncate",
+                "enabled": true,
+                "pushCriticalAt": 0,
+                "pushWarnAt": 0,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "labels": {
+                "fiveHour": "",
+                "sevenDay": ""
+              },
+              "language": "en",
+              "layout": {
+                "forceMaxWidth": false,
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "provider",
+                  "route",
+                  "account",
+                  "identity",
+                  "headroom",
+                  "extra"
+                ],
+                "maxWidth": 0,
+                "merge": [],
+                "mergeBars": true,
+                "mode": "expanded",
+                "rightAlign": [],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs"
+                ],
+                "rule": "none"
+              },
+              "model": {
+                "format": "full",
+                "override": "",
+                "platform": true,
+                "source": "client"
+              },
+              "preset": "standard",
+              "project": {
+                "addedDirsLayout": "inline",
+                "pathLevels": "2"
+              },
+              "promptCache": {
+                "ttlSeconds": 300
+              },
+              "provider": {
+                "name": ""
+              },
+              "sessionTime": {
+                "parts": [
+                  "started",
+                  "lastReply"
+                ]
+              },
+              "tools": {
+                "maxVisible": 4,
+                "nameMaxLength": 0
+              },
+              "usage": {
+                "bar": true,
+                "compact": false,
+                "modelScoped": true,
+                "resetLabel": true,
+                "sevenDayThreshold": 80,
+                "threshold": 0,
+                "timeFormat": "relative",
+                "value": "used"
+              }
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        },
+        {
+          "args": [
+            "x"
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "resolveStatusline"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/statusline.ts (StatuslineSchema reads a layer and keeps the canonical language)",
+      "id": "statusline-settings.check-layer",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "checkStatuslineLayer"
+        },
+        {
+          "args": [
+            {
+              "language": "zh"
+            }
+          ],
+          "expect": {
+            "value": {
+              "language": "zh-Hans"
+            }
+          },
+          "fn": "checkStatuslineLayer"
+        },
+        {
+          "args": [
+            {
+              "language": "zh-TW"
+            }
+          ],
+          "expect": {
+            "value": {
+              "language": "zh-Hant"
+            }
+          },
+          "fn": "checkStatuslineLayer"
+        },
+        {
+          "args": [
+            {
+              "language": "en"
+            }
+          ],
+          "expect": {
+            "value": {
+              "language": "en"
+            }
+          },
+          "fn": "checkStatuslineLayer"
+        },
+        {
+          "args": [
+            {
+              "context": {
+                "breakdownAt": null,
+                "warnAt": null
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context": {
+                "breakdownAt": null,
+                "warnAt": null
+              }
+            }
+          },
+          "fn": "checkStatuslineLayer"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "header": []
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "layout": {
+                "header": []
+              }
+            }
+          },
+          "fn": "checkStatuslineLayer"
+        },
+        {
+          "args": [
+            {
+              "unknown": 1
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "checkStatuslineLayer"
+        },
+        {
+          "args": [
+            {
+              "bands": {
+                "criticalAt": 10,
+                "warnAt": 99
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "bands": {
+                "criticalAt": 10,
+                "warnAt": 99
+              }
+            }
+          },
+          "fn": "checkStatuslineLayer"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/statusline.ts (mergeStatuslineSettings lays one layer over another, a preset first)",
+      "id": "statusline-settings.merge",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            null,
+            {}
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            null,
+            {
+              "bar": {
+                "width": 12
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "bar": {
+                "width": 12
+              }
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            {
+              "bar": {
+                "gradient": "use",
+                "width": 12
+              }
+            },
+            {
+              "bar": {
+                "width": null
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "bar": {
+                "gradient": "use"
+              }
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "b": 1
+              }
+            },
+            {
+              "a": {
+                "c": 2
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "a": {
+                "b": 1,
+                "c": 2
+              }
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            {
+              "layout": {
+                "rows": [
+                  "context"
+                ]
+              }
+            },
+            {
+              "layout": {
+                "rows": [
+                  "quota"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "layout": {
+                "rows": [
+                  "quota"
+                ]
+              }
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            {
+              "git": {
+                "enabled": false
+              }
+            },
+            {
+              "preset": "full"
+            }
+          ],
+          "expect": {
+            "value": {
+              "context": {
+                "breakdown": "critical"
+              },
+              "git": {
+                "enabled": true,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": true,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "layout": {
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "effort",
+                  "advisor",
+                  "version",
+                  "extra",
+                  "outputStyle",
+                  "cost",
+                  "sessionName",
+                  "duration"
+                ],
+                "rows": [
+                  "context",
+                  "quota",
+                  "addedDirs",
+                  "memory",
+                  "environment",
+                  "tools",
+                  "skills",
+                  "mcp",
+                  "agents",
+                  "todos",
+                  "promptCache",
+                  "compactions",
+                  "tokens"
+                ]
+              },
+              "preset": "full",
+              "usage": {
+                "resetLabel": true
+              }
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            {
+              "preset": "full"
+            },
+            {
+              "git": {
+                "enabled": false
+              },
+              "preset": "minimal"
+            }
+          ],
+          "expect": {
+            "value": {
+              "context": {
+                "breakdown": "never"
+              },
+              "git": {
+                "enabled": false,
+                "showAheadBehind": false,
+                "showDirty": true,
+                "showLineDiff": false
+              },
+              "jj": {
+                "enabled": false,
+                "showConflicts": true,
+                "showDirty": true
+              },
+              "layout": {
+                "header": [
+                  "model",
+                  "project",
+                  "vcs",
+                  "extra"
+                ],
+                "rows": [
+                  "context",
+                  "addedDirs"
+                ]
+              },
+              "preset": "minimal",
+              "usage": {
+                "resetLabel": true
+              }
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            null,
+            {
+              "bar": {
+                "width": 3
+              },
+              "preset": "bogus"
+            }
+          ],
+          "expect": {
+            "value": {
+              "bar": {
+                "width": 3
+              },
+              "preset": "bogus"
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            {
+              "x": 1
+            },
+            {
+              "x": {
+                "y": 2
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "x": {
+                "y": 2
+              }
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            {
+              "x": {
+                "y": 2
+              }
+            },
+            {
+              "x": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "x": 1
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            {
+              "x": [
+                1,
+                2
+              ]
+            },
+            {
+              "x": [
+                3
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "x": [
+                3
+              ]
+            }
+          },
+          "fn": "mergeStatuslineSettings"
+        },
+        {
+          "args": [
+            {
+              "x": 1
+            },
+            {
+              "x": null,
+              "z": null
+            }
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "mergeStatuslineSettings"
+        }
+      ]
+    }
+  ]
+}

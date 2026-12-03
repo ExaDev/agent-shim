@@ -17,6 +17,9 @@ use agent_shim_core::platform::{
 use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_path};
 use agent_shim_core::sanitise::{sanitise_display_text, strip_escape_sequences};
 use agent_shim_core::speed::{SpeedSample, speed_between};
+use agent_shim_core::statusline_settings::{
+    SettingsError, check_layer, merge_statusline_settings, resolve_statusline,
+};
 use agent_shim_core::truncate::{truncate_to_columns, truncate_with_ellipsis};
 use agent_shim_core::width::{draws_nothing, string_width};
 use serde_json::{Value, json};
@@ -67,6 +70,9 @@ fn registered(name: &str) -> bool {
             | "addedDirNames"
             | "sanitiseDisplayText"
             | "stripEscapeSequences"
+            | "checkStatuslineLayer"
+            | "resolveStatusline"
+            | "mergeStatuslineSettings"
     )
 }
 
@@ -211,10 +217,56 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             let (names, more) = added_dir_names(&dirs);
             Some(json!({ "more": more, "names": names }))
         }
+        "checkStatuslineLayer" => Some(settings_result(check_layer(args.first()?))),
+        "resolveStatusline" => {
+            let layer = args.first().filter(|value| !value.is_null());
+            let checked = match layer {
+                Some(settings) => check_layer(settings).map(Some),
+                None => Ok(None),
+            };
+            Some(settings_result(
+                checked.and_then(|settings| resolve_statusline(settings.as_ref())),
+            ))
+        }
+        "mergeStatuslineSettings" => {
+            let base = args.first().filter(|value| !value.is_null());
+            Some(merge_statusline_settings(base, args.get(1)?))
+        }
         "sanitiseDisplayText" => Some(json!(sanitise_display_text(&text_arg(args, 0)))),
         "stripEscapeSequences" => Some(json!(strip_escape_sequences(&text_arg(args, 0)))),
         _ => None,
     }
+}
+
+/// What a settings function gives: the value, or an object that stands for the error it raised.
+fn settings_result(result: Result<Value, SettingsError>) -> Value {
+    match result {
+        Ok(value) => value,
+        Err(error) => json!({ "$throws": { "name": error.name(), "message": error.message() } }),
+    }
+}
+
+/// Whether the actual result `actual` satisfies the case's expectation `expect`: a `value` equal to it, or a `throws` naming the error and, when it gives one, the start of the message.
+fn satisfies(expect: &Value, actual: &Value) -> bool {
+    if let Some(throws) = expect.get("throws") {
+        let Some(raised) = actual.get("$throws") else {
+            return false;
+        };
+        let name_matches = throws.get("name") == raised.get("name");
+        let message_matches = throws
+            .get("message")
+            .and_then(|message| message.get("startsWith"))
+            .and_then(Value::as_str)
+            .is_none_or(|start| {
+                raised
+                    .get("message")
+                    .and_then(Value::as_str)
+                    .is_some_and(|text| text.starts_with(start))
+            });
+        return name_matches && message_matches;
+    }
+    actual.get("$throws").is_none()
+        && numbers_as_floats(expect["value"].clone()) == numbers_as_floats(actual.clone())
 }
 
 /// `value` with every number held as a float, so that `4` read from the corpus and `4.0` computed here are the same value.
@@ -278,11 +330,13 @@ fn main() -> ExitCode {
                 let function = step["fn"].as_str().unwrap_or("");
                 let args = step["args"].as_array().cloned().unwrap_or_default();
                 let actual = call(function, &args);
-                let expected = numbers_as_floats(step["expect"]["value"].clone());
-                let actual = actual.map(numbers_as_floats);
-                if actual.as_ref() != Some(&expected) {
+                if !actual
+                    .as_ref()
+                    .is_some_and(|result| satisfies(&step["expect"], result))
+                {
                     let shown =
                         actual.map_or_else(|| "nothing".to_owned(), |value| value.to_string());
+                    let expected = step["expect"].to_string();
                     failures.push(format!(
                         "{id}: {function}({args:?})\n  expected {expected}\n  actual   {shown}"
                     ));
