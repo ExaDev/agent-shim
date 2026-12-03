@@ -9,6 +9,8 @@ import type { HeadroomFs } from "../headroom/state";
 import type { LayoutPaths } from "../paths";
 import { realFarmFs } from "../realPorts";
 import { readFrontDoorControlMaterial } from "./doorClient";
+import { withBridgeOwners, type RcRowOwnerFacts } from "./rcBridgeOwners";
+import { realRcBridgeOwners } from "./rcBridgeOwnersReal";
 import { frontDoorRcApiClient, type RcApiClient } from "./rcApi";
 import { frontDoorRcControl, realRcControlTransport, type FrontDoorRcControl } from "./rcControl";
 import { registerRcEventsCommand } from "./rcEventsCommand";
@@ -41,12 +43,20 @@ function reportControlWrite(what: string, session: string, result: RcEventWriteR
   console.log(`${what} on ${session}${result.requestId === undefined ? "" : `: request ${result.requestId}`} sequence_num ${result.sequenceNums.join(", ")}`);
 }
 
-/** Formats `agent-shim frontdoor rc list`, one line per observed session. */
-export function formatRcSessionList(sessions: readonly RcSessionSummary[]): string[] {
+/** The words naming a row's owning process: a teammate's agent name and whether the process that created the bridge still runs. Empty when no record names an owner. */
+function ownerParts(row: RcRowOwnerFacts): string[] {
+  return [row.agentName === undefined ? undefined : `agent ${JSON.stringify(row.agentName)}`, row.alive === undefined ? undefined : `owner ${row.alive ? "running" : "exited"}`].filter((part) => part !== undefined);
+}
+
+/** Formats `agent-shim frontdoor rc list`, one line per observed session, ending with the owning process's pid, agent name and liveness where a record names one. */
+export function formatRcSessionList(sessions: readonly (RcSessionSummary & RcRowOwnerFacts & { readonly pid?: number })[]): string[] {
   if (sessions.length === 0) {
     return ["no Remote Control sessions observed"];
   }
-  return sessions.map((session) => `${session.id}  created ${new Date(session.createdAt).toISOString()}  last seen ${new Date(session.lastSeenAt).toISOString()}`);
+  return sessions.map((session) => {
+    const owner = [...(session.pid === undefined ? [] : [`pid ${String(session.pid)}`]), ...ownerParts(session)];
+    return `${session.id}  created ${new Date(session.createdAt).toISOString()}  last seen ${new Date(session.lastSeenAt).toISOString()}${owner.length === 0 ? "" : `  ${owner.join("  ")}`}`;
+  });
 }
 
 /** One session's server-side state in words: the host's status with its worker and connection facts, or why it could not be read. */
@@ -63,7 +73,7 @@ export function formatRcLifecycleChange(done: string, change: Readonly<{ session
 }
 
 /** Formats `agent-shim frontdoor rc status`: one line per observed session, its worker facts, and its pending control requests indented beneath. */
-export function formatRcSessionStatus(statuses: readonly RcSessionStatusWithRoute[]): string[] {
+export function formatRcSessionStatus(statuses: readonly (RcSessionStatusWithRoute & RcRowOwnerFacts)[]): string[] {
   if (statuses.length === 0) {
     return ["no Remote Control sessions observed"];
   }
@@ -75,6 +85,7 @@ export function formatRcSessionStatus(statuses: readonly RcSessionStatusWithRout
       status.identity === undefined ? undefined : `identity ${status.identity}`,
       status.model === undefined ? undefined : `model ${status.model}`,
       status.pid === undefined ? undefined : `pid ${String(status.pid)}`,
+      ...ownerParts(status),
       status.cwd === undefined ? undefined : `cwd ${JSON.stringify(status.cwd)}`,
     ].filter((part) => part !== undefined);
     if (identification.length > 0) {
@@ -267,10 +278,10 @@ export function registerRcCommand(frontdoor: Command, paths: LayoutPaths): void 
   withExamples(
     rc
       .command("list")
-      .description("List the Remote Control sessions the front door has observed, with when each was created and last seen. Read-only.")
+      .description("List the Remote Control sessions the front door has observed, with when each was created and last seen, and the process that owns each one's bridge (its pid, a teammate's agent name and whether it still runs) where Claude Code's own record names one. Read-only.")
       .option("--json", "Print the sessions as JSON.")
       .action(async (options: Readonly<{ json?: boolean }>) => {
-        const sessions = await frontDoorRcControlFromState(realFarmFs, paths).listSessions();
+        const sessions = withBridgeOwners(await frontDoorRcControlFromState(realFarmFs, paths).listSessions(), realRcBridgeOwners(paths)());
         if (options.json === true) {
           printJson({ sessions });
           return;
@@ -289,7 +300,8 @@ export function registerRcCommand(frontdoor: Command, paths: LayoutPaths): void 
       .argument("[session]", "One cse_ session id, as `frontdoor rc list` shows it; every observed session when omitted.")
       .option("--json", "Print the statuses as JSON.")
       .action(async (session: string | undefined, options: Readonly<{ json?: boolean }>) => {
-        const { statuses } = await frontDoorRcApiFromState(realFarmFs, paths).rc.status(session === undefined ? {} : { session });
+        const { statuses: observed } = await frontDoorRcApiFromState(realFarmFs, paths).rc.status(session === undefined ? {} : { session });
+        const statuses = withBridgeOwners(observed, realRcBridgeOwners(paths)());
         if (options.json === true) {
           printJson({ statuses });
           return;
