@@ -1,0 +1,380 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/header/headroom.ts (headroomSegment draws the figures the proxy reported)",
+      "id": "statusline-headroom.segment",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {}
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "tokensSaved": 1234
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 1.2k saved"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 12.345
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 12.3% overall"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 0.005
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 0.01% overall"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 0.994
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 0.99% overall"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 1
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 1.0% overall"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 0
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 0.00% overall"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsUsd": 0.5
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom $0.50"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsUsd": 1234.567
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom $1234.57"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsUsd": 0.005
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom $0.01"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 41.27,
+                  "savingsUsd": 3.14159,
+                  "tokensSaved": 56789
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 57k saved · 41.3% overall · $3.14"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 0,
+                  "savingsUsd": 0,
+                  "tokensSaved": 0
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 0 saved · 0.00% overall · $0.00"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 99.96,
+                  "savingsUsd": 12,
+                  "tokensSaved": 1500000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 1.5M saved · 100.0% overall · $12.00"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 41.27,
+                  "savingsUsd": 3.14159,
+                  "tokensSaved": 56789
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 已節省 57k · 總計 41.3% · $3.14"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "en"
+              },
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 41.27,
+                  "savingsUsd": 3.14159,
+                  "tokensSaved": 56789
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 57k saved · 41.3% overall · $3.14"
+          },
+          "fn": "headroomSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {
+                "headroom": {
+                  "savingsPercent": 0.4,
+                  "savingsUsd": 3.14159,
+                  "tokensSaved": 56789
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "headroom 已节省 57k · 总计 0.40% · $3.14"
+          },
+          "fn": "headroomSegment"
+        }
+      ]
+    }
+  ]
+}

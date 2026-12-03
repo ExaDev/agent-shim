@@ -13,7 +13,7 @@ use crate::memory::format_bytes;
 use crate::messages::translate;
 use crate::messages::write_around;
 use crate::model_id::parse_claude_model_id;
-use crate::numbers::written_percent;
+use crate::numbers::{to_fixed, written_percent};
 use crate::palette::Palette;
 use crate::platform::{ModelPlatform, is_bedrock_model_id, model_platform_of};
 use crate::project_path::{PathLevels, added_dir_names, format_project_path};
@@ -775,4 +775,36 @@ pub fn tokens_row(context: &Context<'_>) -> RowOutput {
         ],
     );
     RowOutput::Lines(vec![context.paint("label", &summary)])
+}
+
+/// Under one percent a single decimal hides most of the figure (a saving of 0.01% would read 0.0%), so it gets two.
+const ONE_PERCENT: f64 = 1.0;
+
+/// What headroom saved this session, as tokens, percentage and dollars; each figure is left out when the proxy did not report it, and the segment is `None` when the session does not go through headroom or none was reported.
+pub fn headroom_segment(context: &Context<'_>) -> Option<String> {
+    let stats = context
+        .summary
+        .get("headroom")
+        .filter(|stats| stats.is_object())?;
+    let figure = |key: &str| stats.get(key).and_then(Value::as_f64);
+    let overall = figure("savingsPercent").map(|percent| {
+        let digits = if percent < ONE_PERCENT { 2 } else { 1 };
+        context.t(
+            "headroom.overall",
+            &[("percent", to_fixed(percent, digits))],
+        )
+    });
+    let parts: Vec<String> = [
+        figure("tokensSaved")
+            .map(|tokens| context.t("headroom.saved", &[("tokens", format_tokens(tokens))])),
+        overall,
+        figure("savingsUsd").map(|usd| format!("${}", to_fixed(usd, 2))),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    if parts.is_empty() {
+        return None;
+    }
+    Some(context.t("headroom.label", &[("parts", parts.join(" \u{B7} "))]))
 }

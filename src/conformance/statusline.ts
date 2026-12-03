@@ -27,6 +27,7 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { headroomSegment } from "../statusline/elements/header/headroom";
 import { modelSegment } from "../statusline/elements/header/model";
 import { routeSegment } from "../statusline/elements/header/route";
 import { parseClaudeModelId } from "../statusline/modelId";
@@ -170,6 +171,7 @@ function renderContext(value: unknown): RenderContext {
           loginSeatTier: z.string(),
           loginPlan: z.string(),
           doorCostUsd: z.number(),
+          headroom: z.strictObject({ tokensSaved: z.number().optional(), savingsPercent: z.number().optional(), savingsUsd: z.number().optional() }),
           routedTarget: z.string(),
           modelChoice: z.strictObject({ requested: z.string(), served: z.string(), provider: z.string(), providers: z.array(z.string()) }),
         })
@@ -191,7 +193,8 @@ function renderContext(value: unknown): RenderContext {
     .parse(value);
   const payload = parseClientPayload(spec.payload);
   const settings = resolveStatusline(spec.settings === null ? undefined : StatuslineSchema.parse(spec.settings));
-  const summary: StatuslineSummary = { identity: undefined, provider: undefined, providerAccountEmail: undefined, providerAccountSub: undefined, providerPlan: undefined, loginAccountEmail: undefined, loginRateLimitTier: undefined, loginOrganizationName: undefined, loginOrganizationType: undefined, loginSeatTier: undefined, loginPlan: undefined, fiveHourUsed: undefined, fiveHourResetAt: undefined, sevenDayUsed: undefined, sevenDayResetAt: undefined, providerQuotaWindows: [], quotaFamilies: [], headroom: undefined, ...spec.summary };
+  const { headroom, ...given } = spec.summary;
+  const summary: StatuslineSummary = { identity: undefined, provider: undefined, providerAccountEmail: undefined, providerAccountSub: undefined, providerPlan: undefined, loginAccountEmail: undefined, loginRateLimitTier: undefined, loginOrganizationName: undefined, loginOrganizationType: undefined, loginSeatTier: undefined, loginPlan: undefined, fiveHourUsed: undefined, fiveHourResetAt: undefined, sevenDayUsed: undefined, sevenDayResetAt: undefined, providerQuotaWindows: [], quotaFamilies: [], ...given, headroom: headroom === undefined ? undefined : { tokensSaved: headroom.tokensSaved, savingsPercent: headroom.savingsPercent, savingsUsd: headroom.savingsUsd } };
   const nothing = (): undefined => undefined;
   return {
     summary,
@@ -348,6 +351,7 @@ export const statuslineTable: CaseTable = {
   formatElapsed: (ms) => formatElapsed(numeric(ms)),
   formatSpan: (ms) => formatSpan(numeric(ms)),
   formatAgo: (ms, language) => formatAgo(numeric(ms), translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language))),
+  headroomSegment: (spec) => headroomSegment(renderContext(spec)) ?? null,
   accountSegment: (spec) => accountSegment(renderContext(spec)) ?? null,
   advisorSegment: (spec) => advisorSegment(renderContext(spec)) ?? null,
   modelSegment: (spec) => modelSegment(renderContext(spec)) ?? null,

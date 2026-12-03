@@ -12,8 +12,9 @@ use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setti
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::elements::{
     Context, account_segment, added_dirs_row, advisor_segment, compactions_row, cost_segment,
-    duration_segment, effort_segment, identity_segment, memory_row, model_segment, project_segment,
-    provider_segment, route_segment, session_name_segment, tokens_row, version_segment,
+    duration_segment, effort_segment, headroom_segment, identity_segment, memory_row,
+    model_segment, project_segment, provider_segment, route_segment, session_name_segment,
+    tokens_row, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
@@ -129,6 +130,7 @@ fn registered(name: &str) -> bool {
             | "formatSpan"
             | "formatAgo"
             | "accountSegment"
+            | "headroomSegment"
             | "advisorSegment"
             | "modelSegment"
             | "routeSegment"
@@ -581,9 +583,9 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             )))
         }
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
-        | "memoryRow" | "tokensRow" | "accountSegment" | "advisorSegment" | "modelSegment"
-        | "routeSegment" | "versionSegment" | "effortSegment" | "providerSegment"
-        | "identitySegment" | "projectSegment" | "costSegment" => {
+        | "memoryRow" | "tokensRow" | "accountSegment" | "headroomSegment" | "advisorSegment"
+        | "modelSegment" | "routeSegment" | "versionSegment" | "effortSegment"
+        | "providerSegment" | "identitySegment" | "projectSegment" | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -647,6 +649,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "durationSegment" => duration_segment(&context),
                 "sessionNameSegment" => session_name_segment(&context),
                 "accountSegment" => account_segment(&context),
+                "headroomSegment" => headroom_segment(&context),
                 "advisorSegment" => advisor_segment(&context),
                 "modelSegment" => model_segment(&context, view["clientModelName"].as_str()),
                 "routeSegment" => route_segment(&context),

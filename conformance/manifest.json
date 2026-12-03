@@ -161,6 +161,13 @@
         "ts": []
       }
     },
+    "function/statusline-headroom.json": {
+      "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-keys.json": {
       "cases": 1,
       "skip": {
