@@ -879,7 +879,7 @@
     },
     {
       "from": "recorded: src/statusline/messages (catalogues.ts translatorFor writes every message in zh-Hans)",
-      "id": "statusline-messages.translate-zh-Hans",
+      "id": "statusline-messages.translate-zh-hans",
       "kind": "function",
       "steps": [
         {
@@ -1756,7 +1756,7 @@
     },
     {
       "from": "recorded: src/statusline/messages (catalogues.ts translatorFor writes every message in zh-Hant)",
-      "id": "statusline-messages.translate-zh-Hant",
+      "id": "statusline-messages.translate-zh-hant",
       "kind": "function",
       "steps": [
         {
