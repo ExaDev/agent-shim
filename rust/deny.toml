@@ -21,6 +21,7 @@ wildcards = "deny"
 allow-wildcard-paths = true
 
 allow = [
+    { crate = "agent-shim", reason = "The command line: the command table, the argument parser and the help it prints." },
     { crate = "agent-shim-conformance", reason = "Runs the conformance corpus against the Rust crates." },
     { crate = "xtask", reason = "Repository tasks: the workspace lint configuration check and the corpus scrub check." },
     { crate = "serde_json", reason = "Reads the JSON that cargo metadata, the corpus exceptions and the corpus are written in." },
