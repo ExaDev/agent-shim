@@ -16,3 +16,7 @@ harness = false
 
 [lints]
 workspace = true
+
+[dependencies]
+agent-shim = { path = "../../crates/agent-shim" }
+serde_json = { workspace = true }
