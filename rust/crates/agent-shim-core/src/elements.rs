@@ -8,7 +8,7 @@ use crate::bar_grid::BarCell;
 use crate::colour::ColourSetting;
 use crate::cost::format_usd;
 use crate::graphemes::graphemes_of;
-use crate::layout::RowOutput;
+use crate::layout::{RowOutput, pack_lines};
 use crate::memory::format_bytes;
 use crate::messages::translate;
 use crate::messages::{paint_core, write_around};
@@ -891,4 +891,95 @@ pub fn todos_row(context: &Context<'_>) -> RowOutput {
         context.width,
         ROW_ELLIPSIS,
     )])
+}
+
+/// The most columns of a skill's or an MCP server's name the rows draw: a name is a short identifier, so one wider than this is a long path or a mistake, and it must not push the others off the line.
+const MAX_NAME_COLUMNS: usize = 64;
+/// The most names a list row draws before it counts the rest.
+const MAX_NAMES_SHOWN: usize = 4;
+
+/// The line of a list of names: a marker, the title and how many there are (followed by a plus while the count may be short), then the first names and a count of the rest, packed onto lines of the width.
+fn name_list_row(context: &Context<'_>, id: &str, facts: &Value, complete: bool) -> RowOutput {
+    let names: Vec<&str> = facts["names"].as_array().map_or_else(Vec::new, |names| {
+        names.iter().filter_map(Value::as_str).collect()
+    });
+    if names.is_empty() {
+        return RowOutput::Lines(Vec::new());
+    }
+    let total = facts["total"].as_f64().unwrap_or(0.0);
+    let exact = facts["exact"].as_bool().unwrap_or(false);
+    let count_text = format!(
+        "{}{}",
+        to_fixed(total, 0),
+        if complete && exact { "" } else { "+" }
+    );
+    let counted = context.t("list.count", &[("count", count_text)]);
+    let label = |text: &str| context.paint("label", text);
+    let plain = |text: &str| text.to_owned();
+    let around = |value: &str, paint: &dyn Fn(&str) -> String, count: &str| {
+        write_around(context.language(), id, value, paint, Some(count)).unwrap_or_default()
+    };
+    let head_columns = string_width(&context.marked_line(DONE_MARK, &around("", &plain, &counted)));
+    let paint_name = |name: &str, columns: usize| {
+        context.paint(
+            "activity",
+            &truncate_with_ellipsis(name, columns, ROW_ELLIPSIS),
+        )
+    };
+    let first = paint_name(
+        names[0],
+        MAX_NAME_COLUMNS.min(context.width.saturating_sub(head_columns).max(1)),
+    );
+    let rest: Vec<String> = names
+        .iter()
+        .skip(1)
+        .take(MAX_NAMES_SHOWN - 1)
+        .map(|name| paint_name(name, MAX_NAME_COLUMNS.min(context.width)))
+        .collect();
+    let hidden = total - 1.0 - rest.len() as f64;
+    let mut items = rest;
+    if hidden > 0.0 {
+        items.push(label(&context.t("more", &[("count", to_fixed(hidden, 0))])));
+    }
+    let mark = context.paint("context", DONE_MARK);
+    let head = context.marked_line(&mark, &around(&first, &plain, &label(&counted)));
+    let separator = context.t("list.separator", &[]);
+    let mut texts = vec![head];
+    texts.extend(items);
+    RowOutput::Lines(
+        pack_lines(&texts, context.width, &separator)
+            .iter()
+            .map(|line| truncate_with_ellipsis(&line.join(&separator), context.width, ROW_ELLIPSIS))
+            .collect(),
+    )
+}
+
+/// The skills the session has used, once each in the order first used; nothing is drawn before a skill has been used, or without a transcript to read.
+pub fn skills_row(context: &Context<'_>) -> RowOutput {
+    context.transcript.map_or_else(
+        || RowOutput::Lines(Vec::new()),
+        |transcript| {
+            name_list_row(
+                context,
+                "skills.label",
+                &transcript["skills"],
+                transcript["complete"].as_bool().unwrap_or(false),
+            )
+        },
+    )
+}
+
+/// The MCP servers the session has used a tool of, once each in the order first used.
+pub fn mcp_row(context: &Context<'_>) -> RowOutput {
+    context.transcript.map_or_else(
+        || RowOutput::Lines(Vec::new()),
+        |transcript| {
+            name_list_row(
+                context,
+                "mcp.label",
+                &transcript["mcpServers"],
+                transcript["complete"].as_bool().unwrap_or(false),
+            )
+        },
+    )
 }

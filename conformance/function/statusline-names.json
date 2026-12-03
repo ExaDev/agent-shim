@@ -1,0 +1,1765 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/rows/activityParts.ts (the lists of names the session has used)",
+      "id": "statusline-names.rows",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [],
+                  "total": 0
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [],
+                  "total": 0
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit"
+                  ],
+                  "total": 1
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (1): commit"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit"
+                  ],
+                  "total": 1
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (1): commit"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal"
+                  ],
+                  "total": 2
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (2): commit, journal"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal"
+                  ],
+                  "total": 2
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (2): commit, journal"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory"
+                  ],
+                  "total": 4
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (4): commit, journal, notebook, memory"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory"
+                  ],
+                  "total": 4
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (4): commit, journal, notebook, memory"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (7): commit, journal, notebook, memory, +3 more"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (7): commit, journal, notebook, memory, +3 more"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook"
+                  ],
+                  "total": 9
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (9): commit, journal, notebook, +6 more"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook"
+                  ],
+                  "total": 9
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (9): commit, journal, notebook, +6 more"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": false,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (7+): commit, journal, notebook, memory, +3 more"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": false,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (7+): commit, journal, notebook, memory, +3 more"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": false,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (7+): commit, journal, notebook, memory, +3 more"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": false,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (7+): commit, journal, notebook, memory, +3 more"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "\u001b[32m✓\u001b[0m Skills (7): \u001b[36mcommit\u001b[0m, \u001b[36mjournal\u001b[0m, \u001b[36mnotebook\u001b[0m, \u001b[36mmemory\u001b[0m, +3 more"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "\u001b[32m✓\u001b[0m MCPs (7): \u001b[36mcommit\u001b[0m, \u001b[36mjournal\u001b[0m, \u001b[36mnotebook\u001b[0m, \u001b[36mmemory\u001b[0m, +3 more"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {},
+              "width": 30
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (7): commit, journal",
+                "notebook, memory, +3 more"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {},
+              "width": 30
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (7): commit, journal",
+                "notebook, memory, +3 more"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {},
+              "width": 12
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (7…",
+                "journal",
+                "notebook",
+                "memory",
+                "+3 more"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {},
+              "width": 12
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (7):…",
+                "journal",
+                "notebook",
+                "memory",
+                "+3 more"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {},
+              "width": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "…",
+                "…",
+                "…",
+                "…",
+                "…"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {},
+              "width": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "…",
+                "…",
+                "…",
+                "…",
+                "…"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+                  ],
+                  "total": 2
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (2): xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+                "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+                  ],
+                  "total": 2
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (2): xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+                "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+                  ],
+                  "total": 2
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (2): xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+                "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                    "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+                  ],
+                  "total": 2
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (2): xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称"
+                  ],
+                  "total": 1
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (1): 技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能…"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名称"
+                  ],
+                  "total": 1
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (1): 技能名称技能名称技能名称技能名称技能名称技能名称技能名称技能名…"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "a"
+                  ],
+                  "total": 0
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (0): a"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "a"
+                  ],
+                  "total": 0
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (0): a"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "a",
+                    "b"
+                  ],
+                  "total": 1
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (1): a, b"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "a",
+                    "b"
+                  ],
+                  "total": 1
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (1): a, b"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ 技能（7）：commit，journal，notebook，memory，另有 3 个"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCP（7）：commit，journal，notebook，memory，另有 3 个"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ 技能（7）：commit，journal，notebook，memory，另有 3 個"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 7
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCP（7）：commit，journal，notebook，memory，另有 3 個"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": false,
+                "skills": {
+                  "exact": false,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 12
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ 技能（12+）：commit，journal，notebook，memory，另有 8 个"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": false,
+                "mcpServers": {
+                  "exact": false,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 12
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCP（12+）：commit，journal，notebook，memory，另有 8 个"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 4
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (4): commit, journal, notebook, memory"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend",
+                    "github",
+                    "refactor"
+                  ],
+                  "total": 4
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (4): commit, journal, notebook, memory"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory"
+                  ],
+                  "total": 5
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (5): commit, journal, notebook, memory, +1 more"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory"
+                  ],
+                  "total": 5
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (5): commit, journal, notebook, memory, +1 more"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "skills": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend"
+                  ],
+                  "total": 5
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skills (5): commit, journal, notebook, memory, +1 more"
+              ]
+            }
+          },
+          "fn": "skillsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "mcpServers": {
+                  "exact": true,
+                  "names": [
+                    "commit",
+                    "journal",
+                    "notebook",
+                    "memory",
+                    "recommend"
+                  ],
+                  "total": 5
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ MCPs (5): commit, journal, notebook, memory, +1 more"
+              ]
+            }
+          },
+          "fn": "mcpRow"
+        }
+      ]
+    }
+  ]
+}

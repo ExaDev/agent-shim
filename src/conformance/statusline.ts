@@ -27,6 +27,8 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { mcpRow } from "../statusline/elements/rows/mcp";
+import { skillsRow } from "../statusline/elements/rows/skills";
 import { todosRow } from "../statusline/elements/rows/todos";
 import { headroomSegment } from "../statusline/elements/header/headroom";
 import { modelSegment } from "../statusline/elements/header/model";
@@ -131,6 +133,7 @@ function barUnits(value: unknown): readonly BarUnit[] {
 const DEFAULT_CASE_WIDTH = 76;
 const TERMINAL_MARGIN = 4;
 
+const namesFact = z.strictObject({ names: z.array(z.string()), total: z.number(), exact: z.boolean() });
 const cellSchema = z.strictObject({ prefix: z.string(), suffix: z.string() });
 
 function drawnCell(entry: z.infer<typeof cellSchema>): BarGroup[number] {
@@ -193,6 +196,8 @@ function renderContext(value: unknown): RenderContext {
           complete: z.boolean(),
           session: z.strictObject({ title: z.string(), startedAtMs: z.number(), lastResponseAtMs: z.number(), compactions: z.number() }).partial().default({}),
           tokens: z.strictObject({ inputTokens: z.number(), outputTokens: z.number(), cacheCreationTokens: z.number(), cacheReadTokens: z.number() }).partial().default({}),
+          skills: namesFact.optional(),
+          mcpServers: namesFact.optional(),
           todos: z.array(z.strictObject({ content: z.string().optional(), status: z.enum(["pending", "in_progress", "completed"]) })).default([]),
         })
         .optional(),
@@ -223,7 +228,7 @@ function renderContext(value: unknown): RenderContext {
             complete: spec.transcript.complete,
             session: { ...sessionFactsOf(EMPTY_SESSION_STATE), ...spec.transcript.session },
             tokens: { ...EMPTY_TOKEN_STATE.totals, ...spec.transcript.tokens },
-            activity: { ...activityFactsOf(EMPTY_ACTIVITY_STATE, spec.now, { bashMs: 0 }), todos: spec.transcript.todos.map((todo) => ({ content: todo.content, status: todo.status })) },
+            activity: { ...activityFactsOf(EMPTY_ACTIVITY_STATE, spec.now, { bashMs: 0 }), ...(spec.transcript.skills === undefined ? {} : { skills: spec.transcript.skills }), ...(spec.transcript.mcpServers === undefined ? {} : { mcpServers: spec.transcript.mcpServers }), todos: spec.transcript.todos.map((todo) => ({ content: todo.content, status: todo.status })) },
           },
     contextFrame: () => payload.context_window,
   };
@@ -358,6 +363,8 @@ export const statuslineTable: CaseTable = {
   formatElapsed: (ms) => formatElapsed(numeric(ms)),
   formatSpan: (ms) => formatSpan(numeric(ms)),
   formatAgo: (ms, language) => formatAgo(numeric(ms), translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language))),
+  skillsRow: (spec) => drawnRow(skillsRow(renderContext(spec))),
+  mcpRow: (spec) => drawnRow(mcpRow(renderContext(spec))),
   todosRow: (spec) => drawnRow(todosRow(renderContext(spec))),
   headroomSegment: (spec) => headroomSegment(renderContext(spec)) ?? null,
   accountSegment: (spec) => accountSegment(renderContext(spec)) ?? null,

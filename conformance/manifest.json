@@ -189,6 +189,13 @@
         "ts": []
       }
     },
+    "function/statusline-names.json": {
+      "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-palette.json": {
       "cases": 4,
       "skip": {
