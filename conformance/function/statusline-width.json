@@ -1,0 +1,4087 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over ascii text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.ascii",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "a"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "a"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "a"
+          ],
+          "expect": {
+            "value": [
+              "a"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "hello world"
+          ],
+          "expect": {
+            "value": 11
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "hello world"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "hello world"
+          ],
+          "expect": {
+            "value": [
+              "h",
+              "e",
+              "l",
+              "l",
+              "o",
+              " ",
+              "w",
+              "o",
+              "r",
+              "l",
+              "d"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": [
+              " "
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "  two  spaces "
+          ],
+          "expect": {
+            "value": 14
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "  two  spaces "
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "  two  spaces "
+          ],
+          "expect": {
+            "value": [
+              " ",
+              " ",
+              "t",
+              "w",
+              "o",
+              " ",
+              " ",
+              "s",
+              "p",
+              "a",
+              "c",
+              "e",
+              "s",
+              " "
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "tab\there"
+          ],
+          "expect": {
+            "value": 7
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "tab\there"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "tab\there"
+          ],
+          "expect": {
+            "value": [
+              "t",
+              "a",
+              "b",
+              "\t",
+              "h",
+              "e",
+              "r",
+              "e"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "expect": {
+            "value": 40
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "expect": {
+            "value": [
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x",
+              "x"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over ansi text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.ansi",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "\u001b[31mred\u001b[0m"
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u001b[31mred\u001b[0m"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u001b[31mred\u001b[0m"
+          ],
+          "expect": {
+            "value": [
+              "\u001b",
+              "[",
+              "3",
+              "1",
+              "m",
+              "r",
+              "e",
+              "d",
+              "\u001b",
+              "[",
+              "0",
+              "m"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\u001b[1;38;5;208mbold orange\u001b[39;22m"
+          ],
+          "expect": {
+            "value": 11
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u001b[1;38;5;208mbold orange\u001b[39;22m"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u001b[1;38;5;208mbold orange\u001b[39;22m"
+          ],
+          "expect": {
+            "value": [
+              "\u001b",
+              "[",
+              "1",
+              ";",
+              "3",
+              "8",
+              ";",
+              "5",
+              ";",
+              "2",
+              "0",
+              "8",
+              "m",
+              "b",
+              "o",
+              "l",
+              "d",
+              " ",
+              "o",
+              "r",
+              "a",
+              "n",
+              "g",
+              "e",
+              "\u001b",
+              "[",
+              "3",
+              "9",
+              ";",
+              "2",
+              "2",
+              "m"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\u001b]8;;https://example.com\u001b\\link\u001b]8;;\u001b\\"
+          ],
+          "expect": {
+            "value": 4
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u001b]8;;https://example.com\u001b\\link\u001b]8;;\u001b\\"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u001b]8;;https://example.com\u001b\\link\u001b]8;;\u001b\\"
+          ],
+          "expect": {
+            "value": [
+              "\u001b",
+              "]",
+              "8",
+              ";",
+              ";",
+              "h",
+              "t",
+              "t",
+              "p",
+              "s",
+              ":",
+              "/",
+              "/",
+              "e",
+              "x",
+              "a",
+              "m",
+              "p",
+              "l",
+              "e",
+              ".",
+              "c",
+              "o",
+              "m",
+              "\u001b",
+              "\\",
+              "l",
+              "i",
+              "n",
+              "k",
+              "\u001b",
+              "]",
+              "8",
+              ";",
+              ";",
+              "\u001b",
+              "\\"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\u001b]0;title\u0007after"
+          ],
+          "expect": {
+            "value": 5
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u001b]0;title\u0007after"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u001b]0;title\u0007after"
+          ],
+          "expect": {
+            "value": [
+              "\u001b",
+              "]",
+              "0",
+              ";",
+              "t",
+              "i",
+              "t",
+              "l",
+              "e",
+              "\u0007",
+              "a",
+              "f",
+              "t",
+              "e",
+              "r"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\u001b[2K\u001b[1Gcleared"
+          ],
+          "expect": {
+            "value": 7
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u001b[2K\u001b[1Gcleared"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u001b[2K\u001b[1Gcleared"
+          ],
+          "expect": {
+            "value": [
+              "\u001b",
+              "[",
+              "2",
+              "K",
+              "\u001b",
+              "[",
+              "1",
+              "G",
+              "c",
+              "l",
+              "e",
+              "a",
+              "r",
+              "e",
+              "d"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\u001b7\u001b8"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u001b7\u001b8"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u001b7\u001b8"
+          ],
+          "expect": {
+            "value": [
+              "\u001b",
+              "7",
+              "\u001b",
+              "8"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "a\u001b[0mb\u001b[0mc"
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "a\u001b[0mb\u001b[0mc"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "a\u001b[0mb\u001b[0mc"
+          ],
+          "expect": {
+            "value": [
+              "a",
+              "\u001b",
+              "[",
+              "0",
+              "m",
+              "b",
+              "\u001b",
+              "[",
+              "0",
+              "m",
+              "c"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\u001b["
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u001b["
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u001b["
+          ],
+          "expect": {
+            "value": [
+              "\u001b",
+              "["
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\u001b]unterminated"
+          ],
+          "expect": {
+            "value": 11
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u001b]unterminated"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u001b]unterminated"
+          ],
+          "expect": {
+            "value": [
+              "\u001b",
+              "]",
+              "u",
+              "n",
+              "t",
+              "e",
+              "r",
+              "m",
+              "i",
+              "n",
+              "a",
+              "t",
+              "e",
+              "d"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\u001b"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u001b"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u001b"
+          ],
+          "expect": {
+            "value": [
+              "\u001b"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over wide text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.wide",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "日本語"
+          ],
+          "expect": {
+            "value": 6
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "日本語"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "日本語"
+          ],
+          "expect": {
+            "value": [
+              "日",
+              "本",
+              "語"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "漢字かな"
+          ],
+          "expect": {
+            "value": 8
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "漢字かな"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "漢字かな"
+          ],
+          "expect": {
+            "value": [
+              "漢",
+              "字",
+              "か",
+              "な"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "한국어"
+          ],
+          "expect": {
+            "value": 6
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "한국어"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "한국어"
+          ],
+          "expect": {
+            "value": [
+              "한",
+              "국",
+              "어"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ＡＢＣ"
+          ],
+          "expect": {
+            "value": 6
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ＡＢＣ"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ＡＢＣ"
+          ],
+          "expect": {
+            "value": [
+              "Ａ",
+              "Ｂ",
+              "Ｃ"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ｱｲｳ"
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ｱｲｳ"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ｱｲｳ"
+          ],
+          "expect": {
+            "value": [
+              "ｱ",
+              "ｲ",
+              "ｳ"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "〈〉"
+          ],
+          "expect": {
+            "value": 4
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "〈〉"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "〈〉"
+          ],
+          "expect": {
+            "value": [
+              "〈",
+              "〉"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "全角："
+          ],
+          "expect": {
+            "value": 6
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "全角："
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "全角："
+          ],
+          "expect": {
+            "value": [
+              "全",
+              "角",
+              "："
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "𠀀"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "𠀀"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "𠀀"
+          ],
+          "expect": {
+            "value": [
+              "𠀀"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "中a文"
+          ],
+          "expect": {
+            "value": 5
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "中a文"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "中a文"
+          ],
+          "expect": {
+            "value": [
+              "中",
+              "a",
+              "文"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over combining text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.combining",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "é"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "é"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "é"
+          ],
+          "expect": {
+            "value": [
+              "é"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "à́̂"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "à́̂"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "à́̂"
+          ],
+          "expect": {
+            "value": [
+              "à́̂"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "́"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "́"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "́"
+          ],
+          "expect": {
+            "value": [
+              "́"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ño"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ño"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ño"
+          ],
+          "expect": {
+            "value": [
+              "ñ",
+              "o"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "กำ"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "กำ"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "กำ"
+          ],
+          "expect": {
+            "value": [
+              "กำ"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "க்"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "க்"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "க்"
+          ],
+          "expect": {
+            "value": [
+              "க்"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "हिन्दी"
+          ],
+          "expect": {
+            "value": 4
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "हिन्दी"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "हिन्दी"
+          ],
+          "expect": {
+            "value": [
+              "हि",
+              "न्दी"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "가"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "가"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "가"
+          ],
+          "expect": {
+            "value": [
+              "가"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "각"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "각"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "각"
+          ],
+          "expect": {
+            "value": [
+              "각"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "각"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "각"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "각"
+          ],
+          "expect": {
+            "value": [
+              "각"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over emoji text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.emoji",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "😀"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "😀"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "😀"
+          ],
+          "expect": {
+            "value": [
+              "😀"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "👍🏽"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "👍🏽"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "👍🏽"
+          ],
+          "expect": {
+            "value": [
+              "👍🏽"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "👨‍👩‍👧‍👦"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "👨‍👩‍👧‍👦"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "👨‍👩‍👧‍👦"
+          ],
+          "expect": {
+            "value": [
+              "👨‍👩‍👧‍👦"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "🇬🇧"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "🇬🇧"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "🇬🇧"
+          ],
+          "expect": {
+            "value": [
+              "🇬🇧"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "🇬"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "🇬"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "🇬"
+          ],
+          "expect": {
+            "value": [
+              "🇬"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "🇬🇧🇫🇷"
+          ],
+          "expect": {
+            "value": 4
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "🇬🇧🇫🇷"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "🇬🇧🇫🇷"
+          ],
+          "expect": {
+            "value": [
+              "🇬🇧",
+              "🇫🇷"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "1️⃣"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "1️⃣"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "1️⃣"
+          ],
+          "expect": {
+            "value": [
+              "1️⃣"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "#️⃣"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "#️⃣"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "#️⃣"
+          ],
+          "expect": {
+            "value": [
+              "#️⃣"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "❤️"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "❤️"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "❤️"
+          ],
+          "expect": {
+            "value": [
+              "❤️"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "❤"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "❤"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "❤"
+          ],
+          "expect": {
+            "value": [
+              "❤"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "☺️"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "☺️"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "☺️"
+          ],
+          "expect": {
+            "value": [
+              "☺️"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "☺"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "☺"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "☺"
+          ],
+          "expect": {
+            "value": [
+              "☺"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "✔️"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "✔️"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "✔️"
+          ],
+          "expect": {
+            "value": [
+              "✔️"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "✔"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "✔"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "✔"
+          ],
+          "expect": {
+            "value": [
+              "✔"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "🏳️‍🌈"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "🏳️‍🌈"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "🏳️‍🌈"
+          ],
+          "expect": {
+            "value": [
+              "🏳️‍🌈"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "🧑‍💻"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "🧑‍💻"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "🧑‍💻"
+          ],
+          "expect": {
+            "value": [
+              "🧑‍💻"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "⌚"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⌚"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⌚"
+          ],
+          "expect": {
+            "value": [
+              "⌚"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "⌛️"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⌛️"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⌛️"
+          ],
+          "expect": {
+            "value": [
+              "⌛️"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "🕴"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "🕴"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "🕴"
+          ],
+          "expect": {
+            "value": [
+              "🕴"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "👩🏻‍🤝‍👨🏿"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "👩🏻‍🤝‍👨🏿"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "👩🏻‍🤝‍👨🏿"
+          ],
+          "expect": {
+            "value": [
+              "👩🏻‍🤝‍👨🏿"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "😀😀😀"
+          ],
+          "expect": {
+            "value": 6
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "😀😀😀"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "😀😀😀"
+          ],
+          "expect": {
+            "value": [
+              "😀",
+              "😀",
+              "😀"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "a😀b"
+          ],
+          "expect": {
+            "value": 4
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "a😀b"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "a😀b"
+          ],
+          "expect": {
+            "value": [
+              "a",
+              "😀",
+              "b"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over zerowidth text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.zerowidth",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "​"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "​"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "​"
+          ],
+          "expect": {
+            "value": [
+              "​"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "a​b"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "a​b"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "a​b"
+          ],
+          "expect": {
+            "value": [
+              "a",
+              "​",
+              "b"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "a‍b"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "a‍b"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "a‍b"
+          ],
+          "expect": {
+            "value": [
+              "a‍",
+              "b"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "‎‏"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "‎‏"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "‎‏"
+          ],
+          "expect": {
+            "value": [
+              "‎",
+              "‏"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "⁠"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⁠"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⁠"
+          ],
+          "expect": {
+            "value": [
+              "⁠"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "﻿"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "﻿"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "﻿"
+          ],
+          "expect": {
+            "value": [
+              "﻿"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "­"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "­"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "­"
+          ],
+          "expect": {
+            "value": [
+              "­"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "͏"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "͏"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "͏"
+          ],
+          "expect": {
+            "value": [
+              "͏"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "a️b"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "a️b"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "a️b"
+          ],
+          "expect": {
+            "value": [
+              "a️",
+              "b"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "︎"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "︎"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "︎"
+          ],
+          "expect": {
+            "value": [
+              "︎"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "᠎"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "᠎"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "᠎"
+          ],
+          "expect": {
+            "value": [
+              "᠎"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over controls text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.controls",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "\u0000"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u0000"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u0000"
+          ],
+          "expect": {
+            "value": [
+              "\u0000"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\u0007"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\u0007"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\u0007"
+          ],
+          "expect": {
+            "value": [
+              "\u0007"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "a\bb"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "a\bb"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "a\bb"
+          ],
+          "expect": {
+            "value": [
+              "a",
+              "\b",
+              "b"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": [
+              ""
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": [
+              ""
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "\r\n"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "\r\n"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "\r\n"
+          ],
+          "expect": {
+            "value": [
+              "\r\n"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "line\nbreak"
+          ],
+          "expect": {
+            "value": 9
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "line\nbreak"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "line\nbreak"
+          ],
+          "expect": {
+            "value": [
+              "l",
+              "i",
+              "n",
+              "e",
+              "\n",
+              "b",
+              "r",
+              "e",
+              "a",
+              "k"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "31m"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "31m"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "31m"
+          ],
+          "expect": {
+            "value": [
+              "",
+              "3",
+              "1",
+              "m"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over ambiguous text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.ambiguous",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "αβγ"
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "αβγ"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "αβγ"
+          ],
+          "expect": {
+            "value": [
+              "α",
+              "β",
+              "γ"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "│─┌┐"
+          ],
+          "expect": {
+            "value": 4
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "│─┌┐"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "│─┌┐"
+          ],
+          "expect": {
+            "value": [
+              "│",
+              "─",
+              "┌",
+              "┐"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "░▒▓"
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "░▒▓"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "░▒▓"
+          ],
+          "expect": {
+            "value": [
+              "░",
+              "▒",
+              "▓"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "①②③"
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "①②③"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "①②③"
+          ],
+          "expect": {
+            "value": [
+              "①",
+              "②",
+              "③"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "±×÷"
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "±×÷"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "±×÷"
+          ],
+          "expect": {
+            "value": [
+              "±",
+              "×",
+              "÷"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "°"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "°"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "°"
+          ],
+          "expect": {
+            "value": [
+              "°"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "Ω"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "Ω"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "Ω"
+          ],
+          "expect": {
+            "value": [
+              "Ω"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "Å"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "Å"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "Å"
+          ],
+          "expect": {
+            "value": [
+              "Å"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ℓ"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ℓ"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ℓ"
+          ],
+          "expect": {
+            "value": [
+              "ℓ"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over scripts text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.scripts",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "مرحبا"
+          ],
+          "expect": {
+            "value": 5
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "مرحبا"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "مرحبا"
+          ],
+          "expect": {
+            "value": [
+              "م",
+              "ر",
+              "ح",
+              "ب",
+              "ا"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "שלום"
+          ],
+          "expect": {
+            "value": 4
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "שלום"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "שלום"
+          ],
+          "expect": {
+            "value": [
+              "ש",
+              "ל",
+              "ו",
+              "ם"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "สวัสดี"
+          ],
+          "expect": {
+            "value": 4
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "สวัสดี"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "สวัสดี"
+          ],
+          "expect": {
+            "value": [
+              "ส",
+              "วั",
+              "ส",
+              "ดี"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "नमस्ते"
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "नमस्ते"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "नमस्ते"
+          ],
+          "expect": {
+            "value": [
+              "न",
+              "म",
+              "स्ते"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ᚠᚢᚦ"
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ᚠᚢᚦ"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ᚠᚢᚦ"
+          ],
+          "expect": {
+            "value": [
+              "ᚠ",
+              "ᚢ",
+              "ᚦ"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ꯀꯁ"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ꯀꯁ"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ꯀꯁ"
+          ],
+          "expect": {
+            "value": [
+              "ꯀ",
+              "ꯁ"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ᠮᠣᠩᠭᠣᠯ"
+          ],
+          "expect": {
+            "value": 6
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ᠮᠣᠩᠭᠣᠯ"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ᠮᠣᠩᠭᠣᠯ"
+          ],
+          "expect": {
+            "value": [
+              "ᠮ",
+              "ᠣ",
+              "ᠩ",
+              "ᠭ",
+              "ᠣ",
+              "ᠯ"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ⵜⴰⵎⴰⵣⵉⵖⵜ"
+          ],
+          "expect": {
+            "value": 8
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ⵜⴰⵎⴰⵣⵉⵖⵜ"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ⵜⴰⵎⴰⵣⵉⵖⵜ"
+          ],
+          "expect": {
+            "value": [
+              "ⵜ",
+              "ⴰ",
+              "ⵎ",
+              "ⴰ",
+              "ⵣ",
+              "ⵉ",
+              "ⵖ",
+              "ⵜ"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over blank text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.blank",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "⠀"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⠀"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⠀"
+          ],
+          "expect": {
+            "value": [
+              "⠀"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ㅤ"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ㅤ"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ㅤ"
+          ],
+          "expect": {
+            "value": [
+              "ㅤ"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "ﾠ"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "ﾠ"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "ﾠ"
+          ],
+          "expect": {
+            "value": [
+              "ﾠ"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": [
+              " "
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": [
+              " "
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "　"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "　"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "　"
+          ],
+          "expect": {
+            "value": [
+              "　"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            " ⠀ "
+          ],
+          "expect": {
+            "value": 3
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            " ⠀ "
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            " ⠀ "
+          ],
+          "expect": {
+            "value": [
+              " ",
+              "⠀",
+              " "
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "⠀a"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⠀a"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⠀a"
+          ],
+          "expect": {
+            "value": [
+              "⠀",
+              "a"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (visibleLength, drawsNothing and graphemesOf over symbols text, as string-width and Intl.Segmenter give them)",
+      "id": "statusline-width.measure.symbols",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "→"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "→"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "→"
+          ],
+          "expect": {
+            "value": [
+              "→"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "…"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "…"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "…"
+          ],
+          "expect": {
+            "value": [
+              "…"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "✓"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "✓"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "✓"
+          ],
+          "expect": {
+            "value": [
+              "✓"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "✗"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "✗"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "✗"
+          ],
+          "expect": {
+            "value": [
+              "✗"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "★"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "★"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "★"
+          ],
+          "expect": {
+            "value": [
+              "★"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "•"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "•"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "•"
+          ],
+          "expect": {
+            "value": [
+              "•"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "·"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "·"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "·"
+          ],
+          "expect": {
+            "value": [
+              "·"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "▶"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "▶"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "▶"
+          ],
+          "expect": {
+            "value": [
+              "▶"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "◀"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "◀"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "◀"
+          ],
+          "expect": {
+            "value": [
+              "◀"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "⏵"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⏵"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⏵"
+          ],
+          "expect": {
+            "value": [
+              "⏵"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "⚡"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⚡"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⚡"
+          ],
+          "expect": {
+            "value": [
+              "⚡"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "⚠️"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⚠️"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⚠️"
+          ],
+          "expect": {
+            "value": [
+              "⚠️"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "⚠"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⚠"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⚠"
+          ],
+          "expect": {
+            "value": [
+              "⚠"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "☁️"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "☁️"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "☁️"
+          ],
+          "expect": {
+            "value": [
+              "☁️"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "⛅"
+          ],
+          "expect": {
+            "value": 2
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "⛅"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "⛅"
+          ],
+          "expect": {
+            "value": [
+              "⛅"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "$"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "$"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "$"
+          ],
+          "expect": {
+            "value": [
+              "$"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "€"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "€"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "€"
+          ],
+          "expect": {
+            "value": [
+              "€"
+            ]
+          },
+          "fn": "graphemesOf"
+        },
+        {
+          "args": [
+            "¥"
+          ],
+          "expect": {
+            "value": 1
+          },
+          "fn": "visibleLength"
+        },
+        {
+          "args": [
+            "¥"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "drawsNothing"
+        },
+        {
+          "args": [
+            "¥"
+          ],
+          "expect": {
+            "value": [
+              "¥"
+            ]
+          },
+          "fn": "graphemesOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (truncateToColumns cuts between graphemes and keeps escape sequences)",
+      "id": "statusline-width.truncate-to-columns",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "日本語テキスト",
+            5
+          ],
+          "expect": {
+            "value": "日本"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "日本語テキスト",
+            6
+          ],
+          "expect": {
+            "value": "日本語"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "a😀b",
+            2
+          ],
+          "expect": {
+            "value": "a"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "a😀b",
+            3
+          ],
+          "expect": {
+            "value": "a😀"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "👨‍👩‍👧‍👦x",
+            1
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "👨‍👩‍👧‍👦x",
+            2
+          ],
+          "expect": {
+            "value": "👨‍👩‍👧‍👦"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "éé",
+            1
+          ],
+          "expect": {
+            "value": "é"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "\u001b[31mred text\u001b[0m",
+            3
+          ],
+          "expect": {
+            "value": "\u001b[31mred\u001b[0m"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "\u001b]8;;https://example.com\u001b\\link\u001b]8;;\u001b\\",
+            2
+          ],
+          "expect": {
+            "value": "\u001b]8;;https://example.com\u001b\\li\u001b]8;;\u001b\\"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "abc",
+            0
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "abc",
+            10
+          ],
+          "expect": {
+            "value": "abc"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "🇬🇧🇫🇷",
+            2
+          ],
+          "expect": {
+            "value": "🇬🇧"
+          },
+          "fn": "truncateToColumns"
+        },
+        {
+          "args": [
+            "한국어",
+            3
+          ],
+          "expect": {
+            "value": "한"
+          },
+          "fn": "truncateToColumns"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/ansi.ts (truncateWithEllipsis fits ellipsis and text within the columns)",
+      "id": "statusline-width.truncate-with-ellipsis",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "hello world",
+            8,
+            "…"
+          ],
+          "expect": {
+            "value": "hello w…"
+          },
+          "fn": "truncateWithEllipsis"
+        },
+        {
+          "args": [
+            "hello",
+            8,
+            "…"
+          ],
+          "expect": {
+            "value": "hello"
+          },
+          "fn": "truncateWithEllipsis"
+        },
+        {
+          "args": [
+            "日本語テキスト",
+            7,
+            "…"
+          ],
+          "expect": {
+            "value": "日本語…"
+          },
+          "fn": "truncateWithEllipsis"
+        },
+        {
+          "args": [
+            "日本語テキスト",
+            7,
+            "..."
+          ],
+          "expect": {
+            "value": "日本..."
+          },
+          "fn": "truncateWithEllipsis"
+        },
+        {
+          "args": [
+            "abcdef",
+            0,
+            "…"
+          ],
+          "expect": {
+            "value": "…"
+          },
+          "fn": "truncateWithEllipsis"
+        },
+        {
+          "args": [
+            "abcdef",
+            1,
+            "…"
+          ],
+          "expect": {
+            "value": "…"
+          },
+          "fn": "truncateWithEllipsis"
+        },
+        {
+          "args": [
+            "abcdef",
+            2,
+            "..."
+          ],
+          "expect": {
+            "value": "..."
+          },
+          "fn": "truncateWithEllipsis"
+        },
+        {
+          "args": [
+            "a😀b😀c",
+            5,
+            "…"
+          ],
+          "expect": {
+            "value": "a😀b…"
+          },
+          "fn": "truncateWithEllipsis"
+        },
+        {
+          "args": [
+            "\u001b[1mbold text here\u001b[0m",
+            6,
+            "…"
+          ],
+          "expect": {
+            "value": "\u001b[1mbold \u001b[0m…"
+          },
+          "fn": "truncateWithEllipsis"
+        }
+      ]
+    }
+  ]
+}

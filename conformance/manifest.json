@@ -125,6 +125,13 @@
         "rust": [],
         "ts": []
       }
+    },
+    "function/statusline-width.json": {
+      "cases": 13,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
     }
   }
 }
