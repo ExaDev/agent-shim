@@ -20,6 +20,7 @@ use agent_shim_core::memory::{format_bytes, memory_use_from_meminfo, used_bytes_
 use agent_shim_core::messages::{MessageError, around_value, paint_core, translate, write_around};
 use agent_shim_core::numbers::written_percent;
 use agent_shim_core::palette::{Palette, colour_enabled};
+use agent_shim_core::payload::{parse_client_payload, view_of};
 use agent_shim_core::platform::{
     Env, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
 };
@@ -101,6 +102,8 @@ fn registered(name: &str) -> bool {
             | "packLines"
             | "layoutRows"
             | "compactUnits"
+            | "parseClientPayload"
+            | "viewOf"
             | "formatStatuslineKeys"
             | "formatUsd"
             | "doorCostUsdOf"
@@ -540,6 +543,8 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 usize::try_from(args.get(2)?.as_u64()?).ok()?
             )))
         }
+        "parseClientPayload" => Some(parse_client_payload(args.first()?)),
+        "viewOf" => Some(view_of(&parse_client_payload(args.first()?))),
         "formatStatuslineKeys" => {
             let wanted: Option<Vec<&str>> = args
                 .first()

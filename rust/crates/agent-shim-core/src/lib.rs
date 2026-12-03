@@ -11,6 +11,7 @@ pub mod memory;
 pub mod messages;
 pub mod numbers;
 pub mod palette;
+pub mod payload;
 pub mod platform;
 pub mod project_path;
 pub mod sanitise;

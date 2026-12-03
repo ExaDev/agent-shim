@@ -6,6 +6,7 @@ import { writtenPercent } from "../statusline/percent";
 import { hidesSubscriptionWindows, isBedrockModelId, modelPlatformOf } from "../statusline/platform";
 import { addedDirNames, formatProjectPath } from "../statusline/projectPath";
 import { blendRgb, rgbOfHex, rgbOfSetting, type Rgb } from "../statusline/colour";
+import { parseClientPayload, viewOf } from "../statusline/payload";
 import { formatStatuslineKeys, statuslineKeys } from "../statusline/keys";
 import { doorCostUsdOf, formatUsd } from "../statusline/cost";
 import { layoutBarGrid, type BarGroup, type BarUnit } from "../statusline/barGrid";
@@ -119,6 +120,12 @@ function messageValues(value: unknown): Readonly<Record<string, string | number>
   return z.record(z.string(), z.union([z.string(), z.number()])).parse(value);
 }
 
+/** `value` as JSON holds it: members that are undefined are left out. */
+function plain(value: unknown): unknown {
+  const kept: unknown = JSON.parse(JSON.stringify(value));
+  return kept;
+}
+
 /** The path levels a case names. */
 function pathLevels(value: unknown): (typeof STATUSLINE_PATH_LEVELS)[number] {
   const level = STATUSLINE_PATH_LEVELS.find((candidate) => candidate === value);
@@ -197,6 +204,8 @@ export const statuslineTable: CaseTable = {
     const wanted = paths === null ? undefined : z.array(z.string()).parse(paths);
     return formatStatuslineKeys(statuslineKeys().filter((key) => wanted === undefined || wanted.includes(key.path)));
   },
+  parseClientPayload: (raw) => plain(parseClientPayload(raw)),
+  viewOf: (raw) => plain(viewOf(parseClientPayload(raw))),
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
 };

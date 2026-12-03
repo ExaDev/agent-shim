@@ -1,0 +1,2337 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/payload.ts (parseClientPayload reads known fields leniently and keeps the rest)",
+      "id": "statusline-payload.parse",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            "text"
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            5
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  {}
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  "/b"
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": "low",
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": "low",
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  {}
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  "/b"
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": 5,
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  {}
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  "/b"
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": 3
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {},
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  {}
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  "/b"
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  {}
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335"
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": "x"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  {}
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {}
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": null,
+                "id": 1
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {},
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  {}
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  "/b"
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "total_input_tokens": null,
+                "used_percentage": "5"
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {},
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  {}
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  "/b"
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": [],
+                "model_scoped": "x"
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {},
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  "/b"
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "cwd": 3,
+              "session_id": "ok",
+              "unknown": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "session_id": "ok",
+              "unknown": 1
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "used_percentage": -5
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "used_percentage": -5
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 1000,
+                "current_usage": {
+                  "cache_read_input_tokens": 4,
+                  "input_tokens": 3
+                },
+                "total_input_tokens": -1,
+                "used_percentage": 250
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "context_window_size": 1000,
+                "current_usage": {
+                  "cache_read_input_tokens": 4,
+                  "input_tokens": 3
+                },
+                "total_input_tokens": -1,
+                "used_percentage": 250
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "model": {
+                "display_name": "   ",
+                "id": "  claude-x  "
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "model": {
+                "display_name": "   ",
+                "id": "  claude-x  "
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "model": {
+                "display_name": "",
+                "id": ""
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "model": {
+                "display_name": "",
+                "id": ""
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "model": {
+                "display_name": "  Name﻿ "
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "model": {
+                "display_name": "  Name﻿ "
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "prompt_cache": {
+                "hit_ratio": 0
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "prompt_cache": {
+                "hit_ratio": 0
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "used_percentage": 0
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "used_percentage": 0
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "used_percentage": 100
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "context_window": {
+                "used_percentage": 100
+              }
+            }
+          },
+          "fn": "parseClientPayload"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/payload.ts (viewOf reads the model name and the context window's figures)",
+      "id": "statusline-payload.view",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            "text"
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            5
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0.5,
+              "cacheReadTokens": 8,
+              "clientModelName": "Opus 5.5",
+              "contextTotalTokens": 12345,
+              "contextUsedPercentage": 6.2,
+              "contextWindowTokens": 200000,
+              "freshInputTokens": 5
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": "low",
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0.5,
+              "cacheReadTokens": 8,
+              "clientModelName": "Opus 5.5",
+              "contextTotalTokens": 12345,
+              "contextUsedPercentage": 6.2,
+              "contextWindowTokens": 200000,
+              "freshInputTokens": 5
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": 5,
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0.5,
+              "cacheReadTokens": 8,
+              "clientModelName": "Opus 5.5",
+              "contextTotalTokens": 12345,
+              "contextUsedPercentage": 6.2,
+              "contextWindowTokens": 200000,
+              "freshInputTokens": 5
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": 3
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0.5,
+              "cacheReadTokens": 8,
+              "clientModelName": "Opus 5.5",
+              "contextTotalTokens": 12345,
+              "contextUsedPercentage": 6.2,
+              "contextWindowTokens": 200000,
+              "freshInputTokens": 5
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0.5,
+              "cacheReadTokens": 8,
+              "clientModelName": "Opus 5.5",
+              "contextTotalTokens": 12345,
+              "contextUsedPercentage": 6.2,
+              "contextWindowTokens": 200000,
+              "freshInputTokens": 5
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": "x"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0.5,
+              "cacheReadTokens": 8,
+              "clientModelName": "Opus 5.5",
+              "contextTotalTokens": 12345,
+              "contextUsedPercentage": 6.2,
+              "contextWindowTokens": 200000,
+              "freshInputTokens": 5
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": null,
+                "id": 1
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0.5,
+              "cacheReadTokens": 8,
+              "contextTotalTokens": 12345,
+              "contextUsedPercentage": 6.2,
+              "contextWindowTokens": 200000,
+              "freshInputTokens": 5
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "total_input_tokens": null,
+                "used_percentage": "5"
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": {
+                  "resets_at": 1700000000,
+                  "used_percentage": 40
+                },
+                "model_scoped": [
+                  {
+                    "display_name": "Opus",
+                    "resets_at": "2026-12-04T00:00:00Z",
+                    "utilization": 0.3
+                  },
+                  5,
+                  {
+                    "display_name": 7
+                  }
+                ],
+                "seven_day": {
+                  "resets_at": 1700500000,
+                  "used_percentage": 10
+                }
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0.5,
+              "clientModelName": "Opus 5.5"
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {
+                  "cache_creation_input_tokens": 7,
+                  "cache_read_input_tokens": 8,
+                  "input_tokens": 5,
+                  "output_tokens": 6
+                },
+                "remaining_percentage": 93.8,
+                "total_input_tokens": 12345,
+                "total_output_tokens": 99,
+                "used_percentage": 6.2
+              },
+              "cost": {
+                "total_api_duration_ms": 4,
+                "total_cost_usd": 1.2,
+                "total_duration_ms": 3,
+                "total_lines_added": 5,
+                "total_lines_removed": 6
+              },
+              "cwd": "/srv/work/app",
+              "effort": {
+                "level": "high"
+              },
+              "extra": {
+                "kept": true
+              },
+              "model": {
+                "display_name": "Opus 5.5",
+                "id": "claude-opus-5-5"
+              },
+              "prompt_cache": {
+                "hit_ratio": 0.5
+              },
+              "rate_limits": {
+                "five_hour": [],
+                "model_scoped": "x"
+              },
+              "session_id": "s1",
+              "transcript_path": "/srv/t.jsonl",
+              "version": "2.1.335",
+              "workspace": {
+                "added_dirs": [
+                  "/a",
+                  3,
+                  "/b",
+                  null
+                ],
+                "current_dir": "/srv/work/app",
+                "git_worktree": "wt",
+                "project_dir": "/srv/work"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0.5,
+              "cacheReadTokens": 8,
+              "clientModelName": "Opus 5.5",
+              "contextTotalTokens": 12345,
+              "contextUsedPercentage": 6.2,
+              "contextWindowTokens": 200000,
+              "freshInputTokens": 5
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "cwd": 3,
+              "session_id": "ok",
+              "unknown": 1
+            }
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "used_percentage": -5
+              }
+            }
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "context_window_size": 1000,
+                "current_usage": {
+                  "cache_read_input_tokens": 4,
+                  "input_tokens": 3
+                },
+                "total_input_tokens": -1,
+                "used_percentage": 250
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheReadTokens": 4,
+              "contextUsedPercentage": 100,
+              "contextWindowTokens": 1000,
+              "freshInputTokens": 3
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "model": {
+                "display_name": "   ",
+                "id": "  claude-x  "
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "clientModelName": "claude-x"
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "model": {
+                "display_name": "",
+                "id": ""
+              }
+            }
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "model": {
+                "display_name": "  Name﻿ "
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "clientModelName": "Name"
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "prompt_cache": {
+                "hit_ratio": 0
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "cacheHitRatio": 0
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "used_percentage": 0
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "contextUsedPercentage": 0
+            }
+          },
+          "fn": "viewOf"
+        },
+        {
+          "args": [
+            {
+              "context_window": {
+                "used_percentage": 100
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "contextUsedPercentage": 100
+            }
+          },
+          "fn": "viewOf"
+        }
+      ]
+    }
+  ]
+}
