@@ -7,6 +7,10 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use agent_shim::parse::{Outcome, parse};
+use agent_shim_core::activity::{
+    ActivityLatest, ActivityState, activity_facts_of, bash_live_limit_ms, fold_activity,
+    fold_activity_latest, limits_json as activity_limits_json, replay_memory_of,
+};
 use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
@@ -124,6 +128,11 @@ fn registered(name: &str) -> bool {
             | "layoutRows"
             | "compactUnits"
             | "parseIsoMs"
+            | "activityLimits"
+            | "bashLiveLimitMs"
+            | "foldActivityLines"
+            | "foldActivityAfter"
+            | "activityFacts"
             | "foldSessionLines"
             | "sessionTiming"
             | "foldTranscriptTokens"
@@ -757,6 +766,62 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "parseIsoMs" => {
             Some(parse_iso_ms(args.first()?.as_str()?).map_or(Value::Null, |ms| json!(ms)))
         }
+        "activityLimits" => Some(activity_limits_json()),
+        "bashLiveLimitMs" => {
+            let env: std::collections::BTreeMap<String, String> = args
+                .first()?
+                .as_object()?
+                .iter()
+                .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
+                .collect();
+            Some(json!(bash_live_limit_ms(&env)))
+        }
+        "foldActivityLines" => Some(
+            activity_records(args.first()?)
+                .iter()
+                .fold(ActivityState::default(), |state, record| {
+                    fold_activity(&state, record)
+                })
+                .to_json(),
+        ),
+        "foldActivityAfter" => {
+            let earlier = activity_records(args.get(1)?)
+                .iter()
+                .fold(ActivityState::default(), |state, record| {
+                    fold_activity(&state, record)
+                });
+            Some(
+                activity_records(args.first()?)
+                    .iter()
+                    .fold(replay_memory_of(&earlier.latest), |latest, record| {
+                        fold_activity_latest(&latest, record)
+                    })
+                    .to_json(),
+            )
+        }
+        "activityFacts" => {
+            let state = activity_records(args.first()?)
+                .iter()
+                .fold(ActivityState::default(), |state, record| {
+                    fold_activity(&state, record)
+                });
+            let newer = args.get(3).filter(|lines| !lines.is_null()).map(|lines| {
+                activity_records(lines)
+                    .iter()
+                    .fold(ActivityLatest::default(), |latest, record| {
+                        fold_activity_latest(&latest, record)
+                    })
+            });
+            Some(
+                activity_facts_of(
+                    &state,
+                    args.get(1)?.as_f64()?,
+                    args.get(2)?.as_f64()?,
+                    newer.as_ref(),
+                )
+                .to_json(),
+            )
+        }
         "foldSessionLines" => Some(
             transcript_records(args.first()?)
                 .iter()
@@ -1156,4 +1221,71 @@ impl Ports for FakePorts {
             .find(|(known, _)| known == path)
             .map(|(_, at)| *at)
     }
+}
+
+/// An instant as `Date.prototype.toISOString` writes it (UTC, with milliseconds).
+fn iso_of(ms: f64) -> String {
+    let total = ms as i64;
+    let days = total.div_euclid(86_400_000);
+    let in_day = total.rem_euclid(86_400_000);
+    let shifted = days + 719_468;
+    let era = shifted.div_euclid(146_097);
+    let day_of_era = shifted.rem_euclid(146_097);
+    let year_of_era =
+        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_index = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_index + 2) / 5 + 1;
+    let month = if month_index < 10 {
+        month_index + 3
+    } else {
+        month_index - 9
+    };
+    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{:03}Z",
+        in_day / 3_600_000,
+        in_day / 60_000 % 60,
+        in_day / 1000 % 60,
+        in_day % 1000
+    )
+}
+
+/// The records of the lines a case gives for the activity facts, in order: a line of text is read as a record, and a run of generated lines is made as the TypeScript adapter makes it.
+fn activity_records(items: &Value) -> Vec<Value> {
+    let mut records = Vec::new();
+    for item in items.as_array().into_iter().flatten() {
+        if let Some(line) = item.as_str() {
+            records.extend(
+                serde_json::from_str::<Value>(line)
+                    .ok()
+                    .filter(Value::is_object),
+            );
+            continue;
+        }
+        let count = item["repeat"].as_u64().unwrap_or(0);
+        let prefix = item["idPrefix"].as_str().unwrap_or("");
+        let from = item["from"].as_i64().unwrap_or(0);
+        let start = item["startMs"].as_f64().unwrap_or(0.0);
+        let step = item["stepMs"].as_f64().unwrap_or(1000.0);
+        let timed = item["timed"].as_bool().unwrap_or(true);
+        for at in 0..count {
+            let id = format!("{prefix}{}", from + at as i64);
+            let call = match item["tool"].as_str() {
+                Some("read") => {
+                    json!({ "type": "tool_use", "id": id, "name": "Read", "input": { "file_path": format!("/srv/{id}") } })
+                }
+                Some("skill") => {
+                    json!({ "type": "tool_use", "id": id, "name": "Skill", "input": { "skill": id } })
+                }
+                _ => json!({ "type": "tool_use", "id": id, "name": format!("mcp__{id}__tool") }),
+            };
+            let mut record = json!({ "type": "assistant", "message": { "id": format!("m-{id}"), "content": [call] } });
+            if timed {
+                record["timestamp"] = json!(iso_of(start + at as f64 * step));
+            }
+            records.push(record);
+        }
+    }
+    records
 }

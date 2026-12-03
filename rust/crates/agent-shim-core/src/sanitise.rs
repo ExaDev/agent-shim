@@ -26,9 +26,19 @@ pub fn sanitise_display_text(text: &str) -> String {
 /// The most characters of text that comes from outside the statusline (a model name, an output style, an advisor): longer than any real identifier, and short enough not to crowd the header line.
 pub const MAX_DISPLAY_TEXT_CHARS: usize = 80;
 
-/// What JavaScript's `trim` removes from either end.
+/// What JavaScript's `trim` removes from either end and its `\s` matches: the white space and line terminator characters of the language, which are not the same set as Unicode's `White_Space` (the next-line control is not among them).
 pub(crate) fn is_js_space(ch: char) -> bool {
-    ch.is_whitespace() || ch == '\u{feff}'
+    matches!(
+        ch,
+        '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200a}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202f}'
+                | '\u{205f}'
+                | '\u{3000}'
+                | '\u{feff}'
+    )
 }
 
 /// `text` made safe as `sanitise_display_text` does, trimmed, and cut to `MAX_DISPLAY_TEXT_CHARS` graphemes so a cut never splits one. Empty when nothing is left.

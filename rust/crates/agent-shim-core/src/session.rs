@@ -2,7 +2,7 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::iso_time::parse_iso_ms;
+use crate::record::{content_blocks, record_time_ms, text};
 
 const FIVE_MINUTES: f64 = 300.0;
 const ONE_HOUR: f64 = 3600.0;
@@ -60,27 +60,10 @@ pub struct SessionTiming {
     pub prompt_cache: Option<(f64, Option<f64>)>,
 }
 
-fn text<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
-    value.get(key).and_then(Value::as_str)
-}
-
-fn record_time_ms(record: &Value) -> Option<f64> {
-    parse_iso_ms(text(record, "timestamp")?)
-}
-
 fn is_local_only(content: &str) -> bool {
     LOCAL_ONLY_USER_TEXT_PREFIXES
         .iter()
         .any(|prefix| content.starts_with(prefix))
-}
-
-/// The blocks of a message's array content, or None when it is not an array of objects (the record schema then reads the content as absent).
-fn blocks(record: &Value) -> Option<&Vec<Value>> {
-    record
-        .get("message")?
-        .get("content")?
-        .as_array()
-        .filter(|blocks| blocks.iter().all(Value::is_object))
 }
 
 /// Whether a user record opens a request rather than being a local note.
@@ -91,7 +74,7 @@ fn opens_request(record: &Value) -> bool {
     {
         return !is_local_only(content);
     }
-    blocks(record).is_none_or(|blocks| {
+    content_blocks(record).is_none_or(|blocks| {
         blocks
             .iter()
             .any(|block| text(block, "type") == Some("tool_result"))

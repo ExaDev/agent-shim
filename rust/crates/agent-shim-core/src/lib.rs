@@ -1,5 +1,6 @@
 //! The pure parts of agent-shim, free of the operating system: they take text and return text, so they run unchanged natively and in the wasm build.
 
+pub mod activity;
 pub mod ansi;
 pub mod bar_grid;
 pub mod colour;
@@ -18,9 +19,11 @@ pub mod payload;
 pub mod platform;
 pub mod ports;
 pub mod project_path;
+pub mod record;
 pub mod sanitise;
 pub mod session;
 pub mod session_format;
+pub mod sha256;
 pub mod speed;
 pub mod statusline_settings;
 pub mod style;

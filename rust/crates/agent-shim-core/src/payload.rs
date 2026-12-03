@@ -1,5 +1,6 @@
 //! The client's statusline payload: the JSON Claude Code writes to standard input, read into the fields the statusline uses.
 
+use crate::sanitise::is_js_space;
 use serde_json::{Map, Value, json};
 
 /// What a field of the payload must be.
@@ -138,11 +139,6 @@ fn read_field(value: &Value, kind: &Kind) -> Option<Value> {
 /// The payload's fields the statusline uses; anything that is not a JSON object reads as an empty payload, and a field of the wrong type reads as absent.
 pub fn parse_client_payload(raw: &Value) -> Value {
     read_object(raw, FIELDS).unwrap_or_else(|| Value::Object(Map::new()))
-}
-
-/// What JavaScript's `trim` removes from either end.
-fn is_js_space(ch: char) -> bool {
-    ch.is_whitespace() || ch == '\u{feff}'
 }
 
 /// `value` without its surrounding white space, or `None` when nothing is left.

@@ -74,3 +74,68 @@ pub fn written_percent(percent: f64) -> String {
     let whole = format!("{rounded:.0}");
     if whole == "-0" { "0".to_owned() } else { whole }
 }
+
+/// JavaScript's `Number(text)`: white space trimmed, an empty text zero, the `0x`, `0o` and `0b` forms of whole numbers, `Infinity` and decimal numbers with an optional sign, fraction and exponent; `None` for anything else (JavaScript's `NaN`).
+pub fn js_number(text: &str) -> Option<f64> {
+    let trimmed = text.trim_matches(crate::sanitise::is_js_space);
+    if trimmed.is_empty() {
+        return Some(0.0);
+    }
+    for (prefix, radix) in [
+        ("0x", 16),
+        ("0X", 16),
+        ("0o", 8),
+        ("0O", 8),
+        ("0b", 2),
+        ("0B", 2),
+    ] {
+        if let Some(digits) = trimmed.strip_prefix(prefix) {
+            if digits.is_empty() || !digits.chars().all(|ch| ch.is_digit(radix)) {
+                return None;
+            }
+            return Some(digits.chars().fold(0.0, |acc, ch| {
+                acc * f64::from(radix) + f64::from(ch.to_digit(radix).unwrap_or(0))
+            }));
+        }
+    }
+    let (sign, unsigned) = match trimmed.as_bytes()[0] {
+        b'+' => (1.0, &trimmed[1..]),
+        b'-' => (-1.0, &trimmed[1..]),
+        _ => (1.0, trimmed),
+    };
+    if unsigned == "Infinity" {
+        return Some(sign * f64::INFINITY);
+    }
+    let (mantissa, exponent) = match unsigned.find(['e', 'E']) {
+        Some(at) => (&unsigned[..at], Some(&unsigned[at + 1..])),
+        None => (unsigned, None),
+    };
+    let (whole, fraction) = mantissa
+        .split_once('.')
+        .map_or((mantissa, None), |(whole, fraction)| {
+            (whole, Some(fraction))
+        });
+    let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
+    let mantissa_ok = digits(whole)
+        && fraction.is_none_or(digits)
+        && (!whole.is_empty() || fraction.is_some_and(|fraction| !fraction.is_empty()));
+    let exponent_ok = exponent.is_none_or(|exponent| {
+        let unsigned_exponent = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+        !unsigned_exponent.is_empty() && digits(unsigned_exponent)
+    });
+    if !mantissa_ok || !exponent_ok {
+        return None;
+    }
+    unsigned.parse::<f64>().ok().map(|value| sign * value)
+}
+
+/// JavaScript's `String(number)` for a whole number below 1e21, which is how task ids are written; any other number is written as Rust writes it.
+pub fn js_number_string(value: f64) -> String {
+    if value.is_finite() && value.fract() == 0.0 && value.abs() < 1e21 {
+        if value == 0.0 {
+            return "0".to_owned();
+        }
+        return format!("{value:.0}");
+    }
+    format!("{value}")
+}

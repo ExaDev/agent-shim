@@ -24,7 +24,7 @@ import { parseTranscriptRecord, type TranscriptRecord } from "../statusline/tran
 import { EMPTY_LATEST_STATE, EMPTY_SESSION_STATE, foldLatest, foldSession, sessionFactsOf } from "../statusline/transcript/session";
 import { EMPTY_TOKEN_STATE, foldTokens, type TokenState } from "../statusline/transcript/tokens";
 import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/sessionFormat";
-import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
+import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COUNTED_NAMES, MAX_REMEMBERED_CALLS, MAX_SKIPPED_CALLS, activityFactsOf, bashLiveLimitMs, foldActivity, foldActivityLatest, replayMemoryOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { extraSegment } from "../statusline/elements/header/extra";
@@ -266,6 +266,28 @@ function renderContext(value: unknown): RenderContext {
 /** The cells a bar of a row is drawn at in a case. */
 const CASE_BAR_CELLS = 10;
 
+/** A run of generated transcript lines, so a case that needs thousands of calls holds a few words: `repeat` assistant records, each making one call whose id is `idPrefix` and its number (counting from `from`), of the kind `tool` (`read`, `skill` or `mcp`), each `stepMs` after the one before from `startMs` (or with no time when `timed` is false). */
+const DEFAULT_STEP_MS = 1000;
+const generatedRun = z.strictObject({ repeat: z.number().int().nonnegative(), idPrefix: z.string(), tool: z.enum(["read", "skill", "mcp"]), from: z.number().int().default(0), startMs: z.number().default(0), stepMs: z.number().default(DEFAULT_STEP_MS), timed: z.boolean().default(true) });
+
+/** The lines a case gives for the activity facts: each is a line of text, or a run of generated ones. */
+function activityLines(items: unknown): string[] {
+  return z
+    .array(z.union([z.string(), generatedRun]))
+    .parse(items)
+    .flatMap((item) => {
+      if (typeof item === "string") {
+        return [item];
+      }
+      return Array.from({ length: item.repeat }, (_, at) => {
+        const number = item.from + at;
+        const id = `${item.idPrefix}${String(number)}`;
+        const call = item.tool === "read" ? { type: "tool_use", id, name: "Read", input: { file_path: `/srv/${id}` } } : item.tool === "skill" ? { type: "tool_use", id, name: "Skill", input: { skill: id } } : { type: "tool_use", id, name: `mcp__${id}__tool` };
+        return JSON.stringify({ type: "assistant", ...(item.timed ? { timestamp: new Date(item.startMs + at * item.stepMs).toISOString() } : {}), message: { id: `m-${id}`, content: [call] } });
+      });
+    });
+}
+
 /** The records of the transcript lines a case gives, in order, skipping the lines that are not records. */
 function recordsOf(lines: unknown): TranscriptRecord[] {
   return z
@@ -371,6 +393,15 @@ export const statuslineTable: CaseTable = {
   parseIsoMs: (timestamp) => {
     const ms = Date.parse(z.string().parse(timestamp));
     return Number.isNaN(ms) ? null : ms;
+  },
+  activityLimits: () => ({ callDigestChars: CALL_DIGEST_CHARS, maxRememberedCalls: MAX_REMEMBERED_CALLS, maxSkippedCalls: MAX_SKIPPED_CALLS, maxCountedNames: MAX_COUNTED_NAMES }),
+  bashLiveLimitMs: (env) => bashLiveLimitMs(z.record(z.string(), z.string()).parse(env)),
+  foldActivityLines: (lines) => plain(recordsOf(activityLines(lines)).reduce(foldActivity, EMPTY_ACTIVITY_STATE)),
+  foldActivityAfter: (lines, earlierLines) => plain(recordsOf(activityLines(lines)).reduce(foldActivityLatest, replayMemoryOf(recordsOf(activityLines(earlierLines)).reduce(foldActivity, EMPTY_ACTIVITY_STATE).latest))),
+  activityFacts: (lines, nowMs, bashMs, newerLines) => {
+    const state = recordsOf(activityLines(lines)).reduce(foldActivity, EMPTY_ACTIVITY_STATE);
+    const newer = newerLines === null ? undefined : recordsOf(activityLines(newerLines)).reduce(foldActivityLatest, EMPTY_ACTIVITY_LATEST);
+    return plain(activityFactsOf(state, numeric(nowMs), { bashMs: numeric(bashMs) }, newer));
   },
   foldSessionLines: (lines) => plain(recordsOf(lines).reduce(foldSession, EMPTY_SESSION_STATE)),
   sessionTiming: (lines, newerLines) => {
