@@ -11,10 +11,10 @@ use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::elements::{
-    Context, account_segment, added_dirs_row, advisor_segment, compactions_row, cost_segment,
-    duration_segment, effort_segment, headroom_segment, identity_segment, mcp_row, memory_row,
-    model_segment, project_segment, provider_segment, route_segment, session_name_segment,
-    skills_row, todos_row, tokens_row, version_segment,
+    Context, account_segment, added_dirs_row, advisor_segment, agents_row, compactions_row,
+    cost_segment, duration_segment, effort_segment, headroom_segment, identity_segment, mcp_row,
+    memory_row, model_segment, project_segment, provider_segment, route_segment,
+    session_name_segment, skills_row, todos_row, tokens_row, tools_row, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
@@ -133,6 +133,8 @@ fn registered(name: &str) -> bool {
             | "headroomSegment"
             | "todosRow"
             | "skillsRow"
+            | "toolsRow"
+            | "agentsRow"
             | "mcpRow"
             | "advisorSegment"
             | "modelSegment"
@@ -586,10 +588,10 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             )))
         }
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
-        | "memoryRow" | "tokensRow" | "todosRow" | "skillsRow" | "mcpRow" | "accountSegment"
-        | "headroomSegment" | "advisorSegment" | "modelSegment" | "routeSegment"
-        | "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
-        | "projectSegment" | "costSegment" => {
+        | "memoryRow" | "tokensRow" | "todosRow" | "skillsRow" | "mcpRow" | "toolsRow"
+        | "agentsRow" | "accountSegment" | "headroomSegment" | "advisorSegment"
+        | "modelSegment" | "routeSegment" | "versionSegment" | "effortSegment"
+        | "providerSegment" | "identitySegment" | "projectSegment" | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -646,6 +648,8 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "tokensRow" => Some(tokens_row(&context)),
                 "todosRow" => Some(todos_row(&context)),
                 "skillsRow" => Some(skills_row(&context)),
+                "toolsRow" => Some(tools_row(&context)),
+                "agentsRow" => Some(agents_row(&context)),
                 "mcpRow" => Some(mcp_row(&context)),
                 _ => None,
             } {

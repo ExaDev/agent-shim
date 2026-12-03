@@ -1,0 +1,2211 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/rows/tools.ts (toolsRow draws the running calls and the kinds finished)",
+      "id": "statusline-activity.tools-row",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": []
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Bash",
+                    "status": "running"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Bash"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Bash",
+                    "status": "running",
+                    "target": "ls -la"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Bash: ls -la"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "running",
+                    "target": "src/very/long/path/to/some/file.ts"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Read: .../file.ts"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "running",
+                    "target": "src/a.ts"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Read: src/a.ts"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "running",
+                    "target": "C:\\work\\project\\src\\deep\\file.ts"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Read: .../file.ts"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Edit",
+                    "status": "running",
+                    "target": "src/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Edit: xxxxxxxxxxxxxxxxx..."
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Bash",
+                    "status": "running",
+                    "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Bash: aaaaaaaaaaaaaaaaaaa…"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Bash",
+                    "status": "running",
+                    "target": "one"
+                  },
+                  {
+                    "name": "Grep",
+                    "status": "running",
+                    "target": "two"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "running",
+                    "target": "three"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Grep: two | ◐ Read: three"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "error"
+                  },
+                  {
+                    "name": "Grep",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Glob",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Read ×3 | ✓ Edit ×2 | ✓ Bash ×1 | ✓ Grep ×1 | +2 more"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "error"
+                  },
+                  {
+                    "name": "Grep",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Glob",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "\u001b[32m✓\u001b[0m Read ×3 | \u001b[32m✓\u001b[0m Edit ×2 | \u001b[32m✓\u001b[0m Bash ×1 | \u001b[32m✓\u001b[0m Grep ×1 | +2 more"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "tools": {
+                  "maxVisible": 2
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "error"
+                  },
+                  {
+                    "name": "Grep",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Glob",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Read ×3 | ✓ Edit ×2 | +4 more"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "tools": {
+                  "maxVisible": 0
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "error"
+                  },
+                  {
+                    "name": "Grep",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Glob",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Read ×3 | ✓ Edit ×2 | ✓ Bash ×1 | ✓ Grep ×1 | ✓ Glob ×1 | ✓ Write ×1"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "mcp__github__create_issue",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "mcp__github__create_issue",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "mcp__a__b__c",
+                    "status": "running",
+                    "target": "x"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ mcp__a__b__c: x | ✓ mcp__github__create_issue ×2"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "tools": {
+                  "nameMaxLength": 8
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "mcp__github__create_issue",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "mcp__github__create_issue",
+                    "status": "running",
+                    "target": "x"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ create_…: x | ✓ create_… ×1"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "tools": {
+                  "nameMaxLength": 30
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "mcp__github__create_issue",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "mcp____",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "mcp__x__",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "mcp__x",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ create_issue ×1 | ✓ mcp____ ×1 | ✓ mcp__x__ ×1 | ✓ mcp__x ×1"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Skill",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Skill ×1 | ✓ Read ×1"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "skills"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Skill",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Read ×1"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "skills",
+                    "tools"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "running",
+                    "target": "a.ts"
+                  },
+                  {
+                    "name": "Skill",
+                    "status": "running"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Read: a.ts"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "error"
+                  },
+                  {
+                    "name": "Grep",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Glob",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 30
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Read ×3 | ✓ Edit ×2",
+                "✓ Bash ×1 | ✓ Grep ×1",
+                "+2 more"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "error"
+                  },
+                  {
+                    "name": "Grep",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Glob",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 12
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Read ×3",
+                "✓ Edit ×2",
+                "✓ Bash ×1",
+                "✓ Grep ×1",
+                "+2 more"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Bash",
+                    "status": "running",
+                    "target": "ls"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 10
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Bash: ls"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Bash",
+                    "status": "running",
+                    "target": "ls"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 3
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ …"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "error"
+                  },
+                  {
+                    "name": "Grep",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Glob",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "…",
+                "…",
+                "…",
+                "…",
+                "…"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "工具工具工具工具工具工具工具工具工具工具工具工具工具工具工具工具工具工具工具工具",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "读取",
+                    "status": "running",
+                    "target": "目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标目标"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ 读取: 目标目标目标目标目…",
+                "✓ 工具工具工具工具工具工具工具工具工具工具工具工具工具工具工具工具工具工… ×1"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "running",
+                    "target": "x.ts"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Edit：x.ts | ✓ Read 1 次"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "error"
+                  },
+                  {
+                    "name": "Grep",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Glob",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ Read 3 次 | ✓ Edit 2 次 | ✓ Bash 1 次 | ✓ Grep 1 次 | 另有 2 個"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tools": [
+                  {
+                    "name": "A",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "B",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "B",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "C",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "C",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "A",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "D",
+                    "status": "completed"
+                  },
+                  {
+                    "name": "E",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ A ×2 | ✓ B ×2 | ✓ C ×2 | ✓ D ×1 | +1 more"
+              ]
+            }
+          },
+          "fn": "toolsRow"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/rows/agents.ts (agentsRow draws the running and recently finished agents)",
+      "id": "statusline-activity.agents-row",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "status": "running"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ agent (<1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "startedAtMs": 995000,
+                    "status": "running",
+                    "type": "Explore"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Explore (5s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "Audit the parser",
+                    "model": "claude-opus-4-8[1m]",
+                    "startedAtMs": 875000,
+                    "status": "running",
+                    "type": "general-purpose"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ general-purpose [opus-4.8]: Audit the parser (2m 5s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "x",
+                    "model": "claude-haiku-4-5-20251001",
+                    "startedAtMs": 999000,
+                    "status": "running",
+                    "type": "Plan"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Plan [haiku-4.5]: x (1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "model": "opus",
+                    "startedAtMs": 1000000,
+                    "status": "running",
+                    "type": "T"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ T [opus] (<1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "model": "gpt-5",
+                    "startedAtMs": 1000000,
+                    "status": "running",
+                    "type": "T"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ T [gpt-5] (<1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "model": "claude-",
+                    "startedAtMs": 1000000,
+                    "status": "running",
+                    "type": "T"
+                  },
+                  {
+                    "model": "  ",
+                    "startedAtMs": 1000000,
+                    "status": "running",
+                    "type": "U"
+                  },
+                  {
+                    "model": "[1m]",
+                    "startedAtMs": 1000000,
+                    "status": "running",
+                    "type": "V"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ T (<1s)",
+                "◐ U (<1s)",
+                "◐ V (<1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "model": "claude-sonnet-4-20250514",
+                    "startedAtMs": -2700000,
+                    "status": "running",
+                    "type": "T"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ T [sonnet-4] (1h 1m)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "status": "running",
+                    "type": "T"
+                  },
+                  {
+                    "status": "running",
+                    "type": "U"
+                  },
+                  {
+                    "status": "running",
+                    "type": "V"
+                  },
+                  {
+                    "status": "running",
+                    "type": "W"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ U (<1s)",
+                "◐ V (<1s)",
+                "◐ W (<1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "status": "running",
+                    "type": "R1"
+                  },
+                  {
+                    "status": "running",
+                    "type": "R2"
+                  },
+                  {
+                    "endedAtMs": 999000,
+                    "startedAtMs": 991000,
+                    "status": "completed",
+                    "type": "F1"
+                  },
+                  {
+                    "endedAtMs": 998000,
+                    "startedAtMs": 991000,
+                    "status": "completed",
+                    "type": "F2"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ R1 (<1s)",
+                "◐ R2 (<1s)",
+                "✓ F2 (7s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "endedAtMs": 940001,
+                    "startedAtMs": 910000,
+                    "status": "completed",
+                    "type": "F1"
+                  },
+                  {
+                    "endedAtMs": 940000,
+                    "startedAtMs": 910000,
+                    "status": "completed",
+                    "type": "F2"
+                  },
+                  {
+                    "endedAtMs": 939999,
+                    "startedAtMs": 910000,
+                    "status": "completed",
+                    "type": "F3"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ F1 (30s)",
+                "✓ F2 (30s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "endedAtMs": 1000005,
+                    "startedAtMs": 999990,
+                    "status": "completed",
+                    "type": "Future"
+                  },
+                  {
+                    "status": "completed",
+                    "type": "NoEnd"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "endedAtMs": 998000,
+                    "startedAtMs": 995000,
+                    "status": "completed",
+                    "type": "A"
+                  },
+                  {
+                    "endedAtMs": 997000,
+                    "startedAtMs": 995000,
+                    "status": "completed",
+                    "type": "B"
+                  },
+                  {
+                    "endedAtMs": 999000,
+                    "startedAtMs": 995000,
+                    "status": "completed",
+                    "type": "C"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ B (2s)",
+                "✓ C (4s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "startedAtMs": 1005000,
+                    "status": "running",
+                    "type": "T"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ T (<1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "startedAtMs": 995000,
+                    "status": "running",
+                    "type": "T"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "\u001b[33m◐\u001b[0m \u001b[35mT\u001b[0m (5s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                    "model": "opus",
+                    "startedAtMs": 999000,
+                    "status": "running",
+                    "type": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ xxxxxxxxxxxxxxxxxxxxxxx… [opus]: ddddddddddddddddddddddddddddddddd... (1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                    "startedAtMs": 999000,
+                    "status": "running",
+                    "type": "agent"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {},
+              "width": 40
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ agent: ddddddddddddddddddddddd... (1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "describe",
+                    "model": "opus",
+                    "startedAtMs": 999000,
+                    "status": "running",
+                    "type": "agent"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {},
+              "width": 30
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ agent [opus]: describe (1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "describe",
+                    "model": "opus",
+                    "startedAtMs": 999000,
+                    "status": "running",
+                    "type": "agent"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {},
+              "width": 18
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ agent: d... (1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "describe",
+                    "status": "running",
+                    "type": "agent"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {},
+              "width": 6
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ … (…"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "status": "running",
+                    "type": "agent"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {},
+              "width": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "…"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述描述",
+                    "startedAtMs": 999000,
+                    "status": "running",
+                    "type": "智能体智能体智能体智能体智能体智能体智能体智能体智能体智能体"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ 智能体智能体智能体智能…: 描述描述描述描述描述描述描述描述描述... (1s)"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "go",
+                    "startedAtMs": 999000,
+                    "status": "running"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ 智能体：go（1s）"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1000000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcript": {
+                "agents": [
+                  {
+                    "description": "go",
+                    "model": "opus",
+                    "startedAtMs": 999000,
+                    "status": "running",
+                    "type": "Plan"
+                  }
+                ],
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "◐ Plan 【opus】：go（1s）"
+              ]
+            }
+          },
+          "fn": "agentsRow"
+        }
+      ]
+    }
+  ]
+}

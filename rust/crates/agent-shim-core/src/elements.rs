@@ -8,7 +8,7 @@ use crate::bar_grid::BarCell;
 use crate::colour::ColourSetting;
 use crate::cost::format_usd;
 use crate::graphemes::graphemes_of;
-use crate::layout::{RowOutput, pack_lines};
+use crate::layout::{RowOutput, SEPARATOR, pack_lines};
 use crate::memory::format_bytes;
 use crate::messages::translate;
 use crate::messages::{paint_core, write_around};
@@ -18,7 +18,7 @@ use crate::palette::Palette;
 use crate::platform::{ModelPlatform, is_bedrock_model_id, model_platform_of};
 use crate::project_path::{PathLevels, added_dir_names, format_project_path};
 use crate::sanitise::bounded_display_text;
-use crate::session_format::format_elapsed;
+use crate::session_format::{format_elapsed, format_span};
 use crate::style::{
     Bands, BarStyle, Gradient, OkRole, draw_bar, format_tokens, status_color, with_color,
 };
@@ -981,5 +981,313 @@ pub fn mcp_row(context: &Context<'_>) -> RowOutput {
                 transcript["complete"].as_bool().unwrap_or(false),
             )
         },
+    )
+}
+
+const RUNNING_MARK: &str = "\u{25D0}";
+/// The most running calls the row names: a session runs a few at once, and the newest are the ones a person is waiting on.
+const MAX_RUNNING_SHOWN: usize = 2;
+/// The columns a running call's target gets.
+const TARGET_COLUMNS: usize = 20;
+const DIRECTORY_ELLIPSIS: &str = ".../";
+const FILE_ELLIPSIS: &str = "...";
+
+/// Whether `name` is an MCP server's tool, `mcp__<server>__<tool>`.
+fn is_mcp_tool_name(name: &str) -> bool {
+    name.strip_prefix("mcp__").is_some_and(|rest| {
+        rest.match_indices("__")
+            .any(|(at, _)| at >= 1 && at + 2 < rest.len())
+    })
+}
+
+/// A tool's name for a limit of `max_columns` columns (0 for none) and the `available` columns the line has for it: a tool of an MCP server is shown by its own name once a limit is set, and a name wider than the limit or the columns available ends in an ellipsis within them.
+fn short_tool_name(name: &str, max_columns: usize, available: usize) -> String {
+    let own = if max_columns != 0 && is_mcp_tool_name(name) {
+        name.rsplit("__").next().unwrap_or(name)
+    } else {
+        name
+    };
+    truncate_with_ellipsis(
+        own,
+        if max_columns == 0 {
+            available
+        } else {
+            max_columns.min(available)
+        },
+        ROW_ELLIPSIS,
+    )
+}
+
+/// What a running call acts on, cut to the `columns` it has: a file by its name when its whole path does not fit, anything else cut.
+fn target_text(name: &str, target: &str, columns: usize) -> String {
+    let room = TARGET_COLUMNS.min(columns);
+    if !matches!(name, "Read" | "Write" | "Edit") {
+        return truncate_with_ellipsis(target, room, ROW_ELLIPSIS);
+    }
+    let path = target.replace('\\', "/");
+    if string_width(&path) <= room {
+        return path;
+    }
+    let file = path.rsplit('/').next().unwrap_or(&path);
+    if string_width(DIRECTORY_ELLIPSIS) + string_width(file) > room {
+        truncate_with_ellipsis(file, room, FILE_ELLIPSIS)
+    } else {
+        format!("{DIRECTORY_ELLIPSIS}{file}")
+    }
+}
+
+/// What the session's tools are doing, from the latest calls in its transcript: the newest running ones with what each acts on, then the kinds of finished call with how many of each, and a count of the kinds not named, joined by a separator and broken onto further lines where the width needs it.
+pub fn tools_row(context: &Context<'_>) -> RowOutput {
+    let hide_skills = context.settings["layout"]["rows"]
+        .as_array()
+        .is_some_and(|rows| rows.iter().any(|row| row.as_str() == Some("skills")));
+    let all: &[Value] = context
+        .transcript
+        .and_then(|transcript| transcript["tools"].as_array())
+        .map_or(&[], Vec::as_slice);
+    let tools: Vec<&Value> = all
+        .iter()
+        .filter(|tool| !(hide_skills && tool["name"].as_str() == Some("Skill")))
+        .collect();
+    let name_max = context.settings["tools"]["nameMaxLength"]
+        .as_u64()
+        .and_then(|max| usize::try_from(max).ok())
+        .unwrap_or(0);
+    let max_visible = context.settings["tools"]["maxVisible"]
+        .as_u64()
+        .and_then(|max| usize::try_from(max).ok())
+        .unwrap_or(0);
+    let label = |text: &str| context.paint("label", text);
+    let mark_columns = string_width(&context.marked_line(DONE_MARK, ""));
+    let available = context.width.saturating_sub(mark_columns).max(1);
+    let running: Vec<&&Value> = tools
+        .iter()
+        .filter(|tool| tool["status"].as_str() == Some("running"))
+        .collect();
+    let mut parts: Vec<String> = running[running.len().saturating_sub(MAX_RUNNING_SHOWN)..]
+        .iter()
+        .map(|tool| {
+            let name = short_tool_name(tool["name"].as_str().unwrap_or(""), name_max, available);
+            let room = i64::try_from(available).unwrap_or(0)
+                - i64::try_from(string_width(&name)).unwrap_or(0)
+                - i64::try_from(string_width(
+                    &context.t("tools.target", &[("target", String::new())]),
+                ))
+                .unwrap_or(0);
+            let target = match (tool["target"].as_str(), room < 1) {
+                (Some(target), false) => target_text(
+                    tool["name"].as_str().unwrap_or(""),
+                    target,
+                    usize::try_from(room).unwrap_or(0),
+                ),
+                _ => String::new(),
+            };
+            let shown = if target.is_empty() {
+                String::new()
+            } else {
+                label(&context.t("tools.target", &[("target", target)]))
+            };
+            context.marked_line(
+                &context.paint("warning", RUNNING_MARK),
+                &format!("{}{shown}", context.paint("activity", &name)),
+            )
+        })
+        .collect();
+    let mut kinds: Vec<(String, usize)> = Vec::new();
+    for tool in tools
+        .iter()
+        .filter(|tool| tool["status"].as_str() != Some("running"))
+    {
+        let name = tool["name"].as_str().unwrap_or("");
+        match kinds.iter_mut().find(|(known, _)| known == name) {
+            Some((_, count)) => *count += 1,
+            None => kinds.push((name.to_owned(), 1)),
+        }
+    }
+    kinds.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+    let named = if max_visible == 0 {
+        kinds.len()
+    } else {
+        max_visible.min(kinds.len())
+    };
+    for (name, count) in &kinds[..named] {
+        let count_text = context.t("tools.count", &[("count", count.to_string())]);
+        let shown = short_tool_name(
+            name,
+            name_max,
+            available.saturating_sub(string_width(&count_text)).max(1),
+        );
+        parts.push(context.marked_line(
+            &context.paint("context", DONE_MARK),
+            &format!("{shown}{}", paint_core(&count_text, &label)),
+        ));
+    }
+    if named < kinds.len() {
+        parts.push(label(
+            &context.t("more", &[("count", (kinds.len() - named).to_string())]),
+        ));
+    }
+    if parts.is_empty() {
+        return RowOutput::Lines(Vec::new());
+    }
+    let fitted: Vec<String> = parts
+        .iter()
+        .map(|part| truncate_with_ellipsis(part, context.width, ROW_ELLIPSIS))
+        .collect();
+    RowOutput::Lines(
+        pack_lines(&fitted, context.width, SEPARATOR)
+            .iter()
+            .map(|line| line.join(SEPARATOR))
+            .collect(),
+    )
+}
+
+/// The most agents the row draws, running ones first.
+const MAX_AGENTS_SHOWN: usize = 3;
+/// The most finished agents drawn, and how long after it ended one is still worth a line.
+const MAX_RECENT_FINISHED: usize = 2;
+const FINISHED_RETENTION_MS: f64 = 60_000.0;
+/// The most columns of an agent's type and description the row gives them.
+const TYPE_COLUMNS: usize = 24;
+const DESCRIPTION_COLUMNS: i64 = 40;
+const DESCRIPTION_ELLIPSIS: &str = "...";
+const MIN_DESCRIPTION_COLUMNS: i64 = 4;
+
+/// An agent's model as a short label: a Claude model id is its family and version, an alias stays as it is, and any other id is kept whole.
+fn model_label(model: Option<&str>) -> Option<String> {
+    let mut id = model?;
+    if id.ends_with(']')
+        && let Some(open) = id[..id.len() - 1].rfind('[')
+        && !id[open + 1..id.len() - 1].contains(']')
+    {
+        id = &id[..open];
+    }
+    let id = id.trim();
+    if id.is_empty() || id.eq_ignore_ascii_case("claude-") {
+        return None;
+    }
+    Some(parse_claude_model_id(id).map_or_else(
+        || id.to_owned(),
+        |parsed| {
+            format!(
+                "{}{}",
+                parsed.family,
+                parsed
+                    .version
+                    .map_or_else(String::new, |version| format!("-{version}"))
+            )
+        },
+    ))
+}
+
+fn agent_line(context: &Context<'_>, agent: &Value) -> String {
+    let running = agent["status"].as_str() == Some("running");
+    let marker = if running {
+        context.paint("warning", RUNNING_MARK)
+    } else {
+        context.paint("context", DONE_MARK)
+    };
+    let started = agent["startedAtMs"].as_f64().unwrap_or(context.now_ms);
+    let ended = agent["endedAtMs"].as_f64().unwrap_or(context.now_ms);
+    let time_text = context.t(
+        "agents.elapsed",
+        &[("time", format_span((ended - started).max(0.0)))],
+    );
+    let width = context.width;
+    let fixed = string_width(&context.marked_line(DONE_MARK, "")) + string_width(&time_text);
+    let default_type = context.t("agents.defaultType", &[]);
+    let kind = truncate_with_ellipsis(
+        agent["type"].as_str().unwrap_or(&default_type),
+        TYPE_COLUMNS.min(width.saturating_sub(fixed).max(1)),
+        ROW_ELLIPSIS,
+    );
+    let model_text = model_label(agent["model"].as_str()).map_or_else(String::new, |model| {
+        context.t("agents.model", &[("model", model)])
+    });
+    let show_model =
+        !model_text.is_empty() && fixed + string_width(&kind) + string_width(&model_text) <= width;
+    let used = fixed
+        + string_width(&kind)
+        + if show_model {
+            string_width(&model_text)
+        } else {
+            0
+        };
+    let introduction =
+        string_width(&context.t("agents.description", &[("description", String::new())]));
+    let room = DESCRIPTION_COLUMNS.min(
+        i64::try_from(width).unwrap_or(0)
+            - i64::try_from(used).unwrap_or(0)
+            - i64::try_from(introduction).unwrap_or(0),
+    );
+    let label = |text: &str| context.paint("label", text);
+    let description = match (
+        agent["description"].as_str(),
+        room < MIN_DESCRIPTION_COLUMNS,
+    ) {
+        (Some(description), false) => label(&context.t(
+            "agents.description",
+            &[(
+                "description",
+                truncate_with_ellipsis(
+                    description,
+                    usize::try_from(room).unwrap_or(0),
+                    DESCRIPTION_ELLIPSIS,
+                ),
+            )],
+        )),
+        _ => String::new(),
+    };
+    let model = if show_model {
+        paint_core(&model_text, &label)
+    } else {
+        String::new()
+    };
+    let line = context.marked_line(
+        &marker,
+        &format!(
+            "{}{model}{description}{}",
+            context.paint("agent", &kind),
+            paint_core(&time_text, &label)
+        ),
+    );
+    truncate_with_ellipsis(&line, width, ROW_ELLIPSIS)
+}
+
+/// The session's agents, one line each: the running ones first, then those that finished in the last minute, at most three together.
+pub fn agents_row(context: &Context<'_>) -> RowOutput {
+    let all: &[Value] = context
+        .transcript
+        .and_then(|transcript| transcript["agents"].as_array())
+        .map_or(&[], Vec::as_slice);
+    let running: Vec<&Value> = all
+        .iter()
+        .filter(|agent| agent["status"].as_str() == Some("running"))
+        .collect();
+    let running = &running[running.len().saturating_sub(MAX_AGENTS_SHOWN)..];
+    let slots = MAX_RECENT_FINISHED.min(MAX_AGENTS_SHOWN - running.len());
+    let recent: Vec<&Value> = all
+        .iter()
+        .filter(|agent| {
+            agent["status"].as_str() == Some("completed")
+                && agent["endedAtMs"].as_f64().is_some_and(|ended| {
+                    ended <= context.now_ms && context.now_ms - ended <= FINISHED_RETENTION_MS
+                })
+        })
+        .collect();
+    let shown: Vec<&Value> = running
+        .iter()
+        .copied()
+        .chain(if slots > 0 {
+            recent[recent.len().saturating_sub(slots)..].to_vec()
+        } else {
+            Vec::new()
+        })
+        .collect();
+    RowOutput::Lines(
+        shown
+            .iter()
+            .map(|agent| agent_line(context, agent))
+            .collect(),
     )
 }
