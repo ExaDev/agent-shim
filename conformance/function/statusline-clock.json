@@ -1,0 +1,2765 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/wallClock.ts (formatWallClock compares days in the zone)",
+      "id": "statusline-clock.days",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            1792540799000,
+            1792540800000,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 23:59"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792539000000,
+            1792542600000,
+            "en-GB",
+            "Europe/Paris",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "01:30"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792539000000,
+            1792542600000,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 23:30"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1774745940000,
+            1774785600000,
+            "en-GB",
+            "Europe/London",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "00:59"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792971000000,
+            1793016000000,
+            "en-US",
+            "America/Los_Angeles",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "Oct 25 4:30 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1767225540000,
+            1767225660000,
+            "en-US",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "Dec 31 11:59 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1767603900000,
+            1767603900000,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "09:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            0,
+            0,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "00:00"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            -1000,
+            0,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "31 Dec 23:59"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000.9,
+            1792505109000,
+            "en-GB",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/wallClock.ts (formatWallClock writes the day period of en-IN)",
+      "id": "statusline-clock.en-in-meridiem",
+      "kind": "function",
+      "reason": "The ICU4X release the Rust crate uses carries CLDR data that writes the day periods of en-IN in capitals, where the CLDR data of the Node that recorded this case writes them in lower case. Revisit when an ICU4X release carries the CLDR data the recording Node uses.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-IN",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-IN",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05:09 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-IN",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 2:05 pm"
+          },
+          "fn": "formatWallClock"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/wallClock.ts (formatWallClock refuses what Intl refuses)",
+      "id": "statusline-clock.failures",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            1792505109000,
+            1792505109000,
+            "not a locale",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "throws": {
+              "name": "RangeError"
+            }
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792505109000,
+            "en-GB",
+            "Not/AZone",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "throws": {
+              "name": "RangeError"
+            }
+          },
+          "fn": "formatWallClock"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/wallClock.ts (formatWallClock writes midnight as 24 under h24)",
+      "id": "statusline-clock.h24-midnight",
+      "kind": "function",
+      "reason": "ICU4X has no 24-hour cycle that counts midnight as 24, so it writes the hour as 0 where Intl writes 24. Revisit when ICU4X supports the h24 hour cycle.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            true,
+            "h24"
+          ],
+          "expect": {
+            "value": "24:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            true,
+            "h24"
+          ],
+          "expect": {
+            "value": "24:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            true,
+            "h24"
+          ],
+          "expect": {
+            "value": "24:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            true,
+            "h24"
+          ],
+          "expect": {
+            "value": "24:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            true,
+            "h24"
+          ],
+          "expect": {
+            "value": "24:05:09"
+          },
+          "fn": "formatWallClock"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/wallClock.ts (formatWallClock honours the hour cycle)",
+      "id": "statusline-clock.hour-cycles",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "00:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "12:05:09 AM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "12:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "00:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "0:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "00:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "2:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            true,
+            "h11"
+          ],
+          "expect": {
+            "value": "0:05:09 AM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "0:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "午後2:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            true,
+            "h11"
+          ],
+          "expect": {
+            "value": "午前0:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "午後0:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "2:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            true,
+            "h12"
+          ],
+          "expect": {
+            "value": "12:05:09 AM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "12:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "午後2:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            true,
+            "h12"
+          ],
+          "expect": {
+            "value": "午前12:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "午後12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            true,
+            "h23"
+          ],
+          "expect": {
+            "value": "00:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            true,
+            "h23"
+          ],
+          "expect": {
+            "value": "00:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            true,
+            "h23"
+          ],
+          "expect": {
+            "value": "00:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            true,
+            "h23"
+          ],
+          "expect": {
+            "value": "0:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            true,
+            "h23"
+          ],
+          "expect": {
+            "value": "00:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "h23"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "h24"
+          ],
+          "expect": {
+            "value": "12:05"
+          },
+          "fn": "formatWallClock"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/wallClock.ts (formatWallClock adds the day when it is not today)",
+      "id": "statusline-clock.other-day",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-US",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "Oct 20 2:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-AU",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 2:05 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "fr-FR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 oct. 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "fr-CA",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 oct. 14 h 05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "ja-JP",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "10月20日 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "de-DE",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20. Okt. 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "es-ES",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 oct 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "pt-BR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 de out. 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "it-IT",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 ott 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "nl-NL",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 okt 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "sv-SE",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 okt. 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "pl-PL",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 paź 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "ru-RU",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 окт. 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "tr-TR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Eki 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "zh-CN",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "10月20日 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "zh-TW",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "10月20日 下午2:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "ko-KR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "10월 20일 오후 2:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "hi-IN",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 अक्टू॰ 2:05 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "ar-EG",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "٢٠ أكتوبر ٢:٠٥ م"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "th-TH",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 ต.ค. 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "he-IL",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 באוק׳ 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "Oct 20 2:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "fr",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 oct. 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "ja",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "10月20日 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "zh-Hans",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "10月20日 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "de",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20. Okt. 14:05"
+          },
+          "fn": "formatWallClock"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/wallClock.ts (formatWallClock writes a 12-hour cycle in a locale whose own cycle is 24-hour)",
+      "id": "statusline-clock.padded-12-hour",
+      "kind": "function",
+      "reason": "Node pads the hour to two digits when h11 or h12 is asked of a locale that writes 24-hour time (02:05 pm), where the pattern ICU4X derives for the cycle does not (2:05 pm). Revisit when ICU4X keeps the padding of the locale's own pattern.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "02:05 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            true,
+            "h11"
+          ],
+          "expect": {
+            "value": "00:05:09 am"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "00:05 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "02:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            true,
+            "h11"
+          ],
+          "expect": {
+            "value": "00:05:09 AM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "00:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "02:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            true,
+            "h11"
+          ],
+          "expect": {
+            "value": "00:05:09 AM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "h11"
+          ],
+          "expect": {
+            "value": "00:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "02:05 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            true,
+            "h12"
+          ],
+          "expect": {
+            "value": "12:05:09 am"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "12:05 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "02:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            true,
+            "h12"
+          ],
+          "expect": {
+            "value": "12:05:09 AM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "12:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "02:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792454709000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            true,
+            "h12"
+          ],
+          "expect": {
+            "value": "12:05:09 AM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792497909000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "h12"
+          ],
+          "expect": {
+            "value": "12:05 PM"
+          },
+          "fn": "formatWallClock"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/wallClock.ts (formatWallClock writes a time in the locale and zone)",
+      "id": "statusline-clock.same-day",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05:09 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-AU",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-AU",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05:09 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr-FR",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr-CA",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14 h 05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr-CA",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14 h 05 min 09 s"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ja-JP",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "de-DE",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "es-ES",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "es-ES",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "pt-BR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "pt-BR",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "it-IT",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "it-IT",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "nl-NL",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "nl-NL",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "sv-SE",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "sv-SE",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "pl-PL",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "pl-PL",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ru-RU",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ru-RU",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "tr-TR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "tr-TR",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "zh-CN",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "zh-CN",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "zh-TW",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "下午2:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "zh-TW",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "下午2:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ko-KR",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "오후 2:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ko-KR",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "오후 2:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "hi-IN",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "hi-IN",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05:09 pm"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ar-EG",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "٢:٠٥ م"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ar-EG",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "٢:٠٥:٠٩ م"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "th-TH",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "th-TH",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "he-IL",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "he-IL",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05:09 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "fr",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ja",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "ja",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "zh-Hans",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "zh-Hans",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "de",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "de",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05:09"
+          },
+          "fn": "formatWallClock"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/wallClock.ts (formatWallClock tells the time in an IANA zone)",
+      "id": "statusline-clock.zones",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-GB",
+            "UTC",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 14:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "UTC",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "2:05:09 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "Europe/London",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "15:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-GB",
+            "Europe/London",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 15:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "Europe/London",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "3:05:09 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "America/New_York",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 10:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-GB",
+            "America/New_York",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 10:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "America/New_York",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "Oct 20 10:05:09 AM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "Asia/Kolkata",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "19:35"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-GB",
+            "Asia/Kolkata",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 19:35"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "Asia/Kolkata",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "7:35:09 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "Australia/Lord_Howe",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "21 Oct 01:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-GB",
+            "Australia/Lord_Howe",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "21 Oct 01:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "Australia/Lord_Howe",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "Oct 21 1:05:09 AM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "Asia/Kathmandu",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "19:50"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-GB",
+            "Asia/Kathmandu",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 19:50"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "Asia/Kathmandu",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "7:50:09 PM"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-GB",
+            "Asia/Tokyo",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "23:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1793062800000,
+            "en-GB",
+            "Asia/Tokyo",
+            false,
+            "auto"
+          ],
+          "expect": {
+            "value": "20 Oct 23:05"
+          },
+          "fn": "formatWallClock"
+        },
+        {
+          "args": [
+            1792505109000,
+            1792458000000,
+            "en-US",
+            "Asia/Tokyo",
+            true,
+            "auto"
+          ],
+          "expect": {
+            "value": "11:05:09 PM"
+          },
+          "fn": "formatWallClock"
+        }
+      ]
+    }
+  ]
+}

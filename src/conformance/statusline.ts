@@ -33,6 +33,7 @@ import { toolsRow } from "../statusline/elements/rows/tools";
 import { mcpRow } from "../statusline/elements/rows/mcp";
 import { skillsRow } from "../statusline/elements/rows/skills";
 import { todosRow } from "../statusline/elements/rows/todos";
+import { formatWallClock } from "../statusline/wallClock";
 import { headroomSegment } from "../statusline/elements/header/headroom";
 import { modelSegment } from "../statusline/elements/header/model";
 import { routeSegment } from "../statusline/elements/header/route";
@@ -368,6 +369,8 @@ export const statuslineTable: CaseTable = {
   formatElapsed: (ms) => formatElapsed(numeric(ms)),
   formatSpan: (ms) => formatSpan(numeric(ms)),
   formatAgo: (ms, language) => formatAgo(numeric(ms), translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language))),
+  formatWallClock: (atMs, nowMs, locale, timeZone, seconds, hourCycle) =>
+    formatWallClock(numeric(atMs), numeric(nowMs), { locale: z.string().parse(locale), timeZone: z.string().parse(timeZone) }, { seconds: z.boolean().parse(seconds), hourCycle: z.enum(["auto", "h11", "h12", "h23", "h24"]).parse(hourCycle) }),
   contextRow: (spec) => drawnRow(contextRow(renderContext(spec))),
   toolsRow: (spec) => drawnRow(toolsRow(renderContext(spec))),
   agentsRow: (spec) => drawnRow(agentsRow(renderContext(spec))),

@@ -12,7 +12,7 @@ ignore = []
 [licenses]
 # Only permissive licences, so nothing in the graph restricts how the crates are redistributed. A licence that no crate in the graph uses fails the check, so this list is the set in use.
 unused-allowed-license = "deny"
-allow = ["MIT"]
+allow = ["MIT", "Unicode-3.0", "Apache-2.0"]
 
 [bans]
 multiple-versions = "deny"
@@ -23,6 +23,7 @@ allow-wildcard-paths = true
 allow = [
     { crate = "agent-shim", reason = "The command line: the command table, the argument parser and the help it prints." },
     { crate = "agent-shim-core", reason = "The pure parts of agent-shim: display width, graphemes and truncation." },
+    { crate = "agent-shim-host", reason = "What the machine knows that pure code cannot: the time zone database and the locale's time and date patterns." },
     { crate = "agent-shim-conformance", reason = "Runs the conformance corpus against the Rust crates." },
     { crate = "xtask", reason = "Repository tasks: the workspace lint configuration check and the corpus scrub check." },
     { crate = "unicode-segmentation", reason = "Splits text into extended grapheme clusters, so a cut never splits what a person sees as one character." },
@@ -31,6 +32,57 @@ allow = [
     { crate = "itoa", reason = "serde_json formats integers with it." },
     { crate = "memchr", reason = "serde_json scans strings with it." },
     { crate = "zmij", reason = "serde_json formats floating point numbers with it." },
+    { crate = "calendrical_calculations", reason = "ICU4X calendar arithmetic, so a date is written in the locale's own calendar." },
+    { crate = "core_maths", reason = "ICU4X floating point helpers for no-std targets." },
+    { crate = "displaydoc", reason = "ICU4X derives its error messages with it." },
+    { crate = "either", reason = "ICU4X iterator helper." },
+    { crate = "fixed_decimal", reason = "ICU4X decimal numbers, which the locale's digits are written from." },
+    { crate = "icu_calendar", reason = "ICU4X calendars: the date a time is told on." },
+    { crate = "icu_calendar_data", reason = "The calendar data compiled into the binary." },
+    { crate = "icu_collections", reason = "ICU4X code point sets and maps." },
+    { crate = "icu_datetime", reason = "ICU4X date and time formatting: the locale's own pattern for a time and for a short date." },
+    { crate = "icu_datetime_data", reason = "The date and time pattern data compiled into the binary." },
+    { crate = "icu_decimal", reason = "ICU4X decimal formatting, which writes the digits of a time in the locale's numerals." },
+    { crate = "icu_decimal_data", reason = "The numeral data compiled into the binary." },
+    { crate = "icu_locale", reason = "ICU4X locales: reading a BCP 47 tag and its extensions." },
+    { crate = "icu_locale_core", reason = "The locale types ICU4X shares." },
+    { crate = "icu_locale_data", reason = "The locale data compiled into the binary." },
+    { crate = "icu_locale_fallback", reason = "ICU4X locale fallback, so a locale without data of its own uses its parent's." },
+    { crate = "icu_locale_fallback_data", reason = "The fallback data compiled into the binary." },
+    { crate = "icu_pattern", reason = "ICU4X pattern parsing for date and time patterns." },
+    { crate = "icu_plurals", reason = "ICU4X plural rules, which decimal and date formatting consult." },
+    { crate = "icu_plurals_data", reason = "The plural data compiled into the binary." },
+    { crate = "icu_provider", reason = "ICU4X data provider traits." },
+    { crate = "icu_time", reason = "ICU4X time types: the time of day a time is told as." },
+    { crate = "icu_time_data", reason = "The time data compiled into the binary." },
+    { crate = "ixdtf", reason = "ICU4X parser of ISO 8601 and IXDTF text." },
+    { crate = "jiff", reason = "The IANA time zone database, so an instant is told in the machine's zone." },
+    { crate = "jiff-core", reason = "The date and time types jiff is written against." },
+    { crate = "jiff-tzdb", reason = "The time zone database bundled into the binary, so the zone does not depend on files on the machine." },
+    { crate = "libm", reason = "Floating point functions for core_maths." },
+    { crate = "litemap", reason = "ICU4X sorted map in a vector." },
+    { crate = "portable-atomic", reason = "jiff uses it where the target has no native atomics." },
+    { crate = "portable-atomic-util", reason = "The atomic reference counting portable-atomic completes." },
+    { crate = "potential_utf", reason = "ICU4X strings that may not be valid UTF-8." },
+    { crate = "proc-macro2", reason = "The procedural macros the derives are built with." },
+    { crate = "quote", reason = "The procedural macros the derives are built with." },
+    { crate = "smallvec", reason = "ICU4X small vectors." },
+    { crate = "stable_deref_trait", reason = "yoke's marker for pointers that keep their target in place." },
+    { crate = "syn", reason = "The procedural macros the derives are built with." },
+    { crate = "synstructure", reason = "The procedural macros the derives are built with." },
+    { crate = "tinystr", reason = "ICU4X short strings stored inline." },
+    { crate = "unicode-ident", reason = "The procedural macros read identifiers with it." },
+    { crate = "utf8_iter", reason = "ICU4X UTF-8 iteration." },
+    { crate = "utf_types", reason = "ICU4X UTF types." },
+    { crate = "windows-link", reason = "Links the Windows system calls jiff makes on Windows." },
+    { crate = "writeable", reason = "ICU4X writes formatted values through it." },
+    { crate = "yoke", reason = "ICU4X data that borrows from other data in one value." },
+    { crate = "yoke-derive", reason = "yoke's derive." },
+    { crate = "zerofrom", reason = "ICU4X conversion into borrowed data." },
+    { crate = "zerofrom-derive", reason = "zerofrom's derive." },
+    { crate = "zerotrie", reason = "ICU4X compact tries." },
+    { crate = "zerovec", reason = "ICU4X vectors read in place from the compiled data." },
+    { crate = "zerovec-derive", reason = "zerovec's derive." },
 ]
 
 # Crates the port does not use, by name, so a dependency that would bring one fails with the reason and not only as an unlisted crate.

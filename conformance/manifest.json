@@ -147,6 +147,17 @@
         "ts": []
       }
     },
+    "function/statusline-clock.json": {
+      "cases": 9,
+      "skip": {
+        "rust": [
+          "statusline-clock.en-in-meridiem",
+          "statusline-clock.h24-midnight",
+          "statusline-clock.padded-12-hour"
+        ],
+        "ts": []
+      }
+    },
     "function/statusline-context.json": {
       "cases": 1,
       "skip": {

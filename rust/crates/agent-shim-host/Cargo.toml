@@ -1,0 +1,19 @@
+[package]
+name = "agent-shim-host"
+description = "What the host machine knows that pure code cannot: the time zone database and the locale's own time and date patterns."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+icu_calendar = "=2.4.0"
+icu_datetime = { version = "=2.4.0", features = ["compiled_data"] }
+icu_locale = { version = "=2.4.0", features = ["compiled_data"] }
+icu_time = "=2.4.0"
+jiff = { version = "=1.0.3", default-features = false, features = ["std", "tz-system", "tzdb-bundle-always"] }
+
+[lints]
+workspace = true

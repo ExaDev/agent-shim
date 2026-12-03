@@ -50,6 +50,7 @@ use agent_shim_core::style::{
 use agent_shim_core::tokens::{TokenState, fold_tokens};
 use agent_shim_core::truncate::{truncate_to_columns, truncate_with_ellipsis};
 use agent_shim_core::width::{draws_nothing, string_width};
+use agent_shim_host::{HourCycle, WallClock, format_wall_clock};
 use serde_json::{Value, json};
 
 /// What the corpus writes where the program's version stands.
@@ -136,6 +137,7 @@ fn registered(name: &str) -> bool {
             | "skillsRow"
             | "toolsRow"
             | "contextRow"
+            | "formatWallClock"
             | "agentsRow"
             | "mcpRow"
             | "advisorSegment"
@@ -690,6 +692,27 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 Value::Object(parts)
             }
         ))),
+        "formatWallClock" => {
+            let clock = WallClock {
+                locale: args.get(2)?.as_str()?.to_owned(),
+                time_zone: args.get(3)?.as_str()?.to_owned(),
+            };
+            let cycle = HourCycle::named(args.get(5)?.as_str()?)?;
+            Some(
+                match format_wall_clock(
+                    args.first()?.as_f64()?,
+                    args.get(1)?.as_f64()?,
+                    &clock,
+                    args.get(4)?.as_bool()?,
+                    cycle,
+                ) {
+                    Ok(text) => json!(text),
+                    Err(error) => {
+                        json!({ "$throws": { "name": "RangeError", "message": error.0 } })
+                    }
+                },
+            )
+        }
         "parseIsoMs" => {
             Some(parse_iso_ms(args.first()?.as_str()?).map_or(Value::Null, |ms| json!(ms)))
         }
@@ -884,6 +907,11 @@ fn main() -> ExitCode {
     let mut failures: Vec<String> = Vec::new();
     let mut ran = 0usize;
     let mut not_run = 0usize;
+    let mut skipped = 0usize;
+    let manifest: Value = fs::read_to_string(root.join("manifest.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or(Value::Null);
     let mut files: Vec<PathBuf> = match fs::read_dir(root.join("function")) {
         Ok(entries) => entries
             .filter_map(|entry| entry.ok().map(|entry| entry.path()))
@@ -908,8 +936,14 @@ fn main() -> ExitCode {
             failures.push(format!("{name}: not JSON"));
             continue;
         };
+        let mut skipped_here: Vec<String> = Vec::new();
         for case in document["cases"].as_array().cloned().unwrap_or_default() {
             let id = case["id"].as_str().unwrap_or("?").to_owned();
+            if case["skip"].as_str() == Some("rust") {
+                skipped_here.push(id);
+                skipped += 1;
+                continue;
+            }
             let steps = case["steps"].as_array().cloned().unwrap_or_default();
             if !steps
                 .iter()
@@ -936,9 +970,23 @@ fn main() -> ExitCode {
                 }
             }
         }
+        skipped_here.sort();
+        let listed: Vec<String> = manifest["files"][format!("function/{name}")]["skip"]["rust"]
+            .as_array()
+            .map(|ids| {
+                ids.iter()
+                    .filter_map(|id| id.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if skipped_here != listed {
+            failures.push(format!(
+                "{name}: the manifest lists {listed:?} as skipped by Rust, and the cases skip {skipped_here:?}"
+            ));
+        }
     }
     println!(
-        "{ran} corpus cases run, {not_run} not run because their functions are not ported yet"
+        "{ran} corpus cases run, {skipped} skipped for reasons the corpus gives, {not_run} not run because their functions are not ported yet"
     );
     if failures.is_empty() {
         ExitCode::SUCCESS

@@ -20,4 +20,5 @@ workspace = true
 [dependencies]
 agent-shim = { path = "../../crates/agent-shim" }
 agent-shim-core = { path = "../../crates/agent-shim-core" }
+agent-shim-host = { path = "../../crates/agent-shim-host" }
 serde_json = { workspace = true }
