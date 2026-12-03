@@ -27,6 +27,8 @@ import { connectorProxyAuthorizationRewriter } from "./connectorProxyAuth";
 import { lendingBearer, toolSurfaceAuthorizationRewriter, type LentRequest, type ToolSurfaceAuthDeps } from "./toolSurfaceAuth";
 import { wiredMergeConnectorList as wiredMergeConnectorListFn } from "./connectorListMerge";
 import type { ConnectServerConfig } from "./frontdoor/connect";
+import { artifactAuthorizationRewriter } from "./artifactLending";
+import { realArtifactHttp } from "./artifactHttp";
 import { lenderLoginUsable, readLenderLogin, type LenderLoginPorts } from "./lenderLogin";
 import { realQuotaHttpGet } from "./usage/quotaHttp";
 import { withoutToolLogin, withToolLogin, type ToolSurface } from "./toolLogins";
@@ -667,10 +669,13 @@ export function listIdentities(paths: LayoutPaths): readonly IdentityListing[] {
   return result.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
 }
 
+/** How long before a lender's recorded expiry its login stops being offered, so a lent request does not race the lender's own refresh. */
+const CONNECTOR_LENDER_LOGIN_GRACE_MS = 30000;
+
 /**
  * The door's whole `rewriteForwardedAuthorization`: the connector-proxy swap and the first-party tool-surface swap over the same grants, each answering only for its own host and paths, so the first answer wins and a request neither claims is left as the client sent it.
  */
-export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, loginPorts: LenderLoginPorts, onLent?: (lent: LentRequest) => void): NonNullable<ConnectServerConfig["rewriteForwardedAuthorization"]> {
+export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, loginPorts: LenderLoginPorts, onLent?: (lent: LentRequest) => void, artifacts?: { readonly apiBase: string; readonly log?: (line: string) => void }): NonNullable<ConnectServerConfig["rewriteForwardedAuthorization"]> {
   const connector = connectorProxyAuthorizationRewriter({
     identityOfToken,
     identities: () => listIdentities(paths).flatMap((entry) => (entry.problem === undefined ? [{ id: entry.id, name: entry.name, grants: entry.identity.grants }] : [])),
@@ -679,7 +684,23 @@ export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: 
     now: Date.now,
   });
   const tools = toolSurfaceAuthorizationRewriter({ identityOfToken, ...toolSurfaceLendingDeps(paths, loginPorts, onLent) });
-  return async (host, request, tunnelToken) => (await connector(host, request, tunnelToken)) ?? (await tools(host, request, tunnelToken));
+  const artifactRewriter =
+    artifacts === undefined
+      ? undefined
+      : artifactAuthorizationRewriter({
+          identityOfToken,
+          lenders: (borrowerId) =>
+            listIdentities(paths).flatMap((entry) => (entry.problem === undefined && entry.id !== borrowerId && entry.identity.grants?.some((grant) => grant.to === borrowerId && grant.features.includes("artifacts")) === true ? [{ id: entry.id, name: entry.name }] : [])),
+          bearerOf: async (identityId) => {
+            const login = await readLenderLogin(loginPorts, paths.identitiesDir, identityId);
+            return login !== undefined && lenderLoginUsable(login, Date.now(), CONNECTOR_LENDER_LOGIN_GRACE_MS) ? login.token : undefined;
+          },
+          http: realArtifactHttp(artifacts.apiBase),
+          nameOf: (identityId) => listIdentities(paths).find((entry) => entry.id === identityId)?.name ?? identityId,
+          ...(onLent === undefined ? {} : { onLent }),
+          ...(artifacts.log === undefined ? {} : { log: artifacts.log }),
+        });
+  return async (host, request, tunnelToken) => (await connector(host, request, tunnelToken)) ?? (await tools(host, request, tunnelToken)) ?? (await artifactRewriter?.(host, request, tunnelToken));
 }
 
 /** What lending a tool surface needs beyond who the borrower is: every identity's grants and tool-login choices read fresh from `paths`, the lenders' logins and the clock. */
@@ -702,8 +723,6 @@ export function wiredLendWebSearch(paths: LayoutPaths, loginPorts: LenderLoginPo
 /**
  * `PipelineDeps.mergeConnectorList` wired to this machine: every identity's grants read fresh from `paths` for who currently lends `connectors` to whom, and each lender's own stored login read on demand (never cached across requests, since a grant or a login can change between them) for the bearer each lender's list is fetched with.
  */
-const CONNECTOR_LENDER_LOGIN_GRACE_MS = 30000;
-
 export function wiredMergeConnectorList(paths: LayoutPaths, apiBase: string, loginPorts: LenderLoginPorts): (identityId: string | undefined, bodyText: string) => Promise<string> {
   return wiredMergeConnectorListFn({
     httpGet: realQuotaHttpGet,

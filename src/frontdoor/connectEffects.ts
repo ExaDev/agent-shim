@@ -540,8 +540,13 @@ export function realConnectEffects(ports: SourcePortRange = DOOR_SOURCE_PORTS, i
         });
         socket.once("error", reject);
       }),
-    forwardHttp: (target, request, response, observer) => {
+    forwardHttp: (target, request, response, observer, replacementBody) => {
       const headers = forwardableHeaders(request.headers);
+      if (replacementBody !== undefined) {
+        // The body was already read from the request, so it is sent whole with its own length and no transfer coding.
+        delete headers["transfer-encoding"];
+        headers["content-length"] = String(replacementBody.length);
+      }
       const options: https.RequestOptions = {
         host: target.host,
         port: target.port,
@@ -598,7 +603,12 @@ export function realConnectEffects(ports: SourcePortRange = DOOR_SOURCE_PORTS, i
           observer.onEnd();
         });
       }
-      request.pipe(upstream);
+      if (replacementBody === undefined) {
+        request.pipe(upstream);
+      } else {
+        request.resume();
+        upstream.end(replacementBody);
+      }
       request.socket.setNoDelay(true);
       upstream.on("socket", (socket) => {
         socket.setNoDelay(true);

@@ -284,6 +284,18 @@ function caParses(ca: CaMaterial): boolean {
   }
 }
 
+/** A request's `authorization` and target replaced before it is piped upstream. `body` is the request body when the hook had to read it to decide, handed back so the pipe sends exactly what was read. */
+export interface ForwardedRewrite {
+  readonly authorization: string;
+  readonly url: string;
+  readonly body?: Buffer;
+}
+
+/** A response the hook produced itself (a merged list, a refusal), written to the client with nothing sent upstream by the door's forward. */
+export interface ForwardedAnswer {
+  readonly answer: { readonly status: number; readonly headers: Readonly<Record<string, string>>; readonly body: Buffer };
+}
+
 /** Where one forwarded request goes, and how: the connect surface's own forwards go to the real upstream over TLS, while a local hop over plain HTTP is what tests redirect to. */
 interface ConnectForwardTarget {
   readonly host: string;
@@ -349,8 +361,8 @@ export interface ConnectEffects {
   readonly createHttpSession: (handler: ConnectRequestHandler, onUpgrade?: (request: IncomingMessage, socket: Duplex, head: Buffer) => void) => HttpParserSession;
   /** Opens a raw TCP connection for a blind tunnel. */
   readonly connectTcp: (host: string, port: number) => Promise<net.Socket>;
-  /** Streams one request to `target` and the response back, never buffering a body. When `observer` is given, the forwarding drives it with additive listeners (request and response chunks arrive to both the pipe and the observer) so capturing never changes the forwarding's own flow control. */
-  readonly forwardHttp: (target: ConnectForwardTarget, request: IncomingMessage, response: ServerResponse, observer?: PassthroughObserver) => void;
+  /** Streams one request to `target` and the response back, never buffering a body unless `replacementBody` is given: a body the caller already read, sent in place of the request's own stream (which is then drained). When `observer` is given, the forwarding drives it with additive listeners (request and response chunks arrive to both the pipe and the observer) so capturing never changes the forwarding's own flow control. */
+  readonly forwardHttp: (target: ConnectForwardTarget, request: IncomingMessage, response: ServerResponse, observer?: PassthroughObserver, replacementBody?: Buffer) => void;
 }
 
 /** Everything the connect surface needs to route, resolved before it starts. */
@@ -372,7 +384,7 @@ export interface ConnectServerConfig {
   /**
    * Rewrites a non-routed request's `authorization` header and, since a lender's own connector or artifact carries a different id or needs a different slug lookup than the one this swap decodes it from, its URL, before it is piped to `host`'s real upstream: a connector call whose id names a lender the session's identity currently holds a `connectors` grant from (`CONNECT_CONNECTOR_PROXY_HOST` only), or an artifact path naming a slug a `artifacts`-granted lender owns (any intercepted host, since artifacts share the API host with everything else). Undefined, or no call at all, leaves the request exactly as the client sent it; `tunnelToken` is the CONNECT capability this session presented (absent on the transparent surface, which resolves no identity). May return a promise: the caller already awaits other effects before this one runs, and the request stays paused until it is piped, so awaiting here loses no body.
    */
-  readonly rewriteForwardedAuthorization?: (host: string, request: IncomingMessage, tunnelToken: string | undefined) => { readonly authorization: string; readonly url: string } | undefined | Promise<{ readonly authorization: string; readonly url: string } | undefined>;
+  readonly rewriteForwardedAuthorization?: (host: string, request: IncomingMessage, tunnelToken: string | undefined) => ForwardedRewrite | ForwardedAnswer | undefined | Promise<ForwardedRewrite | ForwardedAnswer | undefined>;
   /** Whether a capability presented as a CONNECT request's proxy credential belongs to a live launch: the same constant-time check against the same registry the routed pipeline's admission makes, read fresh on every call because launches come and go. */
   readonly isLiveCapability: (token: string) => boolean;
   /**
@@ -506,6 +518,24 @@ export async function startConnectServer(config: ConnectServerConfig, effects: C
       return { host, serveSecure, tlsAcceptor };
     }
 
+    // Sends `rewritten` on: a response the hook made is written to the client, anything else is piped upstream under the replaced authorization and target (with the body the hook read, when it read one).
+    const sendRewritten = (forwardHost: string, request: IncomingMessage, response: ServerResponse, rewritten: ForwardedRewrite | ForwardedAnswer): void => {
+      if ("answer" in rewritten) {
+        request.resume();
+        response.writeHead(rewritten.answer.status, { ...rewritten.answer.headers, "content-length": String(rewritten.answer.body.length) });
+        response.end(rewritten.answer.body);
+        return;
+      }
+      request.headers.authorization = rewritten.authorization;
+      request.url = rewritten.url;
+      const observer = config.capture?.observePassthrough(request);
+      if (rewritten.body === undefined) {
+        effects.forwardHttp(config.upstreamFor(forwardHost), request, response, observer);
+        return;
+      }
+      effects.forwardHttp(config.upstreamFor(forwardHost), request, response, observer, rewritten.body);
+    };
+
     // The local surface is consulted first and awaited, because serving a path it owns means the whole response has been written by the time it resolves; a miss falls through to routing or piping unchanged. The parser's handler shape returns void, so the awaited body runs as its own helper.
     const handleHostRequest = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
       checkGeneration();
@@ -533,9 +563,7 @@ export async function startConnectServer(config: ConnectServerConfig, effects: C
         // A first-party tool-surface call whose borrower chose a lender is piped upstream under that lender's bearer instead of served by the pipeline, which only knows the launch's own login; with no choice the hook answers undefined and the pipeline serves it as before.
         const lent = ownedBySurface(request.socket) ? undefined : await config.rewriteForwardedAuthorization?.(host, request, tunnelTokens.get(request.socket));
         if (lent !== undefined) {
-          request.headers.authorization = lent.authorization;
-          request.url = lent.url;
-          effects.forwardHttp(config.upstreamFor(host), request, response, config.capture?.observePassthrough(request));
+          sendRewritten(host, request, response, lent);
           return;
         }
         const tunnelToken = tunnelTokens.get(request.socket);
@@ -555,8 +583,8 @@ export async function startConnectServer(config: ConnectServerConfig, effects: C
       }
       const rewritten = await config.rewriteForwardedAuthorization?.(host, request, tunnelTokens.get(request.socket));
       if (rewritten !== undefined) {
-        request.headers.authorization = rewritten.authorization;
-        request.url = rewritten.url;
+        sendRewritten(host, request, response, rewritten);
+        return;
       }
       effects.forwardHttp(config.upstreamFor(host), request, response, config.capture?.observePassthrough(request));
     };

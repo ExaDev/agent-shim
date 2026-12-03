@@ -28,6 +28,9 @@ const TRANSPARENT_CAPABILITY = "transparent-test-capability";
 /** How long a rewrite hook's own test delay waits before resolving, to prove the caller really awaits it rather than racing ahead. */
 const REWRITE_DELAY_MS = 5;
 
+/** The status the answer-writing test's hook produces, one the real upstream never answers in these tests. */
+const HTTP_BAD_GATEWAY_FOR_TEST = 502;
+
 
 describe("MITM proxy over real sockets", () => {
   let ca: CaMaterial;
@@ -155,6 +158,61 @@ describe("MITM proxy over real sockets", () => {
         const rewritten = await requestOn(secure, `GET /v1/mcp/encoded-id?x=1 HTTP/1.1\r\nHost: ${CONNECT_CONNECTOR_PROXY_HOST}\r\nAuthorization: Bearer own-token\r\n\r\n`);
         expect(rewritten.statusLine).toContain(String(HTTP_UNAUTHORIZED));
         expect(world.upstreamRequests.map((seen) => ({ url: seen.url, authorization: seen.headers.authorization }))).toEqual([{ url: "/v1/mcp/real-id?x=1", authorization: "Bearer lender-token" }]);
+        secure.destroy();
+      } finally {
+        await close();
+        await world.stop();
+      }
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
+
+  it(
+    "pipes the body a rewrite hook read and handed back, with its own length, in place of the request's stream",
+    async () => {
+      const world = makeTlsWorld(ca, upstreamCa, {
+        rewriteForwardedAuthorization: async (host, request) => {
+          const chunks: Buffer[] = [];
+          await new Promise<void>((resolve) => {
+            request.on("data", (chunk: Buffer) => {
+              chunks.push(chunk);
+            });
+            request.on("end", resolve);
+          });
+          return host === CONNECT_CONNECTOR_PROXY_HOST ? { authorization: "Bearer lender-token", url: "/v1/mcp/real-id", body: Buffer.concat(chunks) } : undefined;
+        },
+      });
+      const { connectPort, close } = await world.start();
+      try {
+        const secure = await connectThroughProxy(connectPort, CONNECT_CONNECTOR_PROXY_HOST, ca.certPem);
+        const body = JSON.stringify({ slug: "abc" });
+        const sent = await requestOn(secure, `POST /v1/mcp/encoded-id HTTP/1.1\r\nHost: ${CONNECT_CONNECTOR_PROXY_HOST}\r\nAuthorization: Bearer own-token\r\nContent-Length: ${String(body.length)}\r\n\r\n${body}`);
+        expect(sent.statusLine).toContain(String(HTTP_UNAUTHORIZED));
+        expect(world.upstreamRequests.map((seen) => ({ url: seen.url, authorization: seen.headers.authorization, length: seen.headers["content-length"], body: seen.body }))).toEqual([
+          { url: "/v1/mcp/real-id", authorization: "Bearer lender-token", length: String(body.length), body },
+        ]);
+        secure.destroy();
+      } finally {
+        await close();
+        await world.stop();
+      }
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
+
+  it(
+    "writes a response the rewrite hook produced itself and sends nothing upstream",
+    async () => {
+      const world = makeTlsWorld(ca, upstreamCa, {
+        rewriteForwardedAuthorization: (host) => (host === CONNECT_CONNECTOR_PROXY_HOST ? { answer: { status: HTTP_BAD_GATEWAY_FOR_TEST, headers: { "content-type": "application/json" }, body: Buffer.from('{"merged":true}', "utf8") } } : undefined),
+      });
+      const { connectPort, close } = await world.start();
+      try {
+        const secure = await connectThroughProxy(connectPort, CONNECT_CONNECTOR_PROXY_HOST, ca.certPem);
+        const answered = await requestOn(secure, `GET /v1/mcp/list HTTP/1.1\r\nHost: ${CONNECT_CONNECTOR_PROXY_HOST}\r\nAuthorization: Bearer own-token\r\n\r\n`);
+        expect(answered.statusLine).toContain(String(HTTP_BAD_GATEWAY_FOR_TEST));
+        expect(answered.body).toBe('{"merged":true}');
+        expect(world.upstreamRequests).toEqual([]);
         secure.destroy();
       } finally {
         await close();

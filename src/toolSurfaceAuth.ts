@@ -38,9 +38,9 @@ export interface ToolSurfaceAuthDeps {
   readonly onLent?: (lent: LentRequest) => void;
 }
 
-/** One request moved onto a lender's login: the surface, the borrower whose session made it and the lender whose login served it, by identity name. */
+/** One request moved onto a lender's login: the surface (a server-provided tool surface, or `artifacts` for the artifact service), the borrower whose session made it and the lender whose login served it, by identity name. */
 export interface LentRequest {
-  readonly surface: ToolSurface;
+  readonly surface: ToolSurface | "artifacts";
   readonly borrower: string;
   readonly lender: string;
 }
