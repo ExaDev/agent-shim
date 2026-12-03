@@ -14,10 +14,10 @@ pub struct BarCell {
 }
 
 /// A run of related bars that starts a fresh row.
-pub type BarGroup = Vec<BarCell>;
+pub type BarGroup = [BarCell];
 
 /// Groups that may share a row, drawn on one row when that fits and on rows of their own when it does not.
-pub type BarUnit = Vec<BarGroup>;
+pub type BarUnit<'a> = Vec<&'a BarGroup>;
 
 /// The measurements every row of a layout shares, one entry per column.
 struct Grid<'a> {

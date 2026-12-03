@@ -1,0 +1,2303 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline (headerLayout.ts headerUnits joins vcs to project under truncate)",
+      "id": "statusline-layout.header-units",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [],
+            "truncate"
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "headerUnits"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "model",
+                "text": "m"
+              },
+              {
+                "name": "project",
+                "text": "p"
+              },
+              {
+                "name": "vcs",
+                "text": "v"
+              }
+            ],
+            "truncate"
+          ],
+          "expect": {
+            "value": [
+              "m",
+              "p v"
+            ]
+          },
+          "fn": "headerUnits"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "model",
+                "text": "m"
+              },
+              {
+                "name": "project",
+                "text": "p"
+              },
+              {
+                "name": "vcs",
+                "text": "v"
+              }
+            ],
+            "wrap"
+          ],
+          "expect": {
+            "value": [
+              "m",
+              "p",
+              "v"
+            ]
+          },
+          "fn": "headerUnits"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "vcs",
+                "text": "v"
+              },
+              {
+                "name": "project",
+                "text": "p"
+              }
+            ],
+            "truncate"
+          ],
+          "expect": {
+            "value": [
+              "v",
+              "p"
+            ]
+          },
+          "fn": "headerUnits"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "project",
+                "text": "p"
+              },
+              {
+                "name": "model",
+                "text": "m"
+              },
+              {
+                "name": "vcs",
+                "text": "v"
+              }
+            ],
+            "truncate"
+          ],
+          "expect": {
+            "value": [
+              "p",
+              "m",
+              "v"
+            ]
+          },
+          "fn": "headerUnits"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "vcs",
+                "text": "v"
+              }
+            ],
+            "truncate"
+          ],
+          "expect": {
+            "value": [
+              "v"
+            ]
+          },
+          "fn": "headerUnits"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (headerLayout.ts packLines)",
+      "id": "statusline-layout.pack-lines",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [],
+            80,
+            " | "
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "a"
+            ],
+            80,
+            " | "
+          ],
+          "expect": {
+            "value": [
+              [
+                "a"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            80,
+            " | "
+          ],
+          "expect": {
+            "value": [
+              [
+                "model Opus",
+                "project agent-shim",
+                "git:(main*)",
+                "CC v2.1.335",
+                "headroom 12%"
+              ],
+              [
+                "日本語 2",
+                "x"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            40,
+            " | "
+          ],
+          "expect": {
+            "value": [
+              [
+                "model Opus",
+                "project agent-shim"
+              ],
+              [
+                "git:(main*)",
+                "CC v2.1.335",
+                "headroom 12%"
+              ],
+              [
+                "日本語 2",
+                "x"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            20,
+            " | "
+          ],
+          "expect": {
+            "value": [
+              [
+                "model Opus"
+              ],
+              [
+                "project agent-shim"
+              ],
+              [
+                "git:(main*)"
+              ],
+              [
+                "CC v2.1.335"
+              ],
+              [
+                "headroom 12%"
+              ],
+              [
+                "日本語 2",
+                "x"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            10,
+            " | "
+          ],
+          "expect": {
+            "value": [
+              [
+                "model Opus"
+              ],
+              [
+                "project agent-shim"
+              ],
+              [
+                "git:(main*)"
+              ],
+              [
+                "CC v2.1.335"
+              ],
+              [
+                "headroom 12%"
+              ],
+              [
+                "日本語 2"
+              ],
+              [
+                "x"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            0,
+            " | "
+          ],
+          "expect": {
+            "value": [
+              [
+                "model Opus"
+              ],
+              [
+                "project agent-shim"
+              ],
+              [
+                "git:(main*)"
+              ],
+              [
+                "CC v2.1.335"
+              ],
+              [
+                "headroom 12%"
+              ],
+              [
+                "日本語 2"
+              ],
+              [
+                "x"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "abc",
+              "de",
+              "f"
+            ],
+            8,
+            " | "
+          ],
+          "expect": {
+            "value": [
+              [
+                "abc",
+                "de"
+              ],
+              [
+                "f"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "abc",
+              "de",
+              "f"
+            ],
+            9,
+            " | "
+          ],
+          "expect": {
+            "value": [
+              [
+                "abc",
+                "de"
+              ],
+              [
+                "f"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "abc",
+              "de",
+              "f"
+            ],
+            10,
+            "  "
+          ],
+          "expect": {
+            "value": [
+              [
+                "abc",
+                "de",
+                "f"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        },
+        {
+          "args": [
+            [
+              "日本語",
+              "日本語"
+            ],
+            13,
+            " | "
+          ],
+          "expect": {
+            "value": [
+              [
+                "日本語"
+              ],
+              [
+                "日本語"
+              ]
+            ]
+          },
+          "fn": "packLines"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (headerLayout.ts layoutHeader justifies each packed line)",
+      "id": "statusline-layout.layout-header",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [],
+            80,
+            " | "
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "only"
+            ],
+            80,
+            " | "
+          ],
+          "expect": {
+            "value": "only"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            120,
+            " | "
+          ],
+          "expect": {
+            "value": "model Opus    |    project agent-shim   |    git:(main*)   |    CC v2.1.335   |    headroom 12%   |    日本語 2   |    x"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            80,
+            " | "
+          ],
+          "expect": {
+            "value": "model Opus  |  project agent-shim  |  git:(main*) |  CC v2.1.335 |  headroom 12%\n日本語 2                                   |                                   x"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            60,
+            " | "
+          ],
+          "expect": {
+            "value": "model Opus |  project agent-shim | git:(main*) | CC v2.1.335\nheadroom 12%         |          日本語 2         |         x"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            40,
+            " | "
+          ],
+          "expect": {
+            "value": "model Opus     |      project agent-shim\ngit:(main*) | CC v2.1.335 | headroom 12%\n日本語 2               |               x"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "model Opus",
+              "project agent-shim",
+              "git:(main*)",
+              "CC v2.1.335",
+              "headroom 12%",
+              "日本語 2",
+              "x"
+            ],
+            20,
+            " | "
+          ],
+          "expect": {
+            "value": "model Opus\nproject agent-shim\ngit:(main*)\nCC v2.1.335\nheadroom 12%\n日本語 2     |     x"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "a",
+              "b"
+            ],
+            30,
+            " | "
+          ],
+          "expect": {
+            "value": "a             |              b"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "a",
+              "b",
+              "c"
+            ],
+            30,
+            " | "
+          ],
+          "expect": {
+            "value": "a      |       b      |      c"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "a",
+              "b",
+              "c"
+            ],
+            31,
+            " | "
+          ],
+          "expect": {
+            "value": "a      |       b      |       c"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "a",
+              "b",
+              "c"
+            ],
+            32,
+            " | "
+          ],
+          "expect": {
+            "value": "a       |       b      |       c"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "日本語",
+              "x",
+              "y"
+            ],
+            40,
+            " | "
+          ],
+          "expect": {
+            "value": "日本語       |        x       |        y"
+          },
+          "fn": "layoutHeader"
+        },
+        {
+          "args": [
+            [
+              "a",
+              "b"
+            ],
+            6,
+            " | "
+          ],
+          "expect": {
+            "value": "a |  b"
+          },
+          "fn": "layoutHeader"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (rowsLayout.ts layoutRows merges, aligns and breaks rows)",
+      "id": "statusline-layout.layout-rows",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[#######################################################################] 12%"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[###########] 12% | 5h[###########] 40% resets in 3h 02m | Wk[##########] 71%"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            30
+          ],
+          "expect": {
+            "value": [
+              "Ctx[#####################] 12%",
+              "5h[##########] 40% resets in 3h 02m",
+              "Wk[######################] 71%"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[####################################################################] 12%",
+              "5h [####################] 40% resets in 3h 02m | Wk[####################] 71%",
+              "RAM[####################################################################] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": false,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[####################################################################] 12%",
+              "5h [####################] 40% resets in 3h 02m | Wk[####################] 71%",
+              "RAM[####################################################################] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[#######################################################################] 12%",
+              "Added dirs: a, b",
+              "5h[######################] 40% resets in 3h 02m | Wk[######################] 71%"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "agents",
+                "output": {
+                  "kind": "lines",
+                  "lines": []
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[#######################################################################] 12%",
+              "5h[######################] 40% resets in 3h 02m | Wk[######################] 71%"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "5h[######################] 40% resets in 3h 02m | Wk[######################] 71%"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "gitFiles",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "+3 -1"
+                  ]
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "addedDirs",
+                  "gitFiles"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[############################] 12% | RAM[############################] 7.6 GB",
+              "Added dirs: a, b | +3 -1"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "gitFiles",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "+3 -1"
+                  ]
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "addedDirs",
+                  "gitFiles"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            20
+          ],
+          "expect": {
+            "value": [
+              "Ctx[###########] 12%",
+              "RAM[##########] 7.6 GB",
+              "Added dirs: a, b",
+              "+3 -1"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "context",
+                  "addedDirs",
+                  "memory"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[##########] 12% | Added dirs: a, b | RAM[##########] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "context",
+                  "addedDirs",
+                  "memory"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": [
+                "memory"
+              ]
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[##########] 12% | Added dirs: a, b                    RAM[##########] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "context",
+                  "addedDirs",
+                  "memory"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": [
+                "addedDirs",
+                "memory"
+              ]
+            },
+            120
+          ],
+          "expect": {
+            "value": [
+              "Ctx[##########] 12%                                                            Added dirs: a, b | RAM[##########] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "context",
+                  "addedDirs",
+                  "memory"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": [
+                "context"
+              ]
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[##########] 12% | Added dirs: a, b | RAM[##########] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "context",
+                  "addedDirs",
+                  "memory"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            30
+          ],
+          "expect": {
+            "value": [
+              "Ctx[#####################] 12%",
+              "Added dirs: a, b",
+              "RAM[##################] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "gitFiles",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "+3 -1"
+                  ]
+                }
+              },
+              {
+                "name": "tools",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "tools: Read x3 | Edit x1"
+                  ]
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "addedDirs",
+                  "gitFiles",
+                  "tools"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            100
+          ],
+          "expect": {
+            "value": [
+              "Added dirs: a, b | +3 -1 | tools: Read x3 | Edit x1"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "gitFiles",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "+3 -1"
+                  ]
+                }
+              },
+              {
+                "name": "tools",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "tools: Read x3 | Edit x1"
+                  ]
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "addedDirs",
+                  "gitFiles",
+                  "tools"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": [
+                "tools"
+              ]
+            },
+            100
+          ],
+          "expect": {
+            "value": [
+              "Added dirs: a, b | +3 -1                                                    tools: Read x3 | Edit x1"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              },
+              {
+                "name": "todos",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "one",
+                    "two"
+                  ]
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "addedDirs",
+                  "todos"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            100
+          ],
+          "expect": {
+            "value": [
+              "Added dirs: a, b",
+              "one",
+              "two"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "context",
+                  "quota"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            70
+          ],
+          "expect": {
+            "value": [
+              "Ctx[##########################################################] 12%",
+              "5h [###############] 40% resets in 3h 02m | Wk[###############] 71%",
+              "RAM[##########################################################] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "quota",
+                  "memory"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            70
+          ],
+          "expect": {
+            "value": [
+              "Ctx[##########################################################] 12%",
+              "5h [###############] 40% resets in 3h 02m | Wk[###############] 71%",
+              "RAM[##########################################################] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "context",
+                  "quota"
+                ],
+                [
+                  "memory",
+                  "addedDirs"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            60
+          ],
+          "expect": {
+            "value": [
+              "Ctx[################################################] 12%",
+              "5h [##########] 40% resets in 3h 02m | Wk[##########] 71%",
+              "RAM[################################################] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "agents",
+                "output": {
+                  "kind": "lines",
+                  "lines": []
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "agents",
+                  "addedDirs"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[#######################################################################] 12%",
+              "Added dirs: a, b"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "agents",
+                "output": {
+                  "kind": "lines",
+                  "lines": []
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [
+                [
+                  "agents",
+                  "addedDirs"
+                ]
+              ],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Added dirs: a, b"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "tools",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "tools: Read x3 | Edit x1"
+                  ]
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            80
+          ],
+          "expect": {
+            "value": [
+              "Ctx[#######################################################################] 12%",
+              "tools: Read x3 | Edit x1",
+              "5h[######################] 40% resets in 3h 02m | Wk[######################] 71%"
+            ]
+          },
+          "fn": "layoutRows"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "tools",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "tools: Read x3 | Edit x1"
+                  ]
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            {
+              "barCells": 10,
+              "merge": [],
+              "mergeBars": true,
+              "rightAlign": []
+            },
+            40
+          ],
+          "expect": {
+            "value": [
+              "5h[###############] 40% resets in 3h 02m",
+              "Wk[###############] 71%",
+              "tools: Read x3 | Edit x1",
+              "RAM[############################] 7.6 GB"
+            ]
+          },
+          "fn": "layoutRows"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (rowsLayout.ts compactUnits)",
+      "id": "statusline-layout.compact-units",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [],
+            10
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "compactUnits"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              }
+            ],
+            10
+          ],
+          "expect": {
+            "value": [
+              "Ctx[##########] 12%",
+              "5h[##########] 40% resets in 3h 02m",
+              "Wk[##########] 71%",
+              "Added dirs: a, b"
+            ]
+          },
+          "fn": "compactUnits"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "Ctx",
+                      "suffix": " 12%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "quota",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "5h",
+                      "suffix": " 40% resets in 3h 02m"
+                    },
+                    {
+                      "prefix": "Wk",
+                      "suffix": " 71%"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              },
+              {
+                "name": "addedDirs",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "Added dirs: a, b"
+                  ]
+                }
+              }
+            ],
+            4
+          ],
+          "expect": {
+            "value": [
+              "Ctx[####] 12%",
+              "5h[####] 40% resets in 3h 02m",
+              "Wk[####] 71%",
+              "Added dirs: a, b"
+            ]
+          },
+          "fn": "compactUnits"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "agents",
+                "output": {
+                  "kind": "lines",
+                  "lines": []
+                }
+              },
+              {
+                "name": "todos",
+                "output": {
+                  "kind": "lines",
+                  "lines": [
+                    "one",
+                    "two"
+                  ]
+                }
+              },
+              {
+                "name": "memory",
+                "output": {
+                  "cells": [
+                    {
+                      "prefix": "RAM",
+                      "suffix": " 7.6 GB"
+                    }
+                  ],
+                  "kind": "bars"
+                }
+              }
+            ],
+            6
+          ],
+          "expect": {
+            "value": [
+              "one",
+              "two",
+              "RAM[######] 7.6 GB"
+            ]
+          },
+          "fn": "compactUnits"
+        },
+        {
+          "args": [
+            [
+              {
+                "name": "context",
+                "output": {
+                  "cells": [],
+                  "kind": "bars"
+                }
+              }
+            ],
+            10
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "compactUnits"
+        }
+      ]
+    }
+  ]
+}

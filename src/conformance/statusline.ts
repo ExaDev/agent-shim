@@ -7,12 +7,14 @@ import { hidesSubscriptionWindows, isBedrockModelId, modelPlatformOf } from "../
 import { addedDirNames, formatProjectPath } from "../statusline/projectPath";
 import { blendRgb, rgbOfHex, rgbOfSetting, type Rgb } from "../statusline/colour";
 import { layoutBarGrid, type BarGroup, type BarUnit } from "../statusline/barGrid";
+import { headerUnits, layoutHeader, packLines } from "../statusline/headerLayout";
+import { compactUnits, layoutRows, type DrawnRow } from "../statusline/rowsLayout";
 import { colourEnabled, createPalette } from "../statusline/palette";
 import { barCell, formatDuration, formatTokens, statusColor, type BarStyle } from "../statusline/style";
 import { translatorFor } from "../statusline/messages/catalogues";
 import { sanitiseDisplayText, stripEscapeSequences } from "../statusline/sanitise";
 import { speedBetween, type SpeedSample } from "../statusline/speed";
-import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_PATH_LEVELS, StatuslineSchema } from "../config/statusline";
+import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_HEADER_SEGMENTS, STATUSLINE_PATH_LEVELS, STATUSLINE_ROWS, StatuslineSchema } from "../config/statusline";
 import { z } from "zod";
 
 import { ownEntry } from "../ownEntry";
@@ -92,6 +94,19 @@ function barUnits(value: unknown): readonly BarUnit[] {
   return units.map((unit) => unit.map((group): BarGroup => group.map((entry) => ({ ...entry, draw: (cells: number) => `[${"#".repeat(cells)}]` }))));
 }
 
+/** The bar cells of a case, each drawn as a row of hashes the width asked for. */
+const cellSchema = z.strictObject({ prefix: z.string(), suffix: z.string() });
+
+function drawnCell(entry: z.infer<typeof cellSchema>): BarGroup[number] {
+  return { ...entry, draw: (cells: number) => `[${"#".repeat(cells)}]` };
+}
+
+/** The rows a case lays out: each named and either bars or lines of text. */
+function drawnRows(value: unknown): readonly DrawnRow[] {
+  const output = z.union([z.strictObject({ kind: z.literal("bars"), cells: z.array(cellSchema) }), z.strictObject({ kind: z.literal("lines"), lines: z.array(z.string()) })]);
+  return z.array(z.strictObject({ name: z.enum(STATUSLINE_ROWS), output })).parse(value).map(({ name, output: drawn }) => ({ name, output: drawn.kind === "bars" ? { kind: "bars", cells: drawn.cells.map(drawnCell) } : { kind: "text", lines: drawn.lines } }));
+}
+
 /** The path levels a case names. */
 function pathLevels(value: unknown): (typeof STATUSLINE_PATH_LEVELS)[number] {
   const level = STATUSLINE_PATH_LEVELS.find((candidate) => candidate === value);
@@ -144,6 +159,11 @@ export const statuslineTable: CaseTable = {
   statusColor: (fraction, isUsedMetric, style) => statusColor(numeric(fraction), isUsedMetric === true, barStyle(style)),
   drawBar: (fraction, cells, style) => barCell("", "", numeric(fraction), barStyle(style)).draw(numeric(cells)),
   layoutBarGrid: (units, maxWidth, separator, baseBarCells) => layoutBarGrid(barUnits(units), numeric(maxWidth), text(separator), numeric(baseBarCells)),
+  headerUnits: (parts, overflow) => headerUnits(z.array(z.strictObject({ name: z.enum(STATUSLINE_HEADER_SEGMENTS), text: z.string() })).parse(parts), z.enum(["truncate", "wrap"]).parse(overflow)),
+  layoutHeader: (texts, maxWidth, separator) => layoutHeader(z.array(z.string()).parse(texts), numeric(maxWidth), text(separator)),
+  packLines: (texts, maxWidth, separator) => packLines(z.array(z.string()).parse(texts), numeric(maxWidth), text(separator)),
+  layoutRows: (rows, settings, width) => layoutRows(drawnRows(rows), z.strictObject({ mergeBars: z.boolean(), merge: z.array(z.array(z.enum(STATUSLINE_ROWS))), rightAlign: z.array(z.enum(STATUSLINE_ROWS)), barCells: z.number() }).parse(settings), numeric(width)),
+  compactUnits: (rows, barCells) => compactUnits(drawnRows(rows), numeric(barCells)),
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
 };
