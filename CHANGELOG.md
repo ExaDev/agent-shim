@@ -1,3 +1,9 @@
+## [14.25.1](https://github.com/ExaDev/agent-shim/compare/v14.25.0...v14.25.1) (2026-12-03)
+
+### Bug Fixes
+
+* **frontdoor:** read a lender's login without blocking the door's event loop ([9030e63](https://github.com/ExaDev/agent-shim/commit/9030e63d7dcbd5acacbc03179de6a43e37b2042d)), references [#932](https://github.com/ExaDev/agent-shim/issues/932)
+
 ## [14.25.0](https://github.com/ExaDev/agent-shim/compare/v14.24.0...v14.25.0) (2026-12-03)
 
 ### Features
