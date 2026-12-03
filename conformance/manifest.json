@@ -147,6 +147,13 @@
         "ts": []
       }
     },
+    "function/statusline-messages.json": {
+      "cases": 7,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-palette.json": {
       "cases": 4,
       "skip": {

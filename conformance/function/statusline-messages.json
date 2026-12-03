@@ -1,0 +1,3349 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/messages (catalogues.ts translatorFor writes every message in en)",
+      "id": "statusline-messages.translate-en",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "en",
+            "context.label",
+            {}
+          ],
+          "expect": {
+            "value": "Ctx"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "context.cacheShare",
+            {
+              "percent": "<percent>"
+            }
+          ],
+          "expect": {
+            "value": "Cache: <percent>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "context.breakdown",
+            {
+              "cached": "<cached>",
+              "input": "<input>"
+            }
+          ],
+          "expect": {
+            "value": "in: <input>, cache: <cached>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.fiveHour",
+            {}
+          ],
+          "expect": {
+            "value": "5h"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.sevenDay",
+            {}
+          ],
+          "expect": {
+            "value": "Wk"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.resetsIn",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "resets in <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.resetsAt",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "resets at <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.resetsInAt",
+            {
+              "relative": "<relative>",
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "resets in <relative>, at <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.at",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "at <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.relativeAt",
+            {
+              "relative": "<relative>",
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "<relative>, at <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.compactLabel",
+            {
+              "label": "<label>"
+            }
+          ],
+          "expect": {
+            "value": "<label>: "
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.available",
+            {}
+          ],
+          "expect": {
+            "value": "available"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.elapsed",
+            {
+              "percent": "<percent>"
+            }
+          ],
+          "expect": {
+            "value": "<percent>% elapsed"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "quota.elapsedAt",
+            {
+              "elapsed": "<elapsed>",
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "<elapsed>, at <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "memory.label",
+            {}
+          ],
+          "expect": {
+            "value": "RAM"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "cost.session",
+            {
+              "amount": "<amount>"
+            }
+          ],
+          "expect": {
+            "value": "Cost <amount>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "cost.estimated",
+            {
+              "amount": "<amount>"
+            }
+          ],
+          "expect": {
+            "value": "Est. <amount>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "cost.today",
+            {
+              "amount": "<amount>"
+            }
+          ],
+          "expect": {
+            "value": "Today <amount>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "advisor.name",
+            {
+              "name": "<name>"
+            }
+          ],
+          "expect": {
+            "value": "Advisor: <name>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "outputStyle.name",
+            {
+              "name": "<name>"
+            }
+          ],
+          "expect": {
+            "value": "style: <name>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "route.via",
+            {
+              "target": "<target>"
+            }
+          ],
+          "expect": {
+            "value": "via <target>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "speed.rate",
+            {
+              "rate": "<rate>"
+            }
+          ],
+          "expect": {
+            "value": "out: <rate> tok/s"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "headroom.label",
+            {
+              "parts": "<parts>"
+            }
+          ],
+          "expect": {
+            "value": "headroom <parts>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "headroom.saved",
+            {
+              "tokens": "<tokens>"
+            }
+          ],
+          "expect": {
+            "value": "<tokens> saved"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "headroom.overall",
+            {
+              "percent": "<percent>"
+            }
+          ],
+          "expect": {
+            "value": "<percent>% overall"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "version.label",
+            {
+              "version": "<version>"
+            }
+          ],
+          "expect": {
+            "value": "CC v<version>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "vcs.conflict",
+            {}
+          ],
+          "expect": {
+            "value": "!conflict"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "vcs.detached",
+            {
+              "commit": "<commit>"
+            }
+          ],
+          "expect": {
+            "value": "detached:<commit>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "effort.low",
+            {}
+          ],
+          "expect": {
+            "value": "low"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "effort.medium",
+            {}
+          ],
+          "expect": {
+            "value": "medium"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "effort.high",
+            {}
+          ],
+          "expect": {
+            "value": "high"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "effort.xhigh",
+            {}
+          ],
+          "expect": {
+            "value": "xhigh"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "effort.max",
+            {}
+          ],
+          "expect": {
+            "value": "max"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "more",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "+3 more"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "addedDirs.label",
+            {
+              "dirs": "<dirs>"
+            }
+          ],
+          "expect": {
+            "value": "Added dirs: <dirs>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "sessionTime.started",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "Started: <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "sessionTime.lastReply",
+            {
+              "ago": "<ago>"
+            }
+          ],
+          "expect": {
+            "value": "Last reply: <ago>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "time.justNow",
+            {}
+          ],
+          "expect": {
+            "value": "just now"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "time.ago",
+            {
+              "value": "<value>"
+            }
+          ],
+          "expect": {
+            "value": "<value> ago"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "promptCache.label",
+            {}
+          ],
+          "expect": {
+            "value": "Cache"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "promptCache.expired",
+            {}
+          ],
+          "expect": {
+            "value": "expired"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "promptCache.until",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "until <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "tokens.summary",
+            {
+              "parts": "<parts>",
+              "total": 3
+            }
+          ],
+          "expect": {
+            "value": "Tokens 3 (<parts>)"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "tokens.input",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "in: 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "tokens.output",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "out: 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "tokens.cache",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "cache: 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "list.separator",
+            {}
+          ],
+          "expect": {
+            "value": ", "
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "mark.line",
+            {
+              "mark": "<mark>",
+              "text": "<text>"
+            }
+          ],
+          "expect": {
+            "value": "<mark> <text>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "list.count",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "(3)"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "skills.label",
+            {
+              "count": 3,
+              "names": "<names>"
+            }
+          ],
+          "expect": {
+            "value": "Skills 3: <names>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "mcp.label",
+            {
+              "count": 3,
+              "names": "<names>"
+            }
+          ],
+          "expect": {
+            "value": "MCPs 3: <names>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "tools.target",
+            {
+              "target": "<target>"
+            }
+          ],
+          "expect": {
+            "value": ": <target>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "tools.count",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": " ×3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "agents.defaultType",
+            {}
+          ],
+          "expect": {
+            "value": "agent"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "agents.model",
+            {
+              "model": "<model>"
+            }
+          ],
+          "expect": {
+            "value": " [<model>]"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "agents.description",
+            {
+              "description": "<description>"
+            }
+          ],
+          "expect": {
+            "value": ": <description>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "agents.elapsed",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": " (<time>)"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "todos.progress",
+            {
+              "done": 3,
+              "total": 3
+            }
+          ],
+          "expect": {
+            "value": " (3/3)"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "todos.allComplete",
+            {}
+          ],
+          "expect": {
+            "value": "All todos complete"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "todos.untitled",
+            {}
+          ],
+          "expect": {
+            "value": "Untitled task"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "compactions.label",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "Compactions: 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "environment.claudeMd.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 CLAUDE.md"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "environment.claudeMd.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 CLAUDE.md"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "environment.rules.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 rule"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "environment.rules.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 rules"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "environment.mcp.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 MCP"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "environment.mcp.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 MCPs"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "environment.hooks.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 hook"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "environment.hooks.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 hooks"
+          },
+          "fn": "translate"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/messages (catalogues.ts translatorFor writes every message in zh-Hans)",
+      "id": "statusline-messages.translate-zh-Hans",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "zh-Hans",
+            "context.label",
+            {}
+          ],
+          "expect": {
+            "value": "上下文"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "context.breakdown",
+            {
+              "cached": "<cached>",
+              "input": "<input>"
+            }
+          ],
+          "expect": {
+            "value": "输入：<input>，缓存：<cached>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "context.cacheShare",
+            {
+              "percent": "<percent>"
+            }
+          ],
+          "expect": {
+            "value": "缓存：<percent>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.fiveHour",
+            {}
+          ],
+          "expect": {
+            "value": "5小时"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.sevenDay",
+            {}
+          ],
+          "expect": {
+            "value": "本周"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.resetsIn",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "距重置 <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.resetsAt",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "重置于 <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.resetsInAt",
+            {
+              "relative": "<relative>",
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "距重置 <relative>，于 <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.at",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "<time> 重置"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.relativeAt",
+            {
+              "relative": "<relative>",
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "<relative>，<time> 重置"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.compactLabel",
+            {
+              "label": "<label>"
+            }
+          ],
+          "expect": {
+            "value": "<label>："
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.available",
+            {}
+          ],
+          "expect": {
+            "value": "可用"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.elapsed",
+            {
+              "percent": "<percent>"
+            }
+          ],
+          "expect": {
+            "value": "已过 <percent>%"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "quota.elapsedAt",
+            {
+              "elapsed": "<elapsed>",
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "<elapsed>，<time> 重置"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "memory.label",
+            {}
+          ],
+          "expect": {
+            "value": "内存"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "cost.session",
+            {
+              "amount": "<amount>"
+            }
+          ],
+          "expect": {
+            "value": "费用 <amount>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "cost.estimated",
+            {
+              "amount": "<amount>"
+            }
+          ],
+          "expect": {
+            "value": "估算 <amount>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "cost.today",
+            {
+              "amount": "<amount>"
+            }
+          ],
+          "expect": {
+            "value": "今日 <amount>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "advisor.name",
+            {
+              "name": "<name>"
+            }
+          ],
+          "expect": {
+            "value": "顾问：<name>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "outputStyle.name",
+            {
+              "name": "<name>"
+            }
+          ],
+          "expect": {
+            "value": "输出风格：<name>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "route.via",
+            {
+              "target": "<target>"
+            }
+          ],
+          "expect": {
+            "value": "经由 <target>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "speed.rate",
+            {
+              "rate": "<rate>"
+            }
+          ],
+          "expect": {
+            "value": "输出：<rate> tok/s"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "headroom.label",
+            {
+              "parts": "<parts>"
+            }
+          ],
+          "expect": {
+            "value": "headroom <parts>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "headroom.saved",
+            {
+              "tokens": "<tokens>"
+            }
+          ],
+          "expect": {
+            "value": "已节省 <tokens>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "headroom.overall",
+            {
+              "percent": "<percent>"
+            }
+          ],
+          "expect": {
+            "value": "总计 <percent>%"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "version.label",
+            {
+              "version": "<version>"
+            }
+          ],
+          "expect": {
+            "value": "CC v<version>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "vcs.conflict",
+            {}
+          ],
+          "expect": {
+            "value": "!冲突"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "vcs.detached",
+            {
+              "commit": "<commit>"
+            }
+          ],
+          "expect": {
+            "value": "分离于 <commit>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "effort.low",
+            {}
+          ],
+          "expect": {
+            "value": "低"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "effort.medium",
+            {}
+          ],
+          "expect": {
+            "value": "中"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "effort.high",
+            {}
+          ],
+          "expect": {
+            "value": "高"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "effort.xhigh",
+            {}
+          ],
+          "expect": {
+            "value": "超高"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "effort.max",
+            {}
+          ],
+          "expect": {
+            "value": "最高"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "more",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "另有 3 个"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "addedDirs.label",
+            {
+              "dirs": "<dirs>"
+            }
+          ],
+          "expect": {
+            "value": "附加目录：<dirs>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "sessionTime.started",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "开始：<time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "sessionTime.lastReply",
+            {
+              "ago": "<ago>"
+            }
+          ],
+          "expect": {
+            "value": "上次回复：<ago>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "time.justNow",
+            {}
+          ],
+          "expect": {
+            "value": "刚刚"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "time.ago",
+            {
+              "value": "<value>"
+            }
+          ],
+          "expect": {
+            "value": "<value>前"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "promptCache.label",
+            {}
+          ],
+          "expect": {
+            "value": "缓存"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "promptCache.expired",
+            {}
+          ],
+          "expect": {
+            "value": "已过期"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "promptCache.until",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "至 <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "tokens.summary",
+            {
+              "parts": "<parts>",
+              "total": 3
+            }
+          ],
+          "expect": {
+            "value": "词元 3（<parts>）"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "tokens.input",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "输入 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "tokens.output",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "输出 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "tokens.cache",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "缓存 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "list.separator",
+            {}
+          ],
+          "expect": {
+            "value": "，"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "mark.line",
+            {
+              "mark": "<mark>",
+              "text": "<text>"
+            }
+          ],
+          "expect": {
+            "value": "<mark> <text>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "list.count",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "（3）"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "skills.label",
+            {
+              "count": 3,
+              "names": "<names>"
+            }
+          ],
+          "expect": {
+            "value": "技能3：<names>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "mcp.label",
+            {
+              "count": 3,
+              "names": "<names>"
+            }
+          ],
+          "expect": {
+            "value": "MCP3：<names>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "tools.target",
+            {
+              "target": "<target>"
+            }
+          ],
+          "expect": {
+            "value": "：<target>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "tools.count",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": " 3 次"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "agents.defaultType",
+            {}
+          ],
+          "expect": {
+            "value": "智能体"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "agents.model",
+            {
+              "model": "<model>"
+            }
+          ],
+          "expect": {
+            "value": " 【<model>】"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "agents.description",
+            {
+              "description": "<description>"
+            }
+          ],
+          "expect": {
+            "value": "：<description>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "agents.elapsed",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "（<time>）"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "todos.progress",
+            {
+              "done": 3,
+              "total": 3
+            }
+          ],
+          "expect": {
+            "value": "（3/3）"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "todos.allComplete",
+            {}
+          ],
+          "expect": {
+            "value": "全部完成"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "todos.untitled",
+            {}
+          ],
+          "expect": {
+            "value": "未命名任务"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "compactions.label",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "压缩次数：3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "environment.claudeMd.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 个 CLAUDE.md"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "environment.claudeMd.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 个 CLAUDE.md"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "environment.rules.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 条规则"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "environment.rules.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 条规则"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "environment.mcp.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 个 MCP"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "environment.mcp.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 个 MCP"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "environment.hooks.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 个钩子"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "environment.hooks.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 个钩子"
+          },
+          "fn": "translate"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/messages (catalogues.ts translatorFor writes every message in zh-Hant)",
+      "id": "statusline-messages.translate-zh-Hant",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "zh-Hant",
+            "context.label",
+            {}
+          ],
+          "expect": {
+            "value": "上下文"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "context.breakdown",
+            {
+              "cached": "<cached>",
+              "input": "<input>"
+            }
+          ],
+          "expect": {
+            "value": "輸入：<input>，快取：<cached>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "context.cacheShare",
+            {
+              "percent": "<percent>"
+            }
+          ],
+          "expect": {
+            "value": "快取：<percent>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.fiveHour",
+            {}
+          ],
+          "expect": {
+            "value": "5小時"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.sevenDay",
+            {}
+          ],
+          "expect": {
+            "value": "本週"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.resetsIn",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "距重設 <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.resetsAt",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "重設於 <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.resetsInAt",
+            {
+              "relative": "<relative>",
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "距重設 <relative>，於 <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.at",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "<time> 重設"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.relativeAt",
+            {
+              "relative": "<relative>",
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "<relative>，<time> 重設"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.compactLabel",
+            {
+              "label": "<label>"
+            }
+          ],
+          "expect": {
+            "value": "<label>："
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.available",
+            {}
+          ],
+          "expect": {
+            "value": "可用"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.elapsed",
+            {
+              "percent": "<percent>"
+            }
+          ],
+          "expect": {
+            "value": "已過 <percent>%"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "quota.elapsedAt",
+            {
+              "elapsed": "<elapsed>",
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "<elapsed>，<time> 重設"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "memory.label",
+            {}
+          ],
+          "expect": {
+            "value": "記憶體"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "cost.session",
+            {
+              "amount": "<amount>"
+            }
+          ],
+          "expect": {
+            "value": "費用 <amount>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "cost.estimated",
+            {
+              "amount": "<amount>"
+            }
+          ],
+          "expect": {
+            "value": "估算 <amount>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "cost.today",
+            {
+              "amount": "<amount>"
+            }
+          ],
+          "expect": {
+            "value": "今日 <amount>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "advisor.name",
+            {
+              "name": "<name>"
+            }
+          ],
+          "expect": {
+            "value": "顧問：<name>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "outputStyle.name",
+            {
+              "name": "<name>"
+            }
+          ],
+          "expect": {
+            "value": "輸出風格：<name>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "route.via",
+            {
+              "target": "<target>"
+            }
+          ],
+          "expect": {
+            "value": "經由 <target>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "speed.rate",
+            {
+              "rate": "<rate>"
+            }
+          ],
+          "expect": {
+            "value": "輸出：<rate> tok/s"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "headroom.label",
+            {
+              "parts": "<parts>"
+            }
+          ],
+          "expect": {
+            "value": "headroom <parts>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "headroom.saved",
+            {
+              "tokens": "<tokens>"
+            }
+          ],
+          "expect": {
+            "value": "已節省 <tokens>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "headroom.overall",
+            {
+              "percent": "<percent>"
+            }
+          ],
+          "expect": {
+            "value": "總計 <percent>%"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "version.label",
+            {
+              "version": "<version>"
+            }
+          ],
+          "expect": {
+            "value": "CC v<version>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "vcs.conflict",
+            {}
+          ],
+          "expect": {
+            "value": "!衝突"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "vcs.detached",
+            {
+              "commit": "<commit>"
+            }
+          ],
+          "expect": {
+            "value": "分離於 <commit>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "effort.low",
+            {}
+          ],
+          "expect": {
+            "value": "低"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "effort.medium",
+            {}
+          ],
+          "expect": {
+            "value": "中"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "effort.high",
+            {}
+          ],
+          "expect": {
+            "value": "高"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "effort.xhigh",
+            {}
+          ],
+          "expect": {
+            "value": "超高"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "effort.max",
+            {}
+          ],
+          "expect": {
+            "value": "最高"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "more",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "另有 3 個"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "addedDirs.label",
+            {
+              "dirs": "<dirs>"
+            }
+          ],
+          "expect": {
+            "value": "附加目錄：<dirs>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "sessionTime.started",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "開始：<time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "sessionTime.lastReply",
+            {
+              "ago": "<ago>"
+            }
+          ],
+          "expect": {
+            "value": "上次回覆：<ago>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "time.justNow",
+            {}
+          ],
+          "expect": {
+            "value": "剛剛"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "time.ago",
+            {
+              "value": "<value>"
+            }
+          ],
+          "expect": {
+            "value": "<value>前"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "promptCache.label",
+            {}
+          ],
+          "expect": {
+            "value": "快取"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "promptCache.expired",
+            {}
+          ],
+          "expect": {
+            "value": "已過期"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "promptCache.until",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "至 <time>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "tokens.summary",
+            {
+              "parts": "<parts>",
+              "total": 3
+            }
+          ],
+          "expect": {
+            "value": "詞元 3（<parts>）"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "tokens.input",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "輸入 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "tokens.output",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "輸出 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "tokens.cache",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "快取 3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "list.separator",
+            {}
+          ],
+          "expect": {
+            "value": "，"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "mark.line",
+            {
+              "mark": "<mark>",
+              "text": "<text>"
+            }
+          ],
+          "expect": {
+            "value": "<mark> <text>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "list.count",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "（3）"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "skills.label",
+            {
+              "count": 3,
+              "names": "<names>"
+            }
+          ],
+          "expect": {
+            "value": "技能3：<names>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "mcp.label",
+            {
+              "count": 3,
+              "names": "<names>"
+            }
+          ],
+          "expect": {
+            "value": "MCP3：<names>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "tools.target",
+            {
+              "target": "<target>"
+            }
+          ],
+          "expect": {
+            "value": "：<target>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "tools.count",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": " 3 次"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "agents.defaultType",
+            {}
+          ],
+          "expect": {
+            "value": "代理程式"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "agents.model",
+            {
+              "model": "<model>"
+            }
+          ],
+          "expect": {
+            "value": " 【<model>】"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "agents.description",
+            {
+              "description": "<description>"
+            }
+          ],
+          "expect": {
+            "value": "：<description>"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "agents.elapsed",
+            {
+              "time": "<time>"
+            }
+          ],
+          "expect": {
+            "value": "（<time>）"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "todos.progress",
+            {
+              "done": 3,
+              "total": 3
+            }
+          ],
+          "expect": {
+            "value": "（3/3）"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "todos.allComplete",
+            {}
+          ],
+          "expect": {
+            "value": "全部完成"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "todos.untitled",
+            {}
+          ],
+          "expect": {
+            "value": "未命名任務"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "compactions.label",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "壓縮次數：3"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "environment.claudeMd.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 個 CLAUDE.md"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "environment.claudeMd.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 個 CLAUDE.md"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "environment.rules.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 條規則"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "environment.rules.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 條規則"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "environment.mcp.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 個 MCP"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "environment.mcp.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 個 MCP"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "environment.hooks.one",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 個鉤子"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "environment.hooks.other",
+            {
+              "count": 3
+            }
+          ],
+          "expect": {
+            "value": "3 個鉤子"
+          },
+          "fn": "translate"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/messages (catalogues.ts fillPlaceholders refuses a missing value and an unknown id)",
+      "id": "statusline-messages.translate-faults",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "en",
+            "context.cacheShare",
+            {}
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "message \"Cache: {percent}\" needs a value for {percent}"
+              },
+              "name": "TypeError"
+            }
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "context.cacheShare",
+            {
+              "other": 1
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "message \"Cache: {percent}\" needs a value for {percent}"
+              },
+              "name": "TypeError"
+            }
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "context.cacheShare",
+            {
+              "extra": "x",
+              "percent": "5%"
+            }
+          ],
+          "expect": {
+            "value": "Cache: 5%"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "context.cacheShare",
+            {
+              "percent": 0
+            }
+          ],
+          "expect": {
+            "value": "Cache: 0"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "no.such.id",
+            {}
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "no message no.such.id"
+              },
+              "name": "RangeError"
+            }
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "fr",
+            "more",
+            {
+              "count": 1
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "more",
+            {
+              "count": 2.5
+            }
+          ],
+          "expect": {
+            "value": "另有 2.5 个"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "more",
+            {
+              "count": -1
+            }
+          ],
+          "expect": {
+            "value": "+-1 more"
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "tokens.summary",
+            {
+              "total": 1
+            }
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "message \"Tokens {total} ({parts})\" needs a value for {parts}"
+              },
+              "name": "TypeError"
+            }
+          },
+          "fn": "translate"
+        },
+        {
+          "args": [
+            "en",
+            "mark.line",
+            {
+              "mark": "{text}",
+              "text": "x"
+            }
+          ],
+          "expect": {
+            "value": "{text} x"
+          },
+          "fn": "translate"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/messages (around.ts paintCore leaves the spaces at either end unpainted)",
+      "id": "statusline-messages.paint-core",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "Started: "
+          ],
+          "expect": {
+            "value": "<Started:> "
+          },
+          "fn": "paintCore"
+        },
+        {
+          "args": [
+            " ago"
+          ],
+          "expect": {
+            "value": " <ago>"
+          },
+          "fn": "paintCore"
+        },
+        {
+          "args": [
+            "  x  "
+          ],
+          "expect": {
+            "value": "  <x>  "
+          },
+          "fn": "paintCore"
+        },
+        {
+          "args": [
+            "   "
+          ],
+          "expect": {
+            "value": "   "
+          },
+          "fn": "paintCore"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paintCore"
+        },
+        {
+          "args": [
+            "a b"
+          ],
+          "expect": {
+            "value": "<a b>"
+          },
+          "fn": "paintCore"
+        },
+        {
+          "args": [
+            " a b "
+          ],
+          "expect": {
+            "value": " <a b> "
+          },
+          "fn": "paintCore"
+        },
+        {
+          "args": [
+            "日本 "
+          ],
+          "expect": {
+            "value": "<日本> "
+          },
+          "fn": "paintCore"
+        },
+        {
+          "args": [
+            "\t t \n"
+          ],
+          "expect": {
+            "value": "\t <t> \n"
+          },
+          "fn": "paintCore"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/messages (around.ts aroundValue puts the value where the mark is)",
+      "id": "statusline-messages.around-value",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "a\u0001b",
+            "V"
+          ],
+          "expect": {
+            "value": "<a>V<b>"
+          },
+          "fn": "aroundValue"
+        },
+        {
+          "args": [
+            "Started: \u0001",
+            "12:00"
+          ],
+          "expect": {
+            "value": "<Started:> 12:00"
+          },
+          "fn": "aroundValue"
+        },
+        {
+          "args": [
+            "\u0001 ago",
+            "5m"
+          ],
+          "expect": {
+            "value": "5m <ago>"
+          },
+          "fn": "aroundValue"
+        },
+        {
+          "args": [
+            "\u0001",
+            "x"
+          ],
+          "expect": {
+            "value": "x"
+          },
+          "fn": "aroundValue"
+        },
+        {
+          "args": [
+            "no mark",
+            "V"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "message \"no mark\" must hold the value mark exactly once, and holds it 0 times"
+              },
+              "name": "TypeError"
+            }
+          },
+          "fn": "aroundValue"
+        },
+        {
+          "args": [
+            "two\u0001marks\u0001here",
+            "V"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "message \"two\u0001marks\u0001here\" must hold the value mark exactly once, and holds it 2 times"
+              },
+              "name": "TypeError"
+            }
+          },
+          "fn": "aroundValue"
+        },
+        {
+          "args": [
+            "",
+            "V"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "message \"\" must hold the value mark exactly once, and holds it 0 times"
+              },
+              "name": "TypeError"
+            }
+          },
+          "fn": "aroundValue"
+        },
+        {
+          "args": [
+            "  \u0001  ",
+            "V"
+          ],
+          "expect": {
+            "value": "  V  "
+          },
+          "fn": "aroundValue"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/messages (around.ts writeAround writes a message around its value)",
+      "id": "statusline-messages.write-around",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "en",
+            "sessionTime.started",
+            "VALUE",
+            null
+          ],
+          "expect": {
+            "value": "<Started:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "en",
+            "sessionTime.started",
+            "VALUE",
+            "7"
+          ],
+          "expect": {
+            "value": "<Started:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "en",
+            "sessionTime.lastReply",
+            "VALUE",
+            null
+          ],
+          "expect": {
+            "value": "<Last reply:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "en",
+            "sessionTime.lastReply",
+            "VALUE",
+            "7"
+          ],
+          "expect": {
+            "value": "<Last reply:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "en",
+            "addedDirs.label",
+            "VALUE",
+            null
+          ],
+          "expect": {
+            "value": "<Added dirs:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "en",
+            "addedDirs.label",
+            "VALUE",
+            "7"
+          ],
+          "expect": {
+            "value": "<Added dirs:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "en",
+            "skills.label",
+            "VALUE",
+            2
+          ],
+          "expect": {
+            "value": "<Skills 2:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "en",
+            "skills.label",
+            "VALUE",
+            "two"
+          ],
+          "expect": {
+            "value": "<Skills two:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "en",
+            "mcp.label",
+            "VALUE",
+            2
+          ],
+          "expect": {
+            "value": "<MCPs 2:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "en",
+            "mcp.label",
+            "VALUE",
+            "two"
+          ],
+          "expect": {
+            "value": "<MCPs two:> VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "sessionTime.started",
+            "VALUE",
+            null
+          ],
+          "expect": {
+            "value": "<开始：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "sessionTime.started",
+            "VALUE",
+            "7"
+          ],
+          "expect": {
+            "value": "<开始：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "sessionTime.lastReply",
+            "VALUE",
+            null
+          ],
+          "expect": {
+            "value": "<上次回复：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "sessionTime.lastReply",
+            "VALUE",
+            "7"
+          ],
+          "expect": {
+            "value": "<上次回复：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "addedDirs.label",
+            "VALUE",
+            null
+          ],
+          "expect": {
+            "value": "<附加目录：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "addedDirs.label",
+            "VALUE",
+            "7"
+          ],
+          "expect": {
+            "value": "<附加目录：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "skills.label",
+            "VALUE",
+            2
+          ],
+          "expect": {
+            "value": "<技能2：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "skills.label",
+            "VALUE",
+            "two"
+          ],
+          "expect": {
+            "value": "<技能two：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "mcp.label",
+            "VALUE",
+            2
+          ],
+          "expect": {
+            "value": "<MCP2：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hans",
+            "mcp.label",
+            "VALUE",
+            "two"
+          ],
+          "expect": {
+            "value": "<MCPtwo：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "sessionTime.started",
+            "VALUE",
+            null
+          ],
+          "expect": {
+            "value": "<開始：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "sessionTime.started",
+            "VALUE",
+            "7"
+          ],
+          "expect": {
+            "value": "<開始：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "sessionTime.lastReply",
+            "VALUE",
+            null
+          ],
+          "expect": {
+            "value": "<上次回覆：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "sessionTime.lastReply",
+            "VALUE",
+            "7"
+          ],
+          "expect": {
+            "value": "<上次回覆：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "addedDirs.label",
+            "VALUE",
+            null
+          ],
+          "expect": {
+            "value": "<附加目錄：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "addedDirs.label",
+            "VALUE",
+            "7"
+          ],
+          "expect": {
+            "value": "<附加目錄：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "skills.label",
+            "VALUE",
+            2
+          ],
+          "expect": {
+            "value": "<技能2：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "skills.label",
+            "VALUE",
+            "two"
+          ],
+          "expect": {
+            "value": "<技能two：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "mcp.label",
+            "VALUE",
+            2
+          ],
+          "expect": {
+            "value": "<MCP2：>VALUE"
+          },
+          "fn": "writeAround"
+        },
+        {
+          "args": [
+            "zh-Hant",
+            "mcp.label",
+            "VALUE",
+            "two"
+          ],
+          "expect": {
+            "value": "<MCPtwo：>VALUE"
+          },
+          "fn": "writeAround"
+        }
+      ]
+    }
+  ]
+}

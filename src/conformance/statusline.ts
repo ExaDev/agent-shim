@@ -11,7 +11,9 @@ import { headerUnits, layoutHeader, packLines } from "../statusline/headerLayout
 import { compactUnits, layoutRows, type DrawnRow } from "../statusline/rowsLayout";
 import { colourEnabled, createPalette } from "../statusline/palette";
 import { barCell, formatDuration, formatTokens, statusColor, type BarStyle } from "../statusline/style";
-import { translatorFor } from "../statusline/messages/catalogues";
+import { CATALOGUES, fillPlaceholders, translatorFor } from "../statusline/messages/catalogues";
+import { aroundValue, AROUND_VALUE_IDS, paintCore, writeAround } from "../statusline/messages/around";
+import { STATUSLINE_LANGUAGES } from "../statusline/messages/languages";
 import { sanitiseDisplayText, stripEscapeSequences } from "../statusline/sanitise";
 import { speedBetween, type SpeedSample } from "../statusline/speed";
 import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_HEADER_SEGMENTS, STATUSLINE_PATH_LEVELS, STATUSLINE_ROWS, StatuslineSchema } from "../config/statusline";
@@ -107,6 +109,14 @@ function drawnRows(value: unknown): readonly DrawnRow[] {
   return z.array(z.strictObject({ name: z.enum(STATUSLINE_ROWS), output })).parse(value).map(({ name, output: drawn }) => ({ name, output: drawn.kind === "bars" ? { kind: "bars", cells: drawn.cells.map(drawnCell) } : { kind: "text", lines: drawn.lines } }));
 }
 
+/** What stands in for a painter in a case: it wraps what it is given in angle brackets, so what was painted shows. */
+const angle = (value: string): string => `<${value}>`;
+
+/** The values of a message's placeholders as a case writes them: text and numbers. */
+function messageValues(value: unknown): Readonly<Record<string, string | number>> {
+  return z.record(z.string(), z.union([z.string(), z.number()])).parse(value);
+}
+
 /** The path levels a case names. */
 function pathLevels(value: unknown): (typeof STATUSLINE_PATH_LEVELS)[number] {
   const level = STATUSLINE_PATH_LEVELS.find((candidate) => candidate === value);
@@ -164,6 +174,16 @@ export const statuslineTable: CaseTable = {
   packLines: (texts, maxWidth, separator) => packLines(z.array(z.string()).parse(texts), numeric(maxWidth), text(separator)),
   layoutRows: (rows, settings, width) => layoutRows(drawnRows(rows), z.strictObject({ mergeBars: z.boolean(), merge: z.array(z.array(z.enum(STATUSLINE_ROWS))), rightAlign: z.array(z.enum(STATUSLINE_ROWS)), barCells: z.number() }).parse(settings), numeric(width)),
   compactUnits: (rows, barCells) => compactUnits(drawnRows(rows), numeric(barCells)),
+  translate: (language, id, values) => {
+    const pattern = ownEntry(CATALOGUES[z.enum(STATUSLINE_LANGUAGES).parse(language)], text(id));
+    if (pattern === undefined) {
+      throw new RangeError(`no message ${text(id)}`);
+    }
+    return fillPlaceholders(pattern, messageValues(values));
+  },
+  paintCore: (value) => paintCore(text(value), angle),
+  aroundValue: (message, value) => aroundValue(text(message), text(value), angle),
+  writeAround: (language, id, value, count) => writeAround(translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language)), z.enum(AROUND_VALUE_IDS).parse(id), text(value), angle, count === null ? undefined : z.union([z.string(), z.number()]).parse(count)),
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
 };
