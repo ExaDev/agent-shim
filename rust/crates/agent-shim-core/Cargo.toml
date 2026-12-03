@@ -1,0 +1,15 @@
+[package]
+name = "agent-shim-core"
+description = "The pure parts of agent-shim: the display width of text, graphemes and truncation to terminal columns."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+unicode-segmentation = "1"
+
+[lints]
+workspace = true

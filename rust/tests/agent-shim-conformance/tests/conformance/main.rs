@@ -7,6 +7,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use agent_shim::parse::{Outcome, parse};
+use agent_shim_core::graphemes::graphemes_of;
+use agent_shim_core::truncate::{truncate_to_columns, truncate_with_ellipsis};
+use agent_shim_core::width::{draws_nothing, string_width};
 use serde_json::{Value, json};
 
 /// What the corpus writes where the program's version stands.
@@ -32,31 +35,59 @@ fn command_line(args: &[String]) -> Value {
 
 /// Whether the function `name` is registered.
 fn registered(name: &str) -> bool {
-    matches!(name, "commandHelp" | "commandUsage")
+    matches!(
+        name,
+        "commandHelp"
+            | "commandUsage"
+            | "visibleLength"
+            | "drawsNothing"
+            | "graphemesOf"
+            | "truncateToColumns"
+            | "truncateWithEllipsis"
+    )
 }
 
-/// The result of calling the registered function `name`.
-fn call(name: &str, args: &[String]) -> Option<Value> {
+fn text_arg(args: &[Value], index: usize) -> String {
+    args.get(index)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
+}
+
+fn columns_arg(args: &[Value], index: usize) -> usize {
+    args.get(index)
+        .and_then(Value::as_u64)
+        .and_then(|columns| usize::try_from(columns).ok())
+        .unwrap_or_default()
+}
+
+/// The result of calling the registered function `name` with the case's arguments.
+fn call(name: &str, args: &[Value]) -> Option<Value> {
+    let strings: Vec<String> = args
+        .iter()
+        .filter_map(|arg| arg.as_str().map(str::to_owned))
+        .collect();
     match name {
         "commandHelp" => {
-            let mut with_help = args.to_vec();
+            let mut with_help = strings;
             with_help.push("--help".to_owned());
             Some(command_line(&with_help))
         }
-        "commandUsage" => Some(command_line(args)),
+        "commandUsage" => Some(command_line(&strings)),
+        "visibleLength" => Some(json!(string_width(&text_arg(args, 0)))),
+        "drawsNothing" => Some(json!(draws_nothing(&text_arg(args, 0)))),
+        "graphemesOf" => Some(json!(graphemes_of(&text_arg(args, 0)))),
+        "truncateToColumns" => Some(json!(truncate_to_columns(
+            &text_arg(args, 0),
+            columns_arg(args, 1)
+        ))),
+        "truncateWithEllipsis" => Some(json!(truncate_with_ellipsis(
+            &text_arg(args, 0),
+            columns_arg(args, 1),
+            &text_arg(args, 2)
+        ))),
         _ => None,
     }
-}
-
-fn texts(value: &Value) -> Vec<String> {
-    value
-        .as_array()
-        .map(|list| {
-            list.iter()
-                .filter_map(|item| item.as_str().map(str::to_owned))
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 fn main() -> ExitCode {
@@ -101,7 +132,7 @@ fn main() -> ExitCode {
             ran += 1;
             for step in steps {
                 let function = step["fn"].as_str().unwrap_or("");
-                let args = texts(&step["args"]);
+                let args = step["args"].as_array().cloned().unwrap_or_default();
                 let actual = call(function, &args);
                 let expected = step["expect"]["value"].clone();
                 if actual.as_ref() != Some(&expected) {

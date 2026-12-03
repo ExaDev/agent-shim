@@ -22,8 +22,10 @@ allow-wildcard-paths = true
 
 allow = [
     { crate = "agent-shim", reason = "The command line: the command table, the argument parser and the help it prints." },
+    { crate = "agent-shim-core", reason = "The pure parts of agent-shim: display width, graphemes and truncation." },
     { crate = "agent-shim-conformance", reason = "Runs the conformance corpus against the Rust crates." },
     { crate = "xtask", reason = "Repository tasks: the workspace lint configuration check and the corpus scrub check." },
+    { crate = "unicode-segmentation", reason = "Splits text into extended grapheme clusters, so a cut never splits what a person sees as one character." },
     { crate = "serde_json", reason = "Reads the JSON that cargo metadata, the corpus exceptions and the corpus are written in." },
     { crate = "serde_core", reason = "The serialisation traits serde_json is written against." },
     { crate = "itoa", reason = "serde_json formats integers with it." },
