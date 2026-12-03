@@ -3,8 +3,16 @@
 version = 4
 
 [[package]]
+name = "agent-shim"
+version = "0.0.0"
+
+[[package]]
 name = "agent-shim-conformance"
 version = "0.0.0"
+dependencies = [
+ "agent-shim",
+ "serde_json",
+]
 
 [[package]]
 name = "itoa"
