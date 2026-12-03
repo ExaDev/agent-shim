@@ -27,6 +27,8 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { promptCacheRow } from "../statusline/elements/rows/promptCache";
+import { sessionTimeRow } from "../statusline/elements/rows/sessionTime";
 import { contextRow } from "../statusline/elements/rows/context";
 import { agentsRow } from "../statusline/elements/rows/agents";
 import { toolsRow } from "../statusline/elements/rows/tools";
@@ -193,12 +195,13 @@ function renderContext(value: unknown): RenderContext {
       env: z.record(z.string(), z.string()).default({}),
       transcriptIdentity: z.strictObject({ model: z.string().optional(), advisor: z.string().optional() }).default({}),
       now: z.number().default(0),
+      clock: z.strictObject({ locale: z.string(), timeZone: z.string() }).default({ locale: "en-GB", timeZone: "UTC" }),
       width: z.number().default(DEFAULT_CASE_WIDTH),
       memoryUse: z.strictObject({ usedBytes: z.number(), totalBytes: z.number() }).optional(),
       transcript: z
         .strictObject({
           complete: z.boolean(),
-          session: z.strictObject({ title: z.string(), startedAtMs: z.number(), lastResponseAtMs: z.number(), compactions: z.number() }).partial().default({}),
+          session: z.strictObject({ title: z.string(), startedAtMs: z.number(), lastResponseAtMs: z.number(), compactions: z.number(), promptCache: z.strictObject({ anchorAtMs: z.number(), ttlSeconds: z.number().optional() }) }).partial().default({}),
           tokens: z.strictObject({ inputTokens: z.number(), outputTokens: z.number(), cacheCreationTokens: z.number(), cacheReadTokens: z.number() }).partial().default({}),
           tools: z.array(z.strictObject({ name: z.string(), target: z.string().optional(), status: z.enum(["running", "completed", "error"]) })).default([]),
           agents: z.array(z.strictObject({ type: z.string().optional(), model: z.string().optional(), description: z.string().optional(), status: z.enum(["running", "completed"]), startedAtMs: z.number().optional(), endedAtMs: z.number().optional() })).default([]),
@@ -224,7 +227,7 @@ function renderContext(value: unknown): RenderContext {
     settings,
     t: translatorFor(settings.language),
     palette: createPalette(settings.colours, spec.colour),
-    ports: { env: spec.env, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: { locale: "en-GB", timeZone: "UTC" }, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: nothing, entryKind: nothing, realPath: nothing, modifiedAtMs: nothing, fileSize: nothing, absolutePath: (path) => path, memoryUse: () => spec.memoryUse },
+    ports: { env: spec.env, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: spec.clock, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: nothing, entryKind: nothing, realPath: nothing, modifiedAtMs: nothing, fileSize: nothing, absolutePath: (path) => path, memoryUse: () => spec.memoryUse },
     transcriptIdentity: () => ({ model: spec.transcriptIdentity.model, advisor: spec.transcriptIdentity.advisor }),
     transcript: () =>
       spec.transcript === undefined
@@ -232,7 +235,7 @@ function renderContext(value: unknown): RenderContext {
         : {
             bytes: 0,
             complete: spec.transcript.complete,
-            session: { ...sessionFactsOf(EMPTY_SESSION_STATE), ...spec.transcript.session },
+            session: { ...sessionFactsOf(EMPTY_SESSION_STATE), ...spec.transcript.session, promptCache: spec.transcript.session.promptCache === undefined ? undefined : { anchorAtMs: spec.transcript.session.promptCache.anchorAtMs, ttlSeconds: spec.transcript.session.promptCache.ttlSeconds } },
             tokens: { ...EMPTY_TOKEN_STATE.totals, ...spec.transcript.tokens },
             activity: { ...activityFactsOf(EMPTY_ACTIVITY_STATE, spec.now, { bashMs: 0 }), tools: spec.transcript.tools.map((tool) => ({ name: tool.name, target: tool.target, status: tool.status })), agents: spec.transcript.agents.map((agent) => ({ type: agent.type, model: agent.model, description: agent.description, status: agent.status, startedAtMs: agent.startedAtMs, endedAtMs: agent.endedAtMs })), ...(spec.transcript.skills === undefined ? {} : { skills: spec.transcript.skills }), ...(spec.transcript.mcpServers === undefined ? {} : { mcpServers: spec.transcript.mcpServers }), todos: spec.transcript.todos.map((todo) => ({ content: todo.content, status: todo.status })) },
           },
@@ -371,6 +374,8 @@ export const statuslineTable: CaseTable = {
   formatAgo: (ms, language) => formatAgo(numeric(ms), translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language))),
   formatWallClock: (atMs, nowMs, locale, timeZone, seconds, hourCycle) =>
     formatWallClock(numeric(atMs), numeric(nowMs), { locale: z.string().parse(locale), timeZone: z.string().parse(timeZone) }, { seconds: z.boolean().parse(seconds), hourCycle: z.enum(["auto", "h11", "h12", "h23", "h24"]).parse(hourCycle) }),
+  sessionTimeRow: (spec) => drawnRow(sessionTimeRow(renderContext(spec))),
+  promptCacheRow: (spec) => drawnRow(promptCacheRow(renderContext(spec))),
   contextRow: (spec) => drawnRow(contextRow(renderContext(spec))),
   toolsRow: (spec) => drawnRow(toolsRow(renderContext(spec))),
   agentsRow: (spec) => drawnRow(agentsRow(renderContext(spec))),

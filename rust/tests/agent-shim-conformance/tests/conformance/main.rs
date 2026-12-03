@@ -13,9 +13,9 @@ use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format
 use agent_shim_core::elements::{
     Context, account_segment, added_dirs_row, advisor_segment, agents_row, compactions_row,
     context_row, cost_segment, duration_segment, effort_segment, headroom_segment,
-    identity_segment, mcp_row, memory_row, model_segment, project_segment, provider_segment,
-    route_segment, session_name_segment, skills_row, todos_row, tokens_row, tools_row,
-    version_segment,
+    identity_segment, mcp_row, memory_row, model_segment, project_segment, prompt_cache_row,
+    provider_segment, route_segment, session_name_segment, session_time_row, skills_row, todos_row,
+    tokens_row, tools_row, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
@@ -137,6 +137,8 @@ fn registered(name: &str) -> bool {
             | "skillsRow"
             | "toolsRow"
             | "contextRow"
+            | "sessionTimeRow"
+            | "promptCacheRow"
             | "formatWallClock"
             | "agentsRow"
             | "mcpRow"
@@ -593,9 +595,10 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         }
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
         | "memoryRow" | "tokensRow" | "todosRow" | "skillsRow" | "mcpRow" | "toolsRow"
-        | "contextRow" | "agentsRow" | "accountSegment" | "headroomSegment" | "advisorSegment"
-        | "modelSegment" | "routeSegment" | "versionSegment" | "effortSegment"
-        | "providerSegment" | "identitySegment" | "projectSegment" | "costSegment" => {
+        | "contextRow" | "sessionTimeRow" | "promptCacheRow" | "agentsRow" | "accountSegment"
+        | "headroomSegment" | "advisorSegment" | "modelSegment" | "routeSegment"
+        | "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
+        | "projectSegment" | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -622,6 +625,21 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                         .collect()
                 })
                 .unwrap_or_default();
+            let clock = WallClock {
+                locale: spec["clock"]["locale"]
+                    .as_str()
+                    .unwrap_or("en-GB")
+                    .to_owned(),
+                time_zone: spec["clock"]["timeZone"]
+                    .as_str()
+                    .unwrap_or("UTC")
+                    .to_owned(),
+            };
+            let wall_clock = |at: f64, now: f64, seconds: bool, cycle: &str| {
+                let cycle = HourCycle::named(cycle).expect("a cycle the settings schema allows");
+                format_wall_clock(at, now, &clock, seconds, cycle)
+                    .expect("a locale and zone that exist")
+            };
             let identity = &spec["transcriptIdentity"];
             let context = Context {
                 summary: &spec["summary"],
@@ -632,6 +650,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 served_model: identity["model"].as_str(),
                 advisor_model: identity["advisor"].as_str(),
                 now_ms: spec["now"].as_f64().unwrap_or(0.0),
+                wall_clock: &wall_clock,
                 width: spec["width"]
                     .as_u64()
                     .and_then(|width| usize::try_from(width).ok())
@@ -654,6 +673,8 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "skillsRow" => Some(skills_row(&context)),
                 "toolsRow" => Some(tools_row(&context)),
                 "contextRow" => Some(context_row(&context)),
+                "sessionTimeRow" => Some(session_time_row(&context)),
+                "promptCacheRow" => Some(prompt_cache_row(&context)),
                 "agentsRow" => Some(agents_row(&context)),
                 "mcpRow" => Some(mcp_row(&context)),
                 _ => None,

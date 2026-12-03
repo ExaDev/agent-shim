@@ -19,7 +19,7 @@ use crate::payload::view_of;
 use crate::platform::{ModelPlatform, is_bedrock_model_id, model_platform_of};
 use crate::project_path::{PathLevels, added_dir_names, format_project_path};
 use crate::sanitise::bounded_display_text;
-use crate::session_format::{format_elapsed, format_span};
+use crate::session_format::{format_ago, format_elapsed, format_span};
 use crate::style::{
     Bands, BarStyle, Gradient, OkRole, draw_bar, format_tokens, status_color, with_color,
 };
@@ -44,6 +44,8 @@ pub struct Context<'a> {
     pub now_ms: f64,
     /// The columns a row may use.
     pub width: usize,
+    /// Writes an instant as a wall-clock time in the machine's locale and zone (`at_ms`, `now_ms`, seconds, hour cycle). The locale and the zone are checked where the closure is made, so it cannot fail for the instants a statusline holds.
+    pub wall_clock: &'a dyn Fn(f64, f64, bool, &str) -> String,
     /// What the session's transcript says, or `None` when the client names none or it cannot be read.
     pub transcript: Option<&'a Value>,
     /// The machine's memory in use and in total, in bytes.
@@ -1476,4 +1478,97 @@ pub fn context_row(context: &Context<'_>) -> RowOutput {
     let mut line_parts = vec![context.paint("label", &label)];
     line_parts.extend(after_bar);
     RowOutput::Lines(vec![format!("{}{trailer}", line_parts.join(" "))])
+}
+
+impl Context<'_> {
+    /// `at_ms` as a wall-clock time under the settings' clock.
+    fn clock_text(&self, at_ms: f64) -> String {
+        let clock = &self.settings["clock"];
+        (self.wall_clock)(
+            at_ms,
+            self.now_ms,
+            clock["seconds"].as_bool().unwrap_or(false),
+            clock["hourCycle"].as_str().unwrap_or("auto"),
+        )
+    }
+}
+
+/// The session's start, as a clock time with its day first when it is not today, and the time since its last response, as the parts `sessionTime.parts` names, on one line.
+pub fn session_time_row(context: &Context<'_>) -> RowOutput {
+    let session = context.transcript.map(|transcript| &transcript["session"]);
+    let label = |text: &str| context.paint("label", text);
+    let parts: Vec<String> = context.settings["sessionTime"]["parts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|part| {
+            let (id, value) = if part.as_str() == Some("started") {
+                (
+                    "sessionTime.started",
+                    context.clock_text(session?["startedAtMs"].as_f64()?),
+                )
+            } else {
+                (
+                    "sessionTime.lastReply",
+                    format_ago(
+                        context.now_ms - session?["lastResponseAtMs"].as_f64()?,
+                        context.language(),
+                    ),
+                )
+            };
+            write_around(context.language(), id, &value, &label, None).ok()
+        })
+        .collect();
+    if parts.is_empty() {
+        return RowOutput::Lines(Vec::new());
+    }
+    RowOutput::Lines(vec![parts.join(&format!(" {} ", label("\u{2502}")))])
+}
+
+/// The least time left on the cache that is called running out, whatever its tier: under a minute is too little to send another request in.
+const MIN_WARNING_SECONDS: f64 = 60.0;
+/// A cache is running out in the last fifth of its lifetime.
+const WARNING_FRACTION_DENOMINATOR: f64 = 5.0;
+const MS_PER_SECOND: f64 = 1000.0;
+
+/// When the prompt cache expires, as a clock time and not a countdown: the statusline refreshes while Claude Code is working and not between turns, which is exactly when the cache drains, so a countdown would freeze at whatever it last showed, while a clock time stays true however stale the render is.
+pub fn prompt_cache_row(context: &Context<'_>) -> RowOutput {
+    let Some(cache) = context
+        .transcript
+        .map(|transcript| &transcript["session"]["promptCache"])
+        .filter(|cache| cache.is_object())
+    else {
+        return RowOutput::Lines(Vec::new());
+    };
+    let Some(anchor) = cache["anchorAtMs"].as_f64() else {
+        return RowOutput::Lines(Vec::new());
+    };
+    let ttl = cache["ttlSeconds"]
+        .as_f64()
+        .or_else(|| context.settings["promptCache"]["ttlSeconds"].as_f64())
+        .unwrap_or(0.0);
+    let expires = anchor + ttl * MS_PER_SECOND;
+    let remaining = expires - context.now_ms;
+    let name = context.paint("label", &context.t("promptCache.label", &[]));
+    if remaining <= 0.0 {
+        let expired = context.paint(
+            "label",
+            &format!("\u{23F1} {}", context.t("promptCache.expired", &[])),
+        );
+        return RowOutput::Lines(vec![format!("{name} {expired}")]);
+    }
+    let warning = ttl.min(MIN_WARNING_SECONDS.max((ttl / WARNING_FRACTION_DENOMINATOR).floor()));
+    let role = if remaining <= warning * MS_PER_SECOND {
+        "warning"
+    } else {
+        "context"
+    };
+    let until = context.t(
+        "promptCache.until",
+        &[("time", context.clock_text(expires))],
+    );
+    RowOutput::Lines(vec![format!(
+        "{name} {}",
+        context.paint(role, &format!("\u{23F1} {until}"))
+    )])
 }

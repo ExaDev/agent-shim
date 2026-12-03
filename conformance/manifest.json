@@ -242,6 +242,13 @@
         "ts": []
       }
     },
+    "function/statusline-session-rows.json": {
+      "cases": 2,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-session.json": {
       "cases": 4,
       "skip": {

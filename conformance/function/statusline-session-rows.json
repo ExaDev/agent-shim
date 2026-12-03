@@ -1,0 +1,1389 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/rows/sessionTime.ts (sessionTimeRow draws when the session began and when it last replied)",
+      "id": "statusline-session-rows.session-time",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {}
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 12:30"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Last reply: 1m ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 12:30 │ Last reply: 1m ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 12:30 │ Last reply: 1m ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506595000,
+                  "startedAtMs": 1792398600000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 19 Oct 08:30 │ Last reply: 5s ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "sessionTime": {
+                  "parts": [
+                    "lastReply",
+                    "started"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Last reply: 1m ago │ Started: 12:30"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "sessionTime": {
+                  "parts": [
+                    "started"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 12:30"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "sessionTime": {
+                  "parts": [
+                    "lastReply"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Last reply: 1m ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "sessionTime": {
+                  "parts": []
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "clock": {
+                  "seconds": true
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 12:30:00 │ Last reply: 1m ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "clock": {
+                  "hourCycle": "h12"
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 12:30 pm │ Last reply: 1m ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-US",
+                "timeZone": "America/New_York"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 8:30 AM │ Last reply: 1m ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "ja-JP",
+                "timeZone": "Asia/Tokyo"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 21:30 │ Last reply: 1m ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506605000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 12:30 │ Last reply: just now"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506600000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 12:30 │ Last reply: 0s ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792247400000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Started: 12:30 │ Last reply: 3d ago"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792499400000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "开始：12:30 │ 上次回复：1m前"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "lastResponseAtMs": 1792506510000,
+                  "startedAtMs": 1792398600000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "開始：19 Oct 08:30 │ 上次回覆：1m前"
+              ]
+            }
+          },
+          "fn": "sessionTimeRow"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/rows/promptCache.ts (promptCacheRow draws when the prompt cache expires)",
+      "id": "statusline-session-rows.prompt-cache",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {}
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506540000
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ until 14:34"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506540000
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache \u001b[32m⏱ until 14:34\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506360000,
+                    "ttlSeconds": 300
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache \u001b[33m⏱ until 14:31\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506359000,
+                    "ttlSeconds": 300
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache \u001b[33m⏱ until 14:30\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506420000,
+                    "ttlSeconds": 300
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache \u001b[32m⏱ until 14:32\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506300000,
+                    "ttlSeconds": 300
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ expired"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506299999,
+                    "ttlSeconds": 300
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ expired"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506000000,
+                    "ttlSeconds": 300
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ expired"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506000000,
+                    "ttlSeconds": 3600
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache \u001b[32m⏱ until 15:20\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792503600000,
+                    "ttlSeconds": 3600
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache \u001b[33m⏱ until 14:40\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792503720000,
+                    "ttlSeconds": 3600
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache \u001b[33m⏱ until 14:42\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792503780000,
+                    "ttlSeconds": 3600
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache \u001b[32m⏱ until 14:43\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792503030000,
+                    "ttlSeconds": 3600
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache \u001b[33m⏱ until 14:30\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "promptCache": {
+                  "ttlSeconds": 3600
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506000000
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ until 15:20"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "promptCache": {
+                  "ttlSeconds": 300
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506000000,
+                    "ttlSeconds": 3600
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ until 15:20"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "clock": {
+                  "seconds": true
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506000000,
+                    "ttlSeconds": 3600
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ until 15:20:00"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-US",
+                "timeZone": "UTC"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "clock": {
+                  "hourCycle": "h12"
+                }
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506000000,
+                    "ttlSeconds": 3600
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ until 3:20 PM"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-US",
+                "timeZone": "America/New_York"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506000000,
+                    "ttlSeconds": 3600
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ until 11:20 AM"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "fr-FR",
+                "timeZone": "Europe/Paris"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506000000,
+                    "ttlSeconds": 86400
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ until 21 oct. 16:20"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506900000,
+                    "ttlSeconds": 300
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ until 14:40"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506540000,
+                    "ttlSeconds": 300
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "缓存 \u001b[32m⏱ 至 14:34\u001b[0m"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506000000,
+                    "ttlSeconds": 300
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "快取 ⏱ 已過期"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "promptCache": {
+                    "anchorAtMs": 1792506540000,
+                    "ttlSeconds": 30
+                  }
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Cache ⏱ expired"
+              ]
+            }
+          },
+          "fn": "promptCacheRow"
+        }
+      ]
+    }
+  ]
+}
