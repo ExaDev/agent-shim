@@ -7,10 +7,11 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use agent_shim::parse::{Outcome, parse};
-use agent_shim_core::colour::{blend_rgb, rgb_of_hex};
+use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::memory::{format_bytes, memory_use_from_meminfo, used_bytes_from_vm_stat};
 use agent_shim_core::numbers::written_percent;
+use agent_shim_core::palette::{Palette, colour_enabled};
 use agent_shim_core::platform::{
     Env, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
 };
@@ -73,6 +74,12 @@ fn registered(name: &str) -> bool {
             | "checkStatuslineLayer"
             | "resolveStatusline"
             | "mergeStatuslineSettings"
+            | "colourEnabled"
+            | "rgbOfSetting"
+            | "paletteAnsi"
+            | "palettePaint"
+            | "paletteRgb"
+            | "paletteRgbOf"
     )
 }
 
@@ -88,6 +95,18 @@ fn columns_arg(args: &[Value], index: usize) -> usize {
         .and_then(Value::as_u64)
         .and_then(|columns| usize::try_from(columns).ok())
         .unwrap_or_default()
+}
+
+/// A colour setting as a case writes it: a whole number is a palette index, text is a name or hex value.
+fn colour_setting(value: &Value) -> Option<ColourSetting> {
+    match value {
+        Value::Number(number) => number
+            .as_u64()
+            .and_then(|index| u32::try_from(index).ok())
+            .map(ColourSetting::Index),
+        Value::String(text) => Some(ColourSetting::Text(text.clone())),
+        _ => None,
+    }
 }
 
 fn number_arg(args: &[Value], index: usize) -> f64 {
@@ -231,6 +250,47 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "mergeStatuslineSettings" => {
             let base = args.first().filter(|value| !value.is_null());
             Some(merge_statusline_settings(base, args.get(1)?))
+        }
+        "colourEnabled" => Some(json!(colour_enabled(
+            args.first()?.as_object()?.contains_key("NO_COLOR")
+        ))),
+        "rgbOfSetting" => {
+            let value = args.first()?;
+            if let Err(error) = check_layer(&json!({ "colours": { "context": value } })) {
+                return Some(settings_result(Err(error)));
+            }
+            Some(json!(rgb_of_setting(&colour_setting(value)?)))
+        }
+        "paletteAnsi" | "palettePaint" | "paletteRgbOf" => {
+            let colours = args.first()?.as_object()?.clone();
+            let lookup = move |role: &str| colours.get(role).and_then(colour_setting);
+            let role = if name == "paletteRgbOf" {
+                args.get(1)?
+            } else {
+                args.get(2)?
+            };
+            let role = role.as_str()?;
+            if lookup(role).is_none() {
+                return Some(json!({ "$throws": { "name": "ZodError", "message": "" } }));
+            }
+            let enabled = name == "paletteRgbOf" || args.get(1)?.as_bool()?;
+            let palette = Palette {
+                colours: &lookup,
+                enabled,
+            };
+            Some(match name {
+                "paletteAnsi" => json!(palette.ansi(role)),
+                "palettePaint" => json!(palette.paint(role, args.get(3)?.as_str()?)),
+                _ => json!(palette.rgb_of(role)),
+            })
+        }
+        "paletteRgb" => {
+            let lookup = |_: &str| None;
+            let palette = Palette {
+                colours: &lookup,
+                enabled: args.first()?.as_bool()?,
+            };
+            Some(json!(palette.rgb(rgb_arg(args, 1))))
         }
         "sanitiseDisplayText" => Some(json!(sanitise_display_text(&text_arg(args, 0)))),
         "stripEscapeSequences" => Some(json!(strip_escape_sequences(&text_arg(args, 0)))),

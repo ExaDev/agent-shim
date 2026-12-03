@@ -5,10 +5,13 @@ import { formatBytes, memoryUseFromMeminfo, usedBytesFromVmStat } from "../statu
 import { writtenPercent } from "../statusline/percent";
 import { hidesSubscriptionWindows, isBedrockModelId, modelPlatformOf } from "../statusline/platform";
 import { addedDirNames, formatProjectPath } from "../statusline/projectPath";
-import { blendRgb, rgbOfHex, type Rgb } from "../statusline/colour";
+import { blendRgb, rgbOfHex, rgbOfSetting, type Rgb } from "../statusline/colour";
+import { colourEnabled, createPalette } from "../statusline/palette";
 import { sanitiseDisplayText, stripEscapeSequences } from "../statusline/sanitise";
 import { speedBetween, type SpeedSample } from "../statusline/speed";
-import { mergeStatuslineSettings, resolveStatusline, STATUSLINE_PATH_LEVELS, StatuslineSchema } from "../config/statusline";
+import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_PATH_LEVELS, StatuslineSchema } from "../config/statusline";
+import type { z } from "zod";
+
 import { ownEntry } from "../ownEntry";
 import { environment, numeric, text } from "./args";
 import type { CaseTable } from "../../conformance/runner/run.mjs";
@@ -43,6 +46,16 @@ function speedSample(value: unknown): SpeedSample | undefined {
     return field === undefined ? undefined : numeric(field);
   };
   return { at: numeric(ownEntry(fields, "at")), outputTokens: optional("outputTokens"), transcriptBytes: optional("transcriptBytes") };
+}
+
+/** The colours of a case: every role, as a resolved statusline holds them. */
+function colours(value: unknown): z.infer<typeof ResolvedStatuslineSchema>["colours"] {
+  return ResolvedStatuslineSchema.shape.colours.parse(value);
+}
+
+/** The role a case names. */
+function role(value: unknown): keyof z.infer<typeof ResolvedStatuslineSchema>["colours"] {
+  return ResolvedStatuslineSchema.shape.colours.keyof().parse(value);
 }
 
 /** The path levels a case names. */
@@ -86,6 +99,12 @@ export const statuslineTable: CaseTable = {
   checkStatuslineLayer: (settings) => StatuslineSchema.parse(settings),
   resolveStatusline: (settings) => resolveStatusline(settings === null ? undefined : StatuslineSchema.parse(settings)),
   mergeStatuslineSettings: (base, over) => mergeStatuslineSettings(base === null ? undefined : base, over),
+  colourEnabled: (env) => colourEnabled(environment(env)),
+  rgbOfSetting: (value) => rgbOfSetting(ResolvedStatuslineSchema.shape.colours.shape.context.parse(value)) ?? null,
+  paletteAnsi: (settings, enabled, name) => createPalette(colours(settings), enabled === true).ansi(role(name)),
+  palettePaint: (settings, enabled, name, value) => createPalette(colours(settings), enabled === true).paint(role(name), text(value)),
+  paletteRgb: (enabled, channels) => createPalette(STATUSLINE_DEFAULTS.colours, enabled === true).rgb(rgb(channels)),
+  paletteRgbOf: (settings, name) => createPalette(colours(settings), true).rgbOf(role(name)) ?? null,
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
 };

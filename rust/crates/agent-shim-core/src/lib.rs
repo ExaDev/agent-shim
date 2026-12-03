@@ -5,6 +5,7 @@ pub mod colour;
 pub mod graphemes;
 pub mod memory;
 pub mod numbers;
+pub mod palette;
 pub mod platform;
 pub mod project_path;
 pub mod sanitise;
