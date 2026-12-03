@@ -1,3 +1,13 @@
+## [14.25.0](https://github.com/ExaDev/agent-shim/compare/v14.24.0...v14.25.0) (2026-12-03)
+
+### Features
+
+* **rc:** verify the goal, compaction and turn verbs on Claude Code 2.1.335 ([31b9edb](https://github.com/ExaDev/agent-shim/commit/31b9edb4e2ae21d204cad4ab864cce2ae8e418e0))
+
+### Tests
+
+* **conformance:** record the statusline's display widths from string-width ([fd2530f](https://github.com/ExaDev/agent-shim/commit/fd2530fcf4c9a7f961d71c8e522fa040ae6aa292)), references [#844](https://github.com/ExaDev/agent-shim/issues/844)
+
 ## [14.24.0](https://github.com/ExaDev/agent-shim/compare/v14.23.0...v14.24.0) (2026-12-03)
 
 ### Features
