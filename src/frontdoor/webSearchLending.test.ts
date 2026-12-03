@@ -25,7 +25,7 @@ async function bodyOf(request: RoutedRequest): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-const lend = (identityId: string): string | undefined => (identityId === "b" ? "lender-token" : undefined);
+const lend = async (identityId: string): Promise<string | undefined> => Promise.resolve(identityId === "b" ? "lender-token" : undefined);
 
 describe("withLentWebSearch", () => {
   it("sends the web-search side call on the lender's bearer and still hands the route every byte of the body", async () => {

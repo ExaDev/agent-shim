@@ -21,8 +21,8 @@ export interface ConnectorProxyAuthDeps {
 /**
  * The `rewriteForwardedAuthorization` hook `startConnectServer` calls for every non-routed request on an intercepted host: undefined for anything but a proxy call on a connector id this swap itself encoded, for a borrower whose grant still covers it and whose lender has a usable stored login; otherwise the request reaches the real proxy exactly as the client sent it, which answers a lender id with no live grant the same `404` it would an id belonging to nobody.
  */
-export function connectorProxyAuthorizationRewriter(deps: ConnectorProxyAuthDeps): (host: string, request: IncomingMessage, tunnelToken: string | undefined) => { readonly authorization: string; readonly url: string } | undefined {
-  return (host, request, tunnelToken) => {
+export function connectorProxyAuthorizationRewriter(deps: ConnectorProxyAuthDeps): (host: string, request: IncomingMessage, tunnelToken: string | undefined) => Promise<{ readonly authorization: string; readonly url: string } | undefined> {
+  return async (host, request, tunnelToken) => {
     if (host !== CONNECT_CONNECTOR_PROXY_HOST || tunnelToken === undefined) {
       return undefined;
     }
@@ -32,7 +32,7 @@ export function connectorProxyAuthorizationRewriter(deps: ConnectorProxyAuthDeps
     if (decoded === undefined) {
       return undefined;
     }
-    const login = readLenderLogin(deps.loginPorts, deps.identitiesDir, decoded.lenderId);
+    const login = await readLenderLogin(deps.loginPorts, deps.identitiesDir, decoded.lenderId);
     if (login === undefined || !lenderLoginUsable(login, deps.now(), LENDER_LOGIN_GRACE_MS)) {
       return undefined;
     }

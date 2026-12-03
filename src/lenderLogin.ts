@@ -3,7 +3,7 @@ import path from "node:path";
 import { passwordBytesOf } from "./keychainLogin";
 import { claudeCodeKeychainService } from "./usage/signIn";
 import type { FarmFs } from "./launcher/ports";
-import type { RunPort } from "./launcher/ports";
+import type { AsyncCredentialPort } from "./credential";
 
 /** A lender's claude.ai login as the door reads it to attach to a borrowed request: the bearer and when it stops being usable. `expiresAt` is null when the stored login carries no expiry (a token minted with none, or a scheme that never reported one), which this module reads as "usable until a request is refused", never as permanent. */
 export interface LenderLogin {
@@ -11,10 +11,10 @@ export interface LenderLogin {
   readonly expiresAt: number | null;
 }
 
-/** What reading a lender's login needs from the machine. `run` is asked for the macOS Keychain item only on `darwin`; a `KeychainLoginError` or a read that cannot be parsed is reported by returning undefined, never thrown, since a missing or stale lender login refuses the borrowed request rather than the launch that reads it. */
+/** What reading a lender's login needs from the machine. `run` is an asynchronous command runner, never a blocking one: the front door's event loop answers every session, so a lender's login is read without holding it. It is asked for the macOS Keychain item only on `darwin`; a `KeychainLoginError` or a read that cannot be parsed is reported by returning undefined, never thrown, since a missing or stale lender login refuses the borrowed request rather than the launch that reads it. */
 export interface LenderLoginPorts {
   readonly fs: Pick<FarmFs, "readFileUtf8">;
-  readonly run?: RunPort;
+  readonly run?: AsyncCredentialPort["runCommand"];
   readonly platform: NodeJS.Platform;
 }
 
@@ -50,11 +50,11 @@ function parseStoredLogin(raw: string): LenderLogin | undefined {
  *
  * Reading the Keychain item's secret (`security find-generic-password -g`) can wait on a person (an access prompt, an unlock), which this is never called expecting: a door reading a lender's login does so only to answer a request already in flight, so a caller on a time budget should prefer `.credentials.json` identities or accept that latency as the lender's own.
  */
-export function readLenderLogin(ports: LenderLoginPorts, identitiesDir: string, id: string): LenderLogin | undefined {
+export async function readLenderLogin(ports: LenderLoginPorts, identitiesDir: string, id: string): Promise<LenderLogin | undefined> {
   const directory = path.join(identitiesDir, id);
   if (ports.platform === "darwin" && ports.run !== undefined) {
     const service = claudeCodeKeychainService(directory);
-    const read = ports.run.run("security", ["find-generic-password", "-s", service, "-g"], undefined, { timeoutMs: KEYCHAIN_READ_TIMEOUT_MS });
+    const read = await ports.run(["security", "find-generic-password", "-s", service, "-g"], { timeoutMs: KEYCHAIN_READ_TIMEOUT_MS, interactive: false });
     const bytes = read.status === 0 ? passwordBytesOf(read.stderr) : undefined;
     const parsed = bytes === undefined ? undefined : parseStoredLogin(bytes.toString("utf8"));
     if (parsed !== undefined) {

@@ -76,7 +76,7 @@ export interface ConnectorListMergeDeps {
   /** Every identity currently lending `borrowerId` its `connectors` feature, by id and name, in order. */
   readonly connectorLenders: (borrowerId: string) => readonly { readonly identityId: string; readonly name: string }[];
   /** The lender's current bearer, or undefined when its stored login cannot be read right now (expired with no refresh path, say): that lender is simply left out of the merge. */
-  readonly lenderBearer: (identityId: string) => string | undefined;
+  readonly lenderBearer: (identityId: string) => Promise<string | undefined>;
 }
 
 /**
@@ -87,10 +87,13 @@ export function wiredMergeConnectorList(deps: ConnectorListMergeDeps): (identity
     if (identityId === undefined) {
       return bodyText;
     }
-    const lenders = deps.connectorLenders(identityId).flatMap((lender) => {
-      const bearer = deps.lenderBearer(lender.identityId);
-      return bearer === undefined ? [] : [{ identityId: lender.identityId, name: lender.name, bearer }];
-    });
+    const candidates = await Promise.all(
+      deps.connectorLenders(identityId).map(async (lender) => {
+        const bearer = await deps.lenderBearer(lender.identityId);
+        return bearer === undefined ? [] : [{ identityId: lender.identityId, name: lender.name, bearer }];
+      }),
+    );
+    const lenders = candidates.flat();
     if (lenders.length === 0) {
       return bodyText;
     }

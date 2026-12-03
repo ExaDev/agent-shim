@@ -104,7 +104,7 @@ export interface PipelineDeps {
   /**
    * The bearer of the lender the admitting launch's identity chose to serve web search, given that identity's id (taken from the admission, never from a client header), or undefined when it chose none or the lender no longer grants it. Claude Code's web-search side call is then sent on that bearer instead of the borrower's own. Absent when nothing in the configuration lends web search to anyone, so no request is read for it.
    */
-  readonly lendWebSearch?: (identityId: string) => string | undefined;
+  readonly lendWebSearch?: (identityId: string) => Promise<string | undefined>;
 }
 
 /** What the admission step sees of one request. */

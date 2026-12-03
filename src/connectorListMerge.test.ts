@@ -62,7 +62,7 @@ describe("wiredMergeConnectorList", () => {
       httpGet,
       apiBase: "https://api.example",
       connectorLenders: (borrowerId) => (borrowerId === "work" ? [{ identityId: "home", name: "home" }, { identityId: "spare", name: "spare" }] : []),
-      lenderBearer: (id) => (id === "home" ? "home-tok" : undefined),
+      lenderBearer: async (id) => Promise.resolve(id === "home" ? "home-tok" : undefined),
     });
     const body = JSON.stringify({ data: [{ id: "own" }] });
     expect(await wired(undefined, body)).toBe(body);

@@ -13,7 +13,7 @@ import { codexHome, collectCodexStatus, createCodexRoutePorts, runCodexLogout } 
 import type { LayoutPaths } from "../paths";
 import { realSessionFs } from "../agents/realFs";
 import { collectSessionList, showSession } from "../agents/sessions";
-import { realFarmFs, realFsPort, realHeadroomSocketTrust, realIsProcessAlive, realIsProcessRunning, realRunningAmong, realAsyncCredentialPort, realContentSourcePath, realOwnExecutablePath, realRunPort, selfInvocation, spawnDetachedSupervisor, spawnSelfDetached } from "../realPorts";
+import { realFarmFs, realFsPort, realHeadroomSocketTrust, realIsProcessAlive, realIsProcessRunning, realRunningAmong, realAsyncCredentialPort, realContentSourcePath, realOwnExecutablePath, selfInvocation, spawnDetachedSupervisor, spawnSelfDetached } from "../realPorts";
 import { createHeadroomKeeper } from "../headroom/keeper";
 import { HEADROOM_POLL_MS } from "../headroom/supervisor";
 import { requestAccountMove } from "../supervise/registry";
@@ -505,8 +505,8 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
     headroomDecision,
     custody: createCredentialCustody(() => randomUUID()),
     log,
-    mergeConnectorList: wiredMergeConnectorList(paths, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realRunPort, platform: process.platform }),
-    lendWebSearch: wiredLendWebSearch(paths, { fs: realFarmFs, run: realRunPort, platform: process.platform }, logLent),
+    mergeConnectorList: wiredMergeConnectorList(paths, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }),
+    lendWebSearch: wiredLendWebSearch(paths, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, logLent),
   });
 
   const onListenerError = (name: string) => (error: Error): void => {
@@ -722,7 +722,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
           },
           leafFor,
           upstreamFor: (host) => ({ host, port: HTTPS_PORT, tls: true }),
-          rewriteForwardedAuthorization: wiredAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realRunPort, platform: process.platform }, logLent),
+          rewriteForwardedAuthorization: wiredAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, logLent),
           isLiveCapability: isLiveToken,
           ...(wantedTransparentPort === undefined || Number.isNaN(wantedTransparentPort) ? {} : { transparentPort: wantedTransparentPort, ...(transparentCapability === undefined ? {} : { transparentCapability }) }),
           limits: CONNECT_LIMITS,

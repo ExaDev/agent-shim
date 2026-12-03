@@ -26,32 +26,32 @@ describe("toolSurfaceAuthorizationRewriter", () => {
   const lent = [{ id: "home", name: "home", grants: [{ to: "work", features: ["server-tools"] as const }] }, { id: "work", name: "work", toolLogins: { design: "home" } as const }];
   const request = (url: string) => ({ url }) as never;
 
-  it("swaps the bearer, keeping the path, for a surface the borrower chose to lend from a granted lender", () => {
-    expect(build(lent)("api.anthropic.com", request("/v1/design/mcp?x=1"), "work-token")).toEqual({ authorization: "Bearer home-tok", url: "/v1/design/mcp?x=1" });
+  it("swaps the bearer, keeping the path, for a surface the borrower chose to lend from a granted lender", async () => {
+    expect(await build(lent)("api.anthropic.com", request("/v1/design/mcp?x=1"), "work-token")).toEqual({ authorization: "Bearer home-tok", url: "/v1/design/mcp?x=1" });
   });
 
-  it("changes nothing for a surface with no choice, another host, no capability or inference", () => {
+  it("changes nothing for a surface with no choice, another host, no capability or inference", async () => {
     const rewrite = build(lent);
-    expect(rewrite("api.anthropic.com", request("/v1/pages/mcp"), "work-token")).toBeUndefined();
-    expect(rewrite("mcp-proxy.anthropic.com", request("/v1/design/mcp"), "work-token")).toBeUndefined();
-    expect(rewrite("api.anthropic.com", request("/v1/design/mcp"), undefined)).toBeUndefined();
-    expect(rewrite("api.anthropic.com", request("/v1/messages"), "work-token")).toBeUndefined();
+    expect(await rewrite("api.anthropic.com", request("/v1/pages/mcp"), "work-token")).toBeUndefined();
+    expect(await rewrite("mcp-proxy.anthropic.com", request("/v1/design/mcp"), "work-token")).toBeUndefined();
+    expect(await rewrite("api.anthropic.com", request("/v1/design/mcp"), undefined)).toBeUndefined();
+    expect(await rewrite("api.anthropic.com", request("/v1/messages"), "work-token")).toBeUndefined();
   });
 
-  it("reports each lent request by surface and identity names, and none that stayed on the borrower's login", () => {
+  it("reports each lent request by surface and identity names, and none that stayed on the borrower's login", async () => {
     const events: LentRequest[] = [];
     const rewrite = build(lent, (event) => {
       events.push(event);
     });
-    rewrite("api.anthropic.com", request("/v1/design/mcp"), "work-token");
-    rewrite("api.anthropic.com", request("/v1/pages/mcp"), "work-token");
-    rewrite("api.anthropic.com", request("/v1/messages"), "work-token");
+    await rewrite("api.anthropic.com", request("/v1/design/mcp"), "work-token");
+    await rewrite("api.anthropic.com", request("/v1/pages/mcp"), "work-token");
+    await rewrite("api.anthropic.com", request("/v1/messages"), "work-token");
     expect(events).toEqual([{ surface: "design", borrower: "work", lender: "home" }]);
     expect(JSON.stringify(events)).not.toContain("home-tok");
   });
 
-  it("changes nothing once the grant no longer covers server-tools", () => {
+  it("changes nothing once the grant no longer covers server-tools", async () => {
     const revoked = [{ id: "home", name: "home", grants: [{ to: "work", features: ["connectors"] as const }] }, { id: "work", name: "work", toolLogins: { design: "home" } as const }];
-    expect(build(revoked)("api.anthropic.com", request("/v1/design/mcp"), "work-token")).toBeUndefined();
+    expect(await build(revoked)("api.anthropic.com", request("/v1/design/mcp"), "work-token")).toBeUndefined();
   });
 });

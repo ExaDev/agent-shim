@@ -679,7 +679,7 @@ export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: 
     now: Date.now,
   });
   const tools = toolSurfaceAuthorizationRewriter({ identityOfToken, ...toolSurfaceLendingDeps(paths, loginPorts, onLent) });
-  return (host, request, tunnelToken) => connector(host, request, tunnelToken) ?? tools(host, request, tunnelToken);
+  return async (host, request, tunnelToken) => (await connector(host, request, tunnelToken)) ?? (await tools(host, request, tunnelToken));
 }
 
 /** What lending a tool surface needs beyond who the borrower is: every identity's grants and tool-login choices read fresh from `paths`, the lenders' logins and the clock. */
@@ -694,9 +694,9 @@ function toolSurfaceLendingDeps(paths: LayoutPaths, loginPorts: LenderLoginPorts
 }
 
 /** `PipelineDeps.lendWebSearch` wired to this machine: the bearer of the lender an identity chose for web search, while that lender still grants it `server-tools`. */
-export function wiredLendWebSearch(paths: LayoutPaths, loginPorts: LenderLoginPorts, onLent?: (lent: LentRequest) => void): (identityId: string) => string | undefined {
+export function wiredLendWebSearch(paths: LayoutPaths, loginPorts: LenderLoginPorts, onLent?: (lent: LentRequest) => void): (identityId: string) => Promise<string | undefined> {
   const deps = toolSurfaceLendingDeps(paths, loginPorts, onLent);
-  return (identityId) => lendingBearer(deps, identityId, "web-search");
+  return async (identityId) => lendingBearer(deps, identityId, "web-search");
 }
 
 /**
@@ -714,8 +714,8 @@ export function wiredMergeConnectorList(paths: LayoutPaths, apiBase: string, log
           ? [{ identityId: entry.id, name: entry.name }]
           : [],
       ),
-    lenderBearer: (identityId) => {
-      const login = readLenderLogin(loginPorts, paths.identitiesDir, identityId);
+    lenderBearer: async (identityId) => {
+      const login = await readLenderLogin(loginPorts, paths.identitiesDir, identityId);
       return login !== undefined && lenderLoginUsable(login, Date.now(), CONNECTOR_LENDER_LOGIN_GRACE_MS) ? login.token : undefined;
     },
   });

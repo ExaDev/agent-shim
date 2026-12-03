@@ -181,11 +181,11 @@ describe("serveRouted", () => {
     }
 
     it("sends the search side call on the lender's bearer, the route still reading the whole body", async () => {
-      expect(await served(SEARCH, (id) => (id === "borrower" ? "lender-token" : undefined))).toEqual({ authorization: "Bearer lender-token", body: SEARCH });
+      expect(await served(SEARCH, async (id) => Promise.resolve(id === "borrower" ? "lender-token" : undefined))).toEqual({ authorization: "Bearer lender-token", body: SEARCH });
     });
 
     it("leaves a conversation request, and every request when nothing is wired, on the borrower's own login", async () => {
-      expect(await served(CHAT, () => "lender-token")).toEqual({ authorization: "Bearer borrower", body: CHAT });
+      expect(await served(CHAT, async () => Promise.resolve("lender-token"))).toEqual({ authorization: "Bearer borrower", body: CHAT });
       expect(await served(SEARCH, undefined)).toEqual({ authorization: "Bearer borrower", body: SEARCH });
     });
   });
