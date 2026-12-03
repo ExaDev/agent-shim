@@ -1,0 +1,479 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/transcript/tokens.ts (foldTokens sums the usage of every response once)",
+      "id": "statusline-transcript.fold-tokens",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 0,
+                "outputTokens": 0
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "",
+              "not json",
+              "[]",
+              "5",
+              "null",
+              "{\"type\":\"user\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 0,
+                "outputTokens": 0
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "m1",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":9,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "m1",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 10,
+                  "outputTokens": 9
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 10,
+                "outputTokens": 9
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m2\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "m2",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 20,
+                "outputTokens": 10
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":1000},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":2,\"output_tokens\":7,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":5000},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m2\",\"usage\":{\"input_tokens\":1,\"output_tokens\":1,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "m2",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 1,
+                  "outputTokens": 1
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 100,
+                "cacheReadTokens": 5000,
+                "inputTokens": 11,
+                "outputTokens": 8
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":8,\"output_tokens\":3,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "m1",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":10,\"output_tokens\":6,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "10|6|0|0",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 10,
+                  "outputTokens": 6
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 20,
+                "outputTokens": 11
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":3},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":3},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"usage\":{\"output_tokens\":3},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "undefined|3|undefined|undefined",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 0,
+                  "outputTokens": 3
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 3,
+                "outputTokens": 3
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":1.9,\"output_tokens\":2.5,\"cache_creation_input_tokens\":3.5,\"cache_read_input_tokens\":4.9},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":2.7,\"output_tokens\":2.5,\"cache_creation_input_tokens\":3.5,\"cache_read_input_tokens\":4.9},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "m1",
+                "usage": {
+                  "cacheCreationTokens": 3,
+                  "cacheReadTokens": 4,
+                  "inputTokens": 2,
+                  "outputTokens": 2
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 3,
+                "cacheReadTokens": 4,
+                "inputTokens": 2,
+                "outputTokens": 2
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":1.5,\"output_tokens\":2,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":1.5,\"output_tokens\":2,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":1.4,\"output_tokens\":2,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "1.4|2|0|0",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 1,
+                  "outputTokens": 2
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 2,
+                "outputTokens": 4
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":-5,\"output_tokens\":\"x\",\"cache_read_input_tokens\":null},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "m1",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 0,
+                  "outputTokens": 0
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 0,
+                "outputTokens": 0
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"\",\"usage\":{\"input_tokens\":1,\"output_tokens\":1,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"\",\"usage\":{\"input_tokens\":1,\"output_tokens\":1,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "1|1|0|0",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 1,
+                  "outputTokens": 1
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 1,
+                "outputTokens": 1
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"usage\":{\"input_tokens\":4,\"output_tokens\":4,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "m1",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 4,
+                  "outputTokens": 4
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 4,
+                "outputTokens": 4
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"message\":{\"usage\":{\"input_tokens\":9,\"output_tokens\":9,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"id\":\"u\"}}",
+              "{\"type\":\"assistant\"}",
+              "{\"type\":\"assistant\",\"message\":\"x\"}",
+              "{\"type\":\"assistant\",\"message\":{\"usage\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"a\",\"usage\":{\"input_tokens\":1,\"output_tokens\":1,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "a",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 1,
+                  "outputTokens": 1
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 1,
+                "outputTokens": 1
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"a\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"user\"}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"a\",\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"a\",\"usage\":{\"input_tokens\":12,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "a",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 12,
+                  "outputTokens": 5
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 12,
+                "outputTokens": 5
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"z\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"z\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}",
+              "{\"type\":\"assistant\",\"message\":{\"id\":\"z\",\"usage\":{\"input_tokens\":0,\"output_tokens\":1,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0},\"content\":[]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": {
+                "key": "z",
+                "usage": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 0,
+                  "outputTokens": 1
+                }
+              },
+              "totals": {
+                "cacheCreationTokens": 0,
+                "cacheReadTokens": 0,
+                "inputTokens": 0,
+                "outputTokens": 1
+              }
+            }
+          },
+          "fn": "foldTranscriptTokens"
+        }
+      ]
+    }
+  ]
+}

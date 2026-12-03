@@ -41,6 +41,7 @@ use agent_shim_core::statusline_settings::{
 use agent_shim_core::style::{
     Bands, BarStyle, Gradient, OkRole, draw_bar, format_duration, format_tokens, status_color,
 };
+use agent_shim_core::tokens::{TokenState, fold_tokens};
 use agent_shim_core::truncate::{truncate_to_columns, truncate_with_ellipsis};
 use agent_shim_core::width::{draws_nothing, string_width};
 use serde_json::{Value, json};
@@ -110,6 +111,7 @@ fn registered(name: &str) -> bool {
             | "packLines"
             | "layoutRows"
             | "compactUnits"
+            | "foldTranscriptTokens"
             | "durationSegment"
             | "sessionNameSegment"
             | "addedDirsRow"
@@ -660,6 +662,17 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 Value::Object(parts)
             }
         ))),
+        "foldTranscriptTokens" => {
+            let mut state = TokenState::default();
+            for line in args.first()?.as_array()?.iter().filter_map(Value::as_str) {
+                if let Ok(record) = serde_json::from_str::<Value>(line)
+                    && record.is_object()
+                {
+                    state = fold_tokens(&state, &record);
+                }
+            }
+            Some(state.to_json())
+        }
         "formatElapsed" => Some(json!(format_elapsed(args.first()?.as_f64()?))),
         "formatSpan" => Some(json!(format_span(args.first()?.as_f64()?))),
         "formatAgo" => Some(json!(format_ago(

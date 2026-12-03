@@ -21,6 +21,7 @@ pub mod session_format;
 pub mod speed;
 pub mod statusline_settings;
 pub mod style;
+pub mod tokens;
 pub mod truncate;
 /// Generated data, kept as `scripts/width-tables.mjs` writes it.
 #[rustfmt::skip]

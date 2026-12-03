@@ -20,10 +20,11 @@ import { addedDirsRow } from "../statusline/elements/rows/addedDirs";
 import { compactionsRow } from "../statusline/elements/rows/compactions";
 import { memoryRow } from "../statusline/elements/rows/memory";
 import { tokensRow } from "../statusline/elements/rows/tokens";
+import { parseTranscriptRecord } from "../statusline/transcript/record";
+import { EMPTY_TOKEN_STATE, foldTokens, type TokenState } from "../statusline/transcript/tokens";
 import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/sessionFormat";
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
 import { EMPTY_SESSION_STATE, sessionFactsOf } from "../statusline/transcript/session";
-import { EMPTY_TOKEN_STATE } from "../statusline/transcript/tokens";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { modelSegment } from "../statusline/elements/header/model";
@@ -312,6 +313,16 @@ export const statuslineTable: CaseTable = {
   compactionsRow: (spec) => drawnRow(compactionsRow(renderContext(spec))),
   memoryRow: (spec) => drawnRow(memoryRow(renderContext(spec))),
   tokensRow: (spec) => drawnRow(tokensRow(renderContext(spec))),
+  foldTranscriptTokens: (lines) => {
+    let state: TokenState = EMPTY_TOKEN_STATE;
+    for (const line of z.array(z.string()).parse(lines)) {
+      const record = parseTranscriptRecord(line);
+      if (record !== undefined) {
+        state = foldTokens(state, record);
+      }
+    }
+    return plain(state);
+  },
   formatElapsed: (ms) => formatElapsed(numeric(ms)),
   formatSpan: (ms) => formatSpan(numeric(ms)),
   formatAgo: (ms, language) => formatAgo(numeric(ms), translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language))),
