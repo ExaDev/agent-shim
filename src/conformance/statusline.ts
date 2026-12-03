@@ -14,6 +14,17 @@ import { projectSegment } from "../statusline/elements/header/project";
 import { providerSegment } from "../statusline/elements/header/provider";
 import { versionSegment } from "../statusline/elements/header/version";
 import { accountSegment } from "../statusline/elements/header/account";
+import { durationSegment } from "../statusline/elements/header/duration";
+import { sessionNameSegment } from "../statusline/elements/header/sessionName";
+import { addedDirsRow } from "../statusline/elements/rows/addedDirs";
+import { compactionsRow } from "../statusline/elements/rows/compactions";
+import { memoryRow } from "../statusline/elements/rows/memory";
+import { tokensRow } from "../statusline/elements/rows/tokens";
+import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/sessionFormat";
+import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
+import { EMPTY_SESSION_STATE, sessionFactsOf } from "../statusline/transcript/session";
+import { EMPTY_TOKEN_STATE } from "../statusline/transcript/tokens";
+import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { modelSegment } from "../statusline/elements/header/model";
 import { routeSegment } from "../statusline/elements/header/route";
@@ -166,6 +177,15 @@ function renderContext(value: unknown): RenderContext {
       colour: z.boolean(),
       env: z.record(z.string(), z.string()).default({}),
       transcriptIdentity: z.strictObject({ model: z.string().optional(), advisor: z.string().optional() }).default({}),
+      now: z.number().default(0),
+      memoryUse: z.strictObject({ usedBytes: z.number(), totalBytes: z.number() }).optional(),
+      transcript: z
+        .strictObject({
+          complete: z.boolean(),
+          session: z.strictObject({ title: z.string(), startedAtMs: z.number(), lastResponseAtMs: z.number(), compactions: z.number() }).partial().default({}),
+          tokens: z.strictObject({ inputTokens: z.number(), outputTokens: z.number(), cacheCreationTokens: z.number(), cacheReadTokens: z.number() }).partial().default({}),
+        })
+        .optional(),
     })
     .parse(value);
   const payload = parseClientPayload(spec.payload);
@@ -176,17 +196,34 @@ function renderContext(value: unknown): RenderContext {
     summary,
     view: viewOf(payload),
     payload,
-    nowMs: 0,
+    nowMs: spec.now,
     terminalWidth: 80,
     width: 76,
     settings,
     t: translatorFor(settings.language),
     palette: createPalette(settings.colours, spec.colour),
-    ports: { env: spec.env, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: { locale: "en-GB", timeZone: "UTC" }, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: nothing, entryKind: nothing, realPath: nothing, modifiedAtMs: nothing, fileSize: nothing, absolutePath: (path) => path, memoryUse: nothing },
+    ports: { env: spec.env, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: { locale: "en-GB", timeZone: "UTC" }, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: nothing, entryKind: nothing, realPath: nothing, modifiedAtMs: nothing, fileSize: nothing, absolutePath: (path) => path, memoryUse: () => spec.memoryUse },
     transcriptIdentity: () => ({ model: spec.transcriptIdentity.model, advisor: spec.transcriptIdentity.advisor }),
-    transcript: nothing,
+    transcript: () =>
+      spec.transcript === undefined
+        ? undefined
+        : {
+            bytes: 0,
+            complete: spec.transcript.complete,
+            session: { ...sessionFactsOf(EMPTY_SESSION_STATE), ...spec.transcript.session },
+            tokens: { ...EMPTY_TOKEN_STATE.totals, ...spec.transcript.tokens },
+            activity: activityFactsOf(EMPTY_ACTIVITY_STATE, spec.now, { bashMs: 0 }),
+          },
     contextFrame: () => payload.context_window,
   };
+}
+
+/** The cells a bar of a row is drawn at in a case. */
+const CASE_BAR_CELLS = 10;
+
+/** What a row drew, as a case compares it: lines of text, or bars each drawn at `CASE_BAR_CELLS` cells. */
+function drawnRow(output: RowOutput): unknown {
+  return output.kind === "text" ? { kind: "text", lines: [...output.lines] } : { kind: "bars", cells: output.cells.map((cell) => ({ prefix: cell.prefix, suffix: cell.suffix, bar: cell.draw(CASE_BAR_CELLS) })) };
 }
 
 /** The path levels a case names. */
@@ -269,6 +306,15 @@ export const statuslineTable: CaseTable = {
   },
   parseClientPayload: (raw) => plain(parseClientPayload(raw)),
   viewOf: (raw) => plain(viewOf(parseClientPayload(raw))),
+  durationSegment: (spec) => durationSegment(renderContext(spec)) ?? null,
+  sessionNameSegment: (spec) => sessionNameSegment(renderContext(spec)) ?? null,
+  addedDirsRow: (spec) => drawnRow(addedDirsRow(renderContext(spec))),
+  compactionsRow: (spec) => drawnRow(compactionsRow(renderContext(spec))),
+  memoryRow: (spec) => drawnRow(memoryRow(renderContext(spec))),
+  tokensRow: (spec) => drawnRow(tokensRow(renderContext(spec))),
+  formatElapsed: (ms) => formatElapsed(numeric(ms)),
+  formatSpan: (ms) => formatSpan(numeric(ms)),
+  formatAgo: (ms, language) => formatAgo(numeric(ms), translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language))),
   accountSegment: (spec) => accountSegment(renderContext(spec)) ?? null,
   advisorSegment: (spec) => advisorSegment(renderContext(spec)) ?? null,
   modelSegment: (spec) => modelSegment(renderContext(spec)) ?? null,

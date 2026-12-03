@@ -4,15 +4,24 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use crate::bar_grid::BarCell;
 use crate::colour::ColourSetting;
 use crate::cost::format_usd;
 use crate::graphemes::graphemes_of;
+use crate::layout::RowOutput;
+use crate::memory::format_bytes;
 use crate::messages::translate;
+use crate::messages::write_around;
 use crate::model_id::parse_claude_model_id;
+use crate::numbers::written_percent;
 use crate::palette::Palette;
 use crate::platform::{ModelPlatform, is_bedrock_model_id, model_platform_of};
 use crate::project_path::{PathLevels, added_dir_names, format_project_path};
 use crate::sanitise::bounded_display_text;
+use crate::session_format::format_elapsed;
+use crate::style::{
+    Bands, BarStyle, Gradient, OkRole, draw_bar, format_tokens, status_color, with_color,
+};
 
 /// Everything a segment needs to draw itself.
 pub struct Context<'a> {
@@ -28,6 +37,12 @@ pub struct Context<'a> {
     /// The model and advisor of the newest assistant record in the session's transcript.
     pub served_model: Option<&'a str>,
     pub advisor_model: Option<&'a str>,
+    /// The time the statusline is drawn at, in milliseconds since the epoch.
+    pub now_ms: f64,
+    /// What the session's transcript says, or `None` when the client names none or it cannot be read.
+    pub transcript: Option<&'a Value>,
+    /// The machine's memory in use and in total, in bytes.
+    pub memory_use: Option<(f64, f64)>,
 }
 
 impl Context<'_> {
@@ -554,4 +569,210 @@ pub fn advisor_segment(context: &Context<'_>) -> Option<String> {
     }
     let advisor = bounded_display_text(&prettify_model_id(context.advisor_model?));
     (!advisor.is_empty()).then(|| context.t("advisor.name", &[("name", advisor)]))
+}
+
+/// How long the session has run, from the first timestamp in its transcript, or `None` when the transcript has none.
+pub fn duration_segment(context: &Context<'_>) -> Option<String> {
+    let started = context.transcript?["session"]["startedAtMs"].as_f64()?;
+    Some(format!(
+        "\u{23F1}\u{FE0F}  {}",
+        format_elapsed(context.now_ms - started)
+    ))
+}
+
+/// The name `/rename` gave the session, else the name Claude Code generated for it, or `None` when the transcript holds neither.
+pub fn session_name_segment(context: &Context<'_>) -> Option<String> {
+    context.transcript?["session"]["title"]
+        .as_str()
+        .map(str::to_owned)
+}
+
+/// The directories added to the session on a line of their own, when `project.addedDirsLayout` is `row`; the project segment carries them otherwise.
+pub fn added_dirs_row(context: &Context<'_>) -> RowOutput {
+    let dirs: Vec<String> = context
+        .payload
+        .get("workspace")
+        .and_then(|workspace| workspace.get("added_dirs"))
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .filter_map(|dir| dir.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    let (names, more) = added_dir_names(&dirs);
+    if context.settings["project"]["addedDirsLayout"].as_str() != Some("row") || names.is_empty() {
+        return RowOutput::Lines(Vec::new());
+    }
+    let label = |text: &str| context.paint("label", text);
+    let mut drawn: Vec<String> = names.iter().map(|name| label(name)).collect();
+    if more > 0 {
+        drawn.push(label(&context.t("more", &[("count", more.to_string())])));
+    }
+    let separator = label(&context.t("list.separator", &[]));
+    let line = write_around(
+        context.language(),
+        "addedDirs.label",
+        &drawn.join(&separator),
+        &label,
+        None,
+    )
+    .unwrap_or_default();
+    RowOutput::Lines(vec![line])
+}
+
+/// Everything a bar needs to draw itself later, owned: the colours, the bands and the bar's own choices.
+struct OwnedBarStyle {
+    colours: Value,
+    enabled: bool,
+    bands: Bands,
+    ok_role: OkRole,
+    gradient: Gradient,
+    filled: String,
+    empty: String,
+}
+
+impl OwnedBarStyle {
+    fn of(context: &Context<'_>, ok_role: OkRole) -> Self {
+        let bands = &context.settings["bands"];
+        Self {
+            colours: context.settings["colours"].clone(),
+            enabled: context.colour_enabled,
+            bands: Bands {
+                warn_at: bands["warnAt"].as_f64().unwrap_or(70.0),
+                critical_at: bands["criticalAt"].as_f64().unwrap_or(90.0),
+            },
+            ok_role,
+            gradient: match context.settings["bar"]["gradient"].as_str() {
+                Some("use") => Gradient::Use,
+                Some("width") => Gradient::Width,
+                _ => Gradient::Off,
+            },
+            filled: context.settings["bar"]["filled"]
+                .as_str()
+                .unwrap_or("\u{2588}")
+                .to_owned(),
+            empty: context.settings["bar"]["empty"]
+                .as_str()
+                .unwrap_or("\u{2591}")
+                .to_owned(),
+        }
+    }
+
+    /// Runs `with` over the style as the drawing functions take it.
+    fn with_style<T>(&self, with: impl FnOnce(&BarStyle<'_>) -> T) -> T {
+        let colours = self.colours.clone();
+        let lookup = move |name: &str| match colours.get(name)? {
+            Value::Number(number) => number
+                .as_u64()
+                .and_then(|index| u32::try_from(index).ok())
+                .map(ColourSetting::Index),
+            Value::String(text) => Some(ColourSetting::Text(text.clone())),
+            _ => None,
+        };
+        let palette = Palette {
+            colours: &lookup,
+            enabled: self.enabled,
+        };
+        let style = BarStyle {
+            bands: self.bands,
+            palette: &palette,
+            ok_role: self.ok_role,
+            gradient: self.gradient,
+            band_fraction: None,
+            filled: &self.filled,
+            empty: &self.empty,
+        };
+        with(&style)
+    }
+}
+
+/// The machine's memory in use, as a bar with the figures beside it.
+pub fn memory_row(context: &Context<'_>) -> RowOutput {
+    let mut cells = Vec::new();
+    if let Some((used, total)) = context.memory_use.filter(|(_, total)| *total > 0.0) {
+        let style = OwnedBarStyle::of(context, OkRole::Usage);
+        let fraction = (used / total).clamp(0.0, 1.0);
+        let percent = style.with_style(|bar| {
+            with_color(
+                &status_color(fraction, true, bar),
+                &format!("{}%", written_percent(fraction * 100.0)),
+            )
+        });
+        let prefix = context.paint("label", &format!("{} ", context.t("memory.label", &[])));
+        let suffix = format!(
+            " {percent} ({} / {})",
+            format_bytes(used),
+            format_bytes(total)
+        );
+        cells.push(BarCell {
+            prefix,
+            suffix,
+            draw: Box::new(move |width| style.with_style(|bar| draw_bar(fraction, width, bar))),
+        });
+    }
+    RowOutput::Bars(cells)
+}
+
+/// How many times the session's context has been compacted, counted from the transcript's compaction markers; nothing is drawn until the first.
+pub fn compactions_row(context: &Context<'_>) -> RowOutput {
+    let Some(transcript) = context.transcript else {
+        return RowOutput::Lines(Vec::new());
+    };
+    let count = transcript["session"]["compactions"].as_f64().unwrap_or(0.0);
+    if count == 0.0 {
+        return RowOutput::Lines(Vec::new());
+    }
+    let complete = transcript["complete"].as_bool().unwrap_or(false);
+    let shown = format!("{count}{}", if complete { "" } else { "+" });
+    RowOutput::Lines(vec![context.paint(
+        "label",
+        &context.t("compactions.label", &[("count", shown)]),
+    )])
+}
+
+/// The tokens the whole session has used, summed over every response in its transcript, with the input, output and cache shares beside the total.
+pub fn tokens_row(context: &Context<'_>) -> RowOutput {
+    let Some(transcript) = context.transcript else {
+        return RowOutput::Lines(Vec::new());
+    };
+    let tokens = &transcript["tokens"];
+    let count = |key: &str| tokens[key].as_f64().unwrap_or(0.0);
+    let total = count("inputTokens")
+        + count("outputTokens")
+        + count("cacheCreationTokens")
+        + count("cacheReadTokens");
+    if total == 0.0 {
+        return RowOutput::Lines(Vec::new());
+    }
+    let mut parts = vec![
+        context.t(
+            "tokens.input",
+            &[("count", format_tokens(count("inputTokens")))],
+        ),
+        context.t(
+            "tokens.output",
+            &[("count", format_tokens(count("outputTokens")))],
+        ),
+    ];
+    let cached = count("cacheCreationTokens") + count("cacheReadTokens");
+    if cached > 0.0 {
+        parts.push(context.t("tokens.cache", &[("count", format_tokens(cached))]));
+    }
+    let complete = transcript["complete"].as_bool().unwrap_or(false);
+    let summary = context.t(
+        "tokens.summary",
+        &[
+            (
+                "total",
+                format!(
+                    "{}{}",
+                    format_tokens(total),
+                    if complete { "" } else { "+" }
+                ),
+            ),
+            ("parts", parts.join(&context.t("list.separator", &[]))),
+        ],
+    );
+    RowOutput::Lines(vec![context.paint("label", &summary)])
 }

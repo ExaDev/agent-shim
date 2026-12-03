@@ -17,6 +17,7 @@ pub mod payload;
 pub mod platform;
 pub mod project_path;
 pub mod sanitise;
+pub mod session_format;
 pub mod speed;
 pub mod statusline_settings;
 pub mod style;

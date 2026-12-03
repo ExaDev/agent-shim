@@ -196,6 +196,13 @@
         "ts": []
       }
     },
+    "function/statusline-rows.json": {
+      "cases": 6,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-settings.json": {
       "cases": 6,
       "skip": {

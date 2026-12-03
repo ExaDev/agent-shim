@@ -1,0 +1,1871 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements (sessionFormat.ts formatElapsed, formatSpan and formatAgo)",
+      "id": "statusline-rows.elapsed",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            0
+          ],
+          "expect": {
+            "value": "<1m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            0
+          ],
+          "expect": {
+            "value": "<1s"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            1
+          ],
+          "expect": {
+            "value": "<1m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            1
+          ],
+          "expect": {
+            "value": "<1s"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            59999
+          ],
+          "expect": {
+            "value": "<1m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            59999
+          ],
+          "expect": {
+            "value": "59s"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            60000
+          ],
+          "expect": {
+            "value": "1m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            60000
+          ],
+          "expect": {
+            "value": "1m 0s"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            300000
+          ],
+          "expect": {
+            "value": "5m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            300000
+          ],
+          "expect": {
+            "value": "5m 0s"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            3599999
+          ],
+          "expect": {
+            "value": "59m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            3599999
+          ],
+          "expect": {
+            "value": "59m 59s"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            3600000
+          ],
+          "expect": {
+            "value": "1h 0m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            3600000
+          ],
+          "expect": {
+            "value": "1h 0m"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            3900000
+          ],
+          "expect": {
+            "value": "1h 5m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            3900000
+          ],
+          "expect": {
+            "value": "1h 5m"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            91800000
+          ],
+          "expect": {
+            "value": "25h 30m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            91800000
+          ],
+          "expect": {
+            "value": "25h 30m"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            -5
+          ],
+          "expect": {
+            "value": "<1m"
+          },
+          "fn": "formatElapsed"
+        },
+        {
+          "args": [
+            -5
+          ],
+          "expect": {
+            "value": "<1s"
+          },
+          "fn": "formatSpan"
+        },
+        {
+          "args": [
+            -1,
+            "en"
+          ],
+          "expect": {
+            "value": "just now"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            0,
+            "en"
+          ],
+          "expect": {
+            "value": "0s ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            999,
+            "en"
+          ],
+          "expect": {
+            "value": "0s ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            12000,
+            "en"
+          ],
+          "expect": {
+            "value": "12s ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            59999,
+            "en"
+          ],
+          "expect": {
+            "value": "59s ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            60000,
+            "en"
+          ],
+          "expect": {
+            "value": "1m ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            330000,
+            "en"
+          ],
+          "expect": {
+            "value": "5m ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            3600000,
+            "en"
+          ],
+          "expect": {
+            "value": "1h ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            7500000,
+            "en"
+          ],
+          "expect": {
+            "value": "2h 5m ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            86340000,
+            "en"
+          ],
+          "expect": {
+            "value": "23h 59m ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            86400000,
+            "en"
+          ],
+          "expect": {
+            "value": "1d ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            273600000,
+            "en"
+          ],
+          "expect": {
+            "value": "3d 4h ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            259200000,
+            "en"
+          ],
+          "expect": {
+            "value": "3d ago"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            -1,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "刚刚"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            0,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "0s前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            999,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "0s前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            12000,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "12s前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            59999,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "59s前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            60000,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "1m前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            330000,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "5m前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            3600000,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "1h前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            7500000,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "2h 5m前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            86340000,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "23h 59m前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            86400000,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "1d前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            273600000,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "3d 4h前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            259200000,
+            "zh-Hans"
+          ],
+          "expect": {
+            "value": "3d前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            -1,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "剛剛"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            0,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "0s前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            999,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "0s前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            12000,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "12s前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            59999,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "59s前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            60000,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "1m前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            330000,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "5m前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            3600000,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "1h前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            7500000,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "2h 5m前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            86340000,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "23h 59m前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            86400000,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "1d前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            273600000,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "3d 4h前"
+          },
+          "fn": "formatAgo"
+        },
+        {
+          "args": [
+            259200000,
+            "zh-Hant"
+          ],
+          "expect": {
+            "value": "3d前"
+          },
+          "fn": "formatAgo"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements (duration.ts and sessionName.ts)",
+      "id": "statusline-rows.duration",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "durationSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "durationSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "startedAtMs": 4600000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "⏱️  1h 30m"
+          },
+          "fn": "durationSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "startedAtMs": 9980000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "⏱️  <1m"
+          },
+          "fn": "durationSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "startedAtMs": 10060000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "⏱️  <1m"
+          },
+          "fn": "durationSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "sessionNameSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "sessionNameSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "title": "refactor the parser"
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "refactor the parser"
+          },
+          "fn": "sessionNameSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements (rows/addedDirs.ts)",
+      "id": "statusline-rows.added-dirs",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "addedDirsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {
+                "cwd": "/srv/x",
+                "workspace": {
+                  "added_dirs": [
+                    "/a/lib"
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "addedDirsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {
+                "cwd": "/srv/x",
+                "workspace": {
+                  "added_dirs": [
+                    "/a/lib",
+                    "/b/docs"
+                  ]
+                }
+              },
+              "settings": {
+                "project": {
+                  "addedDirsLayout": "row"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Added dirs: lib, docs"
+              ]
+            }
+          },
+          "fn": "addedDirsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 10000000,
+              "payload": {
+                "cwd": "/srv/x",
+                "workspace": {
+                  "added_dirs": [
+                    "/a/lib",
+                    "/b/docs"
+                  ]
+                }
+              },
+              "settings": {
+                "project": {
+                  "addedDirsLayout": "row"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Added dirs: lib, docs"
+              ]
+            }
+          },
+          "fn": "addedDirsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {
+                "cwd": "/srv/x",
+                "workspace": {
+                  "added_dirs": [
+                    "/1/a",
+                    "/2/b",
+                    "/3/c",
+                    "/4/d",
+                    "/5/e",
+                    "/6/f",
+                    "/7/g"
+                  ]
+                }
+              },
+              "settings": {
+                "project": {
+                  "addedDirsLayout": "row"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Added dirs: a, b, c, d, e, +2 more"
+              ]
+            }
+          },
+          "fn": "addedDirsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 10000000,
+              "payload": {
+                "cwd": "/srv/x",
+                "workspace": {
+                  "added_dirs": [
+                    "/1/a",
+                    "/2/b",
+                    "/3/c",
+                    "/4/d",
+                    "/5/e",
+                    "/6/f",
+                    "/7/g"
+                  ]
+                }
+              },
+              "settings": {
+                "language": "zh-Hans",
+                "project": {
+                  "addedDirsLayout": "row"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "附加目录：a，b，c，d，e，另有 2 个"
+              ]
+            }
+          },
+          "fn": "addedDirsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {
+                "cwd": "/srv/x",
+                "workspace": {
+                  "added_dirs": []
+                }
+              },
+              "settings": {
+                "project": {
+                  "addedDirsLayout": "row"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "addedDirsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {
+                "cwd": "/srv/x"
+              },
+              "settings": {
+                "project": {
+                  "addedDirsLayout": "row"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "addedDirsRow"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements (rows/compactions.ts)",
+      "id": "statusline-rows.compactions",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "compactionsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "compactionsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "compactions": 0
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "compactionsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "compactions": 2
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Compactions: 2"
+              ]
+            }
+          },
+          "fn": "compactionsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": false,
+                "session": {
+                  "compactions": 2
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Compactions: 2+"
+              ]
+            }
+          },
+          "fn": "compactionsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "compactions": 3
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Compactions: 3"
+              ]
+            }
+          },
+          "fn": "compactionsRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "session": {
+                  "compactions": 3
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "壓縮次數：3"
+              ]
+            }
+          },
+          "fn": "compactionsRow"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements (rows/tokens.ts)",
+      "id": "statusline-rows.tokens",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "tokensRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tokens": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 0,
+                  "outputTokens": 0
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "tokensRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tokens": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 100,
+                  "outputTokens": 50
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Tokens 150 (in: 100, out: 50)"
+              ]
+            }
+          },
+          "fn": "tokensRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tokens": {
+                  "cacheCreationTokens": 90000,
+                  "cacheReadTokens": 1500000,
+                  "inputTokens": 12345,
+                  "outputTokens": 678
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Tokens 1.6M (in: 12k, out: 678, cache: 1.6M)"
+              ]
+            }
+          },
+          "fn": "tokensRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": false,
+                "tokens": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 999,
+                  "outputTokens": 1
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Tokens 1.0k+ (in: 999, out: 1)"
+              ]
+            }
+          },
+          "fn": "tokensRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tokens": {
+                  "cacheCreationTokens": 0,
+                  "cacheReadTokens": 12,
+                  "inputTokens": 2000000,
+                  "outputTokens": 3500
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Tokens 2.0M (in: 2M, out: 3.5k, cache: 12)"
+              ]
+            }
+          },
+          "fn": "tokensRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tokens": {
+                  "cacheCreationTokens": 30,
+                  "cacheReadTokens": 0,
+                  "inputTokens": 10,
+                  "outputTokens": 20
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Tokens 60 (in: 10, out: 20, cache: 30)"
+              ]
+            }
+          },
+          "fn": "tokensRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "tokens": {
+                  "inputTokens": 5000,
+                  "outputTokens": 5000
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "词元 10k（输入 5.0k，输出 5.0k）"
+              ]
+            }
+          },
+          "fn": "tokensRow"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements (rows/memory.ts)",
+      "id": "statusline-rows.memory",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 0,
+                "usedBytes": 0
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 16000000000,
+                "usedBytes": 8000000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "RAM ",
+                  "suffix": " 50% (7.5 GB / 15 GB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 16000000000,
+                "usedBytes": 16000000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████████]",
+                  "prefix": "RAM ",
+                  "suffix": " 100% (15 GB / 15 GB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 16000000000,
+                "usedBytes": 1000000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█░░░░░░░░░]",
+                  "prefix": "RAM ",
+                  "suffix": " 6.3% (954 MB / 15 GB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 16000000000,
+                "usedBytes": 15000000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "RAM ",
+                  "suffix": " 93.8% (14 GB / 15 GB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 16000000000,
+                "usedBytes": 12000000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[33m████████\u001b[90m░░\u001b[0m]",
+                  "prefix": "RAM ",
+                  "suffix": " \u001b[33m75%\u001b[0m (11 GB / 15 GB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 16000000000,
+                "usedBytes": 15500000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[31m██████████\u001b[90m\u001b[0m]",
+                  "prefix": "RAM ",
+                  "suffix": " \u001b[31m96.9%\u001b[0m (14 GB / 15 GB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 8000000000,
+                "usedBytes": 3000000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": {
+                "bar": {
+                  "gradient": "use"
+                },
+                "colours": {
+                  "critical": "#e74c3c",
+                  "usage": "#2ecc71",
+                  "usageWarning": "#f1c40f"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[38;2;150;200;61m████\u001b[90m░░░░░░\u001b[0m]",
+                  "prefix": "RAM ",
+                  "suffix": " \u001b[38;2;46;204;113m37.5%\u001b[0m (2.8 GB / 7.5 GB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 8000000000,
+                "usedBytes": 3000000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": {
+                "bar": {
+                  "gradient": "width",
+                  "width": 6
+                },
+                "colours": {
+                  "critical": "#e74c3c",
+                  "usage": "#2ecc71"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[38;2;46;204;113m█\u001b[38;2;67;190;107m█\u001b[38;2;87;176;101m█\u001b[38;2;108;161;95m█\u001b[90m░░░░░░\u001b[0m]",
+                  "prefix": "RAM ",
+                  "suffix": " \u001b[38;2;46;204;113m37.5%\u001b[0m (2.8 GB / 7.5 GB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 1000000000,
+                "usedBytes": 500000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "RAM ",
+                  "suffix": " 50% (477 MB / 954 MB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 2000000000000,
+                "usedBytes": 1000000000000
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "RAM ",
+                  "suffix": " 50% (931 GB / 1.8 TB)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 10,
+                "usedBytes": -5
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[░░░░░░░░░░]",
+                  "prefix": "RAM ",
+                  "suffix": " 0% (0 B / 10 B)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "memoryUse": {
+                "totalBytes": 10,
+                "usedBytes": 20
+              },
+              "now": 10000000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████████]",
+                  "prefix": "RAM ",
+                  "suffix": " 100% (20 B / 10 B)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "memoryRow"
+        }
+      ]
+    }
+  ]
+}

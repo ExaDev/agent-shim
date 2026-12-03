@@ -11,11 +11,13 @@ use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::elements::{
-    Context, account_segment, advisor_segment, cost_segment, effort_segment, identity_segment,
-    model_segment, project_segment, provider_segment, route_segment, version_segment,
+    Context, account_segment, added_dirs_row, advisor_segment, compactions_row, cost_segment,
+    duration_segment, effort_segment, identity_segment, memory_row, model_segment, project_segment,
+    provider_segment, route_segment, session_name_segment, tokens_row, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::keys::{KEYS, format_statusline_keys};
+use agent_shim_core::layout::RowOutput as DrawnOutput;
 use agent_shim_core::layout::{
     DrawnRow, HeaderPart, RowOutput, RowsLayoutSettings, compact_units, header_units,
     layout_header, layout_rows, pack_lines,
@@ -31,6 +33,7 @@ use agent_shim_core::platform::{
 };
 use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_path};
 use agent_shim_core::sanitise::{sanitise_display_text, strip_escape_sequences};
+use agent_shim_core::session_format::{format_ago, format_elapsed, format_span};
 use agent_shim_core::speed::{SpeedSample, speed_between};
 use agent_shim_core::statusline_settings::{
     SettingsError, check_layer, merge_statusline_settings, resolve_statusline,
@@ -107,6 +110,15 @@ fn registered(name: &str) -> bool {
             | "packLines"
             | "layoutRows"
             | "compactUnits"
+            | "durationSegment"
+            | "sessionNameSegment"
+            | "addedDirsRow"
+            | "compactionsRow"
+            | "memoryRow"
+            | "tokensRow"
+            | "formatElapsed"
+            | "formatSpan"
+            | "formatAgo"
             | "accountSegment"
             | "advisorSegment"
             | "modelSegment"
@@ -559,9 +571,10 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 usize::try_from(args.get(2)?.as_u64()?).ok()?
             )))
         }
-        "accountSegment" | "advisorSegment" | "modelSegment" | "routeSegment"
-        | "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
-        | "projectSegment" | "costSegment" => {
+        "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
+        | "memoryRow" | "tokensRow" | "accountSegment" | "advisorSegment" | "modelSegment"
+        | "routeSegment" | "versionSegment" | "effortSegment" | "providerSegment"
+        | "identitySegment" | "projectSegment" | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -597,9 +610,33 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 env: &env,
                 served_model: identity["model"].as_str(),
                 advisor_model: identity["advisor"].as_str(),
+                now_ms: spec["now"].as_f64().unwrap_or(0.0),
+                transcript: Some(&spec["transcript"]).filter(|transcript| transcript.is_object()),
+                memory_use: spec["memoryUse"].as_object().and_then(|usage| {
+                    Some((
+                        usage.get("usedBytes")?.as_f64()?,
+                        usage.get("totalBytes")?.as_f64()?,
+                    ))
+                }),
             };
             let view = view_of(&payload);
+            if let Some(row) = match name {
+                "addedDirsRow" => Some(added_dirs_row(&context)),
+                "compactionsRow" => Some(compactions_row(&context)),
+                "memoryRow" => Some(memory_row(&context)),
+                "tokensRow" => Some(tokens_row(&context)),
+                _ => None,
+            } {
+                return Some(match row {
+                    DrawnOutput::Lines(lines) => json!({ "kind": "text", "lines": lines }),
+                    DrawnOutput::Bars(cells) => {
+                        json!({ "kind": "bars", "cells": cells.iter().map(|cell| json!({ "prefix": cell.prefix, "suffix": cell.suffix, "bar": (cell.draw)(10) })).collect::<Vec<_>>() })
+                    }
+                });
+            }
             let drawn = match name {
+                "durationSegment" => duration_segment(&context),
+                "sessionNameSegment" => session_name_segment(&context),
                 "accountSegment" => account_segment(&context),
                 "advisorSegment" => advisor_segment(&context),
                 "modelSegment" => model_segment(&context, view["clientModelName"].as_str()),
@@ -622,6 +659,12 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 }
                 Value::Object(parts)
             }
+        ))),
+        "formatElapsed" => Some(json!(format_elapsed(args.first()?.as_f64()?))),
+        "formatSpan" => Some(json!(format_span(args.first()?.as_f64()?))),
+        "formatAgo" => Some(json!(format_ago(
+            args.first()?.as_f64()?,
+            args.get(1)?.as_str()?
         ))),
         "parseClientPayload" => Some(parse_client_payload(args.first()?)),
         "viewOf" => Some(view_of(&parse_client_payload(args.first()?))),
