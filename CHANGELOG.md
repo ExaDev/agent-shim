@@ -1,3 +1,9 @@
+## [14.25.2](https://github.com/ExaDev/agent-shim/compare/v14.25.1...v14.25.2) (2026-12-03)
+
+### Documentation
+
+* **contracts:** record the observed answers for lent tool surfaces and web search ([0deb2c3](https://github.com/ExaDev/agent-shim/commit/0deb2c3744304741755f6654386226d6866a5ead)), references [#932](https://github.com/ExaDev/agent-shim/issues/932)
+
 ## [14.25.1](https://github.com/ExaDev/agent-shim/compare/v14.25.0...v14.25.1) (2026-12-03)
 
 ### Bug Fixes
