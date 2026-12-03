@@ -1,0 +1,4752 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/header/vcs.ts (vcsSegment draws a git working directory)",
+      "id": "statusline-vcs.segment-git",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "workspace": {
+                  "current_dir": "/srv/work/project"
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "workspace": {
+                  "current_dir": ""
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "enabled": false
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(\u001b[36mmain*\u001b[0m\u001b[35m)\u001b[0m"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showDirty": false
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "rev-parse",
+                    "--abbrev-ref",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "feature/x\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showDirty": false
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(feature/x)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "rev-parse",
+                    "--abbrev-ref",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "  \n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showDirty": false
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showDirty": false
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showAheadBehind": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main* ↑2 ↓1)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showAheadBehind": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(\u001b[36mmain*\u001b[0m \u001b[36m↑2\u001b[0m \u001b[36m↓1\u001b[0m\u001b[35m)\u001b[0m"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "pushWarnAt": 2,
+                  "showAheadBehind": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(\u001b[36mmain*\u001b[0m \u001b[33m↑2\u001b[0m \u001b[36m↓1\u001b[0m\u001b[35m)\u001b[0m"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "pushWarnAt": 3,
+                  "showAheadBehind": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(\u001b[36mmain*\u001b[0m \u001b[36m↑2\u001b[0m \u001b[36m↓1\u001b[0m\u001b[35m)\u001b[0m"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "pushCriticalAt": 2,
+                  "pushWarnAt": 1,
+                  "showAheadBehind": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(\u001b[36mmain*\u001b[0m \u001b[31m↑2\u001b[0m \u001b[36m↓1\u001b[0m\u001b[35m)\u001b[0m"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "pushCriticalAt": 3,
+                  "showAheadBehind": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(\u001b[36mmain*\u001b[0m \u001b[36m↑2\u001b[0m \u001b[36m↓1\u001b[0m\u001b[35m)\u001b[0m"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -4\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb a\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showAheadBehind": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main* ↓4)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showAheadBehind": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "12\t3\tsrc/a.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main* [+12 -3])"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "12\t0\tsrc/a.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(\u001b[36mmain*\u001b[0m [\u001b[32m+12\u001b[0m]\u001b[35m)\u001b[0m"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "0\t5\tsrc/a.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main* [-5])"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "0\t0\tsrc/a.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "-\t-\timage.png\u00004\t1\tsrc/a.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main* [+4 -1])"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "1\t1\t\u0000old.ts\u0000new.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main* [+1 -1])"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "1\t1\tx\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "\t\tsrc/a.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "x\t1\tsrc/a.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showLineDiff": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head (detached)\u0000"
+                },
+                {
+                  "args": [
+                    "describe",
+                    "--tags",
+                    "--exact-match",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "v1.2.3\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(v1.2.3)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head (detached)\u0000"
+                },
+                {
+                  "args": [
+                    "describe",
+                    "--tags",
+                    "--exact-match",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "\n"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--short",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "abc1234\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(detached:abc1234)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head (detached)\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--short",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "abc1234\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(分离于 abc1234)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head (detached)\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head (detached)\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--short",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": ""
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "rev-parse",
+                    "--abbrev-ref",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "HEAD\n"
+                },
+                {
+                  "args": [
+                    "describe",
+                    "--tags",
+                    "--exact-match",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "v2\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showDirty": false
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(v2)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "rev-parse",
+                    "--abbrev-ref",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "HEAD\n"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--short",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "def5678\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showDirty": false
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(detached:def5678)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid (initial)\u0000# branch.head main\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid abc\u0000# branch.head \u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid abc\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head feat\u001b[31m/red\u0007\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb a\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(feat/red*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/elsewhere",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000# branch.ab +x -y\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb added.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showAheadBehind": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 new/name.ts\u0000old/name.ts\u0000? u1\u0000! ignored\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(\u001b[36mmain*\u001b[0m\u001b[35m)\u001b[0m"
+          },
+          "fn": "vcsSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/vcs/jj.ts (vcsSegment draws a Jujutsu working directory)",
+      "id": "statusline-vcs.segment-jj",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f0\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f1\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(main* !conflict)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f1\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(\u001b[36mmain*\u001b[0m \u001b[31m!conflict\u001b[0m\u001b[35m)\u001b[0m"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f1\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "showConflicts": false,
+                  "showDirty": false
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001f\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(abcd1234*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fa\u001eb\u001e\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fa\u001eb\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(a*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001f日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日\u001f1\u001f0\r\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001f \u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f2\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\u001fextra\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\nsecond\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": ""
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.git": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work": "directory",
+                "/srv/work/.jj": "directory",
+                "/srv/work/project": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(main*)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "other"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "file",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "git:(main)"
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "garbage"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "enabled": false
+                },
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "vcsSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "showAheadBehind": true
+                },
+                "jj": {
+                  "enabled": true
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "jj:(main*)"
+          },
+          "fn": "vcsSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/rows/gitFiles.ts (gitFilesRow draws the changed files)",
+      "id": "statusline-vcs.files-row",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +2 -1\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u0000? new.txt\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "~a.ts  ?1"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u000020\t0\tsrc/new/b.ts\u00000\t7\tgone.md\u0000-\t-\tdocs/c.md\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "+b.ts(+20)  ~c.md  ~a.ts(+5 -1)  ~d.ts  -gone.md(-7)  ?2"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u000020\t0\tsrc/new/b.ts\u00000\t7\tgone.md\u0000-\t-\tdocs/c.md\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "\u001b[32m+\u001b[0m\u001b[32mb.ts\u001b[0m(\u001b[32m+20\u001b[0m)  \u001b[33m~\u001b[0m\u001b[33mc.md\u001b[0m  \u001b[33m~\u001b[0m\u001b[33ma.ts\u001b[0m(\u001b[32m+5\u001b[0m \u001b[31m-1\u001b[0m)  \u001b[33m~\u001b[0m\u001b[33md.ts\u001b[0m  \u001b[31m-\u001b[0m\u001b[31mgone.md\u001b[0m(\u001b[31m-7\u001b[0m)  ?2"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u000020\t0\tsrc/new/b.ts\u00000\t7\tgone.md\u0000-\t-\tdocs/c.md\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "~a.ts(+5 -1)  +b.ts(+20)  -gone.md(-7)  ~c.md  ~d.ts  ?2"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u000020\t0\tsrc/new/b.ts\u00000\t7\tgone.md\u0000-\t-\tdocs/c.md\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "terminalWidth": 59,
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u000020\t0\tsrc/new/b.ts\u00000\t7\tgone.md\u0000-\t-\tdocs/c.md\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "terminalWidth": 60,
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "+b.ts(+20)  ~c.md  ~a.ts(+5 -1)  ~d.ts  -gone.md(-7)  ?2"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "~a.ts(+5 -1)  +b.ts  -gone.md  ~c.md  ~d.ts  ?2"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u0000"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "~a.ts(+5 -1)  +b.ts  -gone.md  ~c.md  ~d.ts  ?2"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u0000? only-untracked.txt\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": ""
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "?1"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb one.ts\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "3\t0\tone.ts\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/one.ts": 5
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "~one.ts(+3)"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f0.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f1.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f2.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f3.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f4.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f5.ts\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": ""
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "~f0.ts  ~f1.ts  ~f2.ts  ~f3.ts  ~f4.ts  ~f5.ts"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f0.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f1.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f2.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f3.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f4.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f5.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f6.ts\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": ""
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "~f0.ts  ~f1.ts  ~f2.ts  ~f3.ts  ~f4.ts  ~f5.ts  +1 more"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f0.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f1.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f2.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f3.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f4.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f5.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f6.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f7.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f8.ts\u0000? u\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": ""
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "\u001b[33m~\u001b[0m\u001b[33mf0.ts\u001b[0m  \u001b[33m~\u001b[0m\u001b[33mf1.ts\u001b[0m  \u001b[33m~\u001b[0m\u001b[33mf2.ts\u001b[0m  \u001b[33m~\u001b[0m\u001b[33mf3.ts\u001b[0m  \u001b[33m~\u001b[0m\u001b[33mf4.ts\u001b[0m  \u001b[33m~\u001b[0m\u001b[33mf5.ts\u001b[0m  +3 more  ?1"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb a\u001b[31mb.ts\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": ""
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "~ab.ts"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u000020\t0\tsrc/new/b.ts\u00000\t7\tgone.md\u0000-\t-\tdocs/c.md\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "language": "zh-Hans",
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "+b.ts(+20)  ~c.md  ~a.ts(+5 -1)  ~d.ts  -gone.md(-7)  ?2"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f0.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f1.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f2.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f3.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f4.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f5.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f6.ts\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb f7.ts\u0000? u\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": ""
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "language": "zh-Hant",
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "~f0.ts  ~f1.ts  ~f2.ts  ~f3.ts  ~f4.ts  ~f5.ts  另有 2 個  ?1"
+              ]
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u000020\t0\tsrc/new/b.ts\u00000\t7\tgone.md\u0000-\t-\tdocs/c.md\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "git": {
+                  "enabled": false
+                },
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u000020\t0\tsrc/new/b.ts\u00000\t7\tgone.md\u0000-\t-\tdocs/c.md\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {},
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "gitFilesRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "commands": [
+                {
+                  "args": [
+                    "--ignore-working-copy",
+                    "--at-operation=@",
+                    "--no-pager",
+                    "log",
+                    "-r",
+                    "@",
+                    "--no-graph",
+                    "--color",
+                    "never",
+                    "-T"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "jj",
+                  "leading": true,
+                  "output": "abcd1234\u001fmain\u001f1\u001f0\n"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "status",
+                    "--porcelain=v2",
+                    "--branch",
+                    "-z"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "# branch.oid 1234567890abcdef\u0000# branch.head main\u0000# branch.upstream origin/main\u0000# branch.ab +0 -0\u00001 .M N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/a.ts\u00001 A. N... 100644 100644 100644 aaaaaaaa bbbbbbbb src/new/b.ts\u00001 .D N... 100644 100644 100644 aaaaaaaa bbbbbbbb gone.md\u00001 M. N... 100644 100644 100644 aaaaaaaa bbbbbbbb docs/c.md\u00002 R. N... 100644 100644 100644 aaaaaaaa bbbbbbbb R100 moved/d.ts\u0000old/d.ts\u0000u UU N... 100644 100644 100644 100644 a b c conflicted.ts\u00001 T. N... 100644 100644 100644 aaaaaaaa bbbbbbbb typechanged\u0000? u1\u0000? u2\u0000"
+                },
+                {
+                  "args": [
+                    "--no-optional-locks",
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "HEAD"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "5\t1\tsrc/a.ts\u000020\t0\tsrc/new/b.ts\u00000\t7\tgone.md\u0000-\t-\tdocs/c.md\u0000"
+                },
+                {
+                  "args": [
+                    "rev-parse",
+                    "--show-toplevel"
+                  ],
+                  "cwd": "/srv/work/project",
+                  "file": "git",
+                  "output": "/srv/work/project\n"
+                }
+              ],
+              "entries": {
+                "/srv/work/project": "directory",
+                "/srv/work/project/.jj": "directory"
+              },
+              "env": {},
+              "modified": {
+                "/srv/work/project/docs/c.md": 1000007,
+                "/srv/work/project/gone.md": 1000001,
+                "/srv/work/project/moved/d.ts": 1000003,
+                "/srv/work/project/src/a.ts": 1000005,
+                "/srv/work/project/src/new/b.ts": 1000009
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "jj": {
+                  "enabled": true
+                },
+                "layout": {
+                  "rows": [
+                    "context",
+                    "gitFiles"
+                  ]
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "gitFilesRow"
+        }
+      ]
+    }
+  ]
+}

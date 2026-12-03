@@ -305,6 +305,13 @@
         "ts": []
       }
     },
+    "function/statusline-vcs.json": {
+      "cases": 3,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-width.json": {
       "cases": 13,
       "skip": {

@@ -12,10 +12,10 @@ use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setti
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::elements::{
     Context, account_segment, added_dirs_row, advisor_segment, agents_row, compactions_row,
-    context_row, cost_segment, duration_segment, effort_segment, headroom_segment,
+    context_row, cost_segment, duration_segment, effort_segment, git_files_row, headroom_segment,
     identity_segment, mcp_row, memory_row, model_segment, project_segment, prompt_cache_row,
     provider_segment, quota_row, route_segment, session_name_segment, session_time_row, skills_row,
-    todos_row, tokens_row, tools_row, version_segment,
+    todos_row, tokens_row, tools_row, vcs_segment, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
@@ -34,6 +34,7 @@ use agent_shim_core::payload::{parse_client_payload, view_of};
 use agent_shim_core::platform::{
     Env, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
 };
+use agent_shim_core::ports::{EntryKind, Ports};
 use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_path};
 use agent_shim_core::sanitise::{
     sanitise_display_text, strip_escape_sequences, visible_display_text,
@@ -141,6 +142,8 @@ fn registered(name: &str) -> bool {
             | "toolsRow"
             | "contextRow"
             | "quotaRow"
+            | "vcsSegment"
+            | "gitFilesRow"
             | "sessionTimeRow"
             | "promptCacheRow"
             | "formatWallClock"
@@ -599,10 +602,11 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         }
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
         | "memoryRow" | "tokensRow" | "todosRow" | "skillsRow" | "mcpRow" | "toolsRow"
-        | "contextRow" | "quotaRow" | "sessionTimeRow" | "promptCacheRow" | "agentsRow"
-        | "accountSegment" | "headroomSegment" | "advisorSegment" | "modelSegment"
-        | "routeSegment" | "versionSegment" | "effortSegment" | "providerSegment"
-        | "identitySegment" | "projectSegment" | "costSegment" => {
+        | "contextRow" | "quotaRow" | "vcsSegment" | "gitFilesRow" | "sessionTimeRow"
+        | "promptCacheRow" | "agentsRow" | "accountSegment" | "headroomSegment"
+        | "advisorSegment" | "modelSegment" | "routeSegment" | "versionSegment"
+        | "effortSegment" | "providerSegment" | "identitySegment" | "projectSegment"
+        | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -644,6 +648,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 format_wall_clock(at, now, &clock, seconds, cycle)
                     .expect("a locale and zone that exist")
             };
+            let ports = FakePorts::of(spec);
             let identity = &spec["transcriptIdentity"];
             let context = Context {
                 summary: &spec["summary"],
@@ -655,6 +660,12 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 advisor_model: identity["advisor"].as_str(),
                 now_ms: spec["now"].as_f64().unwrap_or(0.0),
                 wall_clock: &wall_clock,
+                terminal_width: spec["terminalWidth"]
+                    .as_u64()
+                    .and_then(|columns| usize::try_from(columns).ok())
+                    .unwrap_or(80),
+                ports: &ports,
+                vcs: Default::default(),
                 width: spec["width"]
                     .as_u64()
                     .and_then(|width| usize::try_from(width).ok())
@@ -678,6 +689,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "toolsRow" => Some(tools_row(&context)),
                 "contextRow" => Some(context_row(&context)),
                 "quotaRow" => Some(quota_row(&context)),
+                "gitFilesRow" => Some(git_files_row(&context)),
                 "sessionTimeRow" => Some(session_time_row(&context)),
                 "promptCacheRow" => Some(prompt_cache_row(&context)),
                 "agentsRow" => Some(agents_row(&context)),
@@ -696,6 +708,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "sessionNameSegment" => session_name_segment(&context),
                 "accountSegment" => account_segment(&context),
                 "headroomSegment" => headroom_segment(&context),
+                "vcsSegment" => vcs_segment(&context),
                 "advisorSegment" => advisor_segment(&context),
                 "modelSegment" => model_segment(&context, view["clientModelName"].as_str()),
                 "routeSegment" => route_segment(&context),
@@ -1035,4 +1048,101 @@ fn transcript_records(lines: &Value) -> Vec<Value> {
         .filter_map(|line| serde_json::from_str::<Value>(line).ok())
         .filter(Value::is_object)
         .collect()
+}
+
+/// The machine as a case describes it: the programs it answers (by file, arguments and directory), the entries that exist and when files were modified.
+struct FakePorts {
+    commands: Vec<(String, Vec<String>, String, String, bool)>,
+    entries: Vec<(String, EntryKind)>,
+    modified: Vec<(String, f64)>,
+}
+
+impl FakePorts {
+    fn of(spec: &Value) -> Self {
+        let text = |value: &Value| value.as_str().unwrap_or("").to_owned();
+        Self {
+            commands: spec["commands"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|command| {
+                    let args = command["args"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(&text)
+                        .collect();
+                    (
+                        text(&command["file"]),
+                        args,
+                        text(&command["cwd"]),
+                        text(&command["output"]),
+                        command["leading"].as_bool() == Some(true),
+                    )
+                })
+                .collect(),
+            entries: spec["entries"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter_map(|(path, kind)| {
+                    let kind = match kind.as_str()? {
+                        "directory" => EntryKind::Directory,
+                        "file" => EntryKind::File,
+                        _ => EntryKind::Other,
+                    };
+                    Some((path.clone(), kind))
+                })
+                .collect(),
+            modified: spec["modified"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter_map(|(path, at)| Some((path.clone(), at.as_f64()?)))
+                .collect(),
+        }
+    }
+}
+
+impl Ports for FakePorts {
+    fn run(&self, file: &str, args: &[&str], cwd: &str) -> Option<String> {
+        self.commands
+            .iter()
+            .find(|(known_file, known_args, known_cwd, _, leading)| {
+                known_file == file
+                    && known_cwd == cwd
+                    && (if *leading {
+                        args.len() >= known_args.len()
+                    } else {
+                        args.len() == known_args.len()
+                    })
+                    && known_args
+                        .iter()
+                        .map(String::as_str)
+                        .zip(args.iter().copied())
+                        .all(|(known, given)| known == given)
+            })
+            .map(|(_, _, _, output, _)| output.clone())
+    }
+
+    fn entry_kind(&self, path: &str) -> Option<EntryKind> {
+        self.entries
+            .iter()
+            .find(|(known, _)| known == path)
+            .map(|(_, kind)| *kind)
+    }
+
+    fn real_path(&self, path: &str) -> Option<String> {
+        self.entries
+            .iter()
+            .any(|(known, _)| known == path)
+            .then(|| path.to_owned())
+    }
+
+    fn modified_at_ms(&self, path: &str) -> Option<f64> {
+        self.modified
+            .iter()
+            .find(|(known, _)| known == path)
+            .map(|(_, at)| *at)
+    }
 }

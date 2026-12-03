@@ -16,6 +16,7 @@ pub mod numbers;
 pub mod palette;
 pub mod payload;
 pub mod platform;
+pub mod ports;
 pub mod project_path;
 pub mod sanitise;
 pub mod session;
@@ -28,4 +29,5 @@ pub mod truncate;
 /// Generated data, kept as `scripts/width-tables.mjs` writes it.
 #[rustfmt::skip]
 pub mod unicode_tables;
+pub mod vcs;
 pub mod width;

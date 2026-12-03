@@ -27,6 +27,8 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { vcsSegment } from "../statusline/elements/header/vcs";
+import { gitFilesRow } from "../statusline/elements/rows/gitFiles";
 import { quotaRow } from "../statusline/elements/rows/quota";
 import { promptCacheRow } from "../statusline/elements/rows/promptCache";
 import { sessionTimeRow } from "../statusline/elements/rows/sessionTime";
@@ -208,6 +210,10 @@ function renderContext(value: unknown): RenderContext {
       env: z.record(z.string(), z.string()).default({}),
       transcriptIdentity: z.strictObject({ model: z.string().optional(), advisor: z.string().optional() }).default({}),
       now: z.number().default(0),
+      terminalWidth: z.number().optional(),
+      commands: z.array(z.strictObject({ file: z.string(), args: z.array(z.string()), cwd: z.string(), output: z.string(), leading: z.boolean().optional() })).default([]),
+      entries: z.record(z.string(), z.enum(["directory", "file", "other"])).default({}),
+      modified: z.record(z.string(), z.number()).default({}),
       clock: z.strictObject({ locale: z.string(), timeZone: z.string() }).default({ locale: "en-GB", timeZone: "UTC" }),
       width: z.number().default(DEFAULT_CASE_WIDTH),
       memoryUse: z.strictObject({ usedBytes: z.number(), totalBytes: z.number() }).optional(),
@@ -235,12 +241,12 @@ function renderContext(value: unknown): RenderContext {
     view: viewOf(payload),
     payload,
     nowMs: spec.now,
-    terminalWidth: spec.width + TERMINAL_MARGIN,
+    terminalWidth: spec.terminalWidth ?? spec.width + TERMINAL_MARGIN,
     width: spec.width,
     settings,
     t: translatorFor(settings.language),
     palette: createPalette(settings.colours, spec.colour),
-    ports: { env: spec.env, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: spec.clock, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: nothing, entryKind: nothing, realPath: nothing, modifiedAtMs: nothing, fileSize: nothing, absolutePath: (path) => path, memoryUse: () => spec.memoryUse },
+    ports: { env: spec.env, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: spec.clock, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: (file, args, cwd) => spec.commands.find((command) => command.file === file && command.cwd === cwd && (command.leading === true ? args.length >= command.args.length : command.args.length === args.length) && command.args.every((arg, at) => arg === args[at]))?.output, entryKind: (path) => ownEntry(spec.entries, path), realPath: (path) => (ownEntry(spec.entries, path) === undefined ? undefined : path), modifiedAtMs: (path) => ownEntry(spec.modified, path), fileSize: nothing, absolutePath: (path) => path, memoryUse: () => spec.memoryUse },
     transcriptIdentity: () => ({ model: spec.transcriptIdentity.model, advisor: spec.transcriptIdentity.advisor }),
     transcript: () =>
       spec.transcript === undefined
@@ -389,6 +395,8 @@ export const statuslineTable: CaseTable = {
     formatWallClock(numeric(atMs), numeric(nowMs), { locale: z.string().parse(locale), timeZone: z.string().parse(timeZone) }, { seconds: z.boolean().parse(seconds), hourCycle: z.enum(["auto", "h11", "h12", "h23", "h24"]).parse(hourCycle) }),
   sessionTimeRow: (spec) => drawnRow(sessionTimeRow(renderContext(spec))),
   promptCacheRow: (spec) => drawnRow(promptCacheRow(renderContext(spec))),
+  vcsSegment: (spec) => vcsSegment(renderContext(spec)) ?? null,
+  gitFilesRow: (spec) => drawnRow(gitFilesRow(renderContext(spec))),
   quotaRow: (spec) => drawnRow(quotaRow(renderContext(spec))),
   contextRow: (spec) => drawnRow(contextRow(renderContext(spec))),
   toolsRow: (spec) => drawnRow(toolsRow(renderContext(spec))),

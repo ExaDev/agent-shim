@@ -1,5 +1,6 @@
 //! The statusline's header segments: each draws one fact about the session as text, or nothing.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
@@ -20,6 +21,7 @@ use crate::payload::view_of;
 use crate::platform::{
     ModelPlatform, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
 };
+use crate::ports::Ports;
 use crate::project_path::{PathLevels, added_dir_names, format_project_path};
 use crate::sanitise::{bounded_display_text, is_js_space, visible_display_text};
 use crate::session_format::{format_ago, format_elapsed, format_span};
@@ -28,6 +30,9 @@ use crate::style::{
     with_color,
 };
 use crate::truncate::truncate_with_ellipsis;
+use crate::vcs::{
+    ChangeKind, GitQuery, VcsKind, VcsStatus, is_jj_repository, read_git_status, read_jj_status,
+};
 use crate::width::string_width;
 
 /// Everything a segment needs to draw itself.
@@ -46,8 +51,13 @@ pub struct Context<'a> {
     pub advisor_model: Option<&'a str>,
     /// The time the statusline is drawn at, in milliseconds since the epoch.
     pub now_ms: f64,
-    /// The columns a row may use.
+    /// The columns a row may use, and the columns the terminal has.
     pub width: usize,
+    pub terminal_width: usize,
+    /// What the statusline reads from the machine.
+    pub ports: &'a dyn Ports,
+    /// The version control status read for this render, kept so the elements that need it cost one read between them.
+    pub vcs: RefCell<Option<Option<VcsStatus>>>,
     /// Writes an instant as a wall-clock time in the machine's locale and zone (`at_ms`, `now_ms`, seconds, hour cycle). The locale and the zone are checked where the closure is made, so it cannot fail for the instants a statusline holds.
     pub wall_clock: &'a dyn Fn(f64, f64, bool, &str) -> String,
     /// What the session's transcript says, or `None` when the client names none or it cannot be read.
@@ -1960,4 +1970,205 @@ pub fn quota_row(context: &Context<'_>) -> RowOutput {
             })
             .collect(),
     )
+}
+
+/// The directory the session is working in: the client's `cwd`, else its workspace's `current_dir`, which older clients leave out. `None` when the client names neither.
+fn working_directory_of(payload: &Value) -> Option<&str> {
+    payload["cwd"]
+        .as_str()
+        .or_else(|| payload["workspace"]["current_dir"].as_str())
+        .filter(|cwd| !cwd.is_empty())
+}
+
+/// What git must be asked for under the settings: the working tree only when something drawn needs it, the changed files only for the row that lists them, and line counts for the total or for those files.
+fn git_query_of(context: &Context<'_>) -> GitQuery {
+    let git = &context.settings["git"];
+    let files = context.settings["layout"]["rows"]
+        .as_array()
+        .is_some_and(|rows| rows.iter().any(|row| row.as_str() == Some("gitFiles")));
+    let line_diff = git["showLineDiff"].as_bool() == Some(true) || files;
+    let working_tree = git["showDirty"].as_bool() == Some(true)
+        || git["showAheadBehind"].as_bool() == Some(true)
+        || files
+        || line_diff;
+    GitQuery {
+        working_tree,
+        files,
+        line_diff,
+    }
+}
+
+/// The version control status of the session's working directory under the settings: Jujutsu's when it is enabled and the directory is in a Jujutsu repository (and jj answers), else git's when it is enabled. Never both. Read once for a render.
+fn vcs_status_of(context: &Context<'_>) -> Option<VcsStatus> {
+    if let Some(read) = context.vcs.borrow().as_ref() {
+        return read.clone();
+    }
+    let status = working_directory_of(context.payload).and_then(|cwd| {
+        let jj = if context.settings["jj"]["enabled"].as_bool() == Some(true)
+            && is_jj_repository(context.ports, cwd)
+        {
+            read_jj_status(context.ports, cwd)
+        } else {
+            None
+        };
+        jj.or_else(|| {
+            if context.settings["git"]["enabled"].as_bool() == Some(true) {
+                read_git_status(context.ports, cwd, git_query_of(context))
+            } else {
+                None
+            }
+        })
+    });
+    *context.vcs.borrow_mut() = Some(status.clone());
+    status
+}
+
+/// The ahead marker's colour: critical from `git.pushCriticalAt`, warning from `git.pushWarnAt`, else the branch's own; a threshold of 0 is off.
+fn ahead_text(context: &Context<'_>, ahead: f64) -> String {
+    let text = format!("\u{2191}{}", to_fixed(ahead, 0));
+    let critical = context.settings["git"]["pushCriticalAt"]
+        .as_f64()
+        .unwrap_or(0.0);
+    let warn = context.settings["git"]["pushWarnAt"]
+        .as_f64()
+        .unwrap_or(0.0);
+    if critical > 0.0 && ahead >= critical {
+        return context.paint("critical", &text);
+    }
+    context.paint(
+        if warn > 0.0 && ahead >= warn {
+            "warning"
+        } else {
+            "gitBranch"
+        },
+        &text,
+    )
+}
+
+/// The working directory's version control: `git:(main* \u{2191}2 \u{2193}1 [+10 -3])`, or `jj:(bookmark* !conflict)` in a Jujutsu repository. Each marker is drawn only when its setting asks for it, and ahead, behind and line counts are git's alone.
+pub fn vcs_segment(context: &Context<'_>) -> Option<String> {
+    let status = vcs_status_of(context)?;
+    let is_git = status.kind == VcsKind::Git;
+    let settings = &context.settings[status.kind.name()];
+    let show_dirty = settings["showDirty"].as_bool() == Some(true);
+    let name = if status.detached {
+        context.t("vcs.detached", &[("commit", status.branch.clone())])
+    } else {
+        status.branch.clone()
+    };
+    let mut inner = vec![context.paint(
+        "gitBranch",
+        &format!(
+            "{name}{}",
+            if show_dirty && status.dirty { "*" } else { "" }
+        ),
+    )];
+    if is_git && settings["showAheadBehind"].as_bool() == Some(true) {
+        if status.ahead > 0.0 {
+            inner.push(ahead_text(context, status.ahead));
+        }
+        if status.behind > 0.0 {
+            inner.push(context.paint(
+                "gitBranch",
+                &format!("\u{2193}{}", to_fixed(status.behind, 0)),
+            ));
+        }
+    }
+    if is_git
+        && settings["showLineDiff"].as_bool() == Some(true)
+        && let Some(lines) = status.line_diff
+    {
+        let mut counts = Vec::new();
+        if lines.added > 0.0 {
+            counts.push(context.paint("context", &format!("+{}", to_fixed(lines.added, 0))));
+        }
+        if lines.deleted > 0.0 {
+            counts.push(context.paint("critical", &format!("-{}", to_fixed(lines.deleted, 0))));
+        }
+        if !counts.is_empty() {
+            inner.push(format!("[{}]", counts.join(" ")));
+        }
+    }
+    if !is_git && settings["showConflicts"].as_bool() == Some(true) && status.conflict {
+        inner.push(context.paint("critical", &context.t("vcs.conflict", &[])));
+    }
+    Some(format!(
+        "{}:({}{}",
+        status.kind.name(),
+        inner.join(" "),
+        context.paint("git", ")")
+    ))
+}
+
+/// The most changed files named: the line is one line, and the files changed last are the ones a person is working on, so the rest are counted.
+const MAX_FILES_SHOWN: usize = 6;
+/// The narrowest terminal that draws the line: below it most entries would be cut off by the client, so the row draws nothing rather than a stub.
+const MIN_COLUMNS: usize = 60;
+
+/// The git working tree's changed files on one line: up to six tracked files, the most recently modified first, each marked `+` added, `~` modified or `-` deleted with its own lines changed when counted, then how many more there are and how many files are untracked. Draws nothing in a Jujutsu repository, outside a repository, or on a terminal narrower than the line needs.
+pub fn git_files_row(context: &Context<'_>) -> RowOutput {
+    let none = RowOutput::Lines(Vec::new());
+    if context.terminal_width < MIN_COLUMNS {
+        return none;
+    }
+    let Some(files) = vcs_status_of(context).and_then(|status| status.files) else {
+        return none;
+    };
+    if files.tracked.is_empty() && files.untracked == 0 {
+        return none;
+    }
+    let shown = &files.tracked[..files.tracked.len().min(MAX_FILES_SHOWN)];
+    let mut entries: Vec<String> = shown
+        .iter()
+        .map(|file| {
+            let (mark, role) = match file.kind {
+                ChangeKind::Added => ("+", "context"),
+                ChangeKind::Deleted => ("-", "critical"),
+                ChangeKind::Modified => ("~", "warning"),
+            };
+            let counts: Vec<String> = file
+                .lines
+                .map(|lines| {
+                    let mut counts = Vec::new();
+                    if lines.added > 0.0 {
+                        counts.push(
+                            context.paint("context", &format!("+{}", to_fixed(lines.added, 0))),
+                        );
+                    }
+                    if lines.deleted > 0.0 {
+                        counts.push(
+                            context.paint("critical", &format!("-{}", to_fixed(lines.deleted, 0))),
+                        );
+                    }
+                    counts
+                })
+                .unwrap_or_default();
+            let diff = if counts.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "{}{}{}",
+                    context.paint("label", "("),
+                    counts.join(" "),
+                    context.paint("label", ")")
+                )
+            };
+            format!(
+                "{}{}{diff}",
+                context.paint(role, mark),
+                context.paint(role, &file.basename)
+            )
+        })
+        .collect();
+    let overflow = files.tracked.len() - shown.len();
+    if overflow > 0 {
+        entries.push(context.paint(
+            "label",
+            &context.t("more", &[("count", overflow.to_string())]),
+        ));
+    }
+    if files.untracked > 0 {
+        entries.push(context.paint("label", &format!("?{}", files.untracked)));
+    }
+    RowOutput::Lines(vec![entries.join("  ")])
 }
