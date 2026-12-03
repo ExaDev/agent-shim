@@ -15,6 +15,7 @@ use agent_shim_core::layout::{
     layout_header, layout_rows, pack_lines,
 };
 use agent_shim_core::memory::{format_bytes, memory_use_from_meminfo, used_bytes_from_vm_stat};
+use agent_shim_core::messages::{MessageError, around_value, paint_core, translate, write_around};
 use agent_shim_core::numbers::written_percent;
 use agent_shim_core::palette::{Palette, colour_enabled};
 use agent_shim_core::platform::{
@@ -98,6 +99,10 @@ fn registered(name: &str) -> bool {
             | "packLines"
             | "layoutRows"
             | "compactUnits"
+            | "translate"
+            | "paintCore"
+            | "aroundValue"
+            | "writeAround"
     )
 }
 
@@ -161,6 +166,43 @@ fn drawn_rows(value: &Value) -> Option<Vec<DrawnRow>> {
             })
         })
         .collect()
+}
+
+/// A value of a message placeholder as JavaScript's `String` writes it.
+fn js_string(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        other => other
+            .as_f64()
+            .map_or_else(|| other.to_string(), |number| format!("{number}")),
+    }
+}
+
+/// The values of a message's placeholders, by name.
+fn message_values(value: &Value) -> Option<std::collections::BTreeMap<String, String>> {
+    Some(
+        value
+            .as_object()?
+            .iter()
+            .map(|(name, member)| (name.clone(), js_string(member)))
+            .collect(),
+    )
+}
+
+/// What a message function gives: the text, or an object that stands for the error it raised.
+fn message_result(result: Result<String, MessageError>) -> Value {
+    match result {
+        Ok(text) => json!(text),
+        Err(MessageError(message)) => {
+            let name =
+                if message.starts_with("no message ") || message.starts_with("no around-value") {
+                    "RangeError"
+                } else {
+                    "TypeError"
+                };
+            json!({ "$throws": { "name": name, "message": message } })
+        }
+    }
 }
 
 fn number_arg(args: &[Value], index: usize) -> f64 {
@@ -491,6 +533,37 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 &rows,
                 &layout_settings,
                 usize::try_from(args.get(2)?.as_u64()?).ok()?
+            )))
+        }
+        "translate" => {
+            let language = args.first()?.as_str()?;
+            if !["en", "zh-Hans", "zh-Hant"].contains(&language) {
+                return Some(json!({ "$throws": { "name": "ZodError", "message": "" } }));
+            }
+            let values = message_values(args.get(2)?)?;
+            Some(message_result(translate(
+                language,
+                args.get(1)?.as_str()?,
+                &values,
+            )))
+        }
+        "paintCore" => Some(json!(paint_core(args.first()?.as_str()?, &|text| format!(
+            "<{text}>"
+        )))),
+        "aroundValue" => Some(message_result(around_value(
+            args.first()?.as_str()?,
+            args.get(1)?.as_str()?,
+            &|text| format!("<{text}>"),
+        ))),
+        "writeAround" => {
+            let language = args.first()?.as_str()?;
+            let count = args.get(3).filter(|count| !count.is_null()).map(js_string);
+            Some(message_result(write_around(
+                language,
+                args.get(1)?.as_str()?,
+                args.get(2)?.as_str()?,
+                &|text| format!("<{text}>"),
+                count.as_deref(),
             )))
         }
         "paletteRgb" => {

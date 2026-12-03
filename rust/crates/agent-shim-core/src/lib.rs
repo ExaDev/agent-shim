@@ -6,6 +6,7 @@ pub mod colour;
 pub mod graphemes;
 pub mod layout;
 pub mod memory;
+pub mod messages;
 pub mod numbers;
 pub mod palette;
 pub mod platform;
