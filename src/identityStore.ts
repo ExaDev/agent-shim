@@ -24,7 +24,7 @@ import { FARM_SUFFIX_PATTERN, IDENTITY_FILE, freeIdentityId, identityIdIn, ident
 import { liveLaunchesOn } from "./launcher/launchRecords";
 import { withGrant, withoutGrant, type GrantFeature, type IdentityGrant } from "./identityGrants";
 import { connectorProxyAuthorizationRewriter } from "./connectorProxyAuth";
-import { lendingBearer, toolSurfaceAuthorizationRewriter, type ToolSurfaceAuthDeps } from "./toolSurfaceAuth";
+import { lendingBearer, toolSurfaceAuthorizationRewriter, type LentRequest, type ToolSurfaceAuthDeps } from "./toolSurfaceAuth";
 import { wiredMergeConnectorList as wiredMergeConnectorListFn } from "./connectorListMerge";
 import type { ConnectServerConfig } from "./frontdoor/connect";
 import { lenderLoginUsable, readLenderLogin, type LenderLoginPorts } from "./lenderLogin";
@@ -670,7 +670,7 @@ export function listIdentities(paths: LayoutPaths): readonly IdentityListing[] {
 /**
  * The door's whole `rewriteForwardedAuthorization`: the connector-proxy swap and the first-party tool-surface swap over the same grants, each answering only for its own host and paths, so the first answer wins and a request neither claims is left as the client sent it.
  */
-export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, loginPorts: LenderLoginPorts): NonNullable<ConnectServerConfig["rewriteForwardedAuthorization"]> {
+export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, loginPorts: LenderLoginPorts, onLent?: (lent: LentRequest) => void): NonNullable<ConnectServerConfig["rewriteForwardedAuthorization"]> {
   const connector = connectorProxyAuthorizationRewriter({
     identityOfToken,
     identities: () => listIdentities(paths).flatMap((entry) => (entry.problem === undefined ? [{ id: entry.id, name: entry.name, grants: entry.identity.grants }] : [])),
@@ -678,13 +678,14 @@ export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: 
     loginPorts,
     now: Date.now,
   });
-  const tools = toolSurfaceAuthorizationRewriter({ identityOfToken, ...toolSurfaceLendingDeps(paths, loginPorts) });
+  const tools = toolSurfaceAuthorizationRewriter({ identityOfToken, ...toolSurfaceLendingDeps(paths, loginPorts, onLent) });
   return (host, request, tunnelToken) => connector(host, request, tunnelToken) ?? tools(host, request, tunnelToken);
 }
 
 /** What lending a tool surface needs beyond who the borrower is: every identity's grants and tool-login choices read fresh from `paths`, the lenders' logins and the clock. */
-function toolSurfaceLendingDeps(paths: LayoutPaths, loginPorts: LenderLoginPorts): Omit<ToolSurfaceAuthDeps, "identityOfToken"> {
+function toolSurfaceLendingDeps(paths: LayoutPaths, loginPorts: LenderLoginPorts, onLent?: (lent: LentRequest) => void): Omit<ToolSurfaceAuthDeps, "identityOfToken"> {
   return {
+    ...(onLent === undefined ? {} : { onLent }),
     identities: () => listIdentities(paths).flatMap((entry) => (entry.problem === undefined ? [{ id: entry.id, name: entry.name, grants: entry.identity.grants, toolLogins: entry.identity.toolLogins }] : [])),
     identitiesDir: paths.identitiesDir,
     loginPorts,
@@ -693,8 +694,8 @@ function toolSurfaceLendingDeps(paths: LayoutPaths, loginPorts: LenderLoginPorts
 }
 
 /** `PipelineDeps.lendWebSearch` wired to this machine: the bearer of the lender an identity chose for web search, while that lender still grants it `server-tools`. */
-export function wiredLendWebSearch(paths: LayoutPaths, loginPorts: LenderLoginPorts): (identityId: string) => string | undefined {
-  const deps = toolSurfaceLendingDeps(paths, loginPorts);
+export function wiredLendWebSearch(paths: LayoutPaths, loginPorts: LenderLoginPorts, onLent?: (lent: LentRequest) => void): (identityId: string) => string | undefined {
+  const deps = toolSurfaceLendingDeps(paths, loginPorts, onLent);
   return (identityId) => lendingBearer(deps, identityId, "web-search");
 }
 

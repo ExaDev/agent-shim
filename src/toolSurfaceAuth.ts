@@ -34,6 +34,15 @@ export interface ToolSurfaceAuthDeps {
   readonly identitiesDir: string;
   readonly loginPorts: LenderLoginPorts;
   readonly now: () => number;
+  /** Told each time a request is put on a lender's login, with who and what: the one record that a lent call went out on the lender's bearer rather than the borrower's own, since the response is the same either way. Never given the bearer. */
+  readonly onLent?: (lent: LentRequest) => void;
+}
+
+/** One request moved onto a lender's login: the surface, the borrower whose session made it and the lender whose login served it, by identity name. */
+export interface LentRequest {
+  readonly surface: ToolSurface;
+  readonly borrower: string;
+  readonly lender: string;
 }
 
 /**
@@ -41,10 +50,15 @@ export interface ToolSurfaceAuthDeps {
  */
 export function lendingBearer(deps: Omit<ToolSurfaceAuthDeps, "identityOfToken">, borrowerId: string, surface: ToolSurface): string | undefined {
   const identities = deps.identities();
-  const lenderId = identities.find((identity) => identity.id === borrowerId)?.toolLogins?.[surface];
+  const borrower = identities.find((identity) => identity.id === borrowerId);
+  const lenderId = borrower?.toolLogins?.[surface];
   const granted = lenderId !== undefined && identities.find((identity) => identity.id === lenderId)?.grants?.some((grant) => grant.to === borrowerId && grant.features.includes("server-tools")) === true;
   const login = granted ? readLenderLogin(deps.loginPorts, deps.identitiesDir, lenderId) : undefined;
-  return login !== undefined && lenderLoginUsable(login, deps.now(), LENDER_LOGIN_GRACE_MS) ? login.token : undefined;
+  if (borrower === undefined || lenderId === undefined || login === undefined || !lenderLoginUsable(login, deps.now(), LENDER_LOGIN_GRACE_MS)) {
+    return undefined;
+  }
+  deps.onLent?.({ surface, borrower: borrower.name, lender: identities.find((identity) => identity.id === lenderId)?.name ?? lenderId });
+  return login.token;
 }
 
 /**

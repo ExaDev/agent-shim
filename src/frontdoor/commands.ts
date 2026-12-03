@@ -41,6 +41,7 @@ import { realAsyncCredentialCacheEnv } from "../realCredentialCache";
 import { createDoorPipelines } from "./assembly";
 import { doorKeychainProbe } from "./keychainProbe";
 import { appendDoorLog } from "./doorLog";
+import type { LentRequest } from "../toolSurfaceAuth";
 import { handOverOnSignal, retireOnSignals, type DoorExitFacts } from "./replacement";
 import { createRoutingSettingReader } from "../headroom/routingSetting";
 import { createHeadroomDecision } from "./headroomDecision";
@@ -198,6 +199,10 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
   const catalogueGeneration = randomUUID();
   const log = (line: string): void => {
     appendDoorLog(paths, `frontdoor ${String(process.pid)}: ${line}`);
+  };
+  // The one record that a lent first-party call went out on a lender's login: names only, never the bearer.
+  const logLent = (lent: LentRequest): void => {
+    log(`lent ${lent.surface} for ${lent.borrower} on ${lent.lender}'s login`);
   };
   // How this door starts the next one of the watchdog's respawn chain, the same for a stall's replacement and for a replacement whose own start failed. Built when it is used, so the invocation carries the environment as it is then.
   const respawnChain = (): RespawnChainParams => ({
@@ -501,7 +506,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
     custody: createCredentialCustody(() => randomUUID()),
     log,
     mergeConnectorList: wiredMergeConnectorList(paths, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realRunPort, platform: process.platform }),
-    lendWebSearch: wiredLendWebSearch(paths, { fs: realFarmFs, run: realRunPort, platform: process.platform }),
+    lendWebSearch: wiredLendWebSearch(paths, { fs: realFarmFs, run: realRunPort, platform: process.platform }, logLent),
   });
 
   const onListenerError = (name: string) => (error: Error): void => {
@@ -717,7 +722,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
           },
           leafFor,
           upstreamFor: (host) => ({ host, port: HTTPS_PORT, tls: true }),
-          rewriteForwardedAuthorization: wiredAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realRunPort, platform: process.platform }),
+          rewriteForwardedAuthorization: wiredAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realRunPort, platform: process.platform }, logLent),
           isLiveCapability: isLiveToken,
           ...(wantedTransparentPort === undefined || Number.isNaN(wantedTransparentPort) ? {} : { transparentPort: wantedTransparentPort, ...(transparentCapability === undefined ? {} : { transparentCapability }) }),
           limits: CONNECT_LIMITS,

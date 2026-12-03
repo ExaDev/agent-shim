@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LenderLoginPorts } from "./lenderLogin";
-import { toolSurfaceAuthorizationRewriter, toolSurfaceOfPath, type ToolSurfaceAuthDeps } from "./toolSurfaceAuth";
+import { toolSurfaceAuthorizationRewriter, toolSurfaceOfPath, type LentRequest, type ToolSurfaceAuthDeps } from "./toolSurfaceAuth";
 
 describe("toolSurfaceOfPath", () => {
   it("names each first-party surface by its path, ignoring the query", () => {
@@ -22,7 +22,7 @@ describe("toolSurfaceOfPath", () => {
 
 describe("toolSurfaceAuthorizationRewriter", () => {
   const loginPorts: LenderLoginPorts = { fs: { readFileUtf8: (p) => (p === "/identities/home/.credentials.json" ? JSON.stringify({ claudeAiOauth: { accessToken: "home-tok", expiresAt: null } }) : undefined) }, platform: "linux" };
-  const build = (identities: ReturnType<ToolSurfaceAuthDeps["identities"]>) => toolSurfaceAuthorizationRewriter({ identityOfToken: (token) => (token === "work-token" ? "work" : undefined), identities: () => identities, identitiesDir: "/identities", loginPorts, now: () => 0 });
+  const build = (identities: ReturnType<ToolSurfaceAuthDeps["identities"]>, onLent?: (lent: LentRequest) => void) => toolSurfaceAuthorizationRewriter({ identityOfToken: (token) => (token === "work-token" ? "work" : undefined), identities: () => identities, identitiesDir: "/identities", loginPorts, now: () => 0, ...(onLent === undefined ? {} : { onLent }) });
   const lent = [{ id: "home", name: "home", grants: [{ to: "work", features: ["server-tools"] as const }] }, { id: "work", name: "work", toolLogins: { design: "home" } as const }];
   const request = (url: string) => ({ url }) as never;
 
@@ -36,6 +36,18 @@ describe("toolSurfaceAuthorizationRewriter", () => {
     expect(rewrite("mcp-proxy.anthropic.com", request("/v1/design/mcp"), "work-token")).toBeUndefined();
     expect(rewrite("api.anthropic.com", request("/v1/design/mcp"), undefined)).toBeUndefined();
     expect(rewrite("api.anthropic.com", request("/v1/messages"), "work-token")).toBeUndefined();
+  });
+
+  it("reports each lent request by surface and identity names, and none that stayed on the borrower's login", () => {
+    const events: LentRequest[] = [];
+    const rewrite = build(lent, (event) => {
+      events.push(event);
+    });
+    rewrite("api.anthropic.com", request("/v1/design/mcp"), "work-token");
+    rewrite("api.anthropic.com", request("/v1/pages/mcp"), "work-token");
+    rewrite("api.anthropic.com", request("/v1/messages"), "work-token");
+    expect(events).toEqual([{ surface: "design", borrower: "work", lender: "home" }]);
+    expect(JSON.stringify(events)).not.toContain("home-tok");
   });
 
   it("changes nothing once the grant no longer covers server-tools", () => {
