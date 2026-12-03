@@ -1,0 +1,4501 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline (palette.ts colourEnabled)",
+      "id": "statusline-palette.enabled",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "colourEnabled"
+        },
+        {
+          "args": [
+            {
+              "NO_COLOR": ""
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "colourEnabled"
+        },
+        {
+          "args": [
+            {
+              "NO_COLOR": "1"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "colourEnabled"
+        },
+        {
+          "args": [
+            {
+              "COLUMNS": "80"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "colourEnabled"
+        },
+        {
+          "args": [
+            {
+              "NO_COLOR": "0"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "colourEnabled"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (colour.ts rgbOfSetting for every name, index and hex form)",
+      "id": "statusline-palette.rgb-of-setting",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "default"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "dim"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "black"
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "red"
+          ],
+          "expect": {
+            "value": [
+              205,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "green"
+          ],
+          "expect": {
+            "value": [
+              0,
+              205,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "yellow"
+          ],
+          "expect": {
+            "value": [
+              205,
+              205,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "blue"
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              238
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "magenta"
+          ],
+          "expect": {
+            "value": [
+              205,
+              0,
+              205
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "cyan"
+          ],
+          "expect": {
+            "value": [
+              0,
+              205,
+              205
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "white"
+          ],
+          "expect": {
+            "value": [
+              229,
+              229,
+              229
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "brightBlack"
+          ],
+          "expect": {
+            "value": [
+              127,
+              127,
+              127
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "brightRed"
+          ],
+          "expect": {
+            "value": [
+              255,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "brightGreen"
+          ],
+          "expect": {
+            "value": [
+              0,
+              255,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "brightYellow"
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "brightBlue"
+          ],
+          "expect": {
+            "value": [
+              92,
+              92,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "brightMagenta"
+          ],
+          "expect": {
+            "value": [
+              255,
+              0,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "brightCyan"
+          ],
+          "expect": {
+            "value": [
+              0,
+              255,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "brightWhite"
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            0
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            1
+          ],
+          "expect": {
+            "value": [
+              205,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            7
+          ],
+          "expect": {
+            "value": [
+              229,
+              229,
+              229
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            8
+          ],
+          "expect": {
+            "value": [
+              127,
+              127,
+              127
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            15
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            16
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            17
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              95
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            21
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            46
+          ],
+          "expect": {
+            "value": [
+              0,
+              255,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            51
+          ],
+          "expect": {
+            "value": [
+              0,
+              255,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            52
+          ],
+          "expect": {
+            "value": [
+              95,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            124
+          ],
+          "expect": {
+            "value": [
+              175,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            196
+          ],
+          "expect": {
+            "value": [
+              255,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            201
+          ],
+          "expect": {
+            "value": [
+              255,
+              0,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            226
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            230
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              215
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            231
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            232
+          ],
+          "expect": {
+            "value": [
+              8,
+              8,
+              8
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            244
+          ],
+          "expect": {
+            "value": [
+              128,
+              128,
+              128
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            255
+          ],
+          "expect": {
+            "value": [
+              238,
+              238,
+              238
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "#000000"
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "#FFFFFF"
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              255
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "#ff8000"
+          ],
+          "expect": {
+            "value": [
+              255,
+              128,
+              0
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "#1a2B3c"
+          ],
+          "expect": {
+            "value": [
+              26,
+              43,
+              60
+            ]
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            "notacolour"
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            256
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            -1
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "rgbOfSetting"
+        },
+        {
+          "args": [
+            1.5
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "rgbOfSetting"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (palette.ts ansi and paint for every role, with colour on and off)",
+      "id": "statusline-palette.ansi-and-paint",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "context"
+          ],
+          "expect": {
+            "value": "\u001b[32m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "context"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "context"
+          ],
+          "expect": {
+            "value": "\u001b[38;2;18;171;239m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "context"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "usage"
+          ],
+          "expect": {
+            "value": "\u001b[32m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "usage"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "usage"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;208m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "usage"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "warning"
+          ],
+          "expect": {
+            "value": "\u001b[33m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "warning"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "warning"
+          ],
+          "expect": {
+            "value": "\u001b[95m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "warning"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "usageWarning"
+          ],
+          "expect": {
+            "value": "\u001b[33m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "usageWarning"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "usageWarning"
+          ],
+          "expect": {
+            "value": "\u001b[33m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "usageWarning"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "critical"
+          ],
+          "expect": {
+            "value": "\u001b[31m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "critical"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "critical"
+          ],
+          "expect": {
+            "value": "\u001b[2m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "critical"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "model"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "model"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "model"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;0m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "model"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "label"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "label"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "label"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "label"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "empty"
+          ],
+          "expect": {
+            "value": "\u001b[90m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "empty"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "empty"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;255m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "empty"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "project"
+          ],
+          "expect": {
+            "value": "\u001b[33m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "project"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "project"
+          ],
+          "expect": {
+            "value": "\u001b[38;2;0;0;0m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "project"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "git"
+          ],
+          "expect": {
+            "value": "\u001b[35m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "git"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "git"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;16m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "git"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "gitBranch"
+          ],
+          "expect": {
+            "value": "\u001b[36m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "gitBranch"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "gitBranch"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;231m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "gitBranch"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "activity"
+          ],
+          "expect": {
+            "value": "\u001b[36m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "activity"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "activity"
+          ],
+          "expect": {
+            "value": "\u001b[36m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "activity"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "agent"
+          ],
+          "expect": {
+            "value": "\u001b[35m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "agent"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "agent"
+          ],
+          "expect": {
+            "value": "\u001b[35m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "agent"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "custom"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;208m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "custom"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "custom"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;208m"
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            false,
+            "custom"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteAnsi"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "context",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[32mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "context",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "context",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[38;2;18;171;239mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "context",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[38;2;18;171;239m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "usage",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[32mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "usage",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "usage",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;208mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "usage",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[38;5;208m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "warning",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[33mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "warning",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "warning",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[95mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "warning",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[95m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "usageWarning",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[33mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "usageWarning",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "usageWarning",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[33mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "usageWarning",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[33m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "critical",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[31mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "critical",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "critical",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[2mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "critical",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[2m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "model",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "model",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "model",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;0mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "model",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[38;5;0m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "label",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "label",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "label",
+            "x y"
+          ],
+          "expect": {
+            "value": "x y"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "label",
+            ""
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "empty",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[90mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "empty",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "empty",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;255mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "empty",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[38;5;255m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "project",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[33mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "project",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "project",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[38;2;0;0;0mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "project",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[38;2;0;0;0m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "git",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[35mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "git",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "git",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;16mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "git",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[38;5;16m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "gitBranch",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[36mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "gitBranch",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "gitBranch",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;231mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "gitBranch",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[38;5;231m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "activity",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[36mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "activity",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "activity",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[36mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "activity",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[36m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "agent",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[35mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "agent",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "agent",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[35mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "agent",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[35m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "custom",
+            "text"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;208mtext\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            false,
+            "custom",
+            "text"
+          ],
+          "expect": {
+            "value": "text"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "custom",
+            "x y"
+          ],
+          "expect": {
+            "value": "\u001b[38;5;208mx y\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            true,
+            "custom",
+            ""
+          ],
+          "expect": {
+            "value": "\u001b[38;5;208m\u001b[0m"
+          },
+          "fn": "palettePaint"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            true,
+            "nope"
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "paletteAnsi"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline (palette.ts rgb and rgbOf)",
+      "id": "statusline-palette.rgb",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "expect": {
+            "value": "\u001b[38;2;0;0;0m"
+          },
+          "fn": "paletteRgb"
+        },
+        {
+          "args": [
+            true,
+            [
+              255,
+              128,
+              7
+            ]
+          ],
+          "expect": {
+            "value": "\u001b[38;2;255;128;7m"
+          },
+          "fn": "paletteRgb"
+        },
+        {
+          "args": [
+            false,
+            [
+              1,
+              2,
+              3
+            ]
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "paletteRgb"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "context"
+          ],
+          "expect": {
+            "value": [
+              0,
+              205,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "context"
+          ],
+          "expect": {
+            "value": [
+              18,
+              171,
+              239
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "usage"
+          ],
+          "expect": {
+            "value": [
+              0,
+              205,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "usage"
+          ],
+          "expect": {
+            "value": [
+              255,
+              135,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "warning"
+          ],
+          "expect": {
+            "value": [
+              205,
+              205,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "warning"
+          ],
+          "expect": {
+            "value": [
+              255,
+              0,
+              255
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "usageWarning"
+          ],
+          "expect": {
+            "value": [
+              205,
+              205,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "usageWarning"
+          ],
+          "expect": {
+            "value": [
+              205,
+              205,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "critical"
+          ],
+          "expect": {
+            "value": [
+              205,
+              0,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "critical"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "model"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "model"
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "label"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "label"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "empty"
+          ],
+          "expect": {
+            "value": [
+              127,
+              127,
+              127
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "empty"
+          ],
+          "expect": {
+            "value": [
+              238,
+              238,
+              238
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "project"
+          ],
+          "expect": {
+            "value": [
+              205,
+              205,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "project"
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "git"
+          ],
+          "expect": {
+            "value": [
+              205,
+              0,
+              205
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "git"
+          ],
+          "expect": {
+            "value": [
+              0,
+              0,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "gitBranch"
+          ],
+          "expect": {
+            "value": [
+              0,
+              205,
+              205
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "gitBranch"
+          ],
+          "expect": {
+            "value": [
+              255,
+              255,
+              255
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "activity"
+          ],
+          "expect": {
+            "value": [
+              0,
+              205,
+              205
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "activity"
+          ],
+          "expect": {
+            "value": [
+              0,
+              205,
+              205
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "agent"
+          ],
+          "expect": {
+            "value": [
+              205,
+              0,
+              205
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "agent"
+          ],
+          "expect": {
+            "value": [
+              205,
+              0,
+              205
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "green",
+              "critical": "red",
+              "custom": 208,
+              "empty": "brightBlack",
+              "git": "magenta",
+              "gitBranch": "cyan",
+              "label": "default",
+              "model": "default",
+              "project": "yellow",
+              "usage": "green",
+              "usageWarning": "yellow",
+              "warning": "yellow"
+            },
+            "custom"
+          ],
+          "expect": {
+            "value": [
+              255,
+              135,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        },
+        {
+          "args": [
+            {
+              "activity": "cyan",
+              "agent": "magenta",
+              "context": "#12abEF",
+              "critical": "dim",
+              "custom": 208,
+              "empty": 255,
+              "git": 16,
+              "gitBranch": 231,
+              "label": "default",
+              "model": 0,
+              "project": "#000000",
+              "usage": 208,
+              "usageWarning": "yellow",
+              "warning": "brightMagenta"
+            },
+            "custom"
+          ],
+          "expect": {
+            "value": [
+              255,
+              135,
+              0
+            ]
+          },
+          "fn": "paletteRgbOf"
+        }
+      ]
+    }
+  ]
+}
