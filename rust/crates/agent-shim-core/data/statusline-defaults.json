@@ -1,0 +1,148 @@
+{
+  "language": "en",
+  "preset": "standard",
+  "layout": {
+    "header": [
+      "model",
+      "project",
+      "vcs",
+      "provider",
+      "route",
+      "account",
+      "identity",
+      "headroom",
+      "extra"
+    ],
+    "rows": [
+      "context",
+      "quota",
+      "addedDirs"
+    ],
+    "mode": "expanded",
+    "rule": "none",
+    "mergeBars": true,
+    "merge": [],
+    "rightAlign": [],
+    "maxWidth": 0,
+    "forceMaxWidth": false
+  },
+  "model": {
+    "format": "full",
+    "override": "",
+    "source": "client",
+    "platform": true
+  },
+  "provider": {
+    "name": ""
+  },
+  "account": {
+    "parts": [
+      "user",
+      "organisation",
+      "plan"
+    ],
+    "userLength": 0
+  },
+  "effort": {
+    "format": "full"
+  },
+  "advisor": {
+    "override": ""
+  },
+  "context": {
+    "bar": "shown",
+    "value": "both",
+    "warnAt": 70,
+    "criticalAt": 85,
+    "estimate": "buffered",
+    "breakdown": "critical"
+  },
+  "customLine": {
+    "text": "",
+    "position": "last"
+  },
+  "extra": {
+    "command": []
+  },
+  "bands": {
+    "warnAt": 70,
+    "criticalAt": 90
+  },
+  "labels": {
+    "fiveHour": "",
+    "sevenDay": ""
+  },
+  "bar": {
+    "width": 10,
+    "gradient": "off",
+    "filled": "█",
+    "empty": "░"
+  },
+  "usage": {
+    "value": "used",
+    "bar": true,
+    "compact": false,
+    "resetLabel": true,
+    "modelScoped": true,
+    "timeFormat": "relative",
+    "threshold": 0,
+    "sevenDayThreshold": 80
+  },
+  "clock": {
+    "hourCycle": "auto",
+    "seconds": false
+  },
+  "cost": {
+    "routed": false
+  },
+  "environment": {
+    "threshold": 0
+  },
+  "sessionTime": {
+    "parts": [
+      "started",
+      "lastReply"
+    ]
+  },
+  "promptCache": {
+    "ttlSeconds": 300
+  },
+  "tools": {
+    "nameMaxLength": 0,
+    "maxVisible": 4
+  },
+  "colours": {
+    "context": "green",
+    "usage": "green",
+    "warning": "yellow",
+    "usageWarning": "yellow",
+    "critical": "red",
+    "model": "default",
+    "label": "default",
+    "empty": "brightBlack",
+    "project": "yellow",
+    "git": "magenta",
+    "gitBranch": "cyan",
+    "activity": "cyan",
+    "agent": "magenta",
+    "custom": 208
+  },
+  "project": {
+    "pathLevels": "1",
+    "addedDirsLayout": "inline"
+  },
+  "git": {
+    "enabled": true,
+    "showDirty": true,
+    "showAheadBehind": false,
+    "showLineDiff": false,
+    "branchOverflow": "truncate",
+    "pushWarnAt": 0,
+    "pushCriticalAt": 0
+  },
+  "jj": {
+    "enabled": false,
+    "showDirty": true,
+    "showConflicts": true
+  }
+}

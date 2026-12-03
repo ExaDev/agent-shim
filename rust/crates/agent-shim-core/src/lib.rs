@@ -9,6 +9,7 @@ pub mod platform;
 pub mod project_path;
 pub mod sanitise;
 pub mod speed;
+pub mod statusline_settings;
 pub mod truncate;
 /// Generated data, kept as `scripts/width-tables.mjs` writes it.
 #[rustfmt::skip]

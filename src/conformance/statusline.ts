@@ -8,7 +8,7 @@ import { addedDirNames, formatProjectPath } from "../statusline/projectPath";
 import { blendRgb, rgbOfHex, type Rgb } from "../statusline/colour";
 import { sanitiseDisplayText, stripEscapeSequences } from "../statusline/sanitise";
 import { speedBetween, type SpeedSample } from "../statusline/speed";
-import { STATUSLINE_PATH_LEVELS } from "../config/statusline";
+import { mergeStatuslineSettings, resolveStatusline, STATUSLINE_PATH_LEVELS, StatuslineSchema } from "../config/statusline";
 import { ownEntry } from "../ownEntry";
 import { environment, numeric, text } from "./args";
 import type { CaseTable } from "../../conformance/runner/run.mjs";
@@ -83,6 +83,9 @@ export const statuslineTable: CaseTable = {
     const result = addedDirNames(Array.isArray(dirs) ? dirs.map(text) : undefined);
     return { more: result.more, names: [...result.names] };
   },
+  checkStatuslineLayer: (settings) => StatuslineSchema.parse(settings),
+  resolveStatusline: (settings) => resolveStatusline(settings === null ? undefined : StatuslineSchema.parse(settings)),
+  mergeStatuslineSettings: (base, over) => mergeStatuslineSettings(base === null ? undefined : base, over),
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
 };

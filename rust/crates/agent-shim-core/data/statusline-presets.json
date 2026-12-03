@@ -1,0 +1,158 @@
+{
+  "standard": {
+    "layout": {
+      "header": [
+        "model",
+        "project",
+        "vcs",
+        "provider",
+        "route",
+        "account",
+        "identity",
+        "headroom",
+        "extra"
+      ],
+      "rows": [
+        "context",
+        "quota",
+        "addedDirs"
+      ]
+    },
+    "git": {
+      "enabled": true,
+      "showDirty": true,
+      "showAheadBehind": false,
+      "showLineDiff": false
+    },
+    "jj": {
+      "enabled": false,
+      "showDirty": true,
+      "showConflicts": true
+    },
+    "usage": {
+      "resetLabel": true
+    },
+    "context": {
+      "breakdown": "critical"
+    },
+    "preset": "standard"
+  },
+  "full": {
+    "layout": {
+      "header": [
+        "model",
+        "project",
+        "vcs",
+        "effort",
+        "advisor",
+        "version",
+        "extra",
+        "outputStyle",
+        "cost",
+        "sessionName",
+        "duration"
+      ],
+      "rows": [
+        "context",
+        "quota",
+        "addedDirs",
+        "memory",
+        "environment",
+        "tools",
+        "skills",
+        "mcp",
+        "agents",
+        "todos",
+        "promptCache",
+        "compactions",
+        "tokens"
+      ]
+    },
+    "git": {
+      "enabled": true,
+      "showDirty": true,
+      "showAheadBehind": false,
+      "showLineDiff": false
+    },
+    "jj": {
+      "enabled": true,
+      "showDirty": true,
+      "showConflicts": true
+    },
+    "usage": {
+      "resetLabel": true
+    },
+    "context": {
+      "breakdown": "critical"
+    },
+    "preset": "full"
+  },
+  "essential": {
+    "layout": {
+      "header": [
+        "model",
+        "project",
+        "vcs",
+        "extra",
+        "duration"
+      ],
+      "rows": [
+        "context",
+        "addedDirs",
+        "tools",
+        "agents",
+        "todos"
+      ]
+    },
+    "git": {
+      "enabled": true,
+      "showDirty": true,
+      "showAheadBehind": false,
+      "showLineDiff": false
+    },
+    "jj": {
+      "enabled": false,
+      "showDirty": true,
+      "showConflicts": true
+    },
+    "usage": {
+      "resetLabel": true
+    },
+    "context": {
+      "breakdown": "never"
+    },
+    "preset": "essential"
+  },
+  "minimal": {
+    "layout": {
+      "header": [
+        "model",
+        "project",
+        "vcs",
+        "extra"
+      ],
+      "rows": [
+        "context",
+        "addedDirs"
+      ]
+    },
+    "git": {
+      "enabled": true,
+      "showDirty": true,
+      "showAheadBehind": false,
+      "showLineDiff": false
+    },
+    "jj": {
+      "enabled": false,
+      "showDirty": true,
+      "showConflicts": true
+    },
+    "usage": {
+      "resetLabel": true
+    },
+    "context": {
+      "breakdown": "never"
+    },
+    "preset": "minimal"
+  }
+}

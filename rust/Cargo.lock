@@ -19,6 +19,7 @@ dependencies = [
 name = "agent-shim-core"
 version = "0.0.0"
 dependencies = [
+ "serde_json",
  "unicode-segmentation",
 ]
 
