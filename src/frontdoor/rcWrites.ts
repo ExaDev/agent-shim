@@ -60,7 +60,12 @@ export interface RcEventDial {
   readonly writeTeleportEvents: (sessionId: string, headers: Readonly<Record<string, string>>, body: string) => Promise<RcDialAnswer>;
   /** Reads the session's own record, `GET /v1/code/sessions/{id}`: the one read the client half makes, and the only place the host says whether the user archived the session. */
   readonly readSession: (sessionId: string, headers: Readonly<Record<string, string>>) => Promise<RcDialAnswer>;
+  /** Archives or unarchives the session, `POST /v1/code/sessions/{id}/archive` or `/unarchive` with a `{}` JSON body: the lifecycle writes Claude Code's own code-session helpers send (its OAuth headers and an optional trusted-device token, no beta or organisation header on this path), and the only writes on the session record itself. */
+  readonly postSessionLifecycle: (sessionId: string, action: RcSessionLifecycleAction, headers: Readonly<Record<string, string>>) => Promise<RcDialAnswer>;
 }
+
+/** The two lifecycle writes the session record takes, each named by the path segment it is posted to. */
+type RcSessionLifecycleAction = "archive" | "unarchive";
 
 /** Why the door refused an operation itself, before the session, the API host or the worker could fail it: `invalid-input` is a request that can never succeed as written, `not-observed` names a session (or, for an answer, a control request) the door does not observe, and `session-state` is a session the door observes but whose state does not let the operation run now (no route reaches it, its version is unverified, two launches claim it, only worker calls crossed the door, another answer is being written, its transcript is not recorded yet). A failure without one was attempted and not delivered: the API host, the plugin or the worker did not deliver it. */
 export type RcRefusalKind = "invalid-input" | "not-observed" | "session-state";
@@ -663,4 +668,87 @@ export async function readRcServerState(deps: Pick<RcControlRequestDeps, "creden
     return { kind: "unknown", reason: "the session read answered no status" };
   }
   return { kind: "read", status: record.data.status, ...(record.data.worker_status === undefined ? {} : { workerStatus: record.data.worker_status }), ...(record.data.connection_status === undefined ? {} : { connectionStatus: record.data.connection_status }) };
+}
+
+/** The host's `connection_status` for a session no worker is connected to: the one value that says the session has ended. */
+const RC_CONNECTION_DISCONNECTED = "disconnected";
+
+/** The host's `status` for an archived session. */
+const RC_STATUS_ARCHIVED = "archived";
+
+/** What the host's state is read for around a lifecycle write: whether the guards let the write go, and what changed. */
+interface RcLifecycleOptions {
+  /** Sends the write whatever the state read before it says: a still-connected worker, a session the host does not report as ended, or one already in the requested state. */
+  readonly force: boolean;
+}
+
+/** What one archive or unarchive produced: the host's state read just before the write and just after it, or a verbose failure naming the state that refused it when it was read. */
+export type RcSessionLifecycleResult = { readonly ok: true; readonly before: RcServerState; readonly after: RcServerState } | { readonly ok: false; readonly message: string; readonly refusal?: RcRefusalKind; readonly before?: RcServerState };
+
+/** Why the state read before a write does not let it go unforced, or undefined when it does. Unknown state is never taken as ended, as it is never taken as active. */
+function lifecycleBlocker(action: RcSessionLifecycleAction, sessionId: string, before: RcServerState): string | undefined {
+  if (before.kind === "unknown") {
+    return `the door could not confirm session ${sessionId} has ended, so it was not ${action}d (${before.reason}); pass --force to ${action} it anyway`;
+  }
+  if (action === "unarchive") {
+    return before.status === RC_STATUS_ARCHIVED ? undefined : `session ${sessionId} is not archived (the host reports it ${before.status}); pass --force to unarchive it anyway`;
+  }
+  if (before.status === RC_STATUS_ARCHIVED) {
+    return `session ${sessionId} is already archived; pass --force to archive it again`;
+  }
+  if (before.connectionStatus === undefined) {
+    return `the host does not report session ${sessionId} as ended (its record names no connection status), so it was not archived; pass --force to archive it anyway`;
+  }
+  if (before.connectionStatus !== RC_CONNECTION_DISCONNECTED) {
+    return `session ${sessionId}'s worker is still connected (connection ${before.connectionStatus}), so it was not archived: end it first with \`frontdoor rc end-session\`, or pass --force to archive it while it runs`;
+  }
+  return undefined;
+}
+
+/** The failure a refused lifecycle write reports: the status and the host's answer verbatim, and for a 401 or 403 the trusted-device requirement that is the known cause of a refusal of a credential the read accepted. */
+function lifecycleRefusedMessage(action: RcSessionLifecycleAction, sessionId: string, answer: RcDialAnswer): string {
+  const prefix = `the API host refused to ${action} session ${sessionId} (HTTP ${String(answer.status)})`;
+  if (answer.status === HTTP_STATUS.unauthorized || answer.status === HTTP_STATUS.forbidden) {
+    return `${prefix}: the door sends the session's observed bearer, which the host can refuse for a stale bearer or, when the organisation requires trusted devices, for the missing trusted-device token Claude Code adds to its own call (the "untrusted device" refusal); the door holds no trusted-device token. API answer: ${answer.body}`;
+  }
+  return `${prefix}: ${answer.body}`;
+}
+
+/** Archives or unarchives one observed session: reads its state, applies the guards unless forced, sends the write and reads the state again. */
+async function changeRcSessionLifecycle(deps: Pick<RcControlRequestDeps, "credentialOf" | "dial">, action: RcSessionLifecycleAction, sessionId: string, options: RcLifecycleOptions): Promise<RcSessionLifecycleResult> {
+  const credential = deps.credentialOf(sessionId);
+  if (credential === undefined) {
+    return { ok: false, message: rcSessionNotObservedMessage(sessionId), refusal: "not-observed" };
+  }
+  if (credential.authorization === undefined) {
+    return { ok: false, message: noOAuthCredentialMessage(sessionId), refusal: "session-state" };
+  }
+  const before = await readRcServerState(deps, sessionId);
+  const blocker = lifecycleBlocker(action, sessionId, before);
+  if (blocker !== undefined && !options.force) {
+    return { ok: false, message: blocker, refusal: "session-state", before };
+  }
+  let answer: RcDialAnswer;
+  try {
+    answer = await deps.dial.postSessionLifecycle(sessionId, action, rcWriteHeaders(credential));
+  } catch (error) {
+    return { ok: false, message: `the door could not reach the API host to ${action} session ${sessionId}: ${error instanceof Error ? error.message : String(error)}`, before };
+  }
+  if (!isSuccessful(answer.status)) {
+    return { ok: false, message: lifecycleRefusedMessage(action, sessionId, answer), before };
+  }
+  // Read again rather than inferring the new state: the host's own record is the report. The self-hosted surface's session read carries no status, so both reads are unknown there.
+  return { ok: true, before, after: await readRcServerState(deps, sessionId) };
+}
+
+/**
+ * Archives one observed Remote Control session, as claude.ai's own archive does: `POST /v1/code/sessions/{id}/archive` with the credential the door observed for it. Claude Code never archives a Remote Control session itself, so an ended one stays listed until this or a person archives it. Unless forced, the write goes only when the host reports the session ended (its connection `disconnected`) and not already archived; the result carries the host's state read before and after.
+ */
+export async function archiveRcSession(deps: Pick<RcControlRequestDeps, "credentialOf" | "dial">, sessionId: string, options: RcLifecycleOptions): Promise<RcSessionLifecycleResult> {
+  return await changeRcSessionLifecycle(deps, "archive", sessionId, options);
+}
+
+/** Unarchives one observed Remote Control session, `POST /v1/code/sessions/{id}/unarchive`; unless forced, only one the host reports archived. The result carries the host's state read before and after. */
+export async function unarchiveRcSession(deps: Pick<RcControlRequestDeps, "credentialOf" | "dial">, sessionId: string, options: RcLifecycleOptions): Promise<RcSessionLifecycleResult> {
+  return await changeRcSessionLifecycle(deps, "unarchive", sessionId, options);
 }

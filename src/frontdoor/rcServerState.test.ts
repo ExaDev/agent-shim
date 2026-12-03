@@ -17,6 +17,7 @@ function dialAnswering(answer: () => Promise<RcDialAnswer>, onRead: (read: Read)
   return {
     writeEvents: refused,
     writeTeleportEvents: refused,
+    postSessionLifecycle: refused,
     readSession: async (sessionId, headers) => {
       onRead({ sessionId, headers });
       return await answer();

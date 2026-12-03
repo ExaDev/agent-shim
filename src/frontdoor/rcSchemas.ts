@@ -207,6 +207,19 @@ export const RcEndSessionInputSchema = z.strictObject({
   reason: z.string().min(1).optional(),
 });
 
+/** The archive and unarchive operations' input: one non-empty session id, and `force` to send the write whatever the host's state read before it says. */
+export const RcSessionLifecycleInputSchema = z.strictObject({
+  session: z.string().min(1),
+  force: z.boolean().optional(),
+});
+
+/** What an archive or unarchive answers: the host's state read just before the write and just after it. */
+export const RcSessionLifecycleOutputSchema = z.strictObject({
+  session: z.string(),
+  before: RcServerStateSchema,
+  after: RcServerStateSchema,
+});
+
 /** The get-usage operation's input: one non-empty session id and the optional flag that skips the worker's local-transcript scan for the response's behaviours section. */
 export const RcGetUsageInputSchema = z.strictObject({
   session: z.string().min(1),

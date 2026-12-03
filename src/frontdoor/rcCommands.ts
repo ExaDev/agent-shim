@@ -13,7 +13,7 @@ import { frontDoorRcApiClient, type RcApiClient } from "./rcApi";
 import { frontDoorRcControl, realRcControlTransport, type FrontDoorRcControl } from "./rcControl";
 import { registerRcEventsCommand } from "./rcEventsCommand";
 import { rcRateLimitInfoOf } from "./rcLiveUsage";
-import type { RcRateLimitInfo, RcSessionStatusWithRoute } from "./rcSchemas";
+import type { RcRateLimitInfo, RcServerState, RcSessionStatusWithRoute } from "./rcSchemas";
 import { mintRcSelfHostCredential, type RcSelfHostMintResult } from "./rcSelfHostMint";
 import { RC_GOAL_CLEAR_WORDS, RC_SESSION_COMMAND_MAX_WAIT_MS } from "./rcSessionCommands";
 import { claudeCodeVersionsGated } from "../supervise/verifiedVersions";
@@ -49,6 +49,19 @@ export function formatRcSessionList(sessions: readonly RcSessionSummary[]): stri
   return sessions.map((session) => `${session.id}  created ${new Date(session.createdAt).toISOString()}  last seen ${new Date(session.lastSeenAt).toISOString()}`);
 }
 
+/** One session's server-side state in words: the host's status with its worker and connection facts, or why it could not be read. */
+function formatRcServerState(state: RcServerState): string {
+  if (state.kind === "unknown") {
+    return `unknown (${state.reason})`;
+  }
+  return [state.status, state.workerStatus === undefined ? undefined : `worker ${state.workerStatus}`, state.connectionStatus === undefined ? undefined : `connection ${state.connectionStatus}`].filter((part) => part !== undefined).join(", ");
+}
+
+/** The lines an archive or unarchive prints: what happened to the session, and the host's state read before and after the write. */
+export function formatRcLifecycleChange(done: string, change: Readonly<{ session: string; before: RcServerState; after: RcServerState }>): string[] {
+  return [`${done} ${change.session}`, `  before: ${formatRcServerState(change.before)}`, `  after: ${formatRcServerState(change.after)}`];
+}
+
 /** Formats `agent-shim frontdoor rc status`: one line per observed session, its worker facts, and its pending control requests indented beneath. */
 export function formatRcSessionStatus(statuses: readonly RcSessionStatusWithRoute[]): string[] {
   if (statuses.length === 0) {
@@ -75,7 +88,7 @@ export function formatRcSessionStatus(statuses: readonly RcSessionStatusWithRout
             status.workerIdleSeconds === undefined ? "idle unknown" : `idle ${String(status.workerIdleSeconds.value)} s as of ${new Date(status.workerIdleSeconds.observedAt).toISOString()}`,
           ].join(", ");
     lines.push(`  worker: ${worker}`);
-    lines.push(status.serverState.kind === "read" ? `  server: ${status.serverState.status}${[status.serverState.workerStatus === undefined ? undefined : `worker ${status.serverState.workerStatus}`, status.serverState.connectionStatus === undefined ? undefined : `connection ${status.serverState.connectionStatus}`].filter((part) => part !== undefined).map((part) => `, ${part}`).join("")}` : `  server: unknown (${status.serverState.reason})`);
+    lines.push(`  server: ${formatRcServerState(status.serverState)}`);
     lines.push(status.route.route === null ? `  goal, compaction and turn verbs: refused: ${status.route.refused}` : `  goal, compaction and turn verbs: ${status.route.route} route`);
     if (status.route.route !== null) {
       lines.push(...(status.route.warnings ?? []).map((warning) => `  warning: ${warning}`));
@@ -429,6 +442,43 @@ export function registerRcCommand(frontdoor: Command, paths: LayoutPaths): void 
       }),
     ["agent-shim frontdoor rc end-session --session cse_00000000-0000-4000-8000-000000000000 --reason done for today"],
   );
+
+  for (const lifecycle of [
+    {
+      verb: "archive",
+      done: "archived",
+      description: "Archive one observed Remote Control session that has ended, as archiving it in claude.ai does, so it leaves the session list there; Claude Code never archives a Remote Control session itself. Prints the API host's state for the session before and after.",
+      force: "Archive it whatever the host's state says: a worker still connected, a session the host does not report as ended or whose state the door could not read, or one already archived.",
+    },
+    {
+      verb: "unarchive",
+      done: "unarchived",
+      description: "Unarchive one observed Remote Control session, so it is listed in claude.ai again. Prints the API host's state for the session before and after.",
+      force: "Unarchive it whatever the host's state says: a session the host does not report as archived, or whose state the door could not read.",
+    },
+  ] as const) {
+    withExamples(
+      rc
+        .command(lifecycle.verb)
+        .description(lifecycle.description)
+        .requiredOption("--session <id>", "The cse_ session id, as `frontdoor rc list` shows it.")
+        .option("--force", lifecycle.force)
+        .option("--json", "Print the session and the host's state before and after as JSON.")
+        .action(async (options: Readonly<{ session: string; force?: boolean; json?: boolean }>) => {
+          const api = frontDoorRcApiFromState(realFarmFs, paths);
+          const input = { session: options.session, ...(options.force === true ? { force: true } : {}) };
+          const change = lifecycle.verb === "archive" ? await api.rc.archive(input) : await api.rc.unarchive(input);
+          if (options.json === true) {
+            printJson(change);
+            return;
+          }
+          for (const line of formatRcLifecycleChange(lifecycle.done, change)) {
+            console.log(line);
+          }
+        }),
+      [`agent-shim frontdoor rc ${lifecycle.verb} --session cse_00000000-0000-4000-8000-000000000000`],
+    );
+  }
 
   withExamples(
     rc
