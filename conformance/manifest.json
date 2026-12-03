@@ -140,6 +140,13 @@
         "ts": []
       }
     },
+    "function/statusline-text.json": {
+      "cases": 9,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-width.json": {
       "cases": 13,
       "skip": {

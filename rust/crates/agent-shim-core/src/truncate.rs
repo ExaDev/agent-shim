@@ -47,7 +47,7 @@ fn escape_sequence(rest: &str) -> Option<usize> {
 }
 
 /// `text` split into its plain parts and its escape sequences, alternating and starting with a plain part (which may be empty).
-fn split_on_escapes(text: &str) -> Vec<&str> {
+pub(crate) fn split_on_escapes(text: &str) -> Vec<&str> {
     let mut parts = Vec::new();
     let mut plain_start = 0;
     let mut index = 0;
