@@ -1,0 +1,1951 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/header (modelId.ts parseClaudeModelId)",
+      "id": "statusline-elements2.model-id",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "claude-opus-4-7"
+          ],
+          "expect": {
+            "value": {
+              "family": "opus",
+              "version": "4.7"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-sonnet-4-20250514"
+          ],
+          "expect": {
+            "value": {
+              "family": "sonnet",
+              "version": "4"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-haiku-4-5-20251001"
+          ],
+          "expect": {
+            "value": {
+              "family": "haiku",
+              "version": "4.5"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-3-5-sonnet-20241022"
+          ],
+          "expect": {
+            "value": {
+              "family": "sonnet",
+              "version": "3.5"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-3-opus"
+          ],
+          "expect": {
+            "value": {
+              "family": "opus",
+              "version": "3"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "opus"
+          ],
+          "expect": {
+            "value": {
+              "family": "opus"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "Sonnet"
+          ],
+          "expect": {
+            "value": {
+              "family": "sonnet"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "HAIKU-4"
+          ],
+          "expect": {
+            "value": {
+              "family": "haiku",
+              "version": "4"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-opus"
+          ],
+          "expect": {
+            "value": {
+              "family": "opus"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-opus-4"
+          ],
+          "expect": {
+            "value": {
+              "family": "opus",
+              "version": "4"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-opus-4-7-20251001"
+          ],
+          "expect": {
+            "value": {
+              "family": "opus",
+              "version": "4.7"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-4-opus-4"
+          ],
+          "expect": {
+            "value": {
+              "family": "opus",
+              "version": "4"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-3-5-sonnet-4-1"
+          ],
+          "expect": {
+            "value": {
+              "family": "sonnet",
+              "version": "3.5"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-opus-123"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-opus-4-7-8"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-opus-4-20250514-x"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-opus-20250514"
+          ],
+          "expect": {
+            "value": {
+              "family": "opus"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "gpt-5"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "glm-5.3"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "anthropic.claude-3-haiku"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-1-2-3-opus"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "CLAUDE-OPUS-4-7"
+          ],
+          "expect": {
+            "value": {
+              "family": "opus",
+              "version": "4.7"
+            }
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "claude-opus-4-2025051"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        },
+        {
+          "args": [
+            "opus-4-7-"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseClaudeModelId"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header (account.ts accountSegment)",
+      "id": "statusline-elements2.account",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationType": "claude_max",
+                "loginRateLimitTier": "default_claude_max_20x"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Ultra"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationType": "claude_max",
+                "loginRateLimitTier": "default_claude_max_5x"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Max"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationType": "claude_max",
+                "loginRateLimitTier": "default_claude_max_10x"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Max 10x"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationType": "claude_max"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Max"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationType": "claude_pro"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Pro"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationName": "Acme",
+                "loginOrganizationType": "claude_team",
+                "loginSeatTier": "team_standard"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Acme · Team Standard"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationName": "Acme",
+                "loginOrganizationType": "claude_team",
+                "loginSeatTier": "team_tier_1"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Acme · Team Premium"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationName": "Acme",
+                "loginOrganizationType": "claude_team"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Acme · Team"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationName": "Big Co",
+                "loginOrganizationType": "claude_enterprise"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Big Co · Enterprise"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationType": "something_else"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · something_else"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginRateLimitTier": "default_claude_pro"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Pro"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginRateLimitTier": "free"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Free"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginRateLimitTier": "claude_max_20x"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Ultra"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginRateLimitTier": "claude_max"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Max"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginRateLimitTier": "enterprise_custom"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · enterprise_custom"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginRateLimitTier": ""
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginPlan": "Gemini Pro"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com · Gemini Pro"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "provider": "z"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "provider": "z",
+                "providerAccountEmail": "alex.longname@example.com"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "loginPlan": "X",
+                "provider": "z"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "account": {
+                  "parts": [
+                    "plan",
+                    "user"
+                  ]
+                }
+              },
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationType": "claude_pro"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Pro · alex.longname@example.com"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "account": {
+                  "parts": [
+                    "organisation"
+                  ]
+                }
+              },
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationType": "claude_pro"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "account": {
+                  "parts": []
+                }
+              },
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com",
+                "loginOrganizationType": "claude_pro"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "account": {
+                  "userLength": 6
+                }
+              },
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.l…"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "account": {
+                  "userLength": 100
+                }
+              },
+              "summary": {
+                "loginAccountEmail": "alex.longname@example.com"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "alex.longname@example.com"
+          },
+          "fn": "accountSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "account": {
+                  "userLength": 3
+                }
+              },
+              "summary": {
+                "loginAccountEmail": "日本語日本語@example.com"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "日本語…"
+          },
+          "fn": "accountSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header (route.ts routeSegment)",
+      "id": "statusline-elements2.route",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "routeSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "routedTarget": "z/glm-5"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "via z/glm-5"
+          },
+          "fn": "routeSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "modelChoice": {
+                  "provider": "z",
+                  "providers": [
+                    "z"
+                  ],
+                  "requested": "auto",
+                  "served": "glm-5.3"
+                },
+                "routedTarget": "z/glm-5"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "routeSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "modelChoice": {
+                  "provider": "z",
+                  "providers": [
+                    "z",
+                    "kimi"
+                  ],
+                  "requested": "auto",
+                  "served": "glm-5.3"
+                },
+                "routedTarget": "z/glm-5"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "routeSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "modelChoice": {
+                  "provider": "z",
+                  "providers": [
+                    "z"
+                  ],
+                  "requested": "auto",
+                  "served": "glm-5.3"
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "routeSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {
+                "routedTarget": "z/glm-5"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "经由 z/glm-5"
+          },
+          "fn": "routeSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header (model.ts modelSegment)",
+      "id": "statusline-elements2.model",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "  Opus 5.5 (1M context)  ",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5 (1M context)"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5 (1M context)",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "format": "compact"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Claude Opus 5.5 (1M context)",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "format": "short"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "claude   Sonnet 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "format": "short"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Sonnet 5.5"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Claudette",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "format": "short"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Claudette"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus (beta) (fast context mode)",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "format": "compact"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus (beta)"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus (context)",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "format": "compact"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus (Context window 1M) fast",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "format": "compact"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus fast"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus (contextual)",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "format": "compact"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus (contextual)"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "override": "My model"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "My model"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "override": "My model"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {
+                "model": "served"
+              }
+            }
+          ],
+          "expect": {
+            "value": "My model"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "source": "transcript"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {
+                "model": "claude-sonnet-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "claude-sonnet-4"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "source": "transcript"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "source": "auto"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {
+                "model": "claude-sonnet-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "source": "auto"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {
+                "model": "glm-5.3"
+              }
+            }
+          ],
+          "expect": {
+            "value": "glm-5.3"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "source": "auto"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {
+                "model": "anthropic.claude-3"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": null,
+              "summary": {
+                "modelChoice": {
+                  "provider": "z",
+                  "providers": [
+                    "z"
+                  ],
+                  "requested": "auto",
+                  "served": "glm-5.3"
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5 -> glm-5.3"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": null,
+              "summary": {
+                "modelChoice": {
+                  "provider": "z",
+                  "providers": [
+                    "z"
+                  ],
+                  "requested": "auto",
+                  "served": "glm-5.3"
+                },
+                "routedTarget": "z/glm-5.3"
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5 -> z/glm-5.3"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": null,
+              "summary": {
+                "modelChoice": {
+                  "provider": "z",
+                  "providers": [
+                    "z",
+                    "kimi"
+                  ],
+                  "requested": "auto",
+                  "served": "glm-5.3"
+                }
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5 -> z/glm-5.3"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "source": "transcript"
+                }
+              },
+              "summary": {
+                "modelChoice": {
+                  "provider": "z",
+                  "providers": [
+                    "z"
+                  ],
+                  "requested": "auto",
+                  "served": "glm-5.3"
+                }
+              },
+              "transcriptIdentity": {
+                "model": "glm-5.3"
+              }
+            }
+          ],
+          "expect": {
+            "value": "glm-5.3"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CODE_USE_BEDROCK": "1"
+              },
+              "payload": {
+                "model": {
+                  "id": "x"
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "x | Bedrock"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CODE_USE_BEDROCK": "1"
+              },
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5 | Bedrock"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CODE_USE_VERTEX": "1"
+              },
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": {
+                "model": {
+                  "platform": false
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CODE_USE_VERTEX": "1"
+              },
+              "payload": {
+                "model": {
+                  "display_name": "Opus 5.5",
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Opus 5.5 | Vertex"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CODE_USE_BEDROCK": "1"
+              },
+              "payload": {
+                "model": {
+                  "display_name": "Gemini"
+                },
+                "product": "antigravity"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Gemini"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {
+                "model": {
+                  "id": "opusplan"
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "opusplan | Enterprise"
+          },
+          "fn": "modelSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CODE_USE_BEDROCK": "1"
+              },
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Bedrock"
+          },
+          "fn": "modelSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header (advisor.ts advisorSegment)",
+      "id": "statusline-elements2.advisor",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "advisor": {
+                  "override": "My advisor"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Advisor: My advisor"
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {
+                "advisor": "claude-opus-4-7"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Advisor: Opus 4.7"
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {
+                "advisor": "claude-3-5-sonnet-20241022"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Advisor: Sonnet 3.5"
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {
+                "advisor": "claude-fancy"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Advisor: fancy"
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {
+                "advisor": "glm-5.3"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Advisor: glm-5.3"
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {
+                "advisor": "opus"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Advisor: Opus"
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {
+                "advisor": ""
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {
+                "advisor": "\u001b[31mclaude-opus-4-7\u001b[0m"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Advisor: claude-opus-4-7"
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "advisor": {
+                  "override": "X"
+                },
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcriptIdentity": {
+                "advisor": "opus"
+              }
+            }
+          ],
+          "expect": {
+            "value": "顾问：X"
+          },
+          "fn": "advisorSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcriptIdentity": {
+                "advisor": "claude-sonnet-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "顧問：Sonnet 4"
+          },
+          "fn": "advisorSegment"
+        }
+      ]
+    }
+  ]
+}

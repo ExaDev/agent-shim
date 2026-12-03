@@ -11,8 +11,8 @@ use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::elements::{
-    Context, cost_segment, effort_segment, identity_segment, project_segment, provider_segment,
-    version_segment,
+    Context, account_segment, advisor_segment, cost_segment, effort_segment, identity_segment,
+    model_segment, project_segment, provider_segment, route_segment, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::keys::{KEYS, format_statusline_keys};
@@ -22,6 +22,7 @@ use agent_shim_core::layout::{
 };
 use agent_shim_core::memory::{format_bytes, memory_use_from_meminfo, used_bytes_from_vm_stat};
 use agent_shim_core::messages::{MessageError, around_value, paint_core, translate, write_around};
+use agent_shim_core::model_id::parse_claude_model_id;
 use agent_shim_core::numbers::written_percent;
 use agent_shim_core::palette::{Palette, colour_enabled};
 use agent_shim_core::payload::{parse_client_payload, view_of};
@@ -106,6 +107,11 @@ fn registered(name: &str) -> bool {
             | "packLines"
             | "layoutRows"
             | "compactUnits"
+            | "accountSegment"
+            | "advisorSegment"
+            | "modelSegment"
+            | "routeSegment"
+            | "parseClaudeModelId"
             | "versionSegment"
             | "effortSegment"
             | "providerSegment"
@@ -553,7 +559,8 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 usize::try_from(args.get(2)?.as_u64()?).ok()?
             )))
         }
-        "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
+        "accountSegment" | "advisorSegment" | "modelSegment" | "routeSegment"
+        | "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
         | "projectSegment" | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
@@ -570,13 +577,33 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 Ok(settings) => settings,
                 Err(error) => return Some(settings_result(Err(error))),
             };
+            let env: std::collections::BTreeMap<String, String> = spec["env"]
+                .as_object()
+                .map(|members| {
+                    members
+                        .iter()
+                        .filter_map(|(key, value)| {
+                            value.as_str().map(|text| (key.clone(), text.to_owned()))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let identity = &spec["transcriptIdentity"];
             let context = Context {
                 summary: &spec["summary"],
                 payload: &payload,
                 settings: &settings,
                 colour_enabled: spec["colour"].as_bool()?,
+                env: &env,
+                served_model: identity["model"].as_str(),
+                advisor_model: identity["advisor"].as_str(),
             };
+            let view = view_of(&payload);
             let drawn = match name {
+                "accountSegment" => account_segment(&context),
+                "advisorSegment" => advisor_segment(&context),
+                "modelSegment" => model_segment(&context, view["clientModelName"].as_str()),
+                "routeSegment" => route_segment(&context),
                 "versionSegment" => version_segment(&context),
                 "effortSegment" => effort_segment(&context),
                 "providerSegment" => provider_segment(&context),
@@ -586,6 +613,16 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             };
             Some(json!(drawn))
         }
+        "parseClaudeModelId" => Some(json!(parse_claude_model_id(args.first()?.as_str()?).map(
+            |model| {
+                let mut parts = serde_json::Map::new();
+                parts.insert("family".to_owned(), json!(model.family));
+                if let Some(version) = model.version {
+                    parts.insert("version".to_owned(), json!(version));
+                }
+                Value::Object(parts)
+            }
+        ))),
         "parseClientPayload" => Some(parse_client_payload(args.first()?)),
         "viewOf" => Some(view_of(&parse_client_payload(args.first()?))),
         "formatStatuslineKeys" => {

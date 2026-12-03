@@ -154,6 +154,13 @@
         "ts": []
       }
     },
+    "function/statusline-elements2.json": {
+      "cases": 5,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-keys.json": {
       "cases": 1,
       "skip": {

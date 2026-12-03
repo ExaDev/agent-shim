@@ -10,6 +10,7 @@ pub mod keys;
 pub mod layout;
 pub mod memory;
 pub mod messages;
+pub mod model_id;
 pub mod numbers;
 pub mod palette;
 pub mod payload;

@@ -6,9 +6,11 @@ use serde_json::Value;
 
 use crate::colour::ColourSetting;
 use crate::cost::format_usd;
+use crate::graphemes::graphemes_of;
 use crate::messages::translate;
+use crate::model_id::parse_claude_model_id;
 use crate::palette::Palette;
-use crate::platform::is_bedrock_model_id;
+use crate::platform::{ModelPlatform, is_bedrock_model_id, model_platform_of};
 use crate::project_path::{PathLevels, added_dir_names, format_project_path};
 use crate::sanitise::bounded_display_text;
 
@@ -21,6 +23,11 @@ pub struct Context<'a> {
     /// The settings, resolved.
     pub settings: &'a Value,
     pub colour_enabled: bool,
+    /// The environment the statusline runs in.
+    pub env: &'a BTreeMap<String, String>,
+    /// The model and advisor of the newest assistant record in the session's transcript.
+    pub served_model: Option<&'a str>,
+    pub advisor_model: Option<&'a str>,
 }
 
 impl Context<'_> {
@@ -258,4 +265,293 @@ pub fn cost_segment(context: &Context<'_>) -> Option<String> {
         },
         &[("amount", format_usd(cost.usd))],
     ))
+}
+
+/// The multiplier of a rate-limit tier: `default_claude_max_20x` carries `20`.
+fn tier_multiplier(tier: Option<&str>) -> Option<&str> {
+    let tier = tier?;
+    let (_, digits_x) = tier.rsplit_once('_')?;
+    let digits = digits_x
+        .strip_suffix('x')
+        .or_else(|| digits_x.strip_suffix('X'))?;
+    (!digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit())).then_some(digits)
+}
+
+/// The Max plan's name by its rate-limit multiplier.
+fn max_plan_label(multiplier: Option<&str>) -> String {
+    match multiplier {
+        None | Some("5") => "Max".to_owned(),
+        Some("20") => "Ultra".to_owned(),
+        Some(other) => format!("Max {other}x"),
+    }
+}
+
+/// Anthropic's rate-limit tier names as the plan name a person knows them by.
+fn plan_label_of(tier: Option<&str>) -> Option<String> {
+    let tier = tier.filter(|tier| !tier.is_empty())?;
+    let cleaned = tier.strip_prefix("default_").unwrap_or(tier);
+    if cleaned == "free" {
+        return Some("Free".to_owned());
+    }
+    if let Some(multiplier) = cleaned
+        .strip_prefix("claude_max_")
+        .and_then(|rest| rest.strip_suffix('x'))
+        .filter(|digits| !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()))
+    {
+        return Some(max_plan_label(Some(multiplier)));
+    }
+    match cleaned {
+        "claude_max" => Some(max_plan_label(None)),
+        "claude_pro" => Some("Pro".to_owned()),
+        other => Some(other.to_owned()),
+    }
+}
+
+/// The plan a login account is on, from its organisation type, seat and rate-limit tier.
+fn account_plan_label(context: &Context<'_>) -> Option<String> {
+    let tier = context.summary_text("loginRateLimitTier");
+    match context.summary_text("loginOrganizationType") {
+        None => plan_label_of(tier),
+        Some("claude_max") => Some(max_plan_label(tier_multiplier(tier))),
+        Some("claude_pro") => Some("Pro".to_owned()),
+        Some("claude_team") => Some(
+            match context.summary_text("loginSeatTier") {
+                Some("team_standard") => "Team Standard",
+                Some("team_tier_1") => "Team Premium",
+                _ => "Team",
+            }
+            .to_owned(),
+        ),
+        Some("claude_enterprise") => Some("Enterprise".to_owned()),
+        Some(other) => Some(other.to_owned()),
+    }
+}
+
+/// The account's email address cut to `length` graphemes with an ellipsis after a cut one; `0` keeps it whole.
+fn truncated_user(email: &str, length: usize) -> String {
+    let characters = graphemes_of(email);
+    if length == 0 || characters.len() <= length {
+        email.to_owned()
+    } else {
+        format!("{}\u{2026}", characters[..length].concat())
+    }
+}
+
+/// The login account the session runs as, with its organisation and plan, or `None` when it adds nothing beside the provider's own account.
+pub fn account_segment(context: &Context<'_>) -> Option<String> {
+    let provider = context.summary_text("provider");
+    let login_plan = if provider.is_none() {
+        context
+            .summary_text("loginPlan")
+            .map(str::to_owned)
+            .or_else(|| account_plan_label(context))
+    } else {
+        None
+    };
+    let organisation_type = context.summary_text("loginOrganizationType");
+    let organisation = if matches!(organisation_type, Some("claude_team" | "claude_enterprise")) {
+        context
+            .summary_text("loginOrganizationName")
+            .map(str::to_owned)
+    } else {
+        None
+    };
+    let user_length = context.settings["account"]["userLength"]
+        .as_u64()
+        .and_then(|length| usize::try_from(length).ok())
+        .unwrap_or(0);
+    let user = context
+        .summary_text("loginAccountEmail")
+        .map(|email| truncated_user(email, user_length));
+    let names_login = (context.summary_text("loginAccountEmail").is_some()
+        && context.summary_text("loginAccountEmail")
+            != context.summary_text("providerAccountEmail"))
+        || provider.is_none();
+    let parts: Vec<String> = context.settings["account"]["parts"]
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .filter_map(|part| match part {
+            "user" => user.clone(),
+            "organisation" => organisation.clone(),
+            "plan" => login_plan.clone(),
+            _ => None,
+        })
+        .collect();
+    (names_login && !parts.is_empty()).then(|| parts.join(" \u{b7} "))
+}
+
+/// Whether a dynamic mode's choice names its provider beside the served model: the choice could cross providers, or routing by name left the launch's provider.
+fn choice_names_provider(summary: &Value) -> bool {
+    let Some(choice) = summary.get("modelChoice") else {
+        return false;
+    };
+    choice["providers"]
+        .as_array()
+        .is_some_and(|providers| providers.len() > 1)
+        || summary
+            .get("routedTarget")
+            .is_some_and(|target| !target.is_null())
+}
+
+/// The target the last request was served by, or `None` when routing did not leave the launch's provider or a dynamic mode's arrow already names it.
+pub fn route_segment(context: &Context<'_>) -> Option<String> {
+    let target = context.summary_text("routedTarget")?;
+    (!choice_names_provider(context.summary))
+        .then(|| context.t("route.via", &[("target", target.to_owned())]))
+}
+
+fn is_claude_model_id(id: &str) -> bool {
+    let lower = id.to_lowercase();
+    lower.starts_with("claude-") || lower.starts_with("anthropic.")
+}
+
+fn is_js_space(ch: char) -> bool {
+    ch.is_whitespace() || ch == '\u{feff}'
+}
+
+fn is_word_char(ch: char) -> bool {
+    ch.is_ascii_alphanumeric() || ch == '_'
+}
+
+/// Whether `inner` holds the word `context` in any case.
+fn mentions_context_word(inner: &str) -> bool {
+    let lower = inner.to_lowercase();
+    lower.match_indices("context").any(|(at, word)| {
+        let before = lower[..at].chars().next_back();
+        let after = lower[at + word.len()..].chars().next();
+        !before.is_some_and(is_word_char) && !after.is_some_and(is_word_char)
+    })
+}
+
+/// A model name written as `format` asks: a context-window suffix such as `(1M context)` is dropped for compact and short, and short also drops a leading `Claude`.
+fn format_model_name(name: &str, format: &str) -> String {
+    if format == "full" {
+        return name.to_owned();
+    }
+    let mut without = name.to_owned();
+    let mut search_from = 0;
+    while let Some(open) = without[search_from..].find('(').map(|at| search_from + at) {
+        let Some(close) = without[open..].find(')').map(|at| open + at) else {
+            break;
+        };
+        if mentions_context_word(&without[open + 1..close]) {
+            let start = without[..open].trim_end_matches(is_js_space).len();
+            without.replace_range(start..=close, "");
+            break;
+        }
+        search_from = open + 1;
+    }
+    let without = without.trim_matches(is_js_space).to_owned();
+    if format != "short" {
+        return without;
+    }
+    let lower = without.to_lowercase();
+    match lower.strip_prefix("claude") {
+        Some(rest) if rest.starts_with(is_js_space) => {
+            without[6..].trim_start_matches(is_js_space).to_owned()
+        }
+        _ => without,
+    }
+}
+
+/// The name the segment draws and where it came from.
+fn model_name_of(context: &Context<'_>, client_name: Option<&str>) -> Option<(String, bool)> {
+    let model = &context.settings["model"];
+    let over = model["override"].as_str().unwrap_or("");
+    if !over.is_empty() {
+        return Some((over.to_owned(), false));
+    }
+    let source = model["source"].as_str().unwrap_or("client");
+    let format = model["format"].as_str().unwrap_or("full");
+    if source != "client"
+        && let Some(served) = context.served_model
+        && (source == "transcript" || !is_claude_model_id(served))
+    {
+        return Some((format_model_name(served, format), true));
+    }
+    client_name.map(|name| (format_model_name(name, format), false))
+}
+
+/// The model's name as the segment draws it, with a dynamic mode's choice beside it, or `None` when no name is known.
+fn model_name(context: &Context<'_>, client_name: Option<&str>) -> Option<String> {
+    let (name, is_served) = model_name_of(context, client_name)?;
+    if name.is_empty() {
+        return None;
+    }
+    let Some(choice) = context
+        .summary
+        .get("modelChoice")
+        .filter(|choice| !choice.is_null())
+    else {
+        return Some(name);
+    };
+    if is_served {
+        return Some(name);
+    }
+    let served = choice["served"].as_str().unwrap_or("");
+    let provider = choice["provider"].as_str().unwrap_or("");
+    Some(if choice_names_provider(context.summary) {
+        format!("{name} -> {provider}/{served}")
+    } else {
+        format!("{name} -> {served}")
+    })
+}
+
+/// The model the session is on, followed by the platform label drawn beside it when one is detected and `model.platform` is on.
+pub fn model_segment(context: &Context<'_>, client_name: Option<&str>) -> Option<String> {
+    let name = model_name(context, client_name);
+    let antigravity = context.payload.get("product").and_then(Value::as_str) == Some("antigravity");
+    let model_id = context
+        .payload
+        .get("model")
+        .and_then(|model| model.get("id"))
+        .and_then(Value::as_str);
+    let platform: Option<ModelPlatform> =
+        if context.settings["model"]["platform"].as_bool() == Some(true) && !antigravity {
+            model_platform_of(context.env, model_id)
+        } else {
+            None
+        };
+    match (name, platform) {
+        (name, None) => name,
+        (None, Some(platform)) => Some(platform.label().to_owned()),
+        (Some(name), Some(platform)) => Some(format!("{name} | {}", platform.label())),
+    }
+}
+
+/// A model id written the way a person says it: `claude-opus-4-7` is `Opus 4.7`, a bare family alias is capitalised, and any other id loses only a leading `claude-`.
+fn prettify_model_id(id: &str) -> String {
+    match parse_claude_model_id(id) {
+        None => {
+            let lower = id.to_lowercase();
+            if lower.starts_with("claude-") {
+                id[7..].to_owned()
+            } else {
+                id.to_owned()
+            }
+        }
+        Some(model) => {
+            let mut family = model.family.chars();
+            let capital: String = family
+                .next()
+                .map(|first| first.to_uppercase().collect::<String>() + family.as_str())
+                .unwrap_or_default();
+            model
+                .version
+                .map_or(capital.clone(), |version| format!("{capital} {version}"))
+        }
+    }
+}
+
+/// The advisor model, as the settings name it or else as the session's transcript records it once `/advisor` is set.
+pub fn advisor_segment(context: &Context<'_>) -> Option<String> {
+    let over = context.settings["advisor"]["override"]
+        .as_str()
+        .unwrap_or("");
+    if !over.is_empty() {
+        return Some(context.t("advisor.name", &[("name", over.to_owned())]));
+    }
+    let advisor = bounded_display_text(&prettify_model_id(context.advisor_model?));
+    (!advisor.is_empty()).then(|| context.t("advisor.name", &[("name", advisor)]))
 }

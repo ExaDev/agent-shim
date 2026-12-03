@@ -13,6 +13,11 @@ import { identitySegment } from "../statusline/elements/header/identity";
 import { projectSegment } from "../statusline/elements/header/project";
 import { providerSegment } from "../statusline/elements/header/provider";
 import { versionSegment } from "../statusline/elements/header/version";
+import { accountSegment } from "../statusline/elements/header/account";
+import { advisorSegment } from "../statusline/elements/header/advisor";
+import { modelSegment } from "../statusline/elements/header/model";
+import { routeSegment } from "../statusline/elements/header/route";
+import { parseClaudeModelId } from "../statusline/modelId";
 import type { RenderContext } from "../statusline/elements/context";
 import type { StatuslineSummary } from "../statusline/enrich";
 import { formatStatuslineKeys, statuslineKeys } from "../statusline/keys";
@@ -136,7 +141,33 @@ function plain(value: unknown): unknown {
 
 /** What a case says of the session for an element: the payload, the facts the door knows, the settings a layer sets and whether colour is on. Nothing the element could read from the machine is available. */
 function renderContext(value: unknown): RenderContext {
-  const spec = z.strictObject({ payload: z.unknown(), summary: z.strictObject({ identity: z.string(), identityLabel: z.string(), provider: z.string(), providerAccountEmail: z.string(), providerPlan: z.string(), loginAccountEmail: z.string(), doorCostUsd: z.number(), routedTarget: z.string() }).partial(), settings: z.unknown(), colour: z.boolean() }).parse(value);
+  const spec = z
+    .strictObject({
+      payload: z.unknown(),
+      summary: z
+        .strictObject({
+          identity: z.string(),
+          identityLabel: z.string(),
+          provider: z.string(),
+          providerAccountEmail: z.string(),
+          providerPlan: z.string(),
+          loginAccountEmail: z.string(),
+          loginRateLimitTier: z.string(),
+          loginOrganizationName: z.string(),
+          loginOrganizationType: z.string(),
+          loginSeatTier: z.string(),
+          loginPlan: z.string(),
+          doorCostUsd: z.number(),
+          routedTarget: z.string(),
+          modelChoice: z.strictObject({ requested: z.string(), served: z.string(), provider: z.string(), providers: z.array(z.string()) }),
+        })
+        .partial(),
+      settings: z.unknown(),
+      colour: z.boolean(),
+      env: z.record(z.string(), z.string()).default({}),
+      transcriptIdentity: z.strictObject({ model: z.string().optional(), advisor: z.string().optional() }).default({}),
+    })
+    .parse(value);
   const payload = parseClientPayload(spec.payload);
   const settings = resolveStatusline(spec.settings === null ? undefined : StatuslineSchema.parse(spec.settings));
   const summary: StatuslineSummary = { identity: undefined, provider: undefined, providerAccountEmail: undefined, providerAccountSub: undefined, providerPlan: undefined, loginAccountEmail: undefined, loginRateLimitTier: undefined, loginOrganizationName: undefined, loginOrganizationType: undefined, loginSeatTier: undefined, loginPlan: undefined, fiveHourUsed: undefined, fiveHourResetAt: undefined, sevenDayUsed: undefined, sevenDayResetAt: undefined, providerQuotaWindows: [], quotaFamilies: [], headroom: undefined, ...spec.summary };
@@ -151,8 +182,8 @@ function renderContext(value: unknown): RenderContext {
     settings,
     t: translatorFor(settings.language),
     palette: createPalette(settings.colours, spec.colour),
-    ports: { env: {}, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: { locale: "en-GB", timeZone: "UTC" }, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: nothing, entryKind: nothing, realPath: nothing, modifiedAtMs: nothing, fileSize: nothing, absolutePath: (path) => path, memoryUse: nothing },
-    transcriptIdentity: () => ({ model: undefined, advisor: undefined }),
+    ports: { env: spec.env, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: { locale: "en-GB", timeZone: "UTC" }, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: nothing, entryKind: nothing, realPath: nothing, modifiedAtMs: nothing, fileSize: nothing, absolutePath: (path) => path, memoryUse: nothing },
+    transcriptIdentity: () => ({ model: spec.transcriptIdentity.model, advisor: spec.transcriptIdentity.advisor }),
     transcript: nothing,
     contextFrame: () => payload.context_window,
   };
@@ -238,6 +269,11 @@ export const statuslineTable: CaseTable = {
   },
   parseClientPayload: (raw) => plain(parseClientPayload(raw)),
   viewOf: (raw) => plain(viewOf(parseClientPayload(raw))),
+  accountSegment: (spec) => accountSegment(renderContext(spec)) ?? null,
+  advisorSegment: (spec) => advisorSegment(renderContext(spec)) ?? null,
+  modelSegment: (spec) => modelSegment(renderContext(spec)) ?? null,
+  routeSegment: (spec) => routeSegment(renderContext(spec)) ?? null,
+  parseClaudeModelId: (id) => plain(parseClaudeModelId(text(id)) ?? null),
   versionSegment: (spec) => versionSegment(renderContext(spec)) ?? null,
   effortSegment: (spec) => effortSegment(renderContext(spec)) ?? null,
   providerSegment: (spec) => providerSegment(renderContext(spec)) ?? null,
