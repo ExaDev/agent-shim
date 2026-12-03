@@ -1,7 +1,14 @@
 //! The pure parts of agent-shim, free of the operating system: they take text and return text, so they run unchanged natively and in the wasm build.
 
 pub mod ansi;
+pub mod colour;
 pub mod graphemes;
+pub mod memory;
+pub mod numbers;
+pub mod platform;
+pub mod project_path;
+pub mod sanitise;
+pub mod speed;
 pub mod truncate;
 /// Generated data, kept as `scripts/width-tables.mjs` writes it.
 #[rustfmt::skip]
