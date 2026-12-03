@@ -14,7 +14,7 @@ import { HTTP_STATUS } from "../codex/http";
 import { isLiveCapability } from "./capability";
 import { CONTROL_BODY_CAP_BYTES } from "./rcControl";
 import type { RcPendingRequestSummary, RcSessionStatus, RcSessionSummary } from "./rcSessions";
-import { RC_SEND_DELIVERY_NOTE, rcSessionNotObservedMessage, type RcAnswerDecision, type RcContextUsageDetail, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions, type RcRefusalKind } from "./rcWrites";
+import { RC_SEND_DELIVERY_NOTE, rcSessionNotObservedMessage, type RcAnswerDecision, type RcContextUsageDetail, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions, type RcRefusalKind, type RcSessionLifecycleResult } from "./rcWrites";
 import {
   RcAnswerInputSchema,
   RcAnswerOutputSchema,
@@ -34,6 +34,8 @@ import {
   RcPendingOutputSchema,
   RcReadFileInputSchema,
   RcSendInputSchema,
+  RcSessionLifecycleInputSchema,
+  RcSessionLifecycleOutputSchema,
   RcSessionQuerySchema,
   RcSetModelInputSchema,
   RcSetPermissionModeInputSchema,
@@ -91,6 +93,10 @@ export interface RcApiDeps {
   readonly setPermissionMode: (sessionId: string, mode: RcPermissionMode) => Promise<RcEventWriteResult>;
   /** The end-session operation, already wired to the tracker and the door's API-host dial. */
   readonly endSession: (sessionId: string, reason: string | undefined) => Promise<RcEventWriteResult>;
+  /** The archive operation, already wired to the tracker and the door's API-host dial: refuses a session the host does not report ended unless forced. */
+  readonly archive: (sessionId: string, force: boolean) => Promise<RcSessionLifecycleResult>;
+  /** The unarchive operation, wired the same way: refuses a session the host does not report archived unless forced. */
+  readonly unarchive: (sessionId: string, force: boolean) => Promise<RcSessionLifecycleResult>;
   /** The get-usage operation, already wired to the tracker and the door's API-host dial. */
   readonly getUsage: (sessionId: string, skipBehaviors: boolean | undefined) => Promise<RcEventWriteResult>;
   /** The get-context-usage operation, already wired to the tracker and the door's API-host dial. */
@@ -202,6 +208,13 @@ export function createRcApiRouter(deps: RcApiDeps) {
     }
     return { request: result.requestId, sequenceNums: result.sequenceNums };
   };
+  // An archive or unarchive that did not go out, or that the host refused, becomes the same verbose message under the code of whose fault it is.
+  const changed = (result: RcSessionLifecycleResult): { readonly before: RcServerState; readonly after: RcServerState } => {
+    if (!result.ok) {
+      throw refusalOf(result);
+    }
+    return { before: result.before, after: result.after };
+  };
   // A goal, compaction or turn verb that did not reach an outcome becomes the same verbose message, carried as an oRPC error whose code follows who is at fault, the same codes the other typed routes use: a request that can never succeed as written is BAD_REQUEST, a session the door does not observe is NOT_FOUND (as `rc.status` and `rc.pending` answer it), a session whose state does not let the verb run now is CONFLICT, and a verb that was attempted and not delivered (no answer within the wait, a refusal in the session's own words) stays BAD_GATEWAY.
   const commanded = <T>(sessionId: string, result: RcSessionCommandResult<T>): { readonly session: string } & T => {
     if (!result.ok) {
@@ -275,6 +288,16 @@ export function createRcApiRouter(deps: RcApiDeps) {
         .input(RcEndSessionInputSchema)
         .output(RcControlWriteOutputSchema)
         .handler(async ({ input }) => ({ session: input.session, ...deliveredControl(input.session, await deps.endSession(input.session, input.reason)) })),
+      archive: authed
+        .meta(openapi({ method: "POST", path: "/rest/rc/archive", summary: "Archive an ended session, reporting the host's state before and after", tags: [RC_API_TAG] }))
+        .input(RcSessionLifecycleInputSchema)
+        .output(RcSessionLifecycleOutputSchema)
+        .handler(async ({ input }) => ({ session: input.session, ...changed(await deps.archive(input.session, input.force === true)) })),
+      unarchive: authed
+        .meta(openapi({ method: "POST", path: "/rest/rc/unarchive", summary: "Unarchive an archived session, reporting the host's state before and after", tags: [RC_API_TAG] }))
+        .input(RcSessionLifecycleInputSchema)
+        .output(RcSessionLifecycleOutputSchema)
+        .handler(async ({ input }) => ({ session: input.session, ...changed(await deps.unarchive(input.session, input.force === true)) })),
       getUsage: authed
         .meta(openapi({ method: "POST", path: "/rest/rc/get-usage", summary: "Ask a session for its usage snapshot", tags: [RC_API_TAG] }))
         .input(RcGetUsageInputSchema)

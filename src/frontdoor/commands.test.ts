@@ -9,7 +9,7 @@ import { buildLayoutPaths } from "../paths";
 import { FAKE_UID, createFakeFarmFs, fakeSocketTrust } from "../test-helpers";
 import { RC_IDLE_EXPIRY_MS, RC_PENDING_SUMMARY_EXCERPT_CHARS, createRcSessionTracker } from "./rcSessions";
 import type { FrontDoorRoute, RoutedRequest } from "./route";
-import { formatRcDroppedPending, formatRcPendingList, formatRcRateLimitInfo, parseRcChoiceFlags, formatRcSelfHostMint, formatRcSessionList, formatRcSessionStatus, formatRcStreamEvent, frontDoorRcApiFromState, frontDoorRcControlFromState } from "./rcCommands";
+import { formatRcDroppedPending, formatRcLifecycleChange, formatRcPendingList, formatRcRateLimitInfo, parseRcChoiceFlags, formatRcSelfHostMint, formatRcSessionList, formatRcSessionStatus, formatRcStreamEvent, frontDoorRcApiFromState, frontDoorRcControlFromState } from "./rcCommands";
 import { rcObservingResolver, realStatOwnExecutable } from "./commands";
 import { collectFrontDoorStatus, formatFrontDoorStatus } from "./status";
 import { markFrontDoorDraining, writeFrontDoorDirectRecord, writeFrontDoorSession, writeFrontDoorState } from "./state";
@@ -185,6 +185,19 @@ describe("frontdoor rc", () => {
       { id: "cse_2", ...base, serverState: { kind: "read", status: "active" } },
     ]);
     expect(lines.filter((line) => line.startsWith("  server:"))).toEqual(["  server: archived, worker idle, connection disconnected", "  server: active"]);
+  });
+
+  it("states an archive's or unarchive's outcome with the host's state before and after, in the status read's own words", () => {
+    expect(formatRcLifecycleChange("archived", { session: "cse_1", before: { kind: "read", status: "active", workerStatus: "idle", connectionStatus: "disconnected" }, after: { kind: "read", status: "archived", workerStatus: "idle", connectionStatus: "disconnected" } })).toEqual([
+      "archived cse_1",
+      "  before: active, worker idle, connection disconnected",
+      "  after: archived, worker idle, connection disconnected",
+    ]);
+    expect(formatRcLifecycleChange("unarchived", { session: "cse_1", before: { kind: "read", status: "archived" }, after: { kind: "unknown", reason: "the API host answered 401 to the session read" } })).toEqual([
+      "unarchived cse_1",
+      "  before: archived",
+      "  after: unknown (the API host answered 401 to the session read)",
+    ]);
   });
 
   it("states the version gate's warning under the route it lets a session take, and nothing for a route without one", () => {

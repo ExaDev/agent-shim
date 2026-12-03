@@ -246,6 +246,8 @@ export function realRcEventDial(target: RcDialTarget = { host: CONNECT_INTERCEPT
   const post = async (path: string, headers: Readonly<Record<string, string>>, body: string): Promise<RcDialAnswer> => await send("POST", path, headers, body);
   return {
     readSession: async (sessionId, headers) => await send("GET", `/v1/code/sessions/${encodeURIComponent(sessionId)}`, headers, undefined),
+    // The body is `{}`, as Claude Code's own archive and unarchive helpers post it (`archiveCodeSession` and `unarchiveCodeSession`, verified in the 2.1.309 bundle).
+    postSessionLifecycle: async (sessionId, action, headers) => await post(`/v1/code/sessions/${encodeURIComponent(sessionId)}/${action}`, headers, "{}"),
     writeEvents: async (sessionId, headers, body) => await post(`/v1/code/sessions/${encodeURIComponent(sessionId)}/events`, headers, body),
     writeTeleportEvents: async (sessionId, headers, body) => await post(`/v1/code/sessions/${encodeURIComponent(sessionId)}/teleport-events`, headers, body),
   };
@@ -277,6 +279,7 @@ export function lateRcEventDial(resolve: () => RcDialTarget | undefined): RcEven
     writeEvents: async (sessionId, headers, body) => await dialFor().writeEvents(sessionId, headers, body),
     writeTeleportEvents: async (sessionId, headers, body) => await dialFor().writeTeleportEvents(sessionId, headers, body),
     readSession: async (sessionId, headers) => await dialFor().readSession(sessionId, headers),
+    postSessionLifecycle: async (sessionId, action, headers) => await dialFor().postSessionLifecycle(sessionId, action, headers),
   };
 }
 

@@ -8,13 +8,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { realFarmFs } from "../realPorts";
 import { CONNECT_INTERCEPT_HOST, LOOPBACK_LEAF_NAMES, generateCa, mintLeaf, type CaMaterial } from "./connect";
-import { KEYGEN_TIMEOUT_MS, RC_TEST_SEQUENCE_NUM, RC_TEST_SESSION_ID, HTTP_OK, SETTLE_MS, TEST_CAPABILITY, connectRedirected, connectThroughProxy, makeTlsWorld, requestOn, settle } from "./connectTestWorld";
+import { KEYGEN_TIMEOUT_MS, RC_TEST_SEQUENCE_NUM, RC_TEST_SESSION_ID, type RcTestServerRecord, HTTP_OK, SETTLE_MS, TEST_CAPABILITY, connectRedirected, connectThroughProxy, makeTlsWorld, requestOn, settle } from "./connectTestWorld";
 import { createRcApiNodeHandler, frontDoorRcApiClient } from "./rcApi";
 import { createRcControlHandler, frontDoorRcControl, realRcControlTransport, type RcControlTransport } from "./rcControl";
 import { createRcCredentialStore } from "./rcCredentialStore";
 import { RC_SESSION_EVENT_LOG_CAPACITY, createRcSessionEventLog, type RcSessionEventLog } from "./rcEventLog";
 import { RC_IDLE_EXPIRY_MS, createRcSessionTracker, type RcSessionTracker } from "./rcSessions";
-import { answerRcControlRequest, authenticateRcSessionMcpServer, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcServerState, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, teleportRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcEventDial, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
+import { answerRcControlRequest, archiveRcSession, authenticateRcSessionMcpServer, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcServerState, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, teleportRcSession, unarchiveRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcEventDial, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
 import { RC_STREAM_BACKOFF_MS, createRcEventFanout, createRcStreamHub, type RcStreamHub } from "./rcStream";
 import type { RcStreamEvent } from "./rcSchemas";
 import { createFrontDoorServer } from "./server";
@@ -95,6 +95,8 @@ function controlRequestOperations(tracker: RcSessionTracker, dial: RcEventDial, 
     setModel: async (sessionId: string, model: string) => await setRcSessionModel(deps, sessionId, model),
     setPermissionMode: async (sessionId: string, mode: RcPermissionMode) => await setRcSessionPermissionMode(deps, sessionId, mode),
     endSession: async (sessionId: string, reason: string | undefined) => await endRcSession(deps, sessionId, reason),
+    archive: async (sessionId: string, force: boolean) => await archiveRcSession(deps, sessionId, { force }),
+    unarchive: async (sessionId: string, force: boolean) => await unarchiveRcSession(deps, sessionId, { force }),
     getUsage: async (sessionId: string, skipBehaviors: boolean | undefined) => await getRcSessionUsage(deps, sessionId, skipBehaviors),
     getContextUsage: async (sessionId: string, detail: RcContextUsageDetail | undefined) => await getRcSessionContextUsage(deps, sessionId, detail),
     readFile: async (sessionId: string, path: string, options: RcReadFileOptions | undefined) => await readRcSessionFile(deps, sessionId, path, options),
@@ -188,6 +190,106 @@ describe("Remote Control observation and injection over the connect surface", ()
       } finally {
         await close();
       }
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
+
+  /** An ended session the host has not archived: its worker gone, the session still listed as active. */
+  const ENDED_ACTIVE: RcTestServerRecord = { status: "active", worker_status: "idle", connection_status: "disconnected" };
+
+  /** Starts a world serving `record`, observes the session's create through the door, and hands the case the lifecycle deps over the real dial. */
+  async function withObservedSession(options: { readonly record: RcTestServerRecord; readonly lifecycleRefusal?: { readonly status: number; readonly body: string } }, run: (deps: Parameters<typeof archiveRcSession>[0], lifecycleRequests: () => readonly { method: string; url: string; headers: http.IncomingHttpHeaders; body: string }[]) => Promise<void>): Promise<void> {
+    const world = makeTlsWorld(ca, upstreamCa, { rc: { tracker, serverRecord: options.record, ...(options.lifecycleRefusal === undefined ? {} : { lifecycleRefusal: options.lifecycleRefusal }) } });
+    const { connectPort, rcDial, close } = await world.start();
+    try {
+      const secure = await connectThroughProxy(connectPort, CONNECT_INTERCEPT_HOST, ca.certPem);
+      await postOn(secure, "/v1/code/sessions", CREATE_BEARER, JSON.stringify({ bridge: {} }));
+      await settle();
+      await run({ credentialOf: tracker.credentialOf, dial: rcDial }, () => world.upstreamRequests.filter((seen) => /\/(archive|unarchive)$/.test(seen.url)));
+      secure.destroy();
+    } finally {
+      await close();
+    }
+  }
+
+  it(
+    "archives an ended session and unarchives it again through the door's dial: a POST of `{}` with the observed bearer, reporting the host's state before and after",
+    async () => {
+      await withObservedSession({ record: ENDED_ACTIVE }, async (deps, lifecycleRequests) => {
+        const archived = await archiveRcSession(deps, RC_TEST_SESSION_ID, { force: false });
+        expect(archived).toEqual({ ok: true, before: { kind: "read", status: "active", workerStatus: "idle", connectionStatus: "disconnected" }, after: { kind: "read", status: "archived", workerStatus: "idle", connectionStatus: "disconnected" } });
+        const unarchived = await unarchiveRcSession(deps, RC_TEST_SESSION_ID, { force: false });
+        expect(unarchived).toEqual({ ok: true, before: { kind: "read", status: "archived", workerStatus: "idle", connectionStatus: "disconnected" }, after: { kind: "read", status: "active", workerStatus: "idle", connectionStatus: "disconnected" } });
+        // Claude Code's own archive and unarchive helpers post `{}` as JSON with its OAuth headers, and no beta or organisation header on this path.
+        expect(lifecycleRequests().map((seen) => [seen.method, seen.url, seen.body, seen.headers["content-type"], seen.headers.authorization, seen.headers["anthropic-version"], seen.headers["anthropic-beta"], seen.headers["x-organization-uuid"]])).toEqual([
+          ["POST", `/v1/code/sessions/${RC_TEST_SESSION_ID}/archive`, "{}", "application/json", CREATE_BEARER, VERSION, undefined, undefined],
+          ["POST", `/v1/code/sessions/${RC_TEST_SESSION_ID}/unarchive`, "{}", "application/json", CREATE_BEARER, VERSION, undefined, undefined],
+        ]);
+      });
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses to archive a session whose worker is still connected unless forced, sending nothing until it is",
+    async () => {
+      await withObservedSession({ record: { status: "active", worker_status: "running", connection_status: "connected" } }, async (deps, lifecycleRequests) => {
+        const refused = await archiveRcSession(deps, RC_TEST_SESSION_ID, { force: false });
+        expect(refused).toMatchObject({ ok: false, refusal: "session-state", before: { kind: "read", status: "active", connectionStatus: "connected" } });
+        expect(refused.ok ? "" : refused.message).toContain("end-session");
+        expect(lifecycleRequests()).toEqual([]);
+        expect(await archiveRcSession(deps, RC_TEST_SESSION_ID, { force: true })).toMatchObject({ ok: true, after: { kind: "read", status: "archived" } });
+        expect(lifecycleRequests()).toHaveLength(1);
+      });
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses to archive a session the host does not report as ended unless forced",
+    async () => {
+      await withObservedSession({ record: { status: "active" } }, async (deps, lifecycleRequests) => {
+        const refused = await archiveRcSession(deps, RC_TEST_SESSION_ID, { force: false });
+        expect(refused).toMatchObject({ ok: false, refusal: "session-state", before: { kind: "read", status: "active" } });
+        expect(refused.ok ? "" : refused.message).toContain("--force");
+        expect(lifecycleRequests()).toEqual([]);
+        expect(await archiveRcSession(deps, RC_TEST_SESSION_ID, { force: true })).toMatchObject({ ok: true, after: { kind: "read", status: "archived" } });
+      });
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses to archive an archived session or unarchive an active one unless forced",
+    async () => {
+      await withObservedSession({ record: { status: "archived", worker_status: "idle", connection_status: "disconnected" } }, async (deps, lifecycleRequests) => {
+        expect(await archiveRcSession(deps, RC_TEST_SESSION_ID, { force: false })).toMatchObject({ ok: false, refusal: "session-state" });
+        expect(lifecycleRequests()).toEqual([]);
+      });
+      await withObservedSession({ record: ENDED_ACTIVE }, async (deps, lifecycleRequests) => {
+        expect(await unarchiveRcSession(deps, RC_TEST_SESSION_ID, { force: false })).toMatchObject({ ok: false, refusal: "session-state" });
+        expect(lifecycleRequests()).toEqual([]);
+      });
+    },
+    KEYGEN_TIMEOUT_MS,
+  );
+
+  it.each([
+    { status: 403, body: JSON.stringify({ type: "error", error: { type: "permission_error", message: "untrusted device" } }) },
+    { status: 401, body: JSON.stringify({ type: "error", error: { type: "authentication_error", message: "untrusted device" } }) },
+  ])(
+    "fails loudly when the host refuses the archive with HTTP $status, naming the trusted-device cause and quoting its answer",
+    async (refusal) => {
+      await withObservedSession({ record: ENDED_ACTIVE, lifecycleRefusal: refusal }, async (deps, lifecycleRequests) => {
+        const failed = await archiveRcSession(deps, RC_TEST_SESSION_ID, { force: false });
+        expect(failed.ok).toBe(false);
+        const message = failed.ok ? "" : failed.message;
+        expect(failed).not.toHaveProperty("refusal");
+        expect(message).toContain(`HTTP ${String(refusal.status)}`);
+        expect(message).toContain("trusted-device");
+        expect(message).toContain(refusal.body);
+        expect(lifecycleRequests()).toHaveLength(1);
+      });
     },
     KEYGEN_TIMEOUT_MS,
   );

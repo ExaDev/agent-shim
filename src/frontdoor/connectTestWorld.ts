@@ -49,6 +49,13 @@ export const TEST_CAPABILITY = "connect-test-capability";
 
 /** The session id the world's fake routed backend names when a Remote Control create arrives, and the sequence number its fake upstream assigns an injected event: fixed values so the assertions name exactly what the scripted fakes answered. */
 export const RC_TEST_SESSION_ID = "cse_00000000-0000-4000-8000-000000000001";
+
+/** The fields of the session record the fake upstream serves, in the host's own spelling. */
+export interface RcTestServerRecord {
+  readonly status: string;
+  readonly worker_status?: string;
+  readonly connection_status?: string;
+}
 export const RC_TEST_SEQUENCE_NUM = 7;
 
 /** The `Proxy-Authorization` header a client derives from a launch's `HTTPS_PROXY` URL, built from the URL the launcher would set so the test exercises the same encoding round trip a real client does. */
@@ -172,7 +179,14 @@ export function makeTlsWorld(
     readonly localSurface?: ConnectLocalSurface;
     readonly tapHosts?: readonly string[];
     readonly transparent?: { readonly port: number; readonly capability: string };
-    readonly rc?: { readonly tracker: RcSessionTracker; readonly onExchangeSettled?: () => void };
+    readonly rc?: {
+      readonly tracker: RcSessionTracker;
+      readonly onExchangeSettled?: () => void;
+      /** The session record the fake upstream starts from; archive and unarchive POSTs change its `status` as the host's own do. Absent, the record is an ended session already archived. */
+      readonly serverRecord?: RcTestServerRecord;
+      /** An answer the fake upstream gives every archive and unarchive POST instead of accepting it, as a host refusing the credential does. */
+      readonly lifecycleRefusal?: { readonly status: number; readonly body: string };
+    };
     readonly rewriteForwardedAuthorization?: ConnectServerConfig["rewriteForwardedAuthorization"];
   } = {},
 ) {
@@ -185,6 +199,8 @@ export function makeTlsWorld(
   /** Every client read stream request the fake upstream received, with the URL (resume query parameter included) and headers (the resume `last-event-id` header included). */
   const rcStreamRequests: { method: string; url: string; headers: http.IncomingHttpHeaders }[] = [];
   let routedPort = 0;
+  /** The session record the fake upstream serves to the client half's read, changed by the archive and unarchive POSTs it accepts. */
+  let rcServerRecord: RcTestServerRecord = options.rc?.serverRecord ?? { status: "archived", worker_status: "idle", connection_status: "disconnected" };
 
   const fakeRouted = http.createServer((req, res) => {
     void handleFakeRouted(req, res);
@@ -254,9 +270,23 @@ export function makeTlsWorld(
     }
     if (options.rc !== undefined && req.method === "GET" && (req.url ?? "") === `/v1/code/sessions/${RC_TEST_SESSION_ID}`) {
       // The session record the client half reads: the host wraps it under `response_shape`, and an archived session reports so in `status`.
-      const answer = JSON.stringify({ response_shape: { id: RC_TEST_SESSION_ID, status: "archived", worker_status: "idle", connection_status: "disconnected" } });
+      const answer = JSON.stringify({ response_shape: { id: RC_TEST_SESSION_ID, ...rcServerRecord } });
       res.writeHead(HTTP_OK, { "content-type": "application/json", "content-length": String(answer.length) });
       res.end(answer);
+      return;
+    }
+    const lifecycle = /^\/v1\/code\/sessions\/([^/]+)\/(archive|unarchive)$/.exec(req.url ?? "");
+    if (options.rc !== undefined && req.method === "POST" && lifecycle !== null && lifecycle[1] === RC_TEST_SESSION_ID) {
+      // The session lifecycle POSTs Claude Code sends with a `{}` body: a refusal when the world is told to refuse, else accepted with the empty object the host answers, and the served record's status moved to match.
+      const refusal = options.rc.lifecycleRefusal;
+      if (refusal !== undefined) {
+        res.writeHead(refusal.status, { "content-type": "application/json", "content-length": String(Buffer.byteLength(refusal.body, "utf8")) });
+        res.end(refusal.body);
+        return;
+      }
+      rcServerRecord = { ...rcServerRecord, status: lifecycle[2] === "archive" ? "archived" : "active" };
+      res.writeHead(HTTP_OK, { "content-type": "application/json", "content-length": 2 });
+      res.end("{}");
       return;
     }
     const answer = "upstream-says-no";

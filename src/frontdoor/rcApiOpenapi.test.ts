@@ -15,7 +15,7 @@ import { NO_PLUGIN_TURNS } from "../supervise/sessionPluginTurns";
 import { createRcSessionCommands, type RcSupervisedTarget } from "./rcSessionCommands";
 import { createRcSessionTracker, RC_IDLE_EXPIRY_MS, RC_PENDING_PER_SESSION_MAX, type RcSessionTracker } from "./rcSessions";
 import { RC_SESSION_COMMAND_VERIFIED_VERSIONS } from "../supervise/verifiedVersions";
-import { RC_SEND_DELIVERY_NOTE, answerRcControlRequest, endRcSession, injectRcUserMessage, rcSessionNotObservedMessage, setRcSessionModel, type RcAnswerDecision, type RcEventDial, type RcObservedCredential } from "./rcWrites";
+import { RC_SEND_DELIVERY_NOTE, answerRcControlRequest, archiveRcSession, endRcSession, unarchiveRcSession, injectRcUserMessage, rcSessionNotObservedMessage, setRcSessionModel, type RcAnswerDecision, type RcEventDial, type RcObservedCredential } from "./rcWrites";
 import type { RcStreamEvent } from "./rcSchemas";
 import { RC_SESSION_EVENT_LOG_CAPACITY, createRcSessionEventLog } from "./rcEventLog";
 import { createRcEventFanout } from "./rcStream";
@@ -74,6 +74,7 @@ const EXPECTED_REST_PATHS = [
   "/rest/launch/resolve",
   "/rest/pool/pick",
   "/rest/rc/answer",
+  "/rest/rc/archive",
   "/rest/rc/end-session",
   "/rest/rc/compact",
   "/rest/rc/compact-with-instructions",
@@ -101,6 +102,7 @@ const EXPECTED_REST_PATHS = [
   "/rest/rc/status",
   "/rest/rc/teleport",
   "/rest/rc/turn",
+  "/rest/rc/unarchive",
   "/rest/update/check",
   "/rest/usage/live",
   "/rest/usage/resets",
@@ -163,7 +165,8 @@ const WRITE_DIAL: RcEventDial = {
     return { status: HTTP_STATUS.ok, body: JSON.stringify({ results: [{ sequence_num: WRITE_SEQUENCE_NUM }] }) };
   },
   writeTeleportEvents: async () => await Promise.reject(new Error("no REST test drives the teleport dial")),
-  readSession: async () => await Promise.reject(new Error("the status read is not under test")),
+  readSession: async () => await Promise.reject(new Error("ECONNREFUSED")),
+  postSessionLifecycle: async () => await Promise.reject(new Error("no REST test sends a lifecycle write past its guards")),
 };
 
 /** The credential the write operations read: the tracker's, except that the worker-only session holds none a client-half write can use (only a worker JWT crossed the door), as the tracker reports for one it observed only through its worker. */
@@ -252,6 +255,8 @@ describe("the door's typed API served as REST with an OpenAPI document", () => {
       setModel: async (sessionId, model) => await setRcSessionModel({ credentialOf: (id) => writeCredentialOf(tracker, id), noteSequenceNums: tracker.noteSequenceNums, dial: WRITE_DIAL, newUuid: () => "req_1" }, sessionId, model),
       setPermissionMode: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),
       endSession: async (sessionId, reason) => await endRcSession({ credentialOf: (id) => writeCredentialOf(tracker, id), noteSequenceNums: tracker.noteSequenceNums, dial: WRITE_DIAL, newUuid: () => "req_1" }, sessionId, reason),
+      archive: async (sessionId, force) => await archiveRcSession({ credentialOf: (id) => writeCredentialOf(tracker, id), dial: WRITE_DIAL }, sessionId, { force }),
+      unarchive: async (sessionId, force) => await unarchiveRcSession({ credentialOf: (id) => writeCredentialOf(tracker, id), dial: WRITE_DIAL }, sessionId, { force }),
       getUsage: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),
       getContextUsage: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),
       readFile: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),
@@ -422,6 +427,13 @@ describe("the door's typed API served as REST with an OpenAPI document", () => {
     const workerOnly = await answered("/rest/rc/send", { session: WORKER_ONLY_SESSION_ID, text: "hello" });
     expect([workerOnly.status, workerOnly.code]).toEqual([HTTP_STATUS.conflict, "CONFLICT"]);
     expect(workerOnly.message).toContain("no claude.ai OAuth bearer has been observed");
+    // The lifecycle writes: an unobserved session, a worker-only one, and one whose state the door could not read, which is never taken as ended.
+    expect(await answered("/rest/rc/archive", { session: UNOBSERVED_SESSION_ID })).toEqual({ status: HTTP_STATUS.notFound, code: "NOT_FOUND", message: missing });
+    const workerOnlyArchive = await answered("/rest/rc/archive", { session: WORKER_ONLY_SESSION_ID });
+    expect([workerOnlyArchive.status, workerOnlyArchive.code]).toEqual([HTTP_STATUS.conflict, "CONFLICT"]);
+    const unconfirmed = await answered("/rest/rc/archive", { session: SESSION_ID });
+    expect([unconfirmed.status, unconfirmed.code]).toEqual([HTTP_STATUS.conflict, "CONFLICT"]);
+    expect(unconfirmed.message).toContain("could not confirm");
     // A write that was attempted and not delivered stays an upstream failure.
     expect(await answered("/rest/rc/set-model", { session: SESSION_ID, model: UNREACHABLE_MARKER })).toEqual({ status: HTTP_STATUS.badGateway, code: "BAD_GATEWAY", message: `the door could not reach the API host to set the model on session ${SESSION_ID}: ECONNREFUSED` });
   });

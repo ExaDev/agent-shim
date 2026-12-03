@@ -7,7 +7,8 @@ import { RC_GOAL_CONDITION_MAX_CHARS, RC_SESSION_COMMAND_MAX_WAIT_MS, RC_TURN_TE
 import { createRcEventFanout } from "./rcStream";
 import { HTTP_STATUS } from "../codex/http";
 import { createRcSessionTracker, RC_IDLE_EXPIRY_MS } from "./rcSessions";
-import type { RcAnswerDecision, RcEventWriteResult } from "./rcWrites";
+import type { RcServerState } from "./rcSchemas";
+import type { RcAnswerDecision, RcEventWriteResult, RcSessionLifecycleResult } from "./rcWrites";
 import { createFrontDoorServer, listenFrontDoor } from "./server";
 
 /**
@@ -53,6 +54,11 @@ describe("the wider control-verb family on the door's typed API, end to end over
     calls.push({ op, args });
     return await Promise.resolve({ ok: true, report });
   };
+  /** The same recording for the archive and unarchive operations, answering with the host states each one is handed. */
+  const noteLifecycle = async (op: string, args: readonly unknown[], states: { readonly before: RcServerState; readonly after: RcServerState }): Promise<RcSessionLifecycleResult> => {
+    calls.push({ op, args });
+    return await Promise.resolve({ ok: true, ...states });
+  };
 
   beforeAll(async () => {
     ca = generateCa(new Date());
@@ -67,6 +73,8 @@ describe("the wider control-verb family on the door's typed API, end to end over
       setModel: async (session, model) => note("setModel", [session, model]),
       setPermissionMode: async (session, mode) => note("setPermissionMode", [session, mode]),
       endSession: async (session, reason) => note("endSession", [session, reason]),
+      archive: async (session, force) => noteLifecycle("archive", [session, force], { before: { kind: "read", status: "active", connectionStatus: "disconnected" }, after: { kind: "read", status: "archived", connectionStatus: "disconnected" } }),
+      unarchive: async (session, force) => noteLifecycle("unarchive", [session, force], { before: { kind: "read", status: "archived" }, after: { kind: "unknown", reason: "the host answered 401 to the session read" } }),
       getUsage: async (session, skipBehaviors) => note("getUsage", [session, skipBehaviors]),
       getContextUsage: async (session, detail) => note("getContextUsage", [session, detail]),
       readFile: async (session, path, options) => note("readFile", [session, path, options]),
@@ -186,6 +194,8 @@ describe("the wider control-verb family on the door's typed API, end to end over
       setModel: async () => await Promise.resolve({ ok: false, message: "unexercised" }),
       setPermissionMode: async () => await Promise.resolve({ ok: false, message: "unexercised" }),
       endSession: async () => await Promise.resolve({ ok: false, message: "the front door has not observed Remote Control session cse_missing" }),
+      archive: async () => await Promise.resolve({ ok: false, message: "session cse_running's worker is still connected", refusal: "session-state" as const }),
+      unarchive: async () => await Promise.resolve({ ok: false, message: "the API host refused to unarchive session cse_refused (HTTP 403): untrusted device" }),
       getUsage: async () => await Promise.resolve({ ok: false, message: "unexercised" }),
       getContextUsage: async () => await Promise.resolve({ ok: false, message: "unexercised" }),
       readFile: async () => await Promise.resolve({ ok: false, message: "unexercised" }),
@@ -218,10 +228,24 @@ describe("the wider control-verb family on the door's typed API, end to end over
     try {
       const api = frontDoorRcApiClient(handle.port, ca.certPem, CONTROL_TOKEN);
       await expect(api.rc.endSession({ session: "cse_missing" })).rejects.toMatchObject({ code: "BAD_GATEWAY", message: "the front door has not observed Remote Control session cse_missing" });
+      // A lifecycle write the door refused itself is CONFLICT; one the host refused is an upstream failure.
+      await expect(api.rc.archive({ session: "cse_running" })).rejects.toMatchObject({ code: "CONFLICT", message: "session cse_running's worker is still connected" });
+      await expect(api.rc.unarchive({ session: "cse_refused", force: true })).rejects.toMatchObject({ code: "BAD_GATEWAY", message: "the API host refused to unarchive session cse_refused (HTTP 403): untrusted device" });
     } finally {
       await handle.close();
     }
   });
+  it("archives and unarchives through the real mount, handing the force flag through and answering with the host's state before and after", async () => {
+    const api = frontDoorRcApiClient(port, ca.certPem, CONTROL_TOKEN);
+    const callsBefore = calls.length;
+    expect(await api.rc.archive({ session: SESSION_ID })).toEqual({ session: SESSION_ID, before: { kind: "read", status: "active", connectionStatus: "disconnected" }, after: { kind: "read", status: "archived", connectionStatus: "disconnected" } });
+    expect(await api.rc.unarchive({ session: SESSION_ID, force: true })).toEqual({ session: SESSION_ID, before: { kind: "read", status: "archived" }, after: { kind: "unknown", reason: "the host answered 401 to the session read" } });
+    expect(calls.slice(callsBefore)).toEqual([
+      { op: "archive", args: [SESSION_ID, false] },
+      { op: "unarchive", args: [SESSION_ID, true] },
+    ]);
+  });
+
   it("lists a pending question's questions and carries an answer's choices to the operation, through the typed client", async () => {
     const session = "cse_00000000-0000-4000-8000-0000000000d1";
     const tracker = createRcSessionTracker({ now: () => Date.now(), idleMs: RC_IDLE_EXPIRY_MS });
@@ -247,6 +271,8 @@ describe("the wider control-verb family on the door's typed API, end to end over
       setModel: unused,
       setPermissionMode: unused,
       endSession: unused,
+      archive: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
+      unarchive: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
       getUsage: unused,
       getContextUsage: unused,
       readFile: unused,
