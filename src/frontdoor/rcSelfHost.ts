@@ -282,6 +282,15 @@ interface RcWebSearchResult {
  */
 export type RcWebSearchBackend = (request: { readonly query: string; readonly allowedDomains?: readonly string[]; readonly blockedDomains?: readonly string[]; readonly searchProfile?: string }) => Promise<readonly RcWebSearchResult[] | { readonly errorType: string; readonly errorMessage: string }>;
 
+/**
+ * What the surface tells whoever mirrors its sessions: a session coming up with the identity its launch runs as, each event the session's own worker files, and the session ending. A session created through no launch's capability has no identity and is never announced.
+ */
+export interface RcSelfHostObserver {
+  readonly sessionStarted: (sessionId: string, identityId: string, title: string | undefined) => void;
+  readonly workerEvent: (sessionId: string, payload: Readonly<Record<string, unknown>>) => void;
+  readonly sessionEnded: (sessionId: string) => void;
+}
+
 /** Everything the service needs, injected so the decision logic runs against fakes in unit tests. */
 export interface RcSelfHostDeps {
   readonly now: () => number;
@@ -302,6 +311,8 @@ export interface RcSelfHostDeps {
   /** The Claude Code version the launch recorded for the binary it started (`FrontDoorSessionDetails.claudeVersion`, read from the door's session registry), or undefined when it recorded none: asked once per session, for the launch whose capability created it. */
   readonly launchVersionOf: (launch: Readonly<FrontDoorLaunch>) => string | undefined;
   readonly log?: (line: string) => void;
+  /** Told about each session's start, worker events and end, for mirroring it to other logins. */
+  readonly observer?: RcSelfHostObserver;
 }
 
 /** Reads one request's whole body as text, refusing a body past the protocol's own batch cap by rejecting: the caller answers 413. */
@@ -368,6 +379,8 @@ export interface RcSelfHostSurface {
   readonly local: RcSelfHostLocal;
   /** The Claude Code version the launch that created a session recorded for its binary (`RcSelfHostDeps.launchVersionOf`), or undefined for a session this surface does not hold or whose launch recorded none. */
   readonly launchVersionOf: (sessionId: string) => string | undefined;
+  /** Files one client event into a session's conversation as a client's write would, returning false when the surface holds no such session. */
+  readonly injectClientEvent: (sessionId: string, payload: Readonly<Record<string, unknown>>) => boolean;
   /** Stops the service's timers and retires every open stream. The sessions themselves are unreachable the moment the door drops them. */
   readonly close: () => void;
 }
@@ -386,6 +399,7 @@ export function createRcSelfHostSurface(deps: RcSelfHostDeps): RcSelfHostSurface
     }
     session.conversation.sessionIds.delete(session.id);
     sessions.delete(session.id);
+    deps.observer?.sessionEnded(session.id);
   };
 
   /** Sweeps what retention owns: events past the resume window, presence registrations no pulse has refreshed for the same window, sessions no stream holds and no traffic has touched for the same window, and conversations no attachment, stream or traffic keeps alive for the same window. */
@@ -539,6 +553,9 @@ export function createRcSelfHostSurface(deps: RcSelfHostDeps): RcSelfHostSurface
       storedAt: deps.now(),
     };
     conversation.events.push(event);
+    if (writer.half === "worker" && writer.session !== undefined) {
+      deps.observer?.workerEvent(writer.session, payload);
+    }
     if (uuid !== undefined) {
       conversation.seenPayloadUuids.add(uuid);
     }
@@ -935,6 +952,9 @@ export function createRcSelfHostSurface(deps: RcSelfHostDeps): RcSelfHostSurface
           };
           conversation.sessionIds.add(session.id);
           sessions.set(session.id, session);
+          if (request.session.identity !== undefined) {
+            deps.observer?.sessionStarted(session.id, request.session.identity, session.title);
+          }
           deps.log?.(`rc selfhost ${session.id}: session created on the door's own surface, attached to conversation ${conversation.id}${namedConversation === undefined ? "" : " at its client's request"}`);
           await answerJson(response, HTTP_STATUS.ok, { session: sessionRow(session) });
           return;
@@ -969,6 +989,14 @@ export function createRcSelfHostSurface(deps: RcSelfHostDeps): RcSelfHostSurface
     route,
     local,
     launchVersionOf: (sessionId) => sessions.get(sessionId)?.launchVersion,
+    injectClientEvent: (sessionId, payload) => {
+      const session = sessions.get(sessionId);
+      if (session === undefined) {
+        return false;
+      }
+      publish(session.conversation, { session: session.id, half: "client" }, RC_SOURCE_CLIENT, { ...payload });
+      return true;
+    },
     close: () => {
       clearInterval(timer);
       clearInterval(keepalive);
@@ -976,6 +1004,9 @@ export function createRcSelfHostSurface(deps: RcSelfHostDeps): RcSelfHostSurface
         for (const sink of [...conversation.workerStreams, ...conversation.clientStreams]) {
           sink.retire();
         }
+      }
+      for (const id of [...sessions.keys()]) {
+        deps.observer?.sessionEnded(id);
       }
       sessions.clear();
       conversations.clear();

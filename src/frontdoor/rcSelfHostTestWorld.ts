@@ -2,7 +2,7 @@ import http from "node:http";
 
 import { HTTP_STATUS } from "../codex/http";
 import { serveRouted } from "./pipeline";
-import { RC_SELF_HOST_KEEPALIVE_MS, createRcSelfHostSurface, type RcSelfHostCredentialRecord, type RcWebSearchBackend } from "./rcSelfHost";
+import { RC_SELF_HOST_KEEPALIVE_MS, createRcSelfHostSurface, type RcSelfHostCredentialRecord, type RcSelfHostObserver, type RcWebSearchBackend } from "./rcSelfHost";
 import type { RcWebFetchOutcome, RcWebFetcher } from "./rcWebFetch";
 import type { FrontDoorLaunch } from "./state";
 import { followsLaunchFlag } from "../test-helpers";
@@ -79,7 +79,7 @@ export interface TestWorld {
 export const FETCHED_PAGE: Extract<RcWebFetchOutcome, { readonly kind: "fetched" }> = { kind: "fetched", url: "", destinationUrl: "", contentType: "text/html", text: "<html><body>the stand-in page</body></html>" };
 
 /** Builds the surface behind a real loopback HTTP server wired through `serveRouted`, exactly the way the door serves a resolved route. Pass `null` for "no minted credential", and a fetch or search backend to control the web proxies' answers. */
-export async function makeWorld(record: RcSelfHostCredentialRecord | null = RECORD, options: Readonly<{ webFetch?: RcWebFetcher; webSearch?: RcWebSearchBackend; launch?: FrontDoorLaunch; launchVersionOf?: (launch: Readonly<FrontDoorLaunch>) => string | undefined }> = {}): Promise<TestWorld> {
+export async function makeWorld(record: RcSelfHostCredentialRecord | null = RECORD, options: Readonly<{ webFetch?: RcWebFetcher; webSearch?: RcWebSearchBackend; launch?: FrontDoorLaunch; launchVersionOf?: (launch: Readonly<FrontDoorLaunch>) => string | undefined; observer?: RcSelfHostObserver }> = {}): Promise<TestWorld> {
   const held: RcSelfHostCredentialRecord | undefined = record ?? undefined;
   const clock = new FakeClock();
   const fetchedUrls: string[] = [];
@@ -107,6 +107,7 @@ export async function makeWorld(record: RcSelfHostCredentialRecord | null = RECO
       logLines.push(line);
     },
     ...(options.webSearch === undefined ? {} : { webSearch: options.webSearch }),
+    ...(options.observer === undefined ? {} : { observer: options.observer }),
   });
   const server = http.createServer((request, response) => {
     const abort = new AbortController();

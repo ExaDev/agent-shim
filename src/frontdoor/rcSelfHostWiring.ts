@@ -4,6 +4,8 @@ import { realFarmFs } from "../realPorts";
 import type { LayoutPaths } from "../paths";
 import { parentTable, peerProcessOf } from "./peerProcess";
 import { MINTED_TOKEN_RANDOM_BYTES } from "./rcCommands";
+import type { LenderLoginPorts } from "../lenderLogin";
+import { createRealRcMirrorHub } from "./rcMirrorWiring";
 import { createRcSelfHostSurface } from "./rcSelfHost";
 import { createRcSelfHostLaunchCheck, type RcSelfHostLaunchCheck } from "./rcSelfHostLaunches";
 import { backfillRcSelfHostIdentity, readRcSelfHostRecord } from "./rcSelfHostMint";
@@ -32,9 +34,14 @@ export function attributeRcSelfHostMint(paths: LayoutPaths, log: (line: string) 
 /**
  * The served self-hosted Remote Control surface of one door process, in memory only, with the real launch check its ownership decisions rest on. Its route rides the route resolver (so its exchanges are observed by the tracker exactly as the real host's are), and its local answers ride the connect surface's config.
  */
-export function createRealRcSelfHostSurface(paths: LayoutPaths, doorPid: number, env: Readonly<Record<string, string | undefined>>, launchVersionOf: (launch: Readonly<FrontDoorLaunch>) => string | undefined, log: (line: string) => void): ReturnType<typeof createRcSelfHostSurface> {
+export function createRealRcSelfHostSurface(paths: LayoutPaths, doorPid: number, env: Readonly<Record<string, string | undefined>>, launchVersionOf: (launch: Readonly<FrontDoorLaunch>) => string | undefined, log: (line: string) => void, loginPorts: LenderLoginPorts): ReturnType<typeof createRcSelfHostSurface> {
   const ownership = realRcSelfHostLaunchCheck(paths, doorPid);
-  return createRcSelfHostSurface({
+  // The hub's delivery target is the surface it observes, so the surface is reached through a late binding.
+  const deliver: { current: ((sessionId: string, payload: Readonly<Record<string, unknown>>) => void) | undefined } = { current: undefined };
+  const observer = createRealRcMirrorHub(paths, loginPorts, (sessionId, payload) => {
+    deliver.current?.(sessionId, payload);
+  }, log);
+  const surface = createRcSelfHostSurface({
     now: () => Date.now(),
     newUuid: randomUUID,
     randomToken: () => randomBytes(MINTED_TOKEN_RANDOM_BYTES).toString("base64url"),
@@ -44,5 +51,10 @@ export function createRealRcSelfHostSurface(paths: LayoutPaths, doorPid: number,
     ownsPeer: ownership.ownsPeer,
     launchVersionOf,
     log,
+    observer,
   });
+  deliver.current = (sessionId, payload) => {
+    surface.injectClientEvent(sessionId, payload);
+  };
+  return surface;
 }
