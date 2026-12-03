@@ -100,11 +100,12 @@ function hasAgentShimCliPath(library: unknown): library is { readonly agentShimC
 }
 
 /**
- * Bundles the library's declarations into the single `dist/types/index.d.ts`. Per-file declarations keep the source's extensionless relative imports, which a consumer on `module: NodeNext` cannot resolve: every type the package exports then reads as an error type. One file has no relative imports to resolve.
+ * Bundles the library's declarations into one file, written twice: `dist/types/index.d.ts` for the `import` condition and `dist/types/index.d.cts` for `require`. The package is `"type": "module"`, so TypeScript reads a `.d.ts` as ES module syntax and a CommonJS consumer resolving the one `.d.ts` beside `dist/index.cjs` is told the package is ESM (Are The Types Wrong's "Masquerading as ESM"). Per-file declarations keep the source's extensionless relative imports, which a consumer on `module: NodeNext` cannot resolve: every type the package exports then reads as an error type. One file has no relative imports to resolve.
  */
 async function bundleDeclarations(): Promise<void> {
   const declarations = await rollup({ input: path.join(rootDir, "src", "index.ts"), plugins: [dts({ tsconfig: path.join(rootDir, "tsconfig.lib.json") })], external: (id) => !id.startsWith(".") && !path.isAbsolute(id) });
   await declarations.write({ file: path.join(distDir, "types", "index.d.ts"), format: "es" });
+  await declarations.write({ file: path.join(distDir, "types", "index.d.cts"), format: "es" });
   await declarations.close();
   const relative = /\bfrom\s+["']\.{1,2}\//.exec(fs.readFileSync(path.join(distDir, "types", "index.d.ts"), "utf8"));
   if (relative !== null) {
