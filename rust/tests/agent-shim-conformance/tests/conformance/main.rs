@@ -11,6 +11,7 @@ use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::graphemes::graphemes_of;
+use agent_shim_core::keys::{KEYS, format_statusline_keys};
 use agent_shim_core::layout::{
     DrawnRow, HeaderPart, RowOutput, RowsLayoutSettings, compact_units, header_units,
     layout_header, layout_rows, pack_lines,
@@ -100,6 +101,7 @@ fn registered(name: &str) -> bool {
             | "packLines"
             | "layoutRows"
             | "compactUnits"
+            | "formatStatuslineKeys"
             | "formatUsd"
             | "doorCostUsdOf"
             | "translate"
@@ -537,6 +539,21 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 &layout_settings,
                 usize::try_from(args.get(2)?.as_u64()?).ok()?
             )))
+        }
+        "formatStatuslineKeys" => {
+            let wanted: Option<Vec<&str>> = args
+                .first()
+                .and_then(Value::as_array)
+                .map(|paths| paths.iter().filter_map(Value::as_str).collect());
+            let keys: Vec<_> = KEYS
+                .iter()
+                .filter(|key| {
+                    wanted
+                        .as_ref()
+                        .is_none_or(|paths| paths.contains(&key.path.as_str()))
+                })
+                .collect();
+            Some(json!(format_statusline_keys(&keys)))
         }
         "formatUsd" => Some(json!(format_usd(args.first()?.as_f64()?))),
         "doorCostUsdOf" => {

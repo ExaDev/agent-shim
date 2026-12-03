@@ -6,6 +6,7 @@ import { writtenPercent } from "../statusline/percent";
 import { hidesSubscriptionWindows, isBedrockModelId, modelPlatformOf } from "../statusline/platform";
 import { addedDirNames, formatProjectPath } from "../statusline/projectPath";
 import { blendRgb, rgbOfHex, rgbOfSetting, type Rgb } from "../statusline/colour";
+import { formatStatuslineKeys, statuslineKeys } from "../statusline/keys";
 import { doorCostUsdOf, formatUsd } from "../statusline/cost";
 import { layoutBarGrid, type BarGroup, type BarUnit } from "../statusline/barGrid";
 import { headerUnits, layoutHeader, packLines } from "../statusline/headerLayout";
@@ -191,6 +192,10 @@ export const statuslineTable: CaseTable = {
     const parsed = z.array(z.strictObject({ provider: z.string(), model: z.string().optional(), usage: tokens.optional() })).parse(records);
     const priced = z.record(z.string(), z.strictObject({ input: z.number(), output: z.number() })).parse(prices);
     return doorCostUsdOf(parsed, priced) ?? null;
+  },
+  formatStatuslineKeys: (paths) => {
+    const wanted = paths === null ? undefined : z.array(z.string()).parse(paths);
+    return formatStatuslineKeys(statuslineKeys().filter((key) => wanted === undefined || wanted.includes(key.path)));
   },
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
