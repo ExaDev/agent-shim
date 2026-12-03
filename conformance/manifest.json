@@ -242,6 +242,13 @@
         "ts": []
       }
     },
+    "function/statusline-sanitise.json": {
+      "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-session-rows.json": {
       "cases": 2,
       "skip": {

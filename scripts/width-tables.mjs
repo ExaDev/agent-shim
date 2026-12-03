@@ -117,6 +117,7 @@ const tables = {
   SPACING_MARK: rangesOf(matching(/\p{Spacing_Mark}/u)),
   EXTENDED_PICTOGRAPHIC: rangesOf(matching(/\p{Extended_Pictographic}/u)),
   SPACE_SEPARATOR: rangesOf(matching(/\p{Zs}/u)),
+  FORMAT: rangesOf(matching(/\p{Cf}/u)),
   CONTROL_OR_SEPARATOR: rangesOf(matching(/[\p{C}\p{Z}]/u)),
   WIDE: rangesOf((cp) => eastAsianWidth(cp, { ambiguousAsWide: false }) === 2),
 };
@@ -128,6 +129,7 @@ const docs = {
   SPACING_MARK: "Code points with the general category Spacing_Mark.",
   EXTENDED_PICTOGRAPHIC: "Code points with the Extended_Pictographic property.",
   SPACE_SEPARATOR: "Code points with the general category Space_Separator.",
+  FORMAT: "Code points with the general category Format.",
   CONTROL_OR_SEPARATOR: "Code points in the general categories Other (control, format, private use, unassigned) and Separator.",
   WIDE: "Code points that get-east-asian-width gives two columns, with ambiguous characters narrow.",
 };

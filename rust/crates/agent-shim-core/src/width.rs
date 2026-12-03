@@ -7,7 +7,7 @@ use crate::unicode_tables::{
 };
 
 /// Whether `code` lies in one of the sorted, disjoint inclusive `ranges`.
-fn in_ranges(ranges: &[(u32, u32)], code: u32) -> bool {
+pub(crate) fn in_ranges(ranges: &[(u32, u32)], code: u32) -> bool {
     ranges
         .binary_search_by(|&(low, high)| {
             if code < low {
@@ -159,7 +159,7 @@ pub fn string_width(text: &str) -> usize {
 }
 
 /// Whether `ch` draws an empty cell the width of a letter: a space of any width, the Braille blank or a Hangul blank.
-fn is_blank_cell(ch: char) -> bool {
+pub(crate) fn is_blank_cell(ch: char) -> bool {
     in_ranges(SPACE_SEPARATOR, ch as u32) || matches!(ch, '\u{2800}' | '\u{3164}' | '\u{FFA0}')
 }
 

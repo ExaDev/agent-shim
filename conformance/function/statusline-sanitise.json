@@ -1,0 +1,749 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/sanitise.ts (visibleDisplayText gives what a person would see)",
+      "id": "statusline-sanitise.visible-display-text",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "plain"
+          ],
+          "expect": {
+            "value": "plain"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "  padded  "
+          ],
+          "expect": {
+            "value": "padded"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "two  spaces"
+          ],
+          "expect": {
+            "value": "two  spaces"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a\tb"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a\u0000b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a\u001b[31mred\u001b[0mb"
+          ],
+          "expect": {
+            "value": "aredb"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "\u001b]0;title\u0007kept"
+          ],
+          "expect": {
+            "value": "kept"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            " nbsp "
+          ],
+          "expect": {
+            "value": "nbsp"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a b"
+          ],
+          "expect": {
+            "value": "a b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a　b"
+          ],
+          "expect": {
+            "value": "a b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "⠀"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a⠀b"
+          ],
+          "expect": {
+            "value": "a b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "⠀⠀"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "aㅤb"
+          ],
+          "expect": {
+            "value": "a b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "aﾠb"
+          ],
+          "expect": {
+            "value": "a b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "   "
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a­b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a​b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a‎b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a‮b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a⁦b⁩"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a﻿b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "᠎"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "aᅟb"
+          ],
+          "expect": {
+            "value": "a b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "aᅠb"
+          ],
+          "expect": {
+            "value": "a b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "각"
+          ],
+          "expect": {
+            "value": "각"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "ᄀᅠ"
+          ],
+          "expect": {
+            "value": "ᄀᅠ"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "ᅟᅡ"
+          ],
+          "expect": {
+            "value": "ᅟᅡ"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "xᅟᅠy"
+          ],
+          "expect": {
+            "value": "x  y"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "👩‍💻"
+          ],
+          "expect": {
+            "value": "👩‍💻"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "👨‍👩‍👧"
+          ],
+          "expect": {
+            "value": "👨‍👩‍👧"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a‌b"
+          ],
+          "expect": {
+            "value": "a‌b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "ب‌ا"
+          ],
+          "expect": {
+            "value": "ب‌ا"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "क्‍ष"
+          ],
+          "expect": {
+            "value": "क्‍ष"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "🏴󠁧󠁢󠁥󠁮󠁧󠁿"
+          ],
+          "expect": {
+            "value": "🏴󠁧󠁢󠁥󠁮󠁧󠁿"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a 🏴󠁧󠁢󠁳󠁣󠁴󠁿 b"
+          ],
+          "expect": {
+            "value": "a 🏴󠁧󠁢󠁳󠁣󠁴󠁿 b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "🏴x"
+          ],
+          "expect": {
+            "value": "🏴x"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a󠁧󠁢b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "🏴󠁿"
+          ],
+          "expect": {
+            "value": "🏴"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "🏴󠁧"
+          ],
+          "expect": {
+            "value": "🏴"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "🏴󠁧󠁢󠁿🏴󠁵󠁳󠁿"
+          ],
+          "expect": {
+            "value": "🏴󠁧󠁢󠁿🏴󠁵󠁳󠁿"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "é"
+          ],
+          "expect": {
+            "value": "é"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "́"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "́́"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a ́b"
+          ],
+          "expect": {
+            "value": "a b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a ́ b"
+          ],
+          "expect": {
+            "value": "a  b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            " ́"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a️b"
+          ],
+          "expect": {
+            "value": "a️b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "️"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "x‍y"
+          ],
+          "expect": {
+            "value": "x‍y"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "‍"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "‌"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "日本語"
+          ],
+          "expect": {
+            "value": "日本語"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "テスト　テスト"
+          ],
+          "expect": {
+            "value": "テスト テスト"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "한국어 텍스트"
+          ],
+          "expect": {
+            "value": "한국어 텍스트"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "ไทย ภาษา"
+          ],
+          "expect": {
+            "value": "ไทย ภาษา"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "हिन्दी"
+          ],
+          "expect": {
+            "value": "हिन्दी"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "عربى"
+          ],
+          "expect": {
+            "value": "عربى"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "emoji 😀 ok"
+          ],
+          "expect": {
+            "value": "emoji 😀 ok"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "👍🏽"
+          ],
+          "expect": {
+            "value": "👍🏽"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "🇬🇧"
+          ],
+          "expect": {
+            "value": "🇬🇧"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "1️⃣"
+          ],
+          "expect": {
+            "value": "1️⃣"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "aำb"
+          ],
+          "expect": {
+            "value": "aำb"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            " ำ"
+          ],
+          "expect": {
+            "value": "ำ"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a ำ"
+          ],
+          "expect": {
+            "value": "a ำ"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "ൎ x"
+          ],
+          "expect": {
+            "value": "ൎ x"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "  ‍  "
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a͏b"
+          ],
+          "expect": {
+            "value": "a͏b"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "͏"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a؜b"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "⁠⁡"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "trail ́"
+          ],
+          "expect": {
+            "value": "trail"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "a\u0000\u0007\bb"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "ab"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "ab"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "ab"
+          ],
+          "expect": {
+            "value": "ab"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "🇦"
+          ],
+          "expect": {
+            "value": "🇦"
+          },
+          "fn": "visibleDisplayText"
+        },
+        {
+          "args": [
+            "name‮ txt.exe"
+          ],
+          "expect": {
+            "value": "name txt.exe"
+          },
+          "fn": "visibleDisplayText"
+        }
+      ]
+    }
+  ]
+}

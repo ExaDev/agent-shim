@@ -35,7 +35,9 @@ use agent_shim_core::platform::{
     Env, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
 };
 use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_path};
-use agent_shim_core::sanitise::{sanitise_display_text, strip_escape_sequences};
+use agent_shim_core::sanitise::{
+    sanitise_display_text, strip_escape_sequences, visible_display_text,
+};
 use agent_shim_core::session::{
     LatestState, SessionState, fold_latest, fold_session, session_timing,
 };
@@ -98,6 +100,7 @@ fn registered(name: &str) -> bool {
             | "formatProjectPath"
             | "addedDirNames"
             | "sanitiseDisplayText"
+            | "visibleDisplayText"
             | "stripEscapeSequences"
             | "checkStatuslineLayer"
             | "resolveStatusline"
@@ -870,6 +873,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             Some(json!(palette.rgb(rgb_arg(args, 1))))
         }
         "sanitiseDisplayText" => Some(json!(sanitise_display_text(&text_arg(args, 0)))),
+        "visibleDisplayText" => Some(json!(visible_display_text(args.first()?.as_str()?))),
         "stripEscapeSequences" => Some(json!(strip_escape_sequences(&text_arg(args, 0)))),
         _ => None,
     }

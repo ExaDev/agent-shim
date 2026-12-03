@@ -52,7 +52,7 @@ import { barCell, formatDuration, formatTokens, statusColor, type BarStyle } fro
 import { CATALOGUES, fillPlaceholders, translatorFor } from "../statusline/messages/catalogues";
 import { aroundValue, AROUND_VALUE_IDS, paintCore, writeAround } from "../statusline/messages/around";
 import { STATUSLINE_LANGUAGES } from "../statusline/messages/languages";
-import { sanitiseDisplayText, stripEscapeSequences } from "../statusline/sanitise";
+import { sanitiseDisplayText, stripEscapeSequences, visibleDisplayText } from "../statusline/sanitise";
 import { speedBetween, type SpeedSample } from "../statusline/speed";
 import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_HEADER_SEGMENTS, STATUSLINE_PATH_LEVELS, STATUSLINE_ROWS, StatuslineSchema } from "../config/statusline";
 import { z } from "zod";
@@ -395,5 +395,6 @@ export const statuslineTable: CaseTable = {
   projectSegment: (spec) => projectSegment(renderContext(spec)) ?? null,
   costSegment: (spec) => costSegment(renderContext(spec)) ?? null,
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
+  visibleDisplayText: (value) => visibleDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
 };
