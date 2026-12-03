@@ -1,3 +1,9 @@
+## [14.24.0](https://github.com/ExaDev/agent-shim/compare/v14.23.0...v14.24.0) (2026-12-03)
+
+### Features
+
+* **frontdoor:** log each request served on a lender's login ([eb50488](https://github.com/ExaDev/agent-shim/commit/eb504882dd5dede9cdf951eb9c98f6be7f1878b4)), references [#932](https://github.com/ExaDev/agent-shim/issues/932)
+
 ## [14.23.0](https://github.com/ExaDev/agent-shim/compare/v14.22.0...v14.23.0) (2026-12-03)
 
 ### Features
