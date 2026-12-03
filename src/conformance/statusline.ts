@@ -27,6 +27,7 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { quotaRow } from "../statusline/elements/rows/quota";
 import { promptCacheRow } from "../statusline/elements/rows/promptCache";
 import { sessionTimeRow } from "../statusline/elements/rows/sessionTime";
 import { contextRow } from "../statusline/elements/rows/context";
@@ -139,6 +140,12 @@ function barUnits(value: unknown): readonly BarUnit[] {
 const DEFAULT_CASE_WIDTH = 76;
 const TERMINAL_MARGIN = 4;
 
+const providerQuotaWindow = z.strictObject({ measures: z.string(), utilization: z.number(), resetsAt: z.string().optional(), periodMs: z.number().optional() });
+
+/** A window as the summary holds it: the reset and the length are present only when given. */
+function quotaWindowsOf(windows: readonly z.infer<typeof providerQuotaWindow>[] | undefined): { measures: string; utilization: number; resetsAt: string | undefined; periodMs?: number }[] {
+  return (windows ?? []).map((window) => ({ measures: window.measures, utilization: window.utilization, resetsAt: window.resetsAt, ...(window.periodMs === undefined ? {} : { periodMs: window.periodMs }) }));
+}
 const namesFact = z.strictObject({ names: z.array(z.string()), total: z.number(), exact: z.boolean() });
 const cellSchema = z.strictObject({ prefix: z.string(), suffix: z.string() });
 
@@ -185,6 +192,12 @@ function renderContext(value: unknown): RenderContext {
           loginSeatTier: z.string(),
           loginPlan: z.string(),
           doorCostUsd: z.number(),
+          fiveHourUsed: z.number(),
+          fiveHourResetAt: z.string(),
+          sevenDayUsed: z.number(),
+          sevenDayResetAt: z.string(),
+          providerQuotaWindows: z.array(providerQuotaWindow),
+          quotaFamilies: z.array(providerQuotaWindow),
           headroom: z.strictObject({ tokensSaved: z.number().optional(), savingsPercent: z.number().optional(), savingsUsd: z.number().optional() }),
           routedTarget: z.string(),
           modelChoice: z.strictObject({ requested: z.string(), served: z.string(), provider: z.string(), providers: z.array(z.string()) }),
@@ -215,7 +228,7 @@ function renderContext(value: unknown): RenderContext {
   const payload = parseClientPayload(spec.payload);
   const settings = resolveStatusline(spec.settings === null ? undefined : StatuslineSchema.parse(spec.settings));
   const { headroom, ...given } = spec.summary;
-  const summary: StatuslineSummary = { identity: undefined, provider: undefined, providerAccountEmail: undefined, providerAccountSub: undefined, providerPlan: undefined, loginAccountEmail: undefined, loginRateLimitTier: undefined, loginOrganizationName: undefined, loginOrganizationType: undefined, loginSeatTier: undefined, loginPlan: undefined, fiveHourUsed: undefined, fiveHourResetAt: undefined, sevenDayUsed: undefined, sevenDayResetAt: undefined, providerQuotaWindows: [], quotaFamilies: [], ...given, headroom: headroom === undefined ? undefined : { tokensSaved: headroom.tokensSaved, savingsPercent: headroom.savingsPercent, savingsUsd: headroom.savingsUsd } };
+  const summary: StatuslineSummary = { identity: undefined, provider: undefined, providerAccountEmail: undefined, providerAccountSub: undefined, providerPlan: undefined, loginAccountEmail: undefined, loginRateLimitTier: undefined, loginOrganizationName: undefined, loginOrganizationType: undefined, loginSeatTier: undefined, loginPlan: undefined, fiveHourUsed: undefined, fiveHourResetAt: undefined, sevenDayUsed: undefined, sevenDayResetAt: undefined, ...given, providerQuotaWindows: quotaWindowsOf(given.providerQuotaWindows), quotaFamilies: quotaWindowsOf(given.quotaFamilies), headroom: headroom === undefined ? undefined : { tokensSaved: headroom.tokensSaved, savingsPercent: headroom.savingsPercent, savingsUsd: headroom.savingsUsd } };
   const nothing = (): undefined => undefined;
   return {
     summary,
@@ -376,6 +389,7 @@ export const statuslineTable: CaseTable = {
     formatWallClock(numeric(atMs), numeric(nowMs), { locale: z.string().parse(locale), timeZone: z.string().parse(timeZone) }, { seconds: z.boolean().parse(seconds), hourCycle: z.enum(["auto", "h11", "h12", "h23", "h24"]).parse(hourCycle) }),
   sessionTimeRow: (spec) => drawnRow(sessionTimeRow(renderContext(spec))),
   promptCacheRow: (spec) => drawnRow(promptCacheRow(renderContext(spec))),
+  quotaRow: (spec) => drawnRow(quotaRow(renderContext(spec))),
   contextRow: (spec) => drawnRow(contextRow(renderContext(spec))),
   toolsRow: (spec) => drawnRow(toolsRow(renderContext(spec))),
   agentsRow: (spec) => drawnRow(agentsRow(renderContext(spec))),

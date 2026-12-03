@@ -7,7 +7,8 @@ use serde_json::Value;
 use crate::bar_grid::BarCell;
 use crate::colour::ColourSetting;
 use crate::cost::format_usd;
-use crate::graphemes::graphemes_of;
+use crate::graphemes::{graphemes_of, leading_graphemes};
+use crate::iso_time::parse_iso_ms;
 use crate::layout::{RowOutput, SEPARATOR, pack_lines};
 use crate::memory::format_bytes;
 use crate::messages::translate;
@@ -16,12 +17,15 @@ use crate::model_id::parse_claude_model_id;
 use crate::numbers::{to_fixed, written_percent};
 use crate::palette::Palette;
 use crate::payload::view_of;
-use crate::platform::{ModelPlatform, is_bedrock_model_id, model_platform_of};
+use crate::platform::{
+    ModelPlatform, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
+};
 use crate::project_path::{PathLevels, added_dir_names, format_project_path};
-use crate::sanitise::bounded_display_text;
+use crate::sanitise::{bounded_display_text, is_js_space, visible_display_text};
 use crate::session_format::{format_ago, format_elapsed, format_span};
 use crate::style::{
-    Bands, BarStyle, Gradient, OkRole, draw_bar, format_tokens, status_color, with_color,
+    Bands, BarStyle, Gradient, OkRole, draw_bar, format_duration, format_tokens, status_color,
+    with_color,
 };
 use crate::truncate::truncate_with_ellipsis;
 use crate::width::string_width;
@@ -426,10 +430,6 @@ pub fn route_segment(context: &Context<'_>) -> Option<String> {
 fn is_claude_model_id(id: &str) -> bool {
     let lower = id.to_lowercase();
     lower.starts_with("claude-") || lower.starts_with("anthropic.")
-}
-
-fn is_js_space(ch: char) -> bool {
-    ch.is_whitespace() || ch == '\u{feff}'
 }
 
 fn is_word_char(ch: char) -> bool {
@@ -1571,4 +1571,393 @@ pub fn prompt_cache_row(context: &Context<'_>) -> RowOutput {
         "{name} {}",
         context.paint(role, &format!("\u{23F1} {until}"))
     )])
+}
+
+const FIVE_HOUR_WINDOW_MS: f64 = 5.0 * 3_600_000.0;
+const SEVEN_DAY_WINDOW_MS: f64 = 7.0 * 24.0 * 3_600_000.0;
+/// Characters a person sees in a per-model window's name that are kept.
+const MODEL_WINDOW_NAME_CHARACTERS: usize = 64;
+/// Digits a reported percentage is kept to when it is rounded to a whole number: enough decimal places to keep every figure a client reports, and stopping far short of where the representation error of dividing by 100 and multiplying back appears.
+const REPORTED_PERCENT_DIGITS: usize = 9;
+/// What a window with no usable figure is drawn with in place of its share.
+const NO_FIGURE: &str = "--";
+
+/// One quota window as the row draws it.
+struct QuotaWindow {
+    label: String,
+    /// How much of the window is used, as a fraction, or `None` for a window the client reports with no usable figure.
+    fraction: Option<f64>,
+    resets_at: Option<String>,
+    period_ms: Option<f64>,
+    /// Whether this is the weekly window of the unified pair, the one `usage.sevenDayThreshold` can hide.
+    weekly: bool,
+}
+
+/// The seconds until `reset_at`, rounded as the statusline rounds them and never negative, or `None` when there is no reset or it is not a time this reader knows. A time with no zone is local time to ECMAScript and is not read here.
+fn seconds_until(reset_at: Option<&str>, now_ms: f64) -> Option<f64> {
+    let reset_ms = parse_iso_ms(reset_at?)?;
+    Some(js_round((reset_ms - now_ms) / MS_PER_SECOND).max(0.0))
+}
+
+/// The share of a window already gone, as a whole percentage, or `None` when the reset instant or the window's length is not known; a window past its reset is wholly gone.
+fn elapsed_percent(reset_ms: Option<f64>, period_ms: Option<f64>, now_ms: f64) -> Option<f64> {
+    let (reset_ms, period_ms) = (reset_ms?, period_ms?);
+    let share = ((now_ms - (reset_ms - period_ms)) / period_ms) * FULL_PERCENT;
+    Some(js_round(share).clamp(0.0, FULL_PERCENT))
+}
+
+/// Tells when `window` resets, in the words of the language, under `usage.timeFormat`: `1h 30m` (relative), `at 14:30` (absolute, with the day added when it is not today), both joined by a comma, the share of the window already gone, or that share and the wall-clock time. `labelled` introduces a pending reset with `resets in` or `resets at`. Returns the text and whether a reset is still to come.
+fn format_reset_time(
+    context: &Context<'_>,
+    window: &QuotaWindow,
+    labelled: bool,
+) -> (String, bool) {
+    let reset_ms = window.resets_at.as_deref().and_then(parse_iso_ms);
+    let seconds_left = seconds_until(window.resets_at.as_deref(), context.now_ms);
+    let pending = seconds_left.is_some_and(|seconds| seconds > 0.0);
+    let available = context.t("quota.available", &[]);
+    let format = context.settings["usage"]["timeFormat"]
+        .as_str()
+        .unwrap_or("relative");
+    if !pending && format != "elapsed" && format != "elapsedAndAbsolute" {
+        return (
+            if format == "relative" {
+                format_duration(seconds_left, &available)
+            } else {
+                available
+            },
+            pending,
+        );
+    }
+    let introduced = labelled && pending;
+    let relative = format_duration(seconds_left, &available);
+    let time = if pending {
+        reset_ms.map_or_else(String::new, |at| context.clock_text(at))
+    } else {
+        String::new()
+    };
+    let elapsed = elapsed_percent(reset_ms, window.period_ms, context.now_ms);
+    let elapsed_text =
+        elapsed.map(|percent| context.t("quota.elapsed", &[("percent", to_fixed(percent, 0))]));
+    let text = match format {
+        "relative" => {
+            if introduced {
+                context.t("quota.resetsIn", &[("time", relative)])
+            } else {
+                relative
+            }
+        }
+        "absolute" => context.t(
+            if introduced {
+                "quota.resetsAt"
+            } else {
+                "quota.at"
+            },
+            &[("time", time)],
+        ),
+        "both" => context.t(
+            if introduced {
+                "quota.resetsInAt"
+            } else {
+                "quota.relativeAt"
+            },
+            &[("relative", relative), ("time", time)],
+        ),
+        "elapsed" => elapsed_text.unwrap_or_default(),
+        _ => match elapsed_text {
+            None => {
+                if pending {
+                    context.t("quota.at", &[("time", time)])
+                } else {
+                    String::new()
+                }
+            }
+            Some(elapsed) => {
+                if pending {
+                    context.t("quota.elapsedAt", &[("elapsed", elapsed), ("time", time)])
+                } else {
+                    elapsed
+                }
+            }
+        },
+    };
+    (text, pending)
+}
+
+/// A per-model window's name as text a terminal draws as it stands and a person can read, cut to `MODEL_WINDOW_NAME_CHARACTERS` characters between the ones a person sees; empty when nothing visible is left.
+fn model_window_name(name: &str) -> String {
+    leading_graphemes(&visible_display_text(name), MODEL_WINDOW_NAME_CHARACTERS)
+        .concat()
+        .trim_matches(is_js_space)
+        .to_owned()
+}
+
+fn provider_windows(summary: &Value, key: &str) -> Vec<QuotaWindow> {
+    summary[key]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|window| QuotaWindow {
+            label: window["measures"].as_str().unwrap_or("").to_owned(),
+            fraction: window["utilization"].as_f64(),
+            resets_at: window["resetsAt"].as_str().map(str::to_owned),
+            period_ms: window["periodMs"].as_f64(),
+            weekly: false,
+        })
+        .collect()
+}
+
+/// Every window the quota row can draw, before the thresholds choose among them.
+fn candidate_windows(context: &Context<'_>) -> Vec<QuotaWindow> {
+    let summary = context.summary;
+    if summary["quotaFamilies"]
+        .as_array()
+        .is_some_and(|families| !families.is_empty())
+    {
+        return provider_windows(summary, "quotaFamilies");
+    }
+    let antigravity = context.payload.get("product").and_then(Value::as_str) == Some("antigravity");
+    let no_env = BTreeMap::new();
+    let (env, model_id) = if antigravity {
+        (&no_env, None)
+    } else {
+        (context.env, context.payload["model"]["id"].as_str())
+    };
+    let has_provider = summary["provider"].as_str().is_some();
+    // A session that selected a provider holds that provider's own windows, so the hide does not reach them: a Bedrock session has no subscription window only when it selected no provider.
+    let hidden = !has_provider && hides_subscription_windows(env, model_id);
+    let mut unified: Vec<QuotaWindow> = Vec::new();
+    let mut model_scoped: Vec<QuotaWindow> = Vec::new();
+    if !hidden {
+        let label = |custom: &Value, id: &str| {
+            custom
+                .as_str()
+                .filter(|text| !text.is_empty())
+                .map_or_else(|| context.t(id, &[]), str::to_owned)
+        };
+        if let Some(used) = summary["fiveHourUsed"].as_f64() {
+            unified.push(QuotaWindow {
+                label: label(&context.settings["labels"]["fiveHour"], "quota.fiveHour"),
+                fraction: Some(used / FULL_PERCENT),
+                resets_at: summary["fiveHourResetAt"].as_str().map(str::to_owned),
+                period_ms: Some(FIVE_HOUR_WINDOW_MS),
+                weekly: false,
+            });
+        }
+        if let Some(used) = summary["sevenDayUsed"].as_f64() {
+            unified.push(QuotaWindow {
+                label: label(&context.settings["labels"]["sevenDay"], "quota.sevenDay"),
+                fraction: Some(used / FULL_PERCENT),
+                resets_at: summary["sevenDayResetAt"].as_str().map(str::to_owned),
+                period_ms: Some(SEVEN_DAY_WINDOW_MS),
+                weekly: true,
+            });
+        }
+        // The payload's windows describe the account the session is signed in as, which a session that selected a provider does not spend.
+        if !has_provider && context.settings["usage"]["modelScoped"].as_bool() == Some(true) {
+            model_scoped = context.payload["rate_limits"]["model_scoped"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|window| {
+                    let label = model_window_name(window["display_name"].as_str().unwrap_or(""));
+                    if label.is_empty() {
+                        return None;
+                    }
+                    let fraction = window["utilization"]
+                        .as_f64()
+                        .filter(|utilization| utilization.is_finite())
+                        .map(|utilization| utilization.clamp(0.0, FULL_PERCENT) / FULL_PERCENT);
+                    Some(QuotaWindow {
+                        label,
+                        fraction,
+                        resets_at: window["resets_at"].as_str().map(str::to_owned),
+                        period_ms: Some(SEVEN_DAY_WINDOW_MS),
+                        weekly: false,
+                    })
+                })
+                .collect();
+        }
+    }
+    let provider = if unified.is_empty() {
+        provider_windows(summary, "providerQuotaWindows")
+    } else {
+        Vec::new()
+    };
+    unified
+        .into_iter()
+        .chain(provider)
+        .chain(model_scoped)
+        .collect()
+}
+
+/// The whole percentage a window's fraction stands for, rounded half up whatever representation error the division by 100 left in the fraction.
+fn whole_percent_of(fraction: f64) -> f64 {
+    js_round(
+        to_fixed(fraction * FULL_PERCENT, REPORTED_PERCENT_DIGITS)
+            .parse()
+            .unwrap_or(0.0),
+    )
+}
+
+/// The windows to draw: none when no window has used `usage.threshold` yet, and without the weekly window when a five-hour one is drawn beside it and the weekly use is below `usage.sevenDayThreshold`.
+fn visible_windows(context: &Context<'_>) -> Vec<QuotaWindow> {
+    let candidates = candidate_windows(context);
+    let most_used = candidates
+        .iter()
+        .map(|window| window.fraction.map_or(0.0, whole_percent_of))
+        .fold(0.0, f64::max);
+    if most_used
+        < context.settings["usage"]["threshold"]
+            .as_f64()
+            .unwrap_or(0.0)
+    {
+        return Vec::new();
+    }
+    let summary = context.summary;
+    let hides_weekly = match (
+        summary["fiveHourUsed"].as_f64(),
+        summary["sevenDayUsed"].as_f64(),
+    ) {
+        (Some(_), Some(seven_day)) => {
+            js_round(seven_day)
+                < context.settings["usage"]["sevenDayThreshold"]
+                    .as_f64()
+                    .unwrap_or(0.0)
+        }
+        _ => false,
+    };
+    candidates
+        .into_iter()
+        .filter(|window| !(hides_weekly && window.weekly))
+        .collect()
+}
+
+/// The quota windows' row: the five-hour and weekly windows, the per-model weekly windows when asked for in a session that selected no provider, every model family's window for an account whose limits are per family, or a provider's own windows when neither the five-hour nor the weekly window is reported.
+pub fn quota_row(context: &Context<'_>) -> RowOutput {
+    let usage = &context.settings["usage"];
+    let style = OwnedBarStyle::of(context, OkRole::Usage);
+    let label = |text: &str| context.paint("label", text);
+    struct Part {
+        label: String,
+        fraction: Option<f64>,
+        value: String,
+        plain_reset: String,
+        suffix: String,
+    }
+    let parts: Vec<Part> = visible_windows(context)
+        .into_iter()
+        .map(|window| {
+            let (reset, _) = format_reset_time(
+                context,
+                &window,
+                usage["resetLabel"].as_bool().unwrap_or(false),
+            );
+            let plain_reset = if usage["resetLabel"].as_bool() == Some(true) {
+                format_reset_time(context, &window, false).0
+            } else {
+                reset.clone()
+            };
+            let value = match window.fraction {
+                None => NO_FIGURE.to_owned(),
+                Some(fraction) => {
+                    let clamped = fraction.clamp(0.0, 1.0);
+                    let used = fraction * FULL_PERCENT;
+                    let shown = if usage["value"].as_str() == Some("remaining") {
+                        (FULL_PERCENT - used).max(0.0)
+                    } else {
+                        used
+                    };
+                    style.with_style(|bar| {
+                        with_color(
+                            &status_color(clamped, true, bar),
+                            &format!("{}%", written_percent(shown)),
+                        )
+                    })
+                }
+            };
+            let suffix = if reset.is_empty() {
+                String::new()
+            } else {
+                format!("({reset})")
+            };
+            Part {
+                label: window.label,
+                fraction: window.fraction,
+                value,
+                plain_reset,
+                suffix,
+            }
+        })
+        .collect();
+    let wrapped = |lines: Vec<String>| {
+        RowOutput::Lines(
+            pack_lines(&lines, context.width, SEPARATOR)
+                .iter()
+                .map(|line| line.join(SEPARATOR))
+                .collect(),
+        )
+    };
+    if usage["compact"].as_bool() == Some(true) {
+        return wrapped(
+            parts
+                .iter()
+                .map(|part| {
+                    let compact = paint_core(
+                        &context.t("quota.compactLabel", &[("label", part.label.clone())]),
+                        &label,
+                    );
+                    let reset = if part.plain_reset.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" {}", label(&format!("({})", part.plain_reset)))
+                    };
+                    format!("{compact}{}{reset}", part.value)
+                })
+                .collect(),
+        );
+    }
+    if usage["bar"].as_bool() != Some(true) {
+        return wrapped(
+            parts
+                .iter()
+                .map(|part| {
+                    format!(
+                        "{}{}{}",
+                        label(&format!("{} ", part.label)),
+                        part.value,
+                        if part.suffix.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" {}", part.suffix)
+                        }
+                    )
+                })
+                .collect(),
+        );
+    }
+    RowOutput::Bars(
+        parts
+            .into_iter()
+            .map(|part| {
+                let fraction = part.fraction.unwrap_or(0.0).clamp(0.0, 1.0);
+                let bar_style = OwnedBarStyle::of(context, OkRole::Usage);
+                BarCell {
+                    prefix: label(&format!("{} ", part.label)),
+                    suffix: format!(
+                        " {}{}",
+                        part.value,
+                        if part.suffix.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" {}", part.suffix)
+                        }
+                    ),
+                    draw: Box::new(move |width| {
+                        bar_style.with_style(|bar| draw_bar(fraction, width, bar))
+                    }),
+                }
+            })
+            .collect(),
+    )
 }

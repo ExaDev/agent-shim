@@ -27,7 +27,7 @@ pub fn sanitise_display_text(text: &str) -> String {
 pub const MAX_DISPLAY_TEXT_CHARS: usize = 80;
 
 /// What JavaScript's `trim` removes from either end.
-fn is_js_space(ch: char) -> bool {
+pub(crate) fn is_js_space(ch: char) -> bool {
     ch.is_whitespace() || ch == '\u{feff}'
 }
 

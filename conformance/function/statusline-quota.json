@@ -1,0 +1,3136 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/rows/quota.ts (quotaRow draws the quota windows)",
+      "id": "statusline-quota.row",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[32m████\u001b[90m░░░░░░\u001b[0m]",
+                  "prefix": "5h ",
+                  "suffix": " \u001b[32m40%\u001b[0m (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 75,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 85
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[33m████████\u001b[90m░░\u001b[0m]",
+                  "prefix": "5h ",
+                  "suffix": " \u001b[33m75%\u001b[0m (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[\u001b[33m█████████\u001b[90m░\u001b[0m]",
+                  "prefix": "Wk ",
+                  "suffix": " \u001b[33m85%\u001b[0m (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 95,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 97
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[31m██████████\u001b[90m\u001b[0m]",
+                  "prefix": "5h ",
+                  "suffix": " \u001b[31m95%\u001b[0m (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[\u001b[31m██████████\u001b[90m\u001b[0m]",
+                  "prefix": "Wk ",
+                  "suffix": " \u001b[31m97%\u001b[0m (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:00:00.000Z",
+                "fiveHourUsed": 30
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███░░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 30% (resets in 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "sevenDayResetAt": "2026-10-22T14:30:00.000Z",
+                "sevenDayUsed": 30
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███░░░░░░░]",
+                  "prefix": "Wk ",
+                  "suffix": " 30% (resets in 2d 0h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourUsed": 30
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███░░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 30% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "not a time",
+                "fiveHourUsed": 30
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███░░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 30% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "relative"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "resetLabel": false,
+                  "timeFormat": "relative"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (1h 30m)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "relative"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:29:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-20T14:29:59.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (available)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "absolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets at 16:00)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (resets at 23 Oct 19:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "resetLabel": false,
+                  "timeFormat": "absolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (at 16:00)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (at 23 Oct 19:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "absolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:29:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-20T14:29:59.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (available)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "both"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m, at 16:00)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (resets in 3d 5h, at 23 Oct 19:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "resetLabel": false,
+                  "timeFormat": "both"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (1h 30m, at 16:00)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (3d 5h, at 23 Oct 19:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "both"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:29:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-20T14:29:59.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (available)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsed"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (70% elapsed)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (54% elapsed)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "resetLabel": false,
+                  "timeFormat": "elapsed"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (70% elapsed)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (54% elapsed)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsed"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:29:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-20T14:29:59.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (100% elapsed)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (100% elapsed)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsedAndAbsolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (70% elapsed, at 16:00)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (54% elapsed, at 23 Oct 19:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "resetLabel": false,
+                  "timeFormat": "elapsedAndAbsolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (70% elapsed, at 16:00)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (54% elapsed, at 23 Oct 19:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsedAndAbsolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:29:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-20T14:29:59.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (100% elapsed)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (100% elapsed)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-US",
+                "timeZone": "America/New_York"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "relative"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-US",
+                "timeZone": "America/New_York"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "absolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets at 12:00 PM)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (resets at Oct 23 3:30 PM)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-US",
+                "timeZone": "America/New_York"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "both"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m, at 12:00 PM)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (resets in 3d 5h, at Oct 23 3:30 PM)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-US",
+                "timeZone": "America/New_York"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsed"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (70% elapsed)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (54% elapsed)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-US",
+                "timeZone": "America/New_York"
+              },
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsedAndAbsolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (70% elapsed, at 12:00 PM)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (54% elapsed, at Oct 23 3:30 PM)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "relative"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-24T14:30:00.000Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 4d 0h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "absolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-24T14:30:00.000Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets at 24 Oct 14:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "both"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-24T14:30:00.000Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 4d 0h, at 24 Oct 14:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsed"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-24T14:30:00.000Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (0% elapsed)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsedAndAbsolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-24T14:30:00.000Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (0% elapsed, at 24 Oct 14:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "bar": false
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5h 40% (resets in 1h 30m) | Wk 90% (resets in 3d 5h)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "bar": false
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5h \u001b[32m40%\u001b[0m (resets in 1h 30m) | Wk \u001b[31m90%\u001b[0m (resets in 3d 5h)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "compact": true
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5h: 40% (1h 30m) | Wk: 90% (3d 5h)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "compact": true,
+                  "resetLabel": false,
+                  "timeFormat": "absolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5h: 40% (at 16:00) | Wk: 90% (at 23 Oct 19:30)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "bar": false,
+                  "compact": true
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5h: \u001b[32m40%\u001b[0m (1h 30m) | Wk: \u001b[31m90%\u001b[0m (3d 5h)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "value": "remaining"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 60% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 10% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "bar": false,
+                  "value": "remaining"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5h \u001b[32m60%\u001b[0m (resets in 1h 30m) | Wk \u001b[31m10%\u001b[0m (resets in 3d 5h)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "value": "remaining"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 110,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████████]",
+                  "prefix": "5h ",
+                  "suffix": " 0% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 10% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "threshold": 50
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "threshold": 40
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 90
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Wk ",
+                  "suffix": " 90% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "threshold": 40
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 39.6,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 10
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 39.6% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "threshold": 40
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 39.4,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 10
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 79.5
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[████████░░]",
+                  "prefix": "Wk ",
+                  "suffix": " 79.5% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 80
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[████████░░]",
+                  "prefix": "Wk ",
+                  "suffix": " 80% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "sevenDayThreshold": 70
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 79.4
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[████████░░]",
+                  "prefix": "Wk ",
+                  "suffix": " 79.4% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "sevenDayThreshold": 0
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[██░░░░░░░░]",
+                  "prefix": "Wk ",
+                  "suffix": " 20% (resets in 3d 5h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 00m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "labels": {
+                  "fiveHour": "Session",
+                  "sevenDay": "Week"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "Session ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "labels": {
+                  "fiveHour": "Session"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "Session ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "bar": false
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {},
+              "width": 20
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5h 40% (resets in 1h 30m)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "bar": false
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {},
+              "width": 8
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5h 40% (resets in 1h 30m)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "compact": true
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {},
+              "width": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5h: 40% (1h 30m)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 10,
+                "quotaFamilies": [
+                  {
+                    "measures": "Gemini",
+                    "resetsAt": "2026-10-20T16:30:00.000Z",
+                    "utilization": 0.4
+                  },
+                  {
+                    "measures": "Third party",
+                    "resetsAt": "2026-10-22T06:30:00.000Z",
+                    "utilization": 0.9
+                  }
+                ],
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 10
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "Gemini ",
+                  "suffix": " 40% (resets in 2h 00m)"
+                },
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Third party ",
+                  "suffix": " 90% (resets in 1d 16h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "quotaFamilies": [
+                  {
+                    "measures": "Gemini",
+                    "utilization": 0.4
+                  },
+                  {
+                    "measures": "Argon",
+                    "resetsAt": "2026-10-20T16:30:00.000Z",
+                    "utilization": 0
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[32m████\u001b[90m░░░░░░\u001b[0m]",
+                  "prefix": "Gemini ",
+                  "suffix": " \u001b[32m40%\u001b[0m (available)"
+                },
+                {
+                  "bar": "[\u001b[32m\u001b[90m░░░░░░░░░░\u001b[0m]",
+                  "prefix": "Argon ",
+                  "suffix": " \u001b[32m0%\u001b[0m (resets in 2h 00m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "bar": false
+                }
+              },
+              "summary": {
+                "quotaFamilies": [
+                  {
+                    "measures": "Gemini",
+                    "utilization": 1.4
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Gemini 140% (available)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsed"
+                }
+              },
+              "summary": {
+                "provider": "zai",
+                "providerQuotaWindows": [
+                  {
+                    "measures": "5h tokens",
+                    "periodMs": 18000000,
+                    "resetsAt": "2026-10-20T16:30:00.000Z",
+                    "utilization": 0.55
+                  },
+                  {
+                    "measures": "Tools",
+                    "periodMs": 2592000000,
+                    "resetsAt": "2026-11-09T14:30:00.000Z",
+                    "utilization": 0.2
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████░░░░]",
+                  "prefix": "5h tokens ",
+                  "suffix": " 55% (60% elapsed)"
+                },
+                {
+                  "bar": "[██░░░░░░░░]",
+                  "prefix": "Tools ",
+                  "suffix": " 20% (33% elapsed)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsedAndAbsolute"
+                }
+              },
+              "summary": {
+                "provider": "zai",
+                "providerQuotaWindows": [
+                  {
+                    "measures": "Tools",
+                    "resetsAt": "2026-11-09T14:30:00.000Z",
+                    "utilization": 0.2
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██░░░░░░░░]",
+                  "prefix": "Tools ",
+                  "suffix": " 20% (at 9 Nov 14:30)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "usage": {
+                  "timeFormat": "elapsed"
+                }
+              },
+              "summary": {
+                "provider": "zai",
+                "providerQuotaWindows": [
+                  {
+                    "measures": "Tools",
+                    "utilization": 0.2
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██░░░░░░░░]",
+                  "prefix": "Tools ",
+                  "suffix": " 20%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 30,
+                "provider": "zai",
+                "providerQuotaWindows": [
+                  {
+                    "measures": "Tools",
+                    "utilization": 0.9
+                  }
+                ],
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 30
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███░░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 30% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "providerQuotaWindows": [
+                  {
+                    "measures": "Tools",
+                    "utilization": 0.9
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Tools ",
+                  "suffix": " 90% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "model_scoped": [
+                    {
+                      "display_name": "Opus",
+                      "resets_at": "2026-10-24T14:30:00.000Z",
+                      "utilization": 63.5
+                    }
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[██████░░░░]",
+                  "prefix": "Opus ",
+                  "suffix": " 63.5% (resets in 4d 0h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "model_scoped": [
+                    {
+                      "display_name": "Opus",
+                      "resets_at": "2026-10-24T14:30:00.000Z",
+                      "utilization": 63.5
+                    }
+                  ]
+                }
+              },
+              "settings": {
+                "usage": {
+                  "modelScoped": false
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "model_scoped": [
+                    {
+                      "display_name": "Sonnet"
+                    },
+                    {
+                      "utilization": 10
+                    },
+                    {
+                      "display_name": "  ",
+                      "utilization": 10
+                    },
+                    {
+                      "display_name": "​",
+                      "utilization": 10
+                    },
+                    {
+                      "display_name": "Fable",
+                      "utilization": 150
+                    },
+                    {
+                      "display_name": "Haiku",
+                      "utilization": -5
+                    }
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[░░░░░░░░░░]",
+                  "prefix": "Sonnet ",
+                  "suffix": " -- (available)"
+                },
+                {
+                  "bar": "[██████████]",
+                  "prefix": "Fable ",
+                  "suffix": " 100% (available)"
+                },
+                {
+                  "bar": "[░░░░░░░░░░]",
+                  "prefix": "Haiku ",
+                  "suffix": " 0% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "model_scoped": [
+                    {
+                      "display_name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                      "utilization": 1
+                    },
+                    {
+                      "display_name": "日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́",
+                      "utilization": 2
+                    },
+                    {
+                      "display_name": "\u001b[31mred\u001b[0m model",
+                      "utilization": 3
+                    }
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                },
+                {
+                  "bar": "[░░░░░░░░░░]",
+                  "prefix": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ",
+                  "suffix": " 1% (available)"
+                },
+                {
+                  "bar": "[░░░░░░░░░░]",
+                  "prefix": "日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日本語́日 ",
+                  "suffix": " 2% (available)"
+                },
+                {
+                  "bar": "[░░░░░░░░░░]",
+                  "prefix": "red model ",
+                  "suffix": " 3% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "model_scoped": [
+                    {
+                      "display_name": "Opus",
+                      "utilization": 63.5
+                    }
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "provider": "zai",
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "model_scoped": [
+                    {
+                      "display_name": "Opus",
+                      "resets_at": "2026-10-24T14:30:00.000Z",
+                      "utilization": 63.5
+                    }
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████░░░░]",
+                  "prefix": "Opus ",
+                  "suffix": " 63.5% (resets in 4d 0h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "model_scoped": [
+                    {
+                      "display_name": "Opus",
+                      "resets_at": "2026-10-24T14:30:00.000Z",
+                      "utilization": 63.5
+                    }
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[32m██████\u001b[90m░░░░\u001b[0m]",
+                  "prefix": "Opus ",
+                  "suffix": " \u001b[32m63.5%\u001b[0m (resets in 4d 0h)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CODE_USE_BEDROCK": "1"
+              },
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CODE_USE_BEDROCK": "1"
+              },
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "provider": "zai",
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "anthropic.claude-opus-4-8-v1:0"
+                }
+              },
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "claude-opus-4-8"
+                }
+              },
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CODE_USE_BEDROCK": "1"
+              },
+              "now": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "anthropic.claude-opus-4-8-v1:0"
+                },
+                "product": "antigravity"
+              },
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1h 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans",
+                "usage": {
+                  "timeFormat": "both"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5小时 ",
+                  "suffix": " 40% (距重置 1h 30m，于 16:00)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant",
+                "usage": {
+                  "timeFormat": "elapsedAndAbsolute"
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[32m████\u001b[90m░░░░░░\u001b[0m]",
+                  "prefix": "5小時 ",
+                  "suffix": " \u001b[32m40%\u001b[0m (已過 70%，16:00 重設)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans",
+                "usage": {
+                  "compact": true
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00.000Z",
+                "fiveHourUsed": 40,
+                "sevenDayResetAt": "2026-10-23T19:30:00.000Z",
+                "sevenDayUsed": 20
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "5小时：40% (1h 30m)"
+              ]
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:30:00.400Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:30:00.500Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 1s)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:30:30.000Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 30s)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:29:00.000Z",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 59m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T16:00:00+01:00",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (resets in 30m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 1792506600000,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "fiveHourResetAt": "2026-10-20",
+                "fiveHourUsed": 40
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "5h ",
+                  "suffix": " 40% (available)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "quotaRow"
+        }
+      ]
+    }
+  ]
+}

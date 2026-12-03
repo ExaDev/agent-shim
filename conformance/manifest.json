@@ -235,6 +235,13 @@
         "ts": []
       }
     },
+    "function/statusline-quota.json": {
+      "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-rows.json": {
       "cases": 6,
       "skip": {
