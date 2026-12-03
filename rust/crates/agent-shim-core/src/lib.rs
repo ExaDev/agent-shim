@@ -3,6 +3,7 @@
 pub mod ansi;
 pub mod bar_grid;
 pub mod colour;
+pub mod cost;
 pub mod graphemes;
 pub mod layout;
 pub mod memory;

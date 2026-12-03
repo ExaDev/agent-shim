@@ -9,6 +9,7 @@ use std::process::ExitCode;
 use agent_shim::parse::{Outcome, parse};
 use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
+use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::layout::{
     DrawnRow, HeaderPart, RowOutput, RowsLayoutSettings, compact_units, header_units,
@@ -99,6 +100,8 @@ fn registered(name: &str) -> bool {
             | "packLines"
             | "layoutRows"
             | "compactUnits"
+            | "formatUsd"
+            | "doorCostUsdOf"
             | "translate"
             | "paintCore"
             | "aroundValue"
@@ -534,6 +537,42 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 &layout_settings,
                 usize::try_from(args.get(2)?.as_u64()?).ok()?
             )))
+        }
+        "formatUsd" => Some(json!(format_usd(args.first()?.as_f64()?))),
+        "doorCostUsdOf" => {
+            let records: Vec<CostedRecord> = args
+                .first()?
+                .as_array()?
+                .iter()
+                .map(|record| CostedRecord {
+                    provider: record["provider"].as_str().unwrap_or_default().to_owned(),
+                    model: record["model"].as_str().map(str::to_owned),
+                    usage: record
+                        .get("usage")
+                        .filter(|usage| usage.is_object())
+                        .map(|usage| Usage {
+                            input_tokens: usage["inputTokens"].as_f64(),
+                            output_tokens: usage["outputTokens"].as_f64(),
+                            cache_creation_input_tokens: usage["cacheCreationInputTokens"].as_f64(),
+                            cache_read_input_tokens: usage["cacheReadInputTokens"].as_f64(),
+                        }),
+                })
+                .collect();
+            let prices = args
+                .get(1)?
+                .as_object()?
+                .iter()
+                .map(|(name, price)| {
+                    (
+                        name.clone(),
+                        Price {
+                            input: price["input"].as_f64().unwrap_or_default(),
+                            output: price["output"].as_f64().unwrap_or_default(),
+                        },
+                    )
+                })
+                .collect();
+            Some(json!(door_cost_usd_of(&records, &prices)))
         }
         "translate" => {
             let language = args.first()?.as_str()?;

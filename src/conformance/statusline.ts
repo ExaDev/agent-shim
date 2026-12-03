@@ -6,6 +6,7 @@ import { writtenPercent } from "../statusline/percent";
 import { hidesSubscriptionWindows, isBedrockModelId, modelPlatformOf } from "../statusline/platform";
 import { addedDirNames, formatProjectPath } from "../statusline/projectPath";
 import { blendRgb, rgbOfHex, rgbOfSetting, type Rgb } from "../statusline/colour";
+import { doorCostUsdOf, formatUsd } from "../statusline/cost";
 import { layoutBarGrid, type BarGroup, type BarUnit } from "../statusline/barGrid";
 import { headerUnits, layoutHeader, packLines } from "../statusline/headerLayout";
 import { compactUnits, layoutRows, type DrawnRow } from "../statusline/rowsLayout";
@@ -184,6 +185,13 @@ export const statuslineTable: CaseTable = {
   paintCore: (value) => paintCore(text(value), angle),
   aroundValue: (message, value) => aroundValue(text(message), text(value), angle),
   writeAround: (language, id, value, count) => writeAround(translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language)), z.enum(AROUND_VALUE_IDS).parse(id), text(value), angle, count === null ? undefined : z.union([z.string(), z.number()]).parse(count)),
+  formatUsd: (value) => formatUsd(numeric(value)),
+  doorCostUsdOf: (records, prices) => {
+    const tokens = z.strictObject({ inputTokens: z.number().optional(), outputTokens: z.number().optional(), cacheCreationInputTokens: z.number().optional(), cacheReadInputTokens: z.number().optional() });
+    const parsed = z.array(z.strictObject({ provider: z.string(), model: z.string().optional(), usage: tokens.optional() })).parse(records);
+    const priced = z.record(z.string(), z.strictObject({ input: z.number(), output: z.number() })).parse(prices);
+    return doorCostUsdOf(parsed, priced) ?? null;
+  },
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
 };
