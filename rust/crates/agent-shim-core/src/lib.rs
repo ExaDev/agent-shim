@@ -5,6 +5,7 @@ pub mod bar_grid;
 pub mod colour;
 pub mod cost;
 pub mod graphemes;
+pub mod keys;
 pub mod layout;
 pub mod memory;
 pub mod messages;
