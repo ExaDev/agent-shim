@@ -1,0 +1,1285 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/transcript/session.ts (Date.parse reads the forms Claude Code writes)",
+      "id": "statusline-session.parse-iso",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "2026-01-02T03:04:05Z"
+          ],
+          "expect": {
+            "value": 1767323045000
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-01-02T03:04:05.123Z"
+          ],
+          "expect": {
+            "value": 1767323045123
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-01-02T03:04:05.1Z"
+          ],
+          "expect": {
+            "value": 1767323045100
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-01-02T03:04:05.123456Z"
+          ],
+          "expect": {
+            "value": 1767323045123
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-01-02T03:04Z"
+          ],
+          "expect": {
+            "value": 1767323040000
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-01-02T03:04:05+01:00"
+          ],
+          "expect": {
+            "value": 1767319445000
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-01-02T03:04:05-05:30"
+          ],
+          "expect": {
+            "value": 1767342845000
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-01-02"
+          ],
+          "expect": {
+            "value": 1767312000000
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2024-02-29T12:00:00Z"
+          ],
+          "expect": {
+            "value": 1709208000000
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "1970-01-01T00:00:00Z"
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "1969-12-31T23:59:59.999Z"
+          ],
+          "expect": {
+            "value": -1
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2000-12-31T23:59:59Z"
+          ],
+          "expect": {
+            "value": 978307199000
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "1900-03-01T00:00:00Z"
+          ],
+          "expect": {
+            "value": -2203891200000
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "not a date"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-13-01T00:00:00Z"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-01-01T25:00:00Z"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseIsoMs"
+        },
+        {
+          "args": [
+            "2026-01-01T10:61:00Z"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "parseIsoMs"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/transcript/session.ts (foldSession counts compactions, finds the start and keeps the newest names and compaction)",
+      "id": "statusline-session.fold-session",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0
+              },
+              "latest": {
+                "cache": {}
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "",
+              "not json",
+              "[]",
+              "7",
+              "null"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0
+              },
+              "latest": {
+                "cache": {}
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:01:00Z\"}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618520000,
+                  "requestAnchorAtMs": 1772618460000
+                },
+                "lastAssistantAtMs": 1772618520000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"timestamp\":\"not a date\"}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:03:00Z\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618580000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618580000,
+                  "previousMainAtMs": 1772618580000
+                },
+                "lastAssistantAtMs": 1772618580000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:01:00Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\"}",
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"compactMetadata\":{\"postTokens\":1234.9}}",
+              "{\"type\":\"system\",\"subtype\":\"other\",\"timestamp\":\"2026-03-04T10:03:00Z\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 2,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "previousMainAtMs": 1772618580000
+                },
+                "compaction": {
+                  "atMs": 1772618520000,
+                  "postTokens": 1234
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:05:00Z\",\"compactMetadata\":{\"postTokens\":100}}",
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:04:00Z\",\"compactMetadata\":{\"postTokens\":50}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 2,
+                "startedAtMs": 1772618700000
+              },
+              "latest": {
+                "cache": {
+                  "previousMainAtMs": 1772618640000
+                },
+                "compaction": {
+                  "atMs": 1772618700000,
+                  "postTokens": 100
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:05:00Z\",\"compactMetadata\":{\"postTokens\":100}}",
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:05:00Z\",\"compactMetadata\":{\"postTokens\":50}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 2,
+                "startedAtMs": 1772618700000
+              },
+              "latest": {
+                "cache": {
+                  "previousMainAtMs": 1772618700000
+                },
+                "compaction": {
+                  "atMs": 1772618700000,
+                  "postTokens": 100
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:05:00Z\",\"compactMetadata\":{\"postTokens\":-3}}",
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:06:00Z\",\"compactMetadata\":{\"postTokens\":\"many\"}}",
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:07:00Z\",\"compactMetadata\":\"x\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 3,
+                "startedAtMs": 1772618700000
+              },
+              "latest": {
+                "cache": {
+                  "previousMainAtMs": 1772618820000
+                },
+                "compaction": {
+                  "atMs": 1772618820000
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"custom-title\",\"customTitle\":\"Renamed\",\"timestamp\":\"2026-03-04T10:01:00Z\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"Generated\"}",
+              "{\"type\":\"user\",\"slug\":\"brave-fox\",\"timestamp\":\"2026-03-04T10:02:00Z\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "aiTitle": "Generated",
+                "cache": {
+                  "pendingAtMs": 1772618520000,
+                  "previousMainAtMs": 1772618520000
+                },
+                "customTitle": "Renamed",
+                "slug": "brave-fox"
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"custom-title\",\"slug\":\"from-slug\"}",
+              "{\"type\":\"ai-title\",\"slug\":\"other-slug\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"T1\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"T2\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0
+              },
+              "latest": {
+                "aiTitle": "T2",
+                "cache": {},
+                "slug": "other-slug"
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"slug\":5,\"customTitle\":\"ignored\",\"timestamp\":\"2026-03-04T10:01:00Z\"}",
+              "{\"slug\":\"s1\"}",
+              "{\"slug\":\"s2\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618460000
+                },
+                "lastAssistantAtMs": 1772618460000,
+                "slug": "s2"
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:09:00Z\"}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:08:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:07:00Z\",\"isSidechain\":true}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618940000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618940000,
+                  "pendingAtMs": 1772618880000,
+                  "previousMainAtMs": 1772618880000
+                },
+                "lastAssistantAtMs": 1772618820000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/transcript/session.ts (foldPromptCache anchors a response to the request that led to it)",
+      "id": "statusline-session.prompt-cache",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:01:00Z\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618460000
+                },
+                "lastAssistantAtMs": 1772618460000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618520000,
+                  "requestAnchorAtMs": 1772618460000,
+                  "requestId": "r1"
+                },
+                "lastAssistantAtMs": 1772618520000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\"}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:03:00Z\",\"requestId\":\"r1\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618580000,
+                  "requestAnchorAtMs": 1772618460000,
+                  "requestId": "r1"
+                },
+                "lastAssistantAtMs": 1772618580000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\"}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:03:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:04:00Z\",\"requestId\":\"r2\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618580000,
+                  "previousMainAtMs": 1772618640000,
+                  "requestAnchorAtMs": 1772618580000,
+                  "requestId": "r2"
+                },
+                "lastAssistantAtMs": 1772618640000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\"}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:03:00Z\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618520000,
+                  "previousMainAtMs": 1772618580000,
+                  "requestAnchorAtMs": 1772618520000
+                },
+                "lastAssistantAtMs": 1772618580000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:05:00Z\",\"requestId\":\"r1\"}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:04:00Z\",\"requestId\":\"r2\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618700000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618640000,
+                  "previousMainAtMs": 1772618640000,
+                  "requestAnchorAtMs": 1772618700000,
+                  "requestId": "r2"
+                },
+                "lastAssistantAtMs": 1772618640000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:06:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:05:00Z\",\"requestId\":\"r1\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618760000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618700000,
+                  "previousMainAtMs": 1772618700000,
+                  "requestAnchorAtMs": 1772618760000,
+                  "requestId": "r1"
+                },
+                "lastAssistantAtMs": 1772618700000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":10,\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618520000,
+                  "requestAnchorAtMs": 1772618460000,
+                  "requestId": "r1",
+                  "ttlSeconds": 300
+                },
+                "lastAssistantAtMs": 1772618520000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":10}}}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618520000,
+                  "requestAnchorAtMs": 1772618460000,
+                  "requestId": "r1",
+                  "ttlSeconds": 3600
+                },
+                "lastAssistantAtMs": 1772618520000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":5,\"ephemeral_1h_input_tokens\":10}}}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:03:00Z\",\"requestId\":\"r2\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618520000,
+                  "previousMainAtMs": 1772618580000,
+                  "requestAnchorAtMs": 1772618520000,
+                  "requestId": "r2",
+                  "ttlSeconds": 300
+                },
+                "lastAssistantAtMs": 1772618580000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"requestId\":\"r1\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":7}}}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r2\",\"message\":{\"usage\":{\"cache_creation\":\"x\"}}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:03:00Z\",\"requestId\":\"r3\",\"message\":{\"usage\":5}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618520000,
+                  "previousMainAtMs": 1772618580000,
+                  "requestAnchorAtMs": 1772618520000,
+                  "requestId": "r3",
+                  "ttlSeconds": 3600
+                },
+                "lastAssistantAtMs": 1772618580000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\"}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:03:00Z\",\"requestId\":\"side\",\"isSidechain\":true}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:04:00Z\",\"message\":{\"content\":\"later\"},\"isSidechain\":true}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "anchorAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618520000,
+                  "requestAnchorAtMs": 1772618460000,
+                  "requestId": "r1"
+                },
+                "lastAssistantAtMs": 1772618580000
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"<command-name>/clear</command-name>\"}}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"message\":{\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:03:00Z\",\"message\":{\"content\":\"[Request interrupted by user]\"}}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:04:00Z\",\"message\":{\"content\":\"<command-message>x</command-message>\"}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "previousMainAtMs": 1772618640000
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"plain prompt\"}}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"<command-name>/x</command-name>\"}]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "pendingAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618520000
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"<local-command-caveat>x</local-command-caveat>\"},{\"type\":\"tool_result\",\"tool_use_id\":\"t\",\"content\":\"ok\"}]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "pendingAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618460000
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"<local-command-caveat>x</local-command-caveat>\"}]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "previousMainAtMs": 1772618460000
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"<command-name>/x</command-name>\"},{\"type\":\"text\",\"text\":\"real prompt\"}]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "previousMainAtMs": 1772618460000
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":5},{\"type\":\"image\"}]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "pendingAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618460000
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"<command-name>/x</command-name>\"},\"not an object\"]}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "pendingAtMs": 1772618460000,
+                  "previousMainAtMs": 1772618460000
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":42}}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"message\":{\"content\":\"hello\"}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0,
+                "startedAtMs": 1772618460000
+              },
+              "latest": {
+                "cache": {
+                  "pendingAtMs": 1772618520000,
+                  "previousMainAtMs": 1772618520000
+                }
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"requestId\":\"r1\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "cumulative": {
+                "compactions": 0
+              },
+              "latest": {
+                "cache": {}
+              }
+            }
+          },
+          "fn": "foldSessionLines"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/transcript/session.ts (sessionFactsOf gives the timing facts, and newer latest facts replace the held ones)",
+      "id": "statusline-session.session-timing",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [],
+            null
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":9,\"ephemeral_1h_input_tokens\":0}}}}"
+            ],
+            null
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0,
+              "lastResponseAtMs": 1772618520000,
+              "promptCache": {
+                "anchorAtMs": 1772618460000,
+                "ttlSeconds": 300
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":9,\"ephemeral_1h_input_tokens\":0}}}}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:03:00Z\",\"message\":{\"content\":\"hello\"}}"
+            ],
+            null
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0,
+              "lastResponseAtMs": 1772618520000,
+              "promptCache": {
+                "anchorAtMs": 1772618580000,
+                "ttlSeconds": 300
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:05:00Z\",\"requestId\":\"r1\"}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:04:00Z\",\"message\":{\"content\":\"hello\"}}"
+            ],
+            null
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0,
+              "lastResponseAtMs": 1772618700000,
+              "promptCache": {
+                "anchorAtMs": 1772618640000
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\"}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"message\":{\"content\":\"hello\"}}"
+            ],
+            null
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0,
+              "lastResponseAtMs": 1772618520000,
+              "promptCache": {
+                "anchorAtMs": 1772618520000
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"compactMetadata\":{\"postTokens\":10}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:03:00Z\",\"requestId\":\"r1\"}"
+            ],
+            []
+          ],
+          "expect": {
+            "value": {
+              "compactions": 1,
+              "lastCompaction": {
+                "atMs": 1772618520000,
+                "postTokens": 10
+              },
+              "lastResponseAtMs": 1772618580000,
+              "promptCache": {
+                "anchorAtMs": 1772618520000
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"compactMetadata\":{\"postTokens\":10}}"
+            ],
+            [
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:05:00Z\",\"compactMetadata\":{\"postTokens\":20}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "compactions": 1,
+              "lastCompaction": {
+                "atMs": 1772618700000,
+                "postTokens": 20
+              },
+              "startedAtMs": 1772618520000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:05:00Z\",\"compactMetadata\":{\"postTokens\":10}}"
+            ],
+            [
+              "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"compactMetadata\":{\"postTokens\":20}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "compactions": 1,
+              "lastCompaction": {
+                "atMs": 1772618700000,
+                "postTokens": 10
+              },
+              "startedAtMs": 1772618700000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":9,\"ephemeral_1h_input_tokens\":0}}}}"
+            ],
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:08:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:09:00Z\",\"requestId\":\"r9\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0,
+              "lastResponseAtMs": 1772618940000,
+              "promptCache": {
+                "anchorAtMs": 1772618880000,
+                "ttlSeconds": 300
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":4}}}}"
+            ],
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:08:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:09:00Z\",\"requestId\":\"r9\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":3,\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0,
+              "lastResponseAtMs": 1772618940000,
+              "promptCache": {
+                "anchorAtMs": 1772618880000,
+                "ttlSeconds": 300
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\",\"message\":{\"usage\":{\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":4}}}}"
+            ],
+            [
+              "{\"type\":\"ai-title\",\"aiTitle\":\"x\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0,
+              "lastResponseAtMs": 1772618520000,
+              "promptCache": {
+                "anchorAtMs": 1772618460000,
+                "ttlSeconds": 3600
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:01:00Z\"}"
+            ],
+            [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:07:00Z\"}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0,
+              "lastResponseAtMs": 1772618820000,
+              "promptCache": {
+                "anchorAtMs": 1772618820000
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        },
+        {
+          "args": [
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:01:00Z\",\"message\":{\"content\":\"hello\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-03-04T10:02:00Z\",\"requestId\":\"r1\"}"
+            ],
+            [
+              "{\"type\":\"user\",\"timestamp\":\"2026-03-04T10:06:00Z\",\"message\":{\"content\":\"hello\"}}"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "compactions": 0,
+              "lastResponseAtMs": 1772618520000,
+              "promptCache": {
+                "anchorAtMs": 1772618760000
+              },
+              "startedAtMs": 1772618460000
+            }
+          },
+          "fn": "sessionTiming"
+        }
+      ]
+    }
+  ]
+}

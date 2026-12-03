@@ -16,6 +16,7 @@ use agent_shim_core::elements::{
     provider_segment, route_segment, session_name_segment, tokens_row, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
+use agent_shim_core::iso_time::parse_iso_ms;
 use agent_shim_core::keys::{KEYS, format_statusline_keys};
 use agent_shim_core::layout::RowOutput as DrawnOutput;
 use agent_shim_core::layout::{
@@ -33,6 +34,9 @@ use agent_shim_core::platform::{
 };
 use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_path};
 use agent_shim_core::sanitise::{sanitise_display_text, strip_escape_sequences};
+use agent_shim_core::session::{
+    LatestState, SessionState, fold_latest, fold_session, session_timing,
+};
 use agent_shim_core::session_format::{format_ago, format_elapsed, format_span};
 use agent_shim_core::speed::{SpeedSample, speed_between};
 use agent_shim_core::statusline_settings::{
@@ -111,6 +115,9 @@ fn registered(name: &str) -> bool {
             | "packLines"
             | "layoutRows"
             | "compactUnits"
+            | "parseIsoMs"
+            | "foldSessionLines"
+            | "sessionTiming"
             | "foldTranscriptTokens"
             | "durationSegment"
             | "sessionNameSegment"
@@ -662,6 +669,32 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 Value::Object(parts)
             }
         ))),
+        "parseIsoMs" => {
+            Some(parse_iso_ms(args.first()?.as_str()?).map_or(Value::Null, |ms| json!(ms)))
+        }
+        "foldSessionLines" => Some(
+            transcript_records(args.first()?)
+                .iter()
+                .fold(SessionState::default(), |state, record| {
+                    fold_session(&state, record)
+                })
+                .to_json(),
+        ),
+        "sessionTiming" => {
+            let state = transcript_records(args.first()?)
+                .iter()
+                .fold(SessionState::default(), |state, record| {
+                    fold_session(&state, record)
+                });
+            let newer = args.get(1).filter(|lines| !lines.is_null()).map(|lines| {
+                transcript_records(lines)
+                    .iter()
+                    .fold(LatestState::default(), |latest, record| {
+                        fold_latest(&latest, record)
+                    })
+            });
+            Some(session_timing(&state, newer.as_ref()).to_json())
+        }
         "foldTranscriptTokens" => {
             let mut state = TokenState::default();
             for line in args.first()?.as_array()?.iter().filter_map(Value::as_str) {
@@ -894,4 +927,16 @@ fn main() -> ExitCode {
         }
         ExitCode::FAILURE
     }
+}
+
+/// The records of the transcript lines a case gives, in order, skipping the lines that are not JSON objects.
+fn transcript_records(lines: &Value) -> Vec<Value> {
+    lines
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter(Value::is_object)
+        .collect()
 }

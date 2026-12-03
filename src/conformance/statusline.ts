@@ -20,11 +20,11 @@ import { addedDirsRow } from "../statusline/elements/rows/addedDirs";
 import { compactionsRow } from "../statusline/elements/rows/compactions";
 import { memoryRow } from "../statusline/elements/rows/memory";
 import { tokensRow } from "../statusline/elements/rows/tokens";
-import { parseTranscriptRecord } from "../statusline/transcript/record";
+import { parseTranscriptRecord, type TranscriptRecord } from "../statusline/transcript/record";
+import { EMPTY_LATEST_STATE, EMPTY_SESSION_STATE, foldLatest, foldSession, sessionFactsOf } from "../statusline/transcript/session";
 import { EMPTY_TOKEN_STATE, foldTokens, type TokenState } from "../statusline/transcript/tokens";
 import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/sessionFormat";
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
-import { EMPTY_SESSION_STATE, sessionFactsOf } from "../statusline/transcript/session";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { modelSegment } from "../statusline/elements/header/model";
@@ -222,6 +222,17 @@ function renderContext(value: unknown): RenderContext {
 /** The cells a bar of a row is drawn at in a case. */
 const CASE_BAR_CELLS = 10;
 
+/** The records of the transcript lines a case gives, in order, skipping the lines that are not records. */
+function recordsOf(lines: unknown): TranscriptRecord[] {
+  return z
+    .array(z.string())
+    .parse(lines)
+    .flatMap((line): TranscriptRecord[] => {
+      const record = parseTranscriptRecord(line);
+      return record === undefined ? [] : [record];
+    });
+}
+
 /** What a row drew, as a case compares it: lines of text, or bars each drawn at `CASE_BAR_CELLS` cells. */
 function drawnRow(output: RowOutput): unknown {
   return output.kind === "text" ? { kind: "text", lines: [...output.lines] } : { kind: "bars", cells: output.cells.map((cell) => ({ prefix: cell.prefix, suffix: cell.suffix, bar: cell.draw(CASE_BAR_CELLS) })) };
@@ -313,6 +324,17 @@ export const statuslineTable: CaseTable = {
   compactionsRow: (spec) => drawnRow(compactionsRow(renderContext(spec))),
   memoryRow: (spec) => drawnRow(memoryRow(renderContext(spec))),
   tokensRow: (spec) => drawnRow(tokensRow(renderContext(spec))),
+  parseIsoMs: (timestamp) => {
+    const ms = Date.parse(z.string().parse(timestamp));
+    return Number.isNaN(ms) ? null : ms;
+  },
+  foldSessionLines: (lines) => plain(recordsOf(lines).reduce(foldSession, EMPTY_SESSION_STATE)),
+  sessionTiming: (lines, newerLines) => {
+    const state = recordsOf(lines).reduce(foldSession, EMPTY_SESSION_STATE);
+    const newer = newerLines === null ? undefined : recordsOf(newerLines).reduce(foldLatest, EMPTY_LATEST_STATE);
+    const facts = sessionFactsOf(state, newer);
+    return plain({ startedAtMs: facts.startedAtMs, lastResponseAtMs: facts.lastResponseAtMs, compactions: facts.compactions, lastCompaction: facts.lastCompaction, promptCache: facts.promptCache });
+  },
   foldTranscriptTokens: (lines) => {
     let state: TokenState = EMPTY_TOKEN_STATE;
     for (const line of z.array(z.string()).parse(lines)) {
