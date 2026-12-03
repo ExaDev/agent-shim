@@ -8837,7 +8837,7 @@ pub static ROOT: Cmd = Cmd {
                         Cmd {
                             name: "goal",
                             aliases: &[],
-                            description: "Read, set or clear one Remote Control session's /goal. A session agent-shim launched, under a supervisor (route supervised) or not (route launched), is reached through its in-process control plugin, and one on the door's own self-hosted surface through that surface; any other session is refused with the reason. Runs on Claude Code 2.1.319, 2.1.325, 2.1.326, 2.1.327, 2.1.328, 2.1.329, 2.1.330, 2.1.331, 2.1.332, 2.1.333, 2.1.334, or another patch release of 2.1 with a warning that it is unverified; a session on any other version is refused.",
+                            description: "Read, set or clear one Remote Control session's /goal. A session agent-shim launched, under a supervisor (route supervised) or not (route launched), is reached through its in-process control plugin, and one on the door's own self-hosted surface through that surface; any other session is refused with the reason. Runs on Claude Code 2.1.319, 2.1.325, 2.1.326, 2.1.327, 2.1.328, 2.1.329, 2.1.330, 2.1.331, 2.1.332, 2.1.333, 2.1.334, 2.1.335, or another patch release of 2.1 with a warning that it is unverified; a session on any other version is refused.",
                             summary: "",
                             usage: "[options] [command]",
                             group: "",
@@ -9103,7 +9103,7 @@ pub static ROOT: Cmd = Cmd {
                         Cmd {
                             name: "compact",
                             aliases: &[],
-                            description: "Compact one Remote Control session's conversation and wait for the outcome: the token counts before and after, or the session's reason for not compacting. A session agent-shim launched, under a supervisor (route supervised) or not (route launched), is reached through its in-process control plugin, and one on the door's own self-hosted surface through that surface; any other session is refused with the reason. Runs on Claude Code 2.1.319, 2.1.325, 2.1.326, 2.1.327, 2.1.328, 2.1.329, 2.1.330, 2.1.331, 2.1.332, 2.1.333, 2.1.334, or another patch release of 2.1 with a warning that it is unverified; a session on any other version is refused.",
+                            description: "Compact one Remote Control session's conversation and wait for the outcome: the token counts before and after, or the session's reason for not compacting. A session agent-shim launched, under a supervisor (route supervised) or not (route launched), is reached through its in-process control plugin, and one on the door's own self-hosted surface through that surface; any other session is refused with the reason. Runs on Claude Code 2.1.319, 2.1.325, 2.1.326, 2.1.327, 2.1.328, 2.1.329, 2.1.330, 2.1.331, 2.1.332, 2.1.333, 2.1.334, 2.1.335, or another patch release of 2.1 with a warning that it is unverified; a session on any other version is refused.",
                             summary: "",
                             usage: "[options]",
                             group: "",
@@ -9195,7 +9195,7 @@ pub static ROOT: Cmd = Cmd {
                         Cmd {
                             name: "turn",
                             aliases: &[],
-                            description: "Put a person's typed turn into one Remote Control session, which its model reads as its user's words, and wait until the session records it as a user entry from the person (never as another session's message); prints the entry's uuid and the route. A session agent-shim launched, under a supervisor (route supervised) or not (route launched), is reached through its in-process control plugin, and one on the door's own self-hosted surface through that surface; any other session is refused with the reason. Unlike `send`, it never delivers the text as a peer's message: a session no route reaches is refused with the reason. Runs on Claude Code 2.1.319, 2.1.325, 2.1.326, 2.1.327, 2.1.328, 2.1.329, 2.1.330, 2.1.331, 2.1.332, 2.1.333, 2.1.334, or another patch release of 2.1 with a warning that it is unverified; a session on any other version is refused.",
+                            description: "Put a person's typed turn into one Remote Control session, which its model reads as its user's words, and wait until the session records it as a user entry from the person (never as another session's message); prints the entry's uuid and the route. A session agent-shim launched, under a supervisor (route supervised) or not (route launched), is reached through its in-process control plugin, and one on the door's own self-hosted surface through that surface; any other session is refused with the reason. Unlike `send`, it never delivers the text as a peer's message: a session no route reaches is refused with the reason. Runs on Claude Code 2.1.319, 2.1.325, 2.1.326, 2.1.327, 2.1.328, 2.1.329, 2.1.330, 2.1.331, 2.1.332, 2.1.333, 2.1.334, 2.1.335, or another patch release of 2.1 with a warning that it is unverified; a session on any other version is refused.",
                             summary: "",
                             usage: "[options]",
                             group: "",
