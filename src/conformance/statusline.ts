@@ -27,6 +27,7 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { todosRow } from "../statusline/elements/rows/todos";
 import { headroomSegment } from "../statusline/elements/header/headroom";
 import { modelSegment } from "../statusline/elements/header/model";
 import { routeSegment } from "../statusline/elements/header/route";
@@ -126,6 +127,10 @@ function barUnits(value: unknown): readonly BarUnit[] {
 }
 
 /** The bar cells of a case, each drawn as a row of hashes the width asked for. */
+/** The columns a row has in a case that does not say, and the columns the terminal holds beyond them. */
+const DEFAULT_CASE_WIDTH = 76;
+const TERMINAL_MARGIN = 4;
+
 const cellSchema = z.strictObject({ prefix: z.string(), suffix: z.string() });
 
 function drawnCell(entry: z.infer<typeof cellSchema>): BarGroup[number] {
@@ -181,12 +186,14 @@ function renderContext(value: unknown): RenderContext {
       env: z.record(z.string(), z.string()).default({}),
       transcriptIdentity: z.strictObject({ model: z.string().optional(), advisor: z.string().optional() }).default({}),
       now: z.number().default(0),
+      width: z.number().default(DEFAULT_CASE_WIDTH),
       memoryUse: z.strictObject({ usedBytes: z.number(), totalBytes: z.number() }).optional(),
       transcript: z
         .strictObject({
           complete: z.boolean(),
           session: z.strictObject({ title: z.string(), startedAtMs: z.number(), lastResponseAtMs: z.number(), compactions: z.number() }).partial().default({}),
           tokens: z.strictObject({ inputTokens: z.number(), outputTokens: z.number(), cacheCreationTokens: z.number(), cacheReadTokens: z.number() }).partial().default({}),
+          todos: z.array(z.strictObject({ content: z.string().optional(), status: z.enum(["pending", "in_progress", "completed"]) })).default([]),
         })
         .optional(),
     })
@@ -201,8 +208,8 @@ function renderContext(value: unknown): RenderContext {
     view: viewOf(payload),
     payload,
     nowMs: spec.now,
-    terminalWidth: 80,
-    width: 76,
+    terminalWidth: spec.width + TERMINAL_MARGIN,
+    width: spec.width,
     settings,
     t: translatorFor(settings.language),
     palette: createPalette(settings.colours, spec.colour),
@@ -216,7 +223,7 @@ function renderContext(value: unknown): RenderContext {
             complete: spec.transcript.complete,
             session: { ...sessionFactsOf(EMPTY_SESSION_STATE), ...spec.transcript.session },
             tokens: { ...EMPTY_TOKEN_STATE.totals, ...spec.transcript.tokens },
-            activity: activityFactsOf(EMPTY_ACTIVITY_STATE, spec.now, { bashMs: 0 }),
+            activity: { ...activityFactsOf(EMPTY_ACTIVITY_STATE, spec.now, { bashMs: 0 }), todos: spec.transcript.todos.map((todo) => ({ content: todo.content, status: todo.status })) },
           },
     contextFrame: () => payload.context_window,
   };
@@ -351,6 +358,7 @@ export const statuslineTable: CaseTable = {
   formatElapsed: (ms) => formatElapsed(numeric(ms)),
   formatSpan: (ms) => formatSpan(numeric(ms)),
   formatAgo: (ms, language) => formatAgo(numeric(ms), translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language))),
+  todosRow: (spec) => drawnRow(todosRow(renderContext(spec))),
   headroomSegment: (spec) => headroomSegment(renderContext(spec)) ?? null,
   accountSegment: (spec) => accountSegment(renderContext(spec)) ?? null,
   advisorSegment: (spec) => advisorSegment(renderContext(spec)) ?? null,

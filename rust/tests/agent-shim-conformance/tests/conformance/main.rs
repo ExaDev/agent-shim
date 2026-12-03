@@ -14,7 +14,7 @@ use agent_shim_core::elements::{
     Context, account_segment, added_dirs_row, advisor_segment, compactions_row, cost_segment,
     duration_segment, effort_segment, headroom_segment, identity_segment, memory_row,
     model_segment, project_segment, provider_segment, route_segment, session_name_segment,
-    tokens_row, version_segment,
+    todos_row, tokens_row, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
@@ -131,6 +131,7 @@ fn registered(name: &str) -> bool {
             | "formatAgo"
             | "accountSegment"
             | "headroomSegment"
+            | "todosRow"
             | "advisorSegment"
             | "modelSegment"
             | "routeSegment"
@@ -583,9 +584,10 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             )))
         }
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
-        | "memoryRow" | "tokensRow" | "accountSegment" | "headroomSegment" | "advisorSegment"
-        | "modelSegment" | "routeSegment" | "versionSegment" | "effortSegment"
-        | "providerSegment" | "identitySegment" | "projectSegment" | "costSegment" => {
+        | "memoryRow" | "tokensRow" | "todosRow" | "accountSegment" | "headroomSegment"
+        | "advisorSegment" | "modelSegment" | "routeSegment" | "versionSegment"
+        | "effortSegment" | "providerSegment" | "identitySegment" | "projectSegment"
+        | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -622,6 +624,10 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 served_model: identity["model"].as_str(),
                 advisor_model: identity["advisor"].as_str(),
                 now_ms: spec["now"].as_f64().unwrap_or(0.0),
+                width: spec["width"]
+                    .as_u64()
+                    .and_then(|width| usize::try_from(width).ok())
+                    .unwrap_or(76),
                 transcript: Some(&spec["transcript"]).filter(|transcript| transcript.is_object()),
                 memory_use: spec["memoryUse"].as_object().and_then(|usage| {
                     Some((
@@ -636,6 +642,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "compactionsRow" => Some(compactions_row(&context)),
                 "memoryRow" => Some(memory_row(&context)),
                 "tokensRow" => Some(tokens_row(&context)),
+                "todosRow" => Some(todos_row(&context)),
                 _ => None,
             } {
                 return Some(match row {

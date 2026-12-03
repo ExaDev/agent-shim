@@ -1,0 +1,975 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/rows/todos.ts (todosRow draws the active todo and the progress)",
+      "id": "statusline-todos.row",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": []
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "a",
+                    "status": "pending"
+                  },
+                  {
+                    "content": "b",
+                    "status": "pending"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "a",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "b",
+                    "status": "pending"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "Read the code",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "Write the tests",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "Port the row",
+                    "status": "in_progress"
+                  },
+                  {
+                    "content": "Ship it",
+                    "status": "pending"
+                  },
+                  {
+                    "content": "Celebrate",
+                    "status": "pending"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ Port the row (2/5)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "Read the code",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "Write the tests",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "Port the row",
+                    "status": "in_progress"
+                  },
+                  {
+                    "content": "Ship it",
+                    "status": "pending"
+                  },
+                  {
+                    "content": "Celebrate",
+                    "status": "pending"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "\u001b[33m▸\u001b[0m Port the row (2/5)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "a",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "b",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ All todos complete (2/2)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "a",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "b",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "\u001b[32m✓\u001b[0m All todos complete (2/2)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ Untitled task (0/1)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ (0/1)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "x",
+                    "status": "in_progress"
+                  },
+                  {
+                    "content": "y",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ x (0/2)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA... (0/1)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA (0/1)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA... (0/1)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "把所有的待办事项都移植到新的实现里并且逐一核对每一个细节确保没有遗漏任何东西",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ 把所有的待办事项都移植到新的实现里并且逐一核对... (0/1)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "Write the tests",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 20
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ Write the... (0/1)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "Write the tests",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 12
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ W... (0/1)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "Write the tests",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 8
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ (0/1)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "Write the tests",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 5
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ (0…"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "Write the tests",
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "…"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "a",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "b",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 20
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ All todos... (2/2)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "a",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "b",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {},
+              "width": 9
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ (2/2)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "Read the code",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "Write the tests",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "Port the row",
+                    "status": "in_progress"
+                  },
+                  {
+                    "content": "Ship it",
+                    "status": "pending"
+                  },
+                  {
+                    "content": "Celebrate",
+                    "status": "pending"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ Port the row（2/5）"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "Read the code",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "Write the tests",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "Port the row",
+                    "status": "in_progress"
+                  },
+                  {
+                    "content": "Ship it",
+                    "status": "pending"
+                  },
+                  {
+                    "content": "Celebrate",
+                    "status": "pending"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ Port the row（2/5）"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "a",
+                    "status": "completed"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "✓ 全部完成（1/1）"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "status": "in_progress"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ 未命名任務（0/1）"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcript": {
+                "complete": true,
+                "todos": [
+                  {
+                    "content": "item 0",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "item 1",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "item 2",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "item 3",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "item 4",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "item 5",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "item 6",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "item 7",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "item 8",
+                    "status": "completed"
+                  },
+                  {
+                    "content": "item 9",
+                    "status": "in_progress"
+                  },
+                  {
+                    "content": "item 10",
+                    "status": "pending"
+                  },
+                  {
+                    "content": "item 11",
+                    "status": "pending"
+                  }
+                ]
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "▸ item 9 (9/12)"
+              ]
+            }
+          },
+          "fn": "todosRow"
+        }
+      ]
+    }
+  ]
+}

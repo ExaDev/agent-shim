@@ -11,7 +11,7 @@ use crate::graphemes::graphemes_of;
 use crate::layout::RowOutput;
 use crate::memory::format_bytes;
 use crate::messages::translate;
-use crate::messages::write_around;
+use crate::messages::{paint_core, write_around};
 use crate::model_id::parse_claude_model_id;
 use crate::numbers::{to_fixed, written_percent};
 use crate::palette::Palette;
@@ -22,6 +22,8 @@ use crate::session_format::format_elapsed;
 use crate::style::{
     Bands, BarStyle, Gradient, OkRole, draw_bar, format_tokens, status_color, with_color,
 };
+use crate::truncate::truncate_with_ellipsis;
+use crate::width::string_width;
 
 /// Everything a segment needs to draw itself.
 pub struct Context<'a> {
@@ -39,6 +41,8 @@ pub struct Context<'a> {
     pub advisor_model: Option<&'a str>,
     /// The time the statusline is drawn at, in milliseconds since the epoch.
     pub now_ms: f64,
+    /// The columns a row may use.
+    pub width: usize,
     /// What the session's transcript says, or `None` when the client names none or it cannot be read.
     pub transcript: Option<&'a Value>,
     /// The machine's memory in use and in total, in bytes.
@@ -807,4 +811,84 @@ pub fn headroom_segment(context: &Context<'_>) -> Option<String> {
         return None;
     }
     Some(context.t("headroom.label", &[("parts", parts.join(" \u{B7} "))]))
+}
+
+const DONE_MARK: &str = "\u{2713}";
+const ACTIVE_MARK: &str = "\u{25B8}";
+const ROW_ELLIPSIS: &str = "\u{2026}";
+const TODO_ELLIPSIS: &str = "...";
+/// The most columns of the active todo's words the row draws: more than this is a paragraph the line has no room for.
+const MAX_TODO_COLUMNS: i64 = 50;
+/// The fewest columns worth cutting words to: the ellipsis and one character before it.
+const MIN_TODO_COLUMNS: i64 = 4;
+
+impl Context<'_> {
+    fn marked_line(&self, mark: &str, text: &str) -> String {
+        self.t(
+            "mark.line",
+            &[("mark", mark.to_owned()), ("text", text.to_owned())],
+        )
+    }
+}
+
+/// The todo list's progress on one line: the item in progress with how many of the items are done, or that all are. A list with items still to do and none in progress, an empty list and a session with no transcript to read draw nothing. The progress is always drawn whole, and the words give way to it.
+pub fn todos_row(context: &Context<'_>) -> RowOutput {
+    let none = RowOutput::Lines(Vec::new());
+    let todos: &[Value] = context
+        .transcript
+        .and_then(|transcript| transcript["todos"].as_array())
+        .map_or(&[], Vec::as_slice);
+    let status = |todo: &Value| todo["status"].as_str().map(str::to_owned);
+    let done = todos
+        .iter()
+        .filter(|todo| status(todo).as_deref() == Some("completed"))
+        .count();
+    let active = todos
+        .iter()
+        .find(|todo| status(todo).as_deref() == Some("in_progress"));
+    let all_done = !todos.is_empty() && done == todos.len();
+    if active.is_none() && !all_done {
+        return none;
+    }
+    let progress_text = context.t(
+        "todos.progress",
+        &[
+            ("done", done.to_string()),
+            ("total", todos.len().to_string()),
+        ],
+    );
+    let mark = if active.is_none() {
+        context.paint("context", DONE_MARK)
+    } else {
+        context.paint("warning", ACTIVE_MARK)
+    };
+    let taken = string_width(&context.marked_line(DONE_MARK, "")) + string_width(&progress_text);
+    let room = MAX_TODO_COLUMNS.min(
+        i64::try_from(context.width).unwrap_or(i64::MAX) - i64::try_from(taken).unwrap_or(i64::MAX),
+    );
+    let words = match (room < MIN_TODO_COLUMNS, active) {
+        (true, _) => String::new(),
+        (false, None) => truncate_with_ellipsis(
+            &context.t("todos.allComplete", &[]),
+            usize::try_from(room).unwrap_or(0),
+            TODO_ELLIPSIS,
+        ),
+        (false, Some(todo)) => {
+            let content = todo["content"]
+                .as_str()
+                .map_or_else(|| context.t("todos.untitled", &[]), str::to_owned);
+            truncate_with_ellipsis(&content, usize::try_from(room).unwrap_or(0), TODO_ELLIPSIS)
+        }
+    };
+    let label = |text: &str| context.paint("label", text);
+    let progress = if words.is_empty() {
+        paint_core(progress_text.trim_start(), &label)
+    } else {
+        format!("{words}{}", paint_core(&progress_text, &label))
+    };
+    RowOutput::Lines(vec![truncate_with_ellipsis(
+        &context.marked_line(&mark, &progress),
+        context.width,
+        ROW_ELLIPSIS,
+    )])
 }
