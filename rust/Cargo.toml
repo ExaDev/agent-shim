@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/agent-shim", "tests/agent-shim-conformance", "xtask"]
+members = ["crates/agent-shim", "crates/agent-shim-core", "tests/agent-shim-conformance", "xtask"]
 
 [workspace.package]
 version = "0.0.0"
