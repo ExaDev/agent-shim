@@ -6,11 +6,14 @@ import { writtenPercent } from "../statusline/percent";
 import { hidesSubscriptionWindows, isBedrockModelId, modelPlatformOf } from "../statusline/platform";
 import { addedDirNames, formatProjectPath } from "../statusline/projectPath";
 import { blendRgb, rgbOfHex, rgbOfSetting, type Rgb } from "../statusline/colour";
+import { layoutBarGrid, type BarGroup, type BarUnit } from "../statusline/barGrid";
 import { colourEnabled, createPalette } from "../statusline/palette";
+import { barCell, formatDuration, formatTokens, statusColor, type BarStyle } from "../statusline/style";
+import { translatorFor } from "../statusline/messages/catalogues";
 import { sanitiseDisplayText, stripEscapeSequences } from "../statusline/sanitise";
 import { speedBetween, type SpeedSample } from "../statusline/speed";
 import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_PATH_LEVELS, StatuslineSchema } from "../config/statusline";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { ownEntry } from "../ownEntry";
 import { environment, numeric, text } from "./args";
@@ -56,6 +59,37 @@ function colours(value: unknown): z.infer<typeof ResolvedStatuslineSchema>["colo
 /** The role a case names. */
 function role(value: unknown): keyof z.infer<typeof ResolvedStatuslineSchema>["colours"] {
   return ResolvedStatuslineSchema.shape.colours.keyof().parse(value);
+}
+
+/** The way a case describes a bar's look: the colours, whether colour is on, the bands and the bar's own choices. */
+function barStyle(value: unknown): BarStyle {
+  const schema = z.strictObject({
+    colours: ResolvedStatuslineSchema.shape.colours,
+    enabled: z.boolean(),
+    bands: z.strictObject({ warnAt: z.number(), criticalAt: z.number() }),
+    okRole: z.enum(["context", "usage"]),
+    gradient: z.enum(["off", "use", "width"]),
+    bandFraction: z.number().nullable(),
+    filled: z.string(),
+    empty: z.string(),
+  });
+  const style = schema.parse(value);
+  return {
+    bands: style.bands,
+    palette: createPalette(style.colours, style.enabled),
+    okRole: style.okRole,
+    gradient: style.gradient,
+    ...(style.bandFraction === null ? {} : { bandFraction: style.bandFraction }),
+    filled: style.filled,
+    empty: style.empty,
+  };
+}
+
+/** The groups of units a case lays out: every bar a prefix and a suffix, drawn as a row of hashes the width asked for. */
+function barUnits(value: unknown): readonly BarUnit[] {
+  const cell = z.strictObject({ prefix: z.string(), suffix: z.string() });
+  const units = z.array(z.array(z.array(cell))).parse(value);
+  return units.map((unit) => unit.map((group): BarGroup => group.map((entry) => ({ ...entry, draw: (cells: number) => `[${"#".repeat(cells)}]` }))));
 }
 
 /** The path levels a case names. */
@@ -105,6 +139,11 @@ export const statuslineTable: CaseTable = {
   palettePaint: (settings, enabled, name, value) => createPalette(colours(settings), enabled === true).paint(role(name), text(value)),
   paletteRgb: (enabled, channels) => createPalette(STATUSLINE_DEFAULTS.colours, enabled === true).rgb(rgb(channels)),
   paletteRgbOf: (settings, name) => createPalette(colours(settings), true).rgbOf(role(name)) ?? null,
+  formatTokens: (value) => formatTokens(numeric(value)),
+  formatDuration: (seconds) => formatDuration(seconds === null ? undefined : numeric(seconds), translatorFor("en")),
+  statusColor: (fraction, isUsedMetric, style) => statusColor(numeric(fraction), isUsedMetric === true, barStyle(style)),
+  drawBar: (fraction, cells, style) => barCell("", "", numeric(fraction), barStyle(style)).draw(numeric(cells)),
+  layoutBarGrid: (units, maxWidth, separator, baseBarCells) => layoutBarGrid(barUnits(units), numeric(maxWidth), text(separator), numeric(baseBarCells)),
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
 };
