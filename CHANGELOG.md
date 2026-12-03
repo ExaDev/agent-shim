@@ -1,3 +1,9 @@
+## [14.23.0](https://github.com/ExaDev/agent-shim/compare/v14.22.0...v14.23.0) (2026-12-03)
+
+### Features
+
+* **frontdoor:** archive and unarchive an ended Remote Control session ([8d88d86](https://github.com/ExaDev/agent-shim/commit/8d88d86c062460a13aa26fef8984052cf905bb5d)), references [#956](https://github.com/ExaDev/agent-shim/issues/956)
+
 ## [14.22.0](https://github.com/ExaDev/agent-shim/compare/v14.21.0...v14.22.0) (2026-12-02)
 
 ### Features
