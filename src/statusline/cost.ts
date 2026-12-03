@@ -8,6 +8,9 @@ import { ownEntry } from "../ownEntry";
 /** A model's prices in US dollars per million tokens, as `agent-shim model price` stores them, keyed by `<provider>/<model>`. */
 export type ModelPrices = Readonly<Record<string, Readonly<{ input: number; output: number }>>>;
 
+/** What pricing a request reads of its usage record: the provider and model it names and the tokens it used. */
+export type CostedRecord = Pick<UsageRecord, "provider" | "model" | "usage">;
+
 const TOKENS_PER_MILLION = 1_000_000;
 
 /** A cache write costs this multiple of the input price and a cache read this fraction of it: Anthropic's published prompt-caching ratios. The prices agent-shim holds carry no cache figures, so another provider's cache tokens are priced by the same ratios, which makes its estimate an approximation. */
@@ -17,7 +20,7 @@ const CACHE_READ_PRICE_RATIO = 0.1;
 /**
  * What the requests the door served for one session cost, priced from the configured per-model prices, or undefined when there is nothing to state. A request whose model has no configured price makes the whole figure undefined: a total that silently left a request out would read as lower than the bill, which is worse than no total. Requests that returned no token counts (errors, aborted calls) cost nothing and are skipped.
  */
-export function doorCostUsdOf(records: readonly UsageRecord[], prices: ModelPrices): number | undefined {
+export function doorCostUsdOf(records: readonly CostedRecord[], prices: ModelPrices): number | undefined {
   let totalUsd = 0;
   let costed = 0;
   for (const record of records) {

@@ -1,0 +1,668 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/cost.ts (formatUsd writes to the cent from a dollar and to more places below)",
+      "id": "statusline-cost.format-usd",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            0
+          ],
+          "expect": {
+            "value": "$0.0000"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.00004
+          ],
+          "expect": {
+            "value": "$0.0000"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.00005
+          ],
+          "expect": {
+            "value": "$0.0001"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.0001
+          ],
+          "expect": {
+            "value": "$0.0001"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.0123
+          ],
+          "expect": {
+            "value": "$0.0123"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.09995
+          ],
+          "expect": {
+            "value": "$0.0999"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.1
+          ],
+          "expect": {
+            "value": "$0.100"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.1235
+          ],
+          "expect": {
+            "value": "$0.123"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.9999
+          ],
+          "expect": {
+            "value": "$1.000"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.99995
+          ],
+          "expect": {
+            "value": "$1.000"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            1
+          ],
+          "expect": {
+            "value": "$1.00"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            1.005
+          ],
+          "expect": {
+            "value": "$1.00"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            1.234
+          ],
+          "expect": {
+            "value": "$1.23"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            12.345
+          ],
+          "expect": {
+            "value": "$12.35"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            123.456
+          ],
+          "expect": {
+            "value": "$123.46"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            1000.5
+          ],
+          "expect": {
+            "value": "$1000.50"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.12345
+          ],
+          "expect": {
+            "value": "$0.123"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            0.001
+          ],
+          "expect": {
+            "value": "$0.0010"
+          },
+          "fn": "formatUsd"
+        },
+        {
+          "args": [
+            2.675
+          ],
+          "expect": {
+            "value": "$2.67"
+          },
+          "fn": "formatUsd"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/cost.ts (doorCostUsdOf prices what the door served and is unknown when any request has no price)",
+      "id": "statusline-cost.door-cost",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {
+                  "inputTokens": 1000,
+                  "outputTokens": 500
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": 0.0017
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {
+                  "inputTokens": 1000000,
+                  "outputTokens": 1000000
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": 2.8
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {
+                  "cacheCreationInputTokens": 2000,
+                  "cacheReadInputTokens": 4000,
+                  "inputTokens": 1000,
+                  "outputTokens": 500
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": 0.00344
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {
+                  "outputTokens": 500
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": 0.0011
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {}
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": 0
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {
+                  "inputTokens": 1000,
+                  "outputTokens": 500
+                }
+              },
+              {
+                "model": "k2",
+                "provider": "kimi",
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 20
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": 0.0017699999999999999
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {
+                  "inputTokens": 1000,
+                  "outputTokens": 500
+                }
+              },
+              {
+                "model": "unpriced",
+                "provider": "z",
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 20
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {
+                  "inputTokens": 1000,
+                  "outputTokens": 500
+                }
+              },
+              {
+                "provider": "z",
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 20
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z"
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z"
+              },
+              {
+                "model": "k2",
+                "provider": "kimi",
+                "usage": {
+                  "inputTokens": 5,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": 0.00002
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "unpriced",
+                "provider": "z"
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "claude-opus-5-5",
+                "provider": "anthropic",
+                "usage": {
+                  "cacheCreationInputTokens": 11,
+                  "cacheReadInputTokens": 13,
+                  "inputTokens": 3,
+                  "outputTokens": 7
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": 0.00079575
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {
+                  "inputTokens": 1,
+                  "outputTokens": 1
+                }
+              }
+            ],
+            {}
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "doorCostUsdOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "model": "glm-5",
+                "provider": "z",
+                "usage": {
+                  "cacheCreationInputTokens": 345678,
+                  "cacheReadInputTokens": 901234,
+                  "inputTokens": 123456,
+                  "outputTokens": 789012
+                }
+              }
+            ],
+            {
+              "anthropic/claude-opus-5-5": {
+                "input": 15,
+                "output": 75
+              },
+              "kimi/k2": {
+                "input": 1,
+                "output": 3
+              },
+              "z/glm-5": {
+                "input": 0.6,
+                "output": 2.2
+              }
+            }
+          ],
+          "expect": {
+            "value": 2.12323254
+          },
+          "fn": "doorCostUsdOf"
+        }
+      ]
+    }
+  ]
+}
