@@ -80,7 +80,7 @@ export interface RcBridgeOwnerDeps {
   /** The text of a configuration file, or undefined when it is absent or unreadable. */
   readonly readConfig: (file: string) => string | undefined;
   /** What the process table says about each of `pids` that is running; a pid that is not running is absent. */
-  readonly readProcesses: (pids: readonly number[]) => ReadonlyMap<number, RcBridgeOwnerProcess>;
+  readonly readProcesses: (pids: readonly number[]) => Promise<ReadonlyMap<number, RcBridgeOwnerProcess>>;
 }
 
 /** A placeholder read from a configuration, before the process table is asked about it. */
@@ -111,10 +111,10 @@ function placeholdersOf(raw: string | undefined): readonly Placeholder[] {
 /**
  * Builds the owner reader: each call reads every identity's placeholders and asks the process table once about the pids they name, returning the owner of each bridge keyed by its `cse_` id. A process is the owner only if it started no later than the bridge was created, so a pid the system has since given to another process reads as dead rather than as the owner running. When two identities hold the same bridge the live record wins, then the later one.
  */
-export function createRcBridgeOwnerReader(deps: RcBridgeOwnerDeps): () => ReadonlyMap<string, RcBridgeOwner> {
-  return () => {
+export function createRcBridgeOwnerReader(deps: RcBridgeOwnerDeps): () => Promise<ReadonlyMap<string, RcBridgeOwner>> {
+  return async () => {
     const placeholders = deps.identities().flatMap((identity) => placeholdersOf(deps.readConfig(path.join(identity.configDir, CONFIG_FILE))));
-    const processes = deps.readProcesses([...new Set(placeholders.map((placeholder) => placeholder.pid))]);
+    const processes = await deps.readProcesses([...new Set(placeholders.map((placeholder) => placeholder.pid))]);
     const chosen = new Map<string, { readonly owner: RcBridgeOwner; readonly createdAt: number }>();
     for (const { id, pid, createdAt } of placeholders) {
       const running = processes.get(pid);

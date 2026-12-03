@@ -281,7 +281,7 @@ export function registerRcCommand(frontdoor: Command, paths: LayoutPaths): void 
       .description("List the Remote Control sessions the front door has observed, with when each was created and last seen, and the process that owns each one's bridge (its pid, a teammate's agent name and whether it still runs) where Claude Code's own record names one. Read-only.")
       .option("--json", "Print the sessions as JSON.")
       .action(async (options: Readonly<{ json?: boolean }>) => {
-        const sessions = withBridgeOwners(await frontDoorRcControlFromState(realFarmFs, paths).listSessions(), realRcBridgeOwners(paths)());
+        const sessions = withBridgeOwners(await frontDoorRcControlFromState(realFarmFs, paths).listSessions(), await realRcBridgeOwners(paths)());
         if (options.json === true) {
           printJson({ sessions });
           return;
@@ -301,7 +301,7 @@ export function registerRcCommand(frontdoor: Command, paths: LayoutPaths): void 
       .option("--json", "Print the statuses as JSON.")
       .action(async (session: string | undefined, options: Readonly<{ json?: boolean }>) => {
         const { statuses: observed } = await frontDoorRcApiFromState(realFarmFs, paths).rc.status(session === undefined ? {} : { session });
-        const statuses = withBridgeOwners(observed, realRcBridgeOwners(paths)());
+        const statuses = withBridgeOwners(observed, await realRcBridgeOwners(paths)());
         if (options.json === true) {
           printJson({ statuses });
           return;

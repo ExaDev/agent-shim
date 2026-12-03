@@ -24,32 +24,32 @@ function readerOf(configs: Readonly<Record<string, string>>, processes: Readonly
   return createRcBridgeOwnerReader({
     identities: () => Object.keys(configs).map((name) => ({ name, configDir: `/identities/${name}` })),
     readConfig: (file) => configs[file.split("/")[2] ?? ""],
-    readProcesses: (pids) => new Map(pids.flatMap((pid) => (processes[pid] === undefined ? [] : [[pid, processes[pid]] as const]))),
+    readProcesses: async (pids) => await Promise.resolve(new Map(pids.flatMap((pid) => (processes[pid] === undefined ? [] : [[pid, processes[pid]] as const])))),
   });
 }
 
 describe("the bridge owner reader", () => {
-  it("names the process that owns a teammate's bridge, with its agent name and that it is alive", () => {
+  it("names the process that owns a teammate's bridge, with its agent name and that it is alive", async () => {
     const read = readerOf({ work: configOf({ [TEAMMATE_ID]: { pid: TEAMMATE_PID, createdAt: CREATED_AT } }) }, { [TEAMMATE_PID]: { startedAtMs: STARTED_BEFORE, agentName: "gate-views" } });
-    expect(read()).toEqual(new Map([[TEAMMATE_ID, { pid: TEAMMATE_PID, agentName: "gate-views", alive: true }]]));
+    expect(await read()).toEqual(new Map([[TEAMMATE_ID, { pid: TEAMMATE_PID, agentName: "gate-views", alive: true }]]));
   });
 
-  it("reports a bridge whose process has exited as owned by a dead process, with no agent name to give", () => {
+  it("reports a bridge whose process has exited as owned by a dead process, with no agent name to give", async () => {
     const read = readerOf({ work: configOf({ [TEAMMATE_ID]: { pid: TEAMMATE_PID, createdAt: CREATED_AT } }) }, {});
-    expect(read()).toEqual(new Map([[TEAMMATE_ID, { pid: TEAMMATE_PID, alive: false }]]));
+    expect(await read()).toEqual(new Map([[TEAMMATE_ID, { pid: TEAMMATE_PID, alive: false }]]));
   });
 
-  it("reports a bridge whose pid now belongs to a process started after the bridge as dead, never as the owner running", () => {
+  it("reports a bridge whose pid now belongs to a process started after the bridge as dead, never as the owner running", async () => {
     const read = readerOf({ work: configOf({ [TEAMMATE_ID]: { pid: TEAMMATE_PID, createdAt: CREATED_AT } }) }, { [TEAMMATE_PID]: { startedAtMs: STARTED_AFTER, agentName: "someone-else" } });
-    expect(read()).toEqual(new Map([[TEAMMATE_ID, { pid: TEAMMATE_PID, alive: false }]]));
+    expect(await read()).toEqual(new Map([[TEAMMATE_ID, { pid: TEAMMATE_PID, alive: false }]]));
   });
 
-  it("names a lead's owner without an agent name, and reads every identity's placeholders", () => {
+  it("names a lead's owner without an agent name, and reads every identity's placeholders", async () => {
     const read = readerOf(
       { work: configOf({ [TEAMMATE_ID]: { pid: TEAMMATE_PID, createdAt: CREATED_AT } }), home: configOf({ [LEAD_ID]: { pid: LEAD_PID, createdAt: CREATED_AT } }) },
       { [TEAMMATE_PID]: { startedAtMs: STARTED_BEFORE, agentName: "gate-views" }, [LEAD_PID]: { startedAtMs: STARTED_BEFORE } },
     );
-    expect(read()).toEqual(
+    expect(await read()).toEqual(
       new Map([
         [TEAMMATE_ID, { pid: TEAMMATE_PID, agentName: "gate-views", alive: true }],
         [LEAD_ID, { pid: LEAD_PID, alive: true }],
@@ -57,35 +57,35 @@ describe("the bridge owner reader", () => {
     );
   });
 
-  it("skips a config that is absent, unparseable or without placeholders, and an entry that is not a placeholder", () => {
+  it("skips a config that is absent, unparseable or without placeholders, and an entry that is not a placeholder", async () => {
     const read = readerOf(
       { absent: "", broken: "{not json", bare: JSON.stringify({ projects: {} }), work: configOf({ [TEAMMATE_ID]: { pid: "5001", createdAt: CREATED_AT }, [LEAD_ID]: { pid: LEAD_PID, createdAt: CREATED_AT } }) },
       { [LEAD_PID]: { startedAtMs: STARTED_BEFORE } },
     );
-    expect(read()).toEqual(new Map([[LEAD_ID, { pid: LEAD_PID, alive: true }]]));
+    expect(await read()).toEqual(new Map([[LEAD_ID, { pid: LEAD_PID, alive: true }]]));
   });
 
-  it("keeps the live record when two identities hold the same bridge, and the later one when both are dead", () => {
+  it("keeps the live record when two identities hold the same bridge, and the later one when both are dead", async () => {
     const live = readerOf(
       { a: configOf({ [TEAMMATE_ID]: { pid: TEAMMATE_PID, createdAt: CREATED_AT } }), b: configOf({ [TEAMMATE_ID]: { pid: LEAD_PID, createdAt: CREATED_AT + 1 } }) },
       { [TEAMMATE_PID]: { startedAtMs: STARTED_BEFORE } },
     );
-    expect(live().get(TEAMMATE_ID)).toEqual({ pid: TEAMMATE_PID, alive: true });
+    expect((await live()).get(TEAMMATE_ID)).toEqual({ pid: TEAMMATE_PID, alive: true });
     const dead = readerOf({ a: configOf({ [TEAMMATE_ID]: { pid: TEAMMATE_PID, createdAt: CREATED_AT } }), b: configOf({ [TEAMMATE_ID]: { pid: LEAD_PID, createdAt: CREATED_AT + 1 } }) }, {});
-    expect(dead().get(TEAMMATE_ID)).toEqual({ pid: LEAD_PID, alive: false });
+    expect((await dead()).get(TEAMMATE_ID)).toEqual({ pid: LEAD_PID, alive: false });
   });
 
-  it("asks the process table for each owning pid once, in one read", () => {
+  it("asks the process table for each owning pid once, in one read", async () => {
     const asked: (readonly number[])[] = [];
     const read = createRcBridgeOwnerReader({
       identities: () => [{ name: "a", configDir: "/identities/a" }, { name: "b", configDir: "/identities/b" }],
       readConfig: () => configOf({ [TEAMMATE_ID]: { pid: TEAMMATE_PID, createdAt: CREATED_AT }, [LEAD_ID]: { pid: LEAD_PID, createdAt: CREATED_AT } }),
-      readProcesses: (pids) => {
+      readProcesses: async (pids) => {
         asked.push(pids);
-        return new Map();
+        return await Promise.resolve(new Map());
       },
     });
-    read();
+    await read();
     expect(asked).toEqual([[TEAMMATE_PID, LEAD_PID]]);
   });
 });
