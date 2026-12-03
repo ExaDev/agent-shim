@@ -7,6 +7,20 @@
         "ts": []
       }
     },
+    "function/cli-help.json": {
+      "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
+    "function/cli-usage.json": {
+      "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/elapsed-window.json": {
       "cases": 13,
       "skip": {
