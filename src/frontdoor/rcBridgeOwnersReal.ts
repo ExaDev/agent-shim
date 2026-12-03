@@ -11,7 +11,7 @@ import { rcRegistryIdentitiesOf } from "./rcSessionRegistry";
  */
 const BYTES_PER_MEBIBYTE = 1_048_576;
 const CONFIG_MAX_MEBIBYTES = 16;
-export const RC_BRIDGE_CONFIG_MAX_BYTES = CONFIG_MAX_MEBIBYTES * BYTES_PER_MEBIBYTE;
+const RC_BRIDGE_CONFIG_MAX_BYTES = CONFIG_MAX_MEBIBYTES * BYTES_PER_MEBIBYTE;
 
 /** The text of a configuration file, or undefined when it is absent, not a regular file, over the bound or unreadable. */
 function readConfig(file: string): string | undefined {
