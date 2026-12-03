@@ -4,6 +4,7 @@ pub mod ansi;
 pub mod bar_grid;
 pub mod colour;
 pub mod cost;
+pub mod elements;
 pub mod graphemes;
 pub mod keys;
 pub mod layout;

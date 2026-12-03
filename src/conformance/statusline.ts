@@ -7,6 +7,14 @@ import { hidesSubscriptionWindows, isBedrockModelId, modelPlatformOf } from "../
 import { addedDirNames, formatProjectPath } from "../statusline/projectPath";
 import { blendRgb, rgbOfHex, rgbOfSetting, type Rgb } from "../statusline/colour";
 import { parseClientPayload, viewOf } from "../statusline/payload";
+import { costSegment } from "../statusline/elements/header/cost";
+import { effortSegment } from "../statusline/elements/header/effort";
+import { identitySegment } from "../statusline/elements/header/identity";
+import { projectSegment } from "../statusline/elements/header/project";
+import { providerSegment } from "../statusline/elements/header/provider";
+import { versionSegment } from "../statusline/elements/header/version";
+import type { RenderContext } from "../statusline/elements/context";
+import type { StatuslineSummary } from "../statusline/enrich";
 import { formatStatuslineKeys, statuslineKeys } from "../statusline/keys";
 import { doorCostUsdOf, formatUsd } from "../statusline/cost";
 import { layoutBarGrid, type BarGroup, type BarUnit } from "../statusline/barGrid";
@@ -126,6 +134,30 @@ function plain(value: unknown): unknown {
   return kept;
 }
 
+/** What a case says of the session for an element: the payload, the facts the door knows, the settings a layer sets and whether colour is on. Nothing the element could read from the machine is available. */
+function renderContext(value: unknown): RenderContext {
+  const spec = z.strictObject({ payload: z.unknown(), summary: z.strictObject({ identity: z.string(), identityLabel: z.string(), provider: z.string(), providerAccountEmail: z.string(), providerPlan: z.string(), loginAccountEmail: z.string(), doorCostUsd: z.number(), routedTarget: z.string() }).partial(), settings: z.unknown(), colour: z.boolean() }).parse(value);
+  const payload = parseClientPayload(spec.payload);
+  const settings = resolveStatusline(spec.settings === null ? undefined : StatuslineSchema.parse(spec.settings));
+  const summary: StatuslineSummary = { identity: undefined, provider: undefined, providerAccountEmail: undefined, providerAccountSub: undefined, providerPlan: undefined, loginAccountEmail: undefined, loginRateLimitTier: undefined, loginOrganizationName: undefined, loginOrganizationType: undefined, loginSeatTier: undefined, loginPlan: undefined, fiveHourUsed: undefined, fiveHourResetAt: undefined, sevenDayUsed: undefined, sevenDayResetAt: undefined, providerQuotaWindows: [], quotaFamilies: [], headroom: undefined, ...spec.summary };
+  const nothing = (): undefined => undefined;
+  return {
+    summary,
+    view: viewOf(payload),
+    payload,
+    nowMs: 0,
+    terminalWidth: 80,
+    width: 76,
+    settings,
+    t: translatorFor(settings.language),
+    palette: createPalette(settings.colours, spec.colour),
+    ports: { env: {}, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: { locale: "en-GB", timeZone: "UTC" }, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: nothing, entryKind: nothing, realPath: nothing, modifiedAtMs: nothing, fileSize: nothing, absolutePath: (path) => path, memoryUse: nothing },
+    transcriptIdentity: () => ({ model: undefined, advisor: undefined }),
+    transcript: nothing,
+    contextFrame: () => payload.context_window,
+  };
+}
+
 /** The path levels a case names. */
 function pathLevels(value: unknown): (typeof STATUSLINE_PATH_LEVELS)[number] {
   const level = STATUSLINE_PATH_LEVELS.find((candidate) => candidate === value);
@@ -206,6 +238,12 @@ export const statuslineTable: CaseTable = {
   },
   parseClientPayload: (raw) => plain(parseClientPayload(raw)),
   viewOf: (raw) => plain(viewOf(parseClientPayload(raw))),
+  versionSegment: (spec) => versionSegment(renderContext(spec)) ?? null,
+  effortSegment: (spec) => effortSegment(renderContext(spec)) ?? null,
+  providerSegment: (spec) => providerSegment(renderContext(spec)) ?? null,
+  identitySegment: (spec) => identitySegment(renderContext(spec)) ?? null,
+  projectSegment: (spec) => projectSegment(renderContext(spec)) ?? null,
+  costSegment: (spec) => costSegment(renderContext(spec)) ?? null,
   sanitiseDisplayText: (value) => sanitiseDisplayText(text(value)),
   stripEscapeSequences: (value) => stripEscapeSequences(text(value)),
 };

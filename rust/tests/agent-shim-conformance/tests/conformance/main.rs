@@ -10,6 +10,10 @@ use agent_shim::parse::{Outcome, parse};
 use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
+use agent_shim_core::elements::{
+    Context, cost_segment, effort_segment, identity_segment, project_segment, provider_segment,
+    version_segment,
+};
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::keys::{KEYS, format_statusline_keys};
 use agent_shim_core::layout::{
@@ -102,6 +106,12 @@ fn registered(name: &str) -> bool {
             | "packLines"
             | "layoutRows"
             | "compactUnits"
+            | "versionSegment"
+            | "effortSegment"
+            | "providerSegment"
+            | "identitySegment"
+            | "projectSegment"
+            | "costSegment"
             | "parseClientPayload"
             | "viewOf"
             | "formatStatuslineKeys"
@@ -542,6 +552,39 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 &layout_settings,
                 usize::try_from(args.get(2)?.as_u64()?).ok()?
             )))
+        }
+        "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
+        | "projectSegment" | "costSegment" => {
+            let spec = args.first()?;
+            let payload = parse_client_payload(&spec["payload"]);
+            let layer = if spec["settings"].is_null() {
+                None
+            } else {
+                Some(&spec["settings"])
+            };
+            let checked = match layer {
+                Some(settings) => check_layer(settings).map(Some),
+                None => Ok(None),
+            };
+            let settings = match checked.and_then(|checked| resolve_statusline(checked.as_ref())) {
+                Ok(settings) => settings,
+                Err(error) => return Some(settings_result(Err(error))),
+            };
+            let context = Context {
+                summary: &spec["summary"],
+                payload: &payload,
+                settings: &settings,
+                colour_enabled: spec["colour"].as_bool()?,
+            };
+            let drawn = match name {
+                "versionSegment" => version_segment(&context),
+                "effortSegment" => effort_segment(&context),
+                "providerSegment" => provider_segment(&context),
+                "identitySegment" => identity_segment(&context),
+                "projectSegment" => project_segment(&context),
+                _ => cost_segment(&context),
+            };
+            Some(json!(drawn))
         }
         "parseClientPayload" => Some(parse_client_payload(args.first()?)),
         "viewOf" => Some(view_of(&parse_client_payload(args.first()?))),

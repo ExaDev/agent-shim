@@ -1,0 +1,1741 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/header (version.ts versionSegment)",
+      "id": "statusline-elements.version",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "versionSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "version": "2.1.335"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "CC v2.1.335"
+          },
+          "fn": "versionSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "version": "  2.1.335  "
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "CC v2.1.335"
+          },
+          "fn": "versionSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "version": ""
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "versionSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "version": "\u001b[31m2.1\u001b[0m"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "CC v2.1"
+          },
+          "fn": "versionSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "version": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "CC vxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "fn": "versionSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "version": 5
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "versionSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "version": "2.1"
+              },
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "CC v2.1"
+          },
+          "fn": "versionSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "version": "2.1"
+              },
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "CC v2.1"
+          },
+          "fn": "versionSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "version": "日本語́"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "CC v日本語́"
+          },
+          "fn": "versionSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header (effort.ts effortSegment)",
+      "id": "statusline-elements.effort",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "low"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "○ low"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": "low"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "○ low"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "medium"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◔ medium"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": "medium"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◔ medium"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "high"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◑ high"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": "high"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◑ high"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "xhigh"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◕ xhigh"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": "xhigh"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◕ xhigh"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "max"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "● max"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": "max"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "● max"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "HIGH"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◑ high"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": "HIGH"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◑ high"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": " Medium "
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◔ medium"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": " Medium "
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◔ medium"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "turbo"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "turbo"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": "turbo"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "turbo"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": ""
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": ""
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "  "
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": "  "
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "\u001b[1mhigh\u001b[0m"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◑ high"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": "\u001b[1mhigh\u001b[0m"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◑ high"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "low"
+              },
+              "settings": {
+                "effort": {
+                  "format": "full"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "○ low"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "xhigh"
+              },
+              "settings": {
+                "effort": {
+                  "format": "full"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◕ xhigh"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "turbo"
+              },
+              "settings": {
+                "effort": {
+                  "format": "full"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "turbo"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "low"
+              },
+              "settings": {
+                "effort": {
+                  "format": "symbol"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "○"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "xhigh"
+              },
+              "settings": {
+                "effort": {
+                  "format": "symbol"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◕"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "turbo"
+              },
+              "settings": {
+                "effort": {
+                  "format": "symbol"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "turbo"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "low"
+              },
+              "settings": {
+                "effort": {
+                  "format": "text"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "low"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "xhigh"
+              },
+              "settings": {
+                "effort": {
+                  "format": "text"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "xhigh"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "turbo"
+              },
+              "settings": {
+                "effort": {
+                  "format": "text"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "turbo"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": 5
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": {
+                  "level": 3
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "high"
+              },
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "◑ 高"
+          },
+          "fn": "effortSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "effort": "max"
+              },
+              "settings": {
+                "effort": {
+                  "format": "full"
+                },
+                "language": "zh-Hant"
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "● 最高"
+          },
+          "fn": "effortSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header (provider.ts providerSegment)",
+      "id": "statusline-elements.provider",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "providerSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": "z"
+          },
+          "fn": "providerSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "provider": "z",
+                "providerAccountEmail": "a@example.com"
+              }
+            }
+          ],
+          "expect": {
+            "value": "z · a@example.com"
+          },
+          "fn": "providerSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "provider": "z",
+                "providerPlan": "Pro"
+              }
+            }
+          ],
+          "expect": {
+            "value": "z · Pro"
+          },
+          "fn": "providerSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "provider": "z",
+                "providerAccountEmail": "a@example.com",
+                "providerPlan": "Pro"
+              }
+            }
+          ],
+          "expect": {
+            "value": "z · a@example.com · Pro"
+          },
+          "fn": "providerSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": {
+                "provider": {
+                  "name": "Router"
+                }
+              },
+              "summary": {
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Router"
+          },
+          "fn": "providerSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": {
+                "provider": {
+                  "name": "Router"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "Router"
+          },
+          "fn": "providerSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": {
+                "provider": {
+                  "name": "Router"
+                }
+              },
+              "summary": {
+                "providerPlan": "Pro"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Router · Pro"
+          },
+          "fn": "providerSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "providerAccountEmail": "a@example.com"
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "providerSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header (identity.ts identitySegment)",
+      "id": "statusline-elements.identity",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identitySegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "identity": "work"
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identitySegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "identity": "work",
+                "identityLabel": "Work login"
+              }
+            }
+          ],
+          "expect": {
+            "value": "work (Work login)"
+          },
+          "fn": "identitySegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "identity": "work",
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": "work"
+          },
+          "fn": "identitySegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "identity": "a@example.com",
+                "provider": "z",
+                "providerAccountEmail": "a@example.com"
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identitySegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "identity": "a@example.com",
+                "loginAccountEmail": "a@example.com",
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identitySegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "identity": "a@example.com",
+                "identityLabel": "L",
+                "loginAccountEmail": "a@example.com",
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": "a@example.com (L)"
+          },
+          "fn": "identitySegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "identity": "work",
+                "provider": "z",
+                "providerAccountEmail": "other@example.com"
+              }
+            }
+          ],
+          "expect": {
+            "value": "work"
+          },
+          "fn": "identitySegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identitySegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header (project.ts projectSegment)",
+      "id": "statusline-elements.project",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cwd": "/srv/work/org/app"
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "app"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "workspace": {
+                  "current_dir": "/srv/work/org/app"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "app"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cwd": "",
+                "workspace": {
+                  "current_dir": "/srv/w/x"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cwd": "/srv/work/org/app"
+              },
+              "settings": {
+                "project": {
+                  "pathLevels": "2"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "org/app"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cwd": "/srv/work/org/app"
+              },
+              "settings": {
+                "project": {
+                  "pathLevels": "full"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "/srv/work/org/app"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cwd": "/srv/work/org/app",
+                "workspace": {
+                  "added_dirs": [
+                    "/srv/a/lib",
+                    "/srv/b/docs"
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "app +lib +docs"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "payload": {
+                "cwd": "/srv/work/org/app",
+                "workspace": {
+                  "added_dirs": [
+                    "/srv/a/lib",
+                    "/srv/b/docs"
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "app +lib +docs"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "workspace": {
+                  "added_dirs": [
+                    "/srv/a/lib"
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "+lib"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cwd": "/srv/x",
+                "workspace": {
+                  "added_dirs": [
+                    "/1/a",
+                    "/2/b",
+                    "/3/c",
+                    "/4/d",
+                    "/5/e",
+                    "/6/f",
+                    "/7/g"
+                  ]
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "x +a +b +c +d +e +2 more"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "payload": {
+                "cwd": "/srv/x",
+                "workspace": {
+                  "added_dirs": [
+                    "/1/a",
+                    "/2/b",
+                    "/3/c",
+                    "/4/d",
+                    "/5/e",
+                    "/6/f",
+                    "/7/g"
+                  ]
+                }
+              },
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "x +a +b +c +d +e 另有 2 个"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cwd": "/srv/x",
+                "workspace": {
+                  "added_dirs": [
+                    "/1/a"
+                  ]
+                }
+              },
+              "settings": {
+                "project": {
+                  "addedDirsLayout": "row"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "x"
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "workspace": {
+                  "added_dirs": [
+                    "/1/a"
+                  ]
+                }
+              },
+              "settings": {
+                "project": {
+                  "addedDirsLayout": "row"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "projectSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cwd": "C:\\Work\\app"
+              },
+              "settings": {
+                "project": {
+                  "pathLevels": "full"
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "C:/Work/app"
+          },
+          "fn": "projectSegment"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header (cost.ts costSegment and resolveSessionCost)",
+      "id": "statusline-elements.cost",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 1.234
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "Cost $1.23"
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 0.05
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "Cost $0.0500"
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {},
+              "settings": null,
+              "summary": {
+                "doorCostUsd": 0.5
+              }
+            }
+          ],
+          "expect": {
+            "value": "Est. $0.500"
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 2
+                }
+              },
+              "settings": null,
+              "summary": {
+                "doorCostUsd": 0.5
+              }
+            }
+          ],
+          "expect": {
+            "value": "Cost $2.00"
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 2
+                }
+              },
+              "settings": null,
+              "summary": {
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 2
+                }
+              },
+              "settings": null,
+              "summary": {
+                "doorCostUsd": 0.5,
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 2
+                }
+              },
+              "settings": {
+                "cost": {
+                  "routed": true
+                }
+              },
+              "summary": {
+                "doorCostUsd": 0.5,
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Est. $0.500"
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 2
+                }
+              },
+              "settings": {
+                "cost": {
+                  "routed": true
+                }
+              },
+              "summary": {
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": "Cost $2.00"
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 0
+                }
+              },
+              "settings": {
+                "cost": {
+                  "routed": true
+                }
+              },
+              "summary": {
+                "provider": "z"
+              }
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 3
+                },
+                "model": {
+                  "id": "anthropic.claude-3"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 3
+                },
+                "model": {
+                  "id": "claude-opus@20260101"
+                }
+              },
+              "settings": {
+                "cost": {
+                  "routed": true
+                }
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "Cost $3.00"
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 3
+                },
+                "model": {
+                  "id": "claude-opus-5-5"
+                }
+              },
+              "settings": null,
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "Cost $3.00"
+          },
+          "fn": "costSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 3
+                }
+              },
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {}
+            }
+          ],
+          "expect": {
+            "value": "费用 $3.00"
+          },
+          "fn": "costSegment"
+        }
+      ]
+    }
+  ]
+}

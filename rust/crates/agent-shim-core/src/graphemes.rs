@@ -6,3 +6,8 @@ use unicode_segmentation::UnicodeSegmentation;
 pub fn graphemes_of(text: &str) -> Vec<&str> {
     text.graphemes(true).collect()
 }
+
+/// The first `count` extended grapheme clusters of `text` (all of them when it has fewer), read no further than that.
+pub fn leading_graphemes(text: &str, count: usize) -> Vec<&str> {
+    text.graphemes(true).take(count).collect()
+}

@@ -19,3 +19,20 @@ pub fn sanitise_display_text(text: &str) -> String {
         .filter(|&ch| !is_control_or_bidi(ch))
         .collect()
 }
+
+/// The most characters of text that comes from outside the statusline (a model name, an output style, an advisor): longer than any real identifier, and short enough not to crowd the header line.
+pub const MAX_DISPLAY_TEXT_CHARS: usize = 80;
+
+/// What JavaScript's `trim` removes from either end.
+fn is_js_space(ch: char) -> bool {
+    ch.is_whitespace() || ch == '\u{feff}'
+}
+
+/// `text` made safe as `sanitise_display_text` does, trimmed, and cut to `MAX_DISPLAY_TEXT_CHARS` graphemes so a cut never splits one. Empty when nothing is left.
+pub fn bounded_display_text(text: &str) -> String {
+    let safe = sanitise_display_text(text);
+    let cut: String =
+        crate::graphemes::leading_graphemes(safe.trim_matches(is_js_space), MAX_DISPLAY_TEXT_CHARS)
+            .concat();
+    cut.trim_matches(is_js_space).to_owned()
+}
