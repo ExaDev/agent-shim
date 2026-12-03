@@ -1,0 +1,2502 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/rows/context.ts (contextRow draws the window in use, the cache share and the breakdown)",
+      "id": "statusline-context.row",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {}
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 50000
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███░░░░░░░]",
+                  "prefix": "Ctx 50k/200k ",
+                  "suffix": " 32.3%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "used_percentage": 0
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[░░░░░░░░░░]",
+                  "prefix": "Ctx ",
+                  "suffix": " 0%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 25000,
+                  "used_percentage": 12.5
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█░░░░░░░░░]",
+                  "prefix": "Ctx 25k/200k ",
+                  "suffix": " 12.5%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 74800,
+                  "used_percentage": 37.4
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████░░░░░░]",
+                  "prefix": "Ctx 75k/200k ",
+                  "suffix": " 37.4%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 138800,
+                  "used_percentage": 69.4
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███████░░░]",
+                  "prefix": "Ctx 139k/200k ",
+                  "suffix": " 69.4%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 139000,
+                  "used_percentage": 69.5
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███████░░░]",
+                  "prefix": "Ctx 139k/200k ",
+                  "suffix": " 69.5%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 140000,
+                  "used_percentage": 70
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███████░░░]",
+                  "prefix": "Ctx 140k/200k ",
+                  "suffix": " 70%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 168800,
+                  "used_percentage": 84.4
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████████░░]",
+                  "prefix": "Ctx 169k/200k ",
+                  "suffix": " 84.4%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 169000,
+                  "used_percentage": 84.5
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[████████░░]",
+                  "prefix": "Ctx 169k/200k ",
+                  "suffix": " 84.5%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 170000,
+                  "used_percentage": 85
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Ctx 170k/200k ",
+                  "suffix": " 85%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 200000,
+                  "used_percentage": 100
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████████]",
+                  "prefix": "Ctx 200k/200k ",
+                  "suffix": " 100%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 280000,
+                  "used_percentage": 140
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████████]",
+                  "prefix": "Ctx 280k/200k ",
+                  "suffix": " 100%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 10000,
+                  "used_percentage": -5
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█░░░░░░░░░]",
+                  "prefix": "Ctx 10k/200k ",
+                  "suffix": " 5%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[32m█████\u001b[90m░░░░░\u001b[0m]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " \u001b[32m50%\u001b[0m"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 180000,
+                  "used_percentage": 90
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[31m█████████\u001b[90m░\u001b[0m]",
+                  "prefix": "Ctx 180k/200k ",
+                  "suffix": " \u001b[31m90%\u001b[0m"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███████░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 66.5%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000
+                }
+              },
+              "settings": {
+                "context": {
+                  "estimate": "raw"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000
+                }
+              },
+              "settings": {
+                "context": {
+                  "estimate": "never"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 10000
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█░░░░░░░░░]",
+                  "prefix": "Ctx 10k/200k ",
+                  "suffix": " 5%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 25000
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██░░░░░░░░]",
+                  "prefix": "Ctx 25k/200k ",
+                  "suffix": " 15.3%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 1000000,
+                  "total_input_tokens": 100000
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█░░░░░░░░░]",
+                  "prefix": "Ctx 100k/1M ",
+                  "suffix": " 11.8%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 1000000,
+                  "total_input_tokens": 400000
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 400k/1M ",
+                  "suffix": " 52.8%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 200000
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████████]",
+                  "prefix": "Ctx 200k/200k ",
+                  "suffix": " 100%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 0,
+                  "total_input_tokens": 50000
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "total_input_tokens": 50000
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 0
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[███████░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 66.5%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 0
+                }
+              },
+              "settings": {
+                "context": {
+                  "estimate": "never"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[░░░░░░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 0%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 0,
+                  "used_percentage": 0
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[░░░░░░░░░░]",
+                  "prefix": "Ctx 0/200k ",
+                  "suffix": " 0%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000
+                }
+              },
+              "settings": {
+                "context": {
+                  "autoCompactWindow": 100000
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████████]",
+                  "prefix": "Ctx 100k/100k ",
+                  "suffix": " 100%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 150000,
+                  "used_percentage": 10
+                }
+              },
+              "settings": {
+                "context": {
+                  "autoCompactWindow": 100000
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████████]",
+                  "prefix": "Ctx 150k/100k ",
+                  "suffix": " 100%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "used_percentage": 10
+                }
+              },
+              "settings": {
+                "context": {
+                  "autoCompactWindow": 100000
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "value": "percent"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx ",
+                  "suffix": " 50%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "value": "tokens"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx ",
+                  "suffix": " 100k/200k"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "value": "tokens"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx ",
+                  "suffix": " 100k"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "value": "tokens"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx ",
+                  "suffix": ""
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "value": "remaining"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx ",
+                  "suffix": " 50%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 120
+                }
+              },
+              "settings": {
+                "context": {
+                  "value": "remaining"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████████]",
+                  "prefix": "Ctx ",
+                  "suffix": " 0%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "value": "both"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "value": "both"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx ",
+                  "suffix": " 50%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "bar": "hidden"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Ctx 100k/200k 50%"
+              ]
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "bar": "hidden",
+                  "value": "tokens"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Ctx 100k/200k"
+              ]
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {}
+              },
+              "settings": {
+                "context": {
+                  "bar": "hidden"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "criticalAt": 60,
+                  "warnAt": 40
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[33m█████\u001b[90m░░░░░\u001b[0m]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " \u001b[33m50%\u001b[0m"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "criticalAt": 60,
+                  "warnAt": 49.5
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "throws": {
+              "name": "ZodError"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 99000,
+                  "used_percentage": 49.5
+                }
+              },
+              "settings": {
+                "context": {
+                  "criticalAt": 60,
+                  "warnAt": 50
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[33m█████\u001b[90m░░░░░\u001b[0m]",
+                  "prefix": "Ctx 99k/200k ",
+                  "suffix": " \u001b[33m49.5%\u001b[0m"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 1000,
+                    "cache_read_input_tokens": 170000,
+                    "input_tokens": 5,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 176000,
+                  "used_percentage": 88
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Ctx 176k/200k ",
+                  "suffix": " 88% (Cache: 100%) (in: 5, cache: 171k)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 176000,
+                  "used_percentage": 88
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Ctx 176k/200k ",
+                  "suffix": " 88%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 1000,
+                    "cache_read_input_tokens": 170000,
+                    "input_tokens": 5,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50% (Cache: 100%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 1000,
+                    "cache_read_input_tokens": 170000,
+                    "input_tokens": 5,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 176000,
+                  "used_percentage": 88
+                }
+              },
+              "settings": {
+                "context": {
+                  "breakdown": "never"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Ctx 176k/200k ",
+                  "suffix": " 88% (Cache: 100%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 2,
+                    "cache_read_input_tokens": 3,
+                    "input_tokens": 1,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 120000,
+                  "used_percentage": 60
+                }
+              },
+              "settings": {
+                "context": {
+                  "breakdownAt": 60
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████░░░░]",
+                  "prefix": "Ctx 120k/200k ",
+                  "suffix": " 60% (Cache: 75%) (in: 1, cache: 5)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 2,
+                    "cache_read_input_tokens": 3,
+                    "input_tokens": 1,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 120000,
+                  "used_percentage": 59.4
+                }
+              },
+              "settings": {
+                "context": {
+                  "breakdownAt": 60
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[██████░░░░]",
+                  "prefix": "Ctx 120k/200k ",
+                  "suffix": " 59.4% (Cache: 75%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 25000,
+                    "cache_read_input_tokens": 1300000,
+                    "input_tokens": 1500,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 176000,
+                  "used_percentage": 88
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[31m█████████\u001b[90m░\u001b[0m]",
+                  "prefix": "Ctx 176k/200k ",
+                  "suffix": " \u001b[31m88%\u001b[0m (Cache: \u001b[32m100%\u001b[0m) (in: 1.5k, cache: 1.3M)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {},
+                  "total_input_tokens": 176000,
+                  "used_percentage": 88
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "Ctx 176k/200k ",
+                  "suffix": " 88% (in: 0, cache: 0)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 90,
+                    "input_tokens": 10,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50% (Cache: 90%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 100,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 500,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                },
+                "prompt_cache": {
+                  "hit_ratio": 0.93
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50% (Cache: 93%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                },
+                "prompt_cache": {
+                  "hit_ratio": 0.5
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[32m█████\u001b[90m░░░░░\u001b[0m]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " \u001b[32m50%\u001b[0m (Cache: \u001b[32m50%\u001b[0m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                },
+                "prompt_cache": {
+                  "hit_ratio": 0.1
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[32m█████\u001b[90m░░░░░\u001b[0m]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " \u001b[32m50%\u001b[0m (Cache: \u001b[31m10%\u001b[0m)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                },
+                "prompt_cache": {
+                  "hit_ratio": 1.5
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50% (Cache: 100%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                },
+                "prompt_cache": {
+                  "hit_ratio": -1
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50% (Cache: 0%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                },
+                "prompt_cache": {
+                  "hit_ratio": 0
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50% (Cache: 0%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                },
+                "prompt_cache": {
+                  "hit_ratio": 0.555
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50% (Cache: 56%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 990,
+                    "input_tokens": 10,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                },
+                "prompt_cache": {
+                  "hit_ratio": 0.2
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " 50% (Cache: 20%)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                },
+                "prompt_cache": {
+                  "hit_ratio": 0.9
+                }
+              },
+              "settings": {
+                "context": {
+                  "bar": "hidden"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "Ctx 100k/200k 50% (Cache: 90%)"
+              ]
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 90,
+                    "input_tokens": 10,
+                    "output_tokens": 10
+                  }
+                }
+              },
+              "settings": {
+                "context": {
+                  "bar": "hidden",
+                  "value": "tokens"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "bar": {
+                  "empty": ".",
+                  "filled": "#",
+                  "gradient": "use"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[38;2;147;205;0m#####\u001b[90m.....\u001b[0m]",
+                  "prefix": "Ctx 100k/200k ",
+                  "suffix": " \u001b[32m50%\u001b[0m"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 160000,
+                  "used_percentage": 80
+                }
+              },
+              "settings": {
+                "bar": {
+                  "gradient": "width"
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[32m█\u001b[38;2;23;182;0m█\u001b[38;2;46;159;0m█\u001b[38;2;68;137;0m█\u001b[38;2;91;114;0m█\u001b[38;2;114;91;0m█\u001b[38;2;137;68;0m█\u001b[38;2;159;46;0m█\u001b[90m░░\u001b[0m]",
+                  "prefix": "Ctx 160k/200k ",
+                  "suffix": " \u001b[33m80%\u001b[0m"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 190000,
+                  "used_percentage": 95
+                }
+              },
+              "settings": {
+                "bands": {
+                  "criticalAt": 80,
+                  "warnAt": 50
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[\u001b[31m██████████\u001b[90m\u001b[0m]",
+                  "prefix": "Ctx 190k/200k ",
+                  "suffix": " \u001b[31m95%\u001b[0m"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████░░░░░]",
+                  "prefix": "上下文 100k/200k ",
+                  "suffix": " 50%"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 1000,
+                    "cache_read_input_tokens": 170000,
+                    "input_tokens": 5,
+                    "output_tokens": 10
+                  },
+                  "total_input_tokens": 176000,
+                  "used_percentage": 88
+                },
+                "prompt_cache": {
+                  "hit_ratio": 0.8
+                }
+              },
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "cells": [
+                {
+                  "bar": "[█████████░]",
+                  "prefix": "上下文 176k/200k ",
+                  "suffix": " 88% (快取：80%) (輸入：5，快取：171k)"
+                }
+              ],
+              "kind": "bars"
+            }
+          },
+          "fn": "contextRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "now": 0,
+              "payload": {
+                "context_window": {
+                  "context_window_size": 200000,
+                  "total_input_tokens": 100000,
+                  "used_percentage": 50
+                }
+              },
+              "settings": {
+                "context": {
+                  "bar": "hidden"
+                },
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "上下文 100k/200k 50%"
+              ]
+            }
+          },
+          "fn": "contextRow"
+        }
+      ]
+    }
+  ]
+}

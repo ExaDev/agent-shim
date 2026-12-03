@@ -27,6 +27,7 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { contextRow } from "../statusline/elements/rows/context";
 import { agentsRow } from "../statusline/elements/rows/agents";
 import { toolsRow } from "../statusline/elements/rows/tools";
 import { mcpRow } from "../statusline/elements/rows/mcp";
@@ -367,6 +368,7 @@ export const statuslineTable: CaseTable = {
   formatElapsed: (ms) => formatElapsed(numeric(ms)),
   formatSpan: (ms) => formatSpan(numeric(ms)),
   formatAgo: (ms, language) => formatAgo(numeric(ms), translatorFor(z.enum(STATUSLINE_LANGUAGES).parse(language))),
+  contextRow: (spec) => drawnRow(contextRow(renderContext(spec))),
   toolsRow: (spec) => drawnRow(toolsRow(renderContext(spec))),
   agentsRow: (spec) => drawnRow(agentsRow(renderContext(spec))),
   skillsRow: (spec) => drawnRow(skillsRow(renderContext(spec))),

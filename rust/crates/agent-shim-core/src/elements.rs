@@ -15,6 +15,7 @@ use crate::messages::{paint_core, write_around};
 use crate::model_id::parse_claude_model_id;
 use crate::numbers::{to_fixed, written_percent};
 use crate::palette::Palette;
+use crate::payload::view_of;
 use crate::platform::{ModelPlatform, is_bedrock_model_id, model_platform_of};
 use crate::project_path::{PathLevels, added_dir_names, format_project_path};
 use crate::sanitise::bounded_display_text;
@@ -632,6 +633,7 @@ struct OwnedBarStyle {
     bands: Bands,
     ok_role: OkRole,
     gradient: Gradient,
+    band_fraction: Option<f64>,
     filled: String,
     empty: String,
 }
@@ -647,6 +649,7 @@ impl OwnedBarStyle {
                 critical_at: bands["criticalAt"].as_f64().unwrap_or(90.0),
             },
             ok_role,
+            band_fraction: None,
             gradient: match context.settings["bar"]["gradient"].as_str() {
                 Some("use") => Gradient::Use,
                 Some("width") => Gradient::Width,
@@ -683,7 +686,7 @@ impl OwnedBarStyle {
             palette: &palette,
             ok_role: self.ok_role,
             gradient: self.gradient,
-            band_fraction: None,
+            band_fraction: self.band_fraction,
             filled: &self.filled,
             empty: &self.empty,
         };
@@ -1290,4 +1293,187 @@ pub fn agents_row(context: &Context<'_>) -> RowOutput {
             .map(|agent| agent_line(context, agent))
             .collect(),
     )
+}
+
+/// The share of the window the client keeps in reserve for compaction, the share held below which none is added and the share from which all of it is.
+const AUTOCOMPACT_RESERVE_FRACTION: f64 = 0.165;
+const AUTOCOMPACT_RESERVE_RAMP_START: f64 = 0.05;
+const AUTOCOMPACT_RESERVE_RAMP_END: f64 = 0.5;
+const FULL_PERCENT: f64 = 100.0;
+/// Half a percentage point, the distance within which a percentage rounds up to a whole one.
+const ROUNDING_HALF_POINT: f64 = 0.5;
+
+/// JavaScript's `Math.round`: half up.
+fn js_round(value: f64) -> f64 {
+    (value + 0.5).floor()
+}
+
+/// The tokens held against a window, with the reserve the client keeps for compaction added in proportion.
+fn buffered_percent(tokens: f64, window: f64) -> f64 {
+    let held = tokens / window;
+    let ramp = ((held - AUTOCOMPACT_RESERVE_RAMP_START)
+        / (AUTOCOMPACT_RESERVE_RAMP_END - AUTOCOMPACT_RESERVE_RAMP_START))
+        .clamp(0.0, 1.0);
+    FULL_PERCENT
+        .min(((tokens + window * AUTOCOMPACT_RESERVE_FRACTION * ramp) / window) * FULL_PERCENT)
+}
+
+fn context_window_tokens(context: &Context<'_>, view: &Value) -> Option<f64> {
+    context.settings["context"]["autoCompactWindow"]
+        .as_f64()
+        .or_else(|| view["contextWindowTokens"].as_f64())
+}
+
+/// The percentage of the window in use, as the client reports it or as the settings estimate it, or `None` when there is none to draw.
+fn context_used_percent(context: &Context<'_>, view: &Value) -> Option<f64> {
+    let settings = &context.settings["context"];
+    let tokens = view["contextTotalTokens"].as_f64();
+    if let Some(window) = settings["autoCompactWindow"].as_f64() {
+        return tokens.map(|held| FULL_PERCENT.min((held / window) * FULL_PERCENT));
+    }
+    let window = context_window_tokens(context, view);
+    let estimate = settings["estimate"].as_str().unwrap_or("never");
+    let estimated = match (estimate, tokens, window) {
+        ("never", _, _) | (_, None, _) | (_, _, None) => None,
+        (_, Some(_), Some(window)) if window <= 0.0 => None,
+        ("buffered", Some(held), Some(window)) => Some(buffered_percent(held, window)),
+        (_, Some(held), Some(window)) => Some(FULL_PERCENT.min((held / window) * FULL_PERCENT)),
+    };
+    let reported = view["contextUsedPercentage"].as_f64();
+    let reported_unworked = reported == Some(0.0) && tokens.is_some_and(|held| held > 0.0);
+    match reported {
+        None => estimated,
+        Some(_) if reported_unworked && estimated.is_some() => estimated,
+        Some(_) => reported,
+    }
+}
+
+/// The cache hit fraction drawn as a percentage in the colour of its band: a hit ratio is better the higher it is.
+fn cache_hit_text(context: &Context<'_>, hit_fraction: f64, style: &OwnedBarStyle) -> String {
+    let clamped = hit_fraction.clamp(0.0, 1.0);
+    let percent = style.with_style(|bar| {
+        with_color(
+            &status_color(clamped, false, bar),
+            &format!("{}%", to_fixed(clamped * FULL_PERCENT, 0)),
+        )
+    });
+    format!(
+        " ({})",
+        context.t("context.cacheShare", &[("percent", percent)])
+    )
+}
+
+/// The prompt cache's hit percentage, preferring the client's own request-level hit ratio over the last request's share of prompt tokens read from cache.
+fn cache_share_text(context: &Context<'_>, view: &Value, style: &OwnedBarStyle) -> String {
+    if let Some(ratio) = view["cacheHitRatio"]
+        .as_f64()
+        .filter(|ratio| ratio.is_finite())
+    {
+        return cache_hit_text(context, ratio, style);
+    }
+    let read = view["cacheReadTokens"].as_f64().unwrap_or(0.0);
+    let prompt_total = read + view["freshInputTokens"].as_f64().unwrap_or(0.0);
+    if prompt_total > 0.0 && read > 0.0 {
+        return cache_hit_text(context, read / prompt_total, style);
+    }
+    String::new()
+}
+
+/// The tokens the last request held, over the input and the cache, or `None` when the frame does not report the last request.
+fn breakdown_text(context: &Context<'_>) -> Option<String> {
+    let usage = context.payload["context_window"]["current_usage"].as_object()?;
+    let count = |key: &str| usage.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+    let cached = count("cache_creation_input_tokens") + count("cache_read_input_tokens");
+    let text = context.t(
+        "context.breakdown",
+        &[
+            ("input", format_tokens(count("input_tokens"))),
+            ("cached", format_tokens(cached)),
+        ],
+    );
+    Some(format!(" ({text})"))
+}
+
+/// The context window's bar, or its figures alone, written as the settings ask: the tokens held and the percentage in use, the prompt cache's hit share, and from the breakdown threshold the breakdown of the last request.
+pub fn context_row(context: &Context<'_>) -> RowOutput {
+    let view = view_of(context.payload);
+    let settings = &context.settings["context"];
+    let shown = settings["bar"].as_str() == Some("shown");
+    let Some(percent) = context_used_percent(context, &view) else {
+        return if shown {
+            RowOutput::Bars(Vec::new())
+        } else {
+            RowOutput::Lines(Vec::new())
+        };
+    };
+    let plain_style = OwnedBarStyle::of(context, OkRole::Context);
+    let warn_at = settings["warnAt"].as_f64().unwrap_or(0.0);
+    let critical_at = settings["criticalAt"].as_f64().unwrap_or(0.0);
+    let fraction = (percent / FULL_PERCENT).clamp(0.0, 1.0);
+    let band_fraction = (js_round(percent) / FULL_PERCENT).clamp(0.0, 1.0);
+    let mut style = OwnedBarStyle::of(context, OkRole::Context);
+    style.bands = Bands {
+        warn_at: warn_at - ROUNDING_HALF_POINT,
+        critical_at: critical_at - ROUNDING_HALF_POINT,
+    };
+    let color = style.with_style(|bar| status_color(band_fraction, true, bar));
+    style.band_fraction = Some(band_fraction);
+    let window = context_window_tokens(context, &view);
+    let tokens = view["contextTotalTokens"].as_f64();
+    let held_against_window = tokens
+        .zip(window)
+        .map(|(held, window)| format!("{}/{}", format_tokens(held), format_tokens(window)));
+    let percent_text = with_color(&color, &format!("{}%", written_percent(percent)));
+    let mut before_bar: Vec<String> = Vec::new();
+    let mut after_bar: Vec<String> = Vec::new();
+    match settings["value"].as_str() {
+        Some("percent") => after_bar.push(percent_text),
+        Some("tokens") => {
+            if let Some(held) = held_against_window.or_else(|| tokens.map(format_tokens)) {
+                after_bar.push(with_color(&color, &held));
+            }
+        }
+        Some("remaining") => after_bar.push(with_color(
+            &color,
+            &format!("{}%", written_percent((FULL_PERCENT - percent).max(0.0))),
+        )),
+        _ => {
+            before_bar.extend(held_against_window);
+            after_bar.push(percent_text);
+        }
+    }
+    let breakdown_at = settings["breakdownAt"].as_f64().unwrap_or(critical_at);
+    let high = if settings["breakdown"].as_str() == Some("critical")
+        && js_round(percent) >= breakdown_at
+    {
+        breakdown_text(context)
+    } else {
+        None
+    };
+    if !shown && after_bar.is_empty() {
+        return RowOutput::Lines(Vec::new());
+    }
+    let trailer = format!(
+        "{}{}",
+        cache_share_text(context, &view, &plain_style),
+        high.map_or_else(String::new, |text| context.paint("label", &text))
+    );
+    let mut label_parts = vec![context.t("context.label", &[])];
+    label_parts.extend(before_bar);
+    let label = label_parts.join(" ");
+    if shown {
+        let suffix = if after_bar.is_empty() {
+            trailer
+        } else {
+            format!(" {}{trailer}", after_bar.join(" "))
+        };
+        return RowOutput::Bars(vec![BarCell {
+            prefix: context.paint("label", &format!("{label} ")),
+            suffix,
+            draw: Box::new(move |width| style.with_style(|bar| draw_bar(fraction, width, bar))),
+        }]);
+    }
+    let mut line_parts = vec![context.paint("label", &label)];
+    line_parts.extend(after_bar);
+    RowOutput::Lines(vec![format!("{}{trailer}", line_parts.join(" "))])
 }
