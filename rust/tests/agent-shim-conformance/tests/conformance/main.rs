@@ -10,6 +10,10 @@ use agent_shim::parse::{Outcome, parse};
 use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
 use agent_shim_core::graphemes::graphemes_of;
+use agent_shim_core::layout::{
+    DrawnRow, HeaderPart, RowOutput, RowsLayoutSettings, compact_units, header_units,
+    layout_header, layout_rows, pack_lines,
+};
 use agent_shim_core::memory::{format_bytes, memory_use_from_meminfo, used_bytes_from_vm_stat};
 use agent_shim_core::numbers::written_percent;
 use agent_shim_core::palette::{Palette, colour_enabled};
@@ -89,6 +93,11 @@ fn registered(name: &str) -> bool {
             | "statusColor"
             | "drawBar"
             | "layoutBarGrid"
+            | "headerUnits"
+            | "layoutHeader"
+            | "packLines"
+            | "layoutRows"
+            | "compactUnits"
     )
 }
 
@@ -116,6 +125,42 @@ fn colour_setting(value: &Value) -> Option<ColourSetting> {
         Value::String(text) => Some(ColourSetting::Text(text.clone())),
         _ => None,
     }
+}
+
+/// The rows of a case: each named, and drawing bars (a prefix and a suffix each, drawn as hashes) or lines of text.
+fn drawn_rows(value: &Value) -> Option<Vec<DrawnRow>> {
+    value
+        .as_array()?
+        .iter()
+        .map(|row| {
+            let output = &row["output"];
+            let drawn = if output["kind"].as_str()? == "bars" {
+                RowOutput::Bars(
+                    output["cells"]
+                        .as_array()?
+                        .iter()
+                        .map(|cell| BarCell {
+                            prefix: cell["prefix"].as_str().unwrap_or_default().to_owned(),
+                            suffix: cell["suffix"].as_str().unwrap_or_default().to_owned(),
+                            draw: Box::new(|cells| format!("[{}]", "#".repeat(cells))),
+                        })
+                        .collect(),
+                )
+            } else {
+                RowOutput::Lines(
+                    output["lines"]
+                        .as_array()?
+                        .iter()
+                        .filter_map(|line| line.as_str().map(str::to_owned))
+                        .collect(),
+                )
+            };
+            Some(DrawnRow {
+                name: row["name"].as_str()?.to_owned(),
+                output: drawn,
+            })
+        })
+        .collect()
 }
 
 fn number_arg(args: &[Value], index: usize) -> f64 {
@@ -339,7 +384,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             }
         }
         "layoutBarGrid" => {
-            let units: Vec<BarUnit> = args
+            let owned: Vec<Vec<Vec<BarCell>>> = args
                 .first()?
                 .as_array()?
                 .iter()
@@ -374,6 +419,10 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                     })
                 })
                 .collect::<Option<_>>()?;
+            let units: Vec<BarUnit<'_>> = owned
+                .iter()
+                .map(|unit| unit.iter().map(Vec::as_slice).collect())
+                .collect();
             let width = usize::try_from(args.get(1)?.as_u64()?).ok()?;
             let base = usize::try_from(args.get(3)?.as_u64()?).ok()?;
             Some(json!(layout_bar_grid(
@@ -381,6 +430,67 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 width,
                 args.get(2)?.as_str()?,
                 base
+            )))
+        }
+        "headerUnits" => {
+            let parts: Vec<HeaderPart> = args
+                .first()?
+                .as_array()?
+                .iter()
+                .map(|part| HeaderPart {
+                    name: part["name"].as_str().unwrap_or_default().to_owned(),
+                    text: part["text"].as_str().unwrap_or_default().to_owned(),
+                })
+                .collect();
+            Some(json!(header_units(
+                &parts,
+                args.get(1)?.as_str()? == "truncate"
+            )))
+        }
+        "layoutHeader" | "packLines" => {
+            let texts: Vec<String> = args
+                .first()?
+                .as_array()?
+                .iter()
+                .filter_map(|text| text.as_str().map(str::to_owned))
+                .collect();
+            let width = usize::try_from(args.get(1)?.as_u64()?).ok()?;
+            let separator = args.get(2)?.as_str()?;
+            Some(if name == "layoutHeader" {
+                json!(layout_header(&texts, width, separator))
+            } else {
+                json!(pack_lines(&texts, width, separator))
+            })
+        }
+        "layoutRows" | "compactUnits" => {
+            let rows = drawn_rows(args.first()?)?;
+            if name == "compactUnits" {
+                return Some(json!(compact_units(
+                    &rows,
+                    usize::try_from(args.get(1)?.as_u64()?).ok()?
+                )));
+            }
+            let settings = args.get(1)?;
+            let names = |value: &Value| -> Vec<String> {
+                value
+                    .as_array()
+                    .map(|list| {
+                        list.iter()
+                            .filter_map(|name| name.as_str().map(str::to_owned))
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            };
+            let layout_settings = RowsLayoutSettings {
+                merge_bars: settings["mergeBars"].as_bool()?,
+                merge: settings["merge"].as_array()?.iter().map(names).collect(),
+                right_align: names(&settings["rightAlign"]),
+                bar_cells: usize::try_from(settings["barCells"].as_u64()?).ok()?,
+            };
+            Some(json!(layout_rows(
+                &rows,
+                &layout_settings,
+                usize::try_from(args.get(2)?.as_u64()?).ok()?
             )))
         }
         "paletteRgb" => {
