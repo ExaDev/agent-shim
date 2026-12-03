@@ -23,7 +23,10 @@ use crate::platform::{
 };
 use crate::ports::Ports;
 use crate::project_path::{PathLevels, added_dir_names, format_project_path};
-use crate::sanitise::{bounded_display_text, is_js_space, visible_display_text};
+use crate::sanitise::{
+    bounded_display_text, bounded_visible_words, could_show_something, is_js_space,
+    visible_display_text,
+};
 use crate::session_format::{format_ago, format_elapsed, format_span};
 use crate::style::{
     Bands, BarStyle, Gradient, OkRole, draw_bar, format_duration, format_tokens, status_color,
@@ -2171,4 +2174,50 @@ pub fn git_files_row(context: &Context<'_>) -> RowOutput {
         entries.push(context.paint("label", &format!("?{}", files.untracked)));
     }
     RowOutput::Lines(vec![entries.join("  ")])
+}
+
+/// What a command's output holds as its label: a JSON object whose `label` is the text to draw, else the first line that shows something.
+fn label_of(output: &str) -> String {
+    let stripped = crate::sanitise::strip_escape_sequences(output);
+    let text = stripped.strip_prefix('\u{feff}').unwrap_or(&stripped);
+    if let Ok(parsed) = serde_json::from_str::<Value>(text)
+        && let Some(label) = parsed
+            .as_object()
+            .and_then(|object| object.get("label"))
+            .and_then(Value::as_str)
+    {
+        return bounded_visible_words(label);
+    }
+    for line in text.split('\n') {
+        let label = if could_show_something(line) {
+            bounded_visible_words(line)
+        } else {
+            String::new()
+        };
+        if !label.is_empty() {
+            return label;
+        }
+    }
+    String::new()
+}
+
+/// The output of the command `extra.command` names, as a header segment; `None` when no command is set, or when it fails, outruns the ports' time limit, writes output as large as the size limit or larger, or prints nothing visible. No shell reads the command: the first entry is the program and the rest its arguments.
+pub fn extra_segment(context: &Context<'_>) -> Option<String> {
+    let command: Vec<&str> = context.settings["extra"]["command"]
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let (program, args) = command.split_first()?;
+    let home = context.ports.home_directory();
+    let cwd = working_directory_of_payload(context.payload).map_or(home, str::to_owned);
+    let label = label_of(&context.ports.run_in_file(program, args, &cwd)?);
+    if label.is_empty() { None } else { Some(label) }
+}
+
+/// The client's `cwd`, else its workspace's `current_dir`: unlike the working directory the version control reads, an empty name stands.
+fn working_directory_of_payload(payload: &Value) -> Option<&str> {
+    payload["cwd"]
+        .as_str()
+        .or_else(|| payload["workspace"]["current_dir"].as_str())
 }

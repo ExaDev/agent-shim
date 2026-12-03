@@ -27,6 +27,7 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { EMPTY_ACTIVITY_STATE, activityFactsOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { extraSegment } from "../statusline/elements/header/extra";
 import { vcsSegment } from "../statusline/elements/header/vcs";
 import { gitFilesRow } from "../statusline/elements/rows/gitFiles";
 import { quotaRow } from "../statusline/elements/rows/quota";
@@ -55,7 +56,7 @@ import { barCell, formatDuration, formatTokens, statusColor, type BarStyle } fro
 import { CATALOGUES, fillPlaceholders, translatorFor } from "../statusline/messages/catalogues";
 import { aroundValue, AROUND_VALUE_IDS, paintCore, writeAround } from "../statusline/messages/around";
 import { STATUSLINE_LANGUAGES } from "../statusline/messages/languages";
-import { sanitiseDisplayText, stripEscapeSequences, visibleDisplayText } from "../statusline/sanitise";
+import { boundedVisibleWords, sanitiseDisplayText, stripEscapeSequences, visibleDisplayText } from "../statusline/sanitise";
 import { speedBetween, type SpeedSample } from "../statusline/speed";
 import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_HEADER_SEGMENTS, STATUSLINE_PATH_LEVELS, STATUSLINE_ROWS, StatuslineSchema } from "../config/statusline";
 import { z } from "zod";
@@ -395,6 +396,8 @@ export const statuslineTable: CaseTable = {
     formatWallClock(numeric(atMs), numeric(nowMs), { locale: z.string().parse(locale), timeZone: z.string().parse(timeZone) }, { seconds: z.boolean().parse(seconds), hourCycle: z.enum(["auto", "h11", "h12", "h23", "h24"]).parse(hourCycle) }),
   sessionTimeRow: (spec) => drawnRow(sessionTimeRow(renderContext(spec))),
   promptCacheRow: (spec) => drawnRow(promptCacheRow(renderContext(spec))),
+  boundedVisibleWords: (value) => boundedVisibleWords(text(value)),
+  extraSegment: (spec) => extraSegment(renderContext(spec)) ?? null,
   vcsSegment: (spec) => vcsSegment(renderContext(spec)) ?? null,
   gitFilesRow: (spec) => drawnRow(gitFilesRow(renderContext(spec))),
   quotaRow: (spec) => drawnRow(quotaRow(renderContext(spec))),

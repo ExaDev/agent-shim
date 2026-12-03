@@ -2,7 +2,7 @@
 
 use crate::graphemes::graphemes_of;
 use crate::truncate::split_on_escapes;
-use crate::unicode_tables::FORMAT;
+use crate::unicode_tables::{FORMAT, INVISIBLE, SPACE_SEPARATOR};
 use crate::width::{draws_nothing, in_ranges, is_blank_cell};
 
 /// `text` with its escape sequences removed, each whole.
@@ -120,4 +120,41 @@ pub fn visible_display_text(text: &str) -> String {
         kept.push_str(drawn);
     }
     kept.trim_matches(is_js_space).to_owned()
+}
+
+/// Whether `ch` separates words in text from a program: the white space controls (tab, line feed, vertical tab, form feed, carriage return and the next-line control) and the line and paragraph separators.
+fn is_word_separator(ch: char) -> bool {
+    matches!(ch, '\u{9}'..='\u{d}' | '\u{85}' | '\u{2028}' | '\u{2029}')
+}
+
+/// Whether `text` holds a character that could show something: not a control, a format character, a space or separator, a nonspacing or enclosing mark, a default-ignorable character or the braille blank. A text that holds none always cleans to nothing.
+pub fn could_show_something(text: &str) -> bool {
+    text.chars().any(|ch| {
+        let code = ch as u32;
+        !in_ranges(INVISIBLE, code)
+            && !in_ranges(SPACE_SEPARATOR, code)
+            && !matches!(ch, '\u{2028}' | '\u{2029}' | '\u{2800}')
+    })
+}
+
+/// What an extra command printed as the line it is drawn as: its escape sequences removed first, whole; the text split where white space controls or separators stand; each piece that could show something cleaned to what a person would see; the pieces that survive joined by a plain space; and the whole cut to `MAX_DISPLAY_TEXT_CHARS` as other display text from outside the statusline is. Reading stops once the words so far hold more than that many characters, since nothing after them can show.
+pub fn bounded_visible_words(text: &str) -> String {
+    let stripped = strip_escape_sequences(text);
+    let mut words: Vec<String> = Vec::new();
+    for piece in stripped
+        .split(is_word_separator)
+        .filter(|piece| !piece.is_empty())
+    {
+        if graphemes_of(&words.join(" ")).len() > MAX_DISPLAY_TEXT_CHARS {
+            break;
+        }
+        if !could_show_something(piece) {
+            continue;
+        }
+        let word = visible_display_text(piece);
+        if !word.is_empty() {
+            words.push(word);
+        }
+    }
+    bounded_display_text(&words.join(" "))
 }
