@@ -357,6 +357,816 @@
             }
           },
           "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "ad"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown command 'ad'\n(Did you mean add?)\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "lst"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown command 'lst'\n(Did you mean list?)\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "idnetity"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown command 'idnetity'\n(Did you mean identity?)\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "--vrsion"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '--vrsion'\n(Did you mean --version?)\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "add",
+            "x",
+            "--agnet",
+            "codex"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '--agnet'\n(Did you mean --agent?)\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "add",
+            "--agent=bogus",
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: option '--agent <agent>' argument 'bogus' is invalid. Allowed choices are claude, codex.\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "add",
+            "x",
+            "--agent",
+            "bogus"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: option '--agent <agent>' argument 'bogus' is invalid. Allowed choices are claude, codex.\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "grant",
+            "a"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: required option '--to <borrower>' not specified\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "grant",
+            "a",
+            "--to"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: option '--to <borrower>' argument missing\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "set",
+            "-x"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '-x'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "set",
+            "a",
+            "--no-label",
+            "--nope"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '--nope'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "list",
+            "extra"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: too many arguments for 'list'. Expected 0 arguments but got 1: extra.\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "provider",
+            "add",
+            "x",
+            "--antigravity-command"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: option '--antigravity-command <cmd...>' argument missing\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "help",
+            "help"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "Usage: agent-shim [options] [command]\n\nRun Claude Code or Codex under separate logins, controlling which configuration\nand history each identity shares.\n\nOptions:\n  -V, --version               output the version number\n  -h, --help                  display help for command\n\nCommands:\n  identity                    Manage identities: each one is a separate Claude\n                              Code or Codex login with its own credentials.\n  profile                     Manage configuration profiles: named, reusable\n                              rules for what an identity shares with ~/.claude.\n  pool                        Manage pools: named sets of identities that a\n                              launch picks one member of, by remaining quota or\n                              the pool's listed order, with `claude\n                              @pool:<name>`.\n  job                         Manage jobs: prompts the front door runs\n                              unattended as an identity, on a schedule or\n                              shortly before a quota window resets to use quota\n                              that would expire.\n  provider                    Manage API providers: Anthropic-compatible\n                              endpoints a launch can route through with\n                              --provider.\n  model                       Define and inspect the models the providers offer\n                              and the virtual models chosen among them.\n  route                       Route a Claude model name or class somewhere else\n                              at runtime, per session, identity, provider or\n                              globally; the front door applies a change to the\n                              next request.\n  rule                        Manage directory rules: pin an identity or\n                              configuration profile to every launch under a\n                              path.\n  credential                  Manage the credentials identities authenticate\n                              with.\n  check [options] [path]      Show what a launch in a directory would share or\n                              hide and why, plus credential and settings\n                              diagnostics. Never touches the farm or spawns\n                              claude.\n  configure [options] [path]  Classify unknown top-level entries, then\n                              interactively configure an identity's shared\n                              categories or entries.\n  doctor [options]            Audit the whole ~/.agent-shim config graph: every\n                              identity and the links in its farm, every\n                              configuration profile's extends chain, every\n                              provider, directory-rules.json, config.json,\n                              categories.local.json, active-identity, and real\n                              Claude Code binary discoverability.\n                              Identity/directory-agnostic, unlike `check`. Exits\n                              1 when any check fails.\n  shim                        Manage the `claude` command shim: an optional,\n                              explicit way to also invoke this launcher as\n                              `claude` instead of `agent-shim run`. Off by\n                              default; every installer ships only `agent-shim`.\n  statusline                  Serve as a statusline entrypoint: read the\n                              client's stdin payload, add the identity's live\n                              provider, account and usage windows under an\n                              agent_shim key, then run the renderer named in\n                              AGENT_SHIM_STATUSLINE_CMD or print the built-in\n                              line.\n  headroom                    Inspect the headroom routing daemon and choose\n                              which sessions use it.\n  codex                       Inspect the codex translation the front-door\n                              daemon serves for codex providers.\n  frontdoor                   Inspect the front-door daemon that routes every\n                              agent-shim session.\n  mcp [options]               Serve the front door's typed API as MCP tools on\n                              standard input and output, so an agent can read\n                              quota and door state and, when allowed, act on it.\n  usage [options]             Report recorded requests, token usage and the\n                              latest quota state per identity and provider, from\n                              the usage log the front door writes (the last 7\n                              days). Read-only.\n  account                     Inspect the Claude account behind each identity:\n                              plan, tier and latest quota.\n  session                     Inspect a session's agents: its subagents, forks,\n                              workflow agents, task list and workflow runs, read\n                              from the transcripts on disk.\n  run [args...]               Launch Claude Code or, with a leading --agent\n                              codex, Codex under an identity, without needing a\n                              `claude`-named binary on PATH. Launch flags (see\n                              `agent-shim --help`) are consumed first; native\n                              arguments are forwarded to the selected CLI.\n  update [options]            Download the newest release binary and install it\n                              over the running one. An installation that belongs\n                              to a package manager (Homebrew, npm, Scoop) names\n                              its channel and its upgrade command instead of\n                              updating in place. With --mode, set the\n                              launch-time update mode in the global config\n                              instead of updating now.\n  completion <shell>          Print a shell completion script for bash, zsh or\n                              fish.\n  help [command]              display help for command\n\nGrammar:\n  agent-shim <noun> <verb> [name] [options], where the nouns are identity, profile,\n  provider and rule, and the verbs are add, set, list, show, remove and use.\n  credential is the exception: it acts on the credentials identities use (store).\n\nLaunching:\n  agent-shim run --agent codex [@<identity>] [sharing flags] [codex arguments]\n  agent-shim run [@<identity>] [launch flags] [claude arguments]\n  Create a Codex identity with identity add <name> --agent codex. For Codex, only\n  leading --identity, --config-profile, --category, --share and --hide are consumed.\n  Codex -p/--profile and all arguments after its first native argument are forwarded.\n  By default, run forwards to Claude Code, so `agent-shim run --help` shows\n  claude's own help. agent-shim consumes these launch flags first, and only before a\n  `--` terminator (everything from `--` on is forwarded untouched):\n    --identity <name>            the identity (same as a leading @<name>)\n    --config-profile <name>      the configuration profile for this launch\n    --provider <name>            route through an API provider; --no-provider opts out\n    --category <category=bool>   share or hide a category (repeatable)\n    --share <path>, --hide <path>  share or hide one <category>/<path> entry (repeatable)\n    --[no-]skip-permissions, --[no-]remote-control, --[no-]headroom, --[no-]track-usage\n    --claude-version <version>   run exactly this installed Claude Code version (not the highest)\n    --[no-]wait                  with @pool:<name>, sleep until the earliest member returns when all are refused\n    --delay <duration>           wait this long (5s, 500ms) after the launcher's own output before starting claude\n    --[no-]pause                 wait for a key press after the launcher's own output before starting claude\n    --[no-]explain               with @pool:<name>, list every member the pick ranked and why, not only the one picked\n    --native                     run the real claude with nothing from agent-shim applied (no other launch flag allowed)\n\nEnvironment:\n  AGENT_SHIM_IDENTITY, AGENT_SHIM_CONFIG_PROFILE, AGENT_SHIM_SKIP_PERMISSIONS,\n  AGENT_SHIM_REMOTE_CONTROL, AGENT_SHIM_HEADROOM, AGENT_SHIM_TRACK_USAGE, AGENT_SHIM_DELAY, AGENT_SHIM_PAUSE, AGENT_SHIM_EXPLAIN, AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL,\n  AGENT_SHIM_CATEGORY_OVERRIDE, AGENT_SHIM_ENTRY_OVERRIDE, AGENT_SHIM_HOME,\n  AGENT_SHIM_CODEX_BIN, AGENT_SHIM_CODEX_HOME (native Codex launches),\n  AGENT_SHIM_DEBUG (print stack traces), NO_COLOR. Booleans are true, false, 1 or 0.\n\nExit status:\n  0 success, 1 failure, 2 usage error, 64 a selected provider's or identity's credential\n  yields no token.\n\nExamples:\n  $ agent-shim identity add work\n  $ agent-shim run @work\n  $ agent-shim run --identity work --provider z -p \"hello\"\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "help",
+            "add"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "Usage: agent-shim identity add [options] <name>\n\nCreate a new identity. Fails if one with this name already exists.\n\nOptions:\n  --agent <agent>        CLI this identity belongs to (default: claude).\n                         (choices: \"claude\", \"codex\")\n  --keep-keychain-login  Create the identity even though the macOS Keychain\n                         already holds a Claude Code login filed for its\n                         directory (left by an identity stored there that was\n                         moved with `identity rename --move` or removed); the\n                         identity starts signed in as that account. If another\n                         identity holds that login, the two share it. Without it\n                         that login is refused and the command that deletes it\n                         is printed.\n  --json                 Print the result as JSON.\n  -h, --help             display help for command\n\nExamples:\n  $ agent-shim identity add work\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "help"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "Usage: agent-shim identity [options] [command]\n\nManage identities: each one is a separate Claude Code or Codex login with its\nown credentials.\n\nOptions:\n  -h, --help                    display help for command\n\nCommands:\n  add [options] <name>          Create a new identity. Fails if one with this\n                                name already exists.\n  list [options]                List every identity, marking the active one with\n                                *.\n  show [options] <name>         Show one identity's settings and directory.\n  set [options] <name>          Update an identity's settings.\n  grant [options] <lender>      Let another identity's sessions use this\n                                identity's claude.ai login for the named\n                                features, through the front door. Nothing is\n                                lent until granted.\n  revoke [options] <lender>     Stop another identity's sessions using this\n                                identity's claude.ai login, for the named\n                                features or for everything.\n  remove [options] <name>       Delete an identity and its directory, including\n                                its credentials and anything it does not share\n                                with ~/.claude, and its stored token, its cached\n                                credential (never one recorded for another\n                                identity whose id names the same file; one\n                                cached before owners were recorded names no\n                                owner and is deleted whichever identity whose id\n                                names that file cached it) and its usage\n                                snapshot. Shared data in ~/.claude is kept.\n  rename [options] <old> <new>  Rename an identity: change its name and rewrite\n                                every reference to it. Its directory, login and\n                                usage stay where they are, so it goes ahead\n                                while sessions run on it. A rename that was\n                                interrupted is finished by running the same\n                                command again.\n  use [options] <name>          Select the active identity, used by every launch\n                                that names none. Offers to create it on a\n                                terminal if it does not exist.\n  resync [options] <name>       Bring the identity's farm up to date for the\n                                current directory without launching Claude Code:\n                                the locked, atomic resync a launch here runs.\n                                For a session started with the identity's\n                                directory as CLAUDE_CONFIG_DIR, which never\n                                resyncs it. Prints what the farm now links and\n                                what it no longer links.\n  resolve-conflicts <name>      Interactively resolve data a superseded farm\n                                left behind when it collides with the current\n                                farm's copy.\n  help [command]                display help for command\n\nExamples:\n  $ agent-shim identity add work\n  $ agent-shim identity list\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "help",
+            "nope"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "Usage: agent-shim identity [options] [command]\n\nManage identities: each one is a separate Claude Code or Codex login with its\nown credentials.\n\nOptions:\n  -h, --help                    display help for command\n\nCommands:\n  add [options] <name>          Create a new identity. Fails if one with this\n                                name already exists.\n  list [options]                List every identity, marking the active one with\n                                *.\n  show [options] <name>         Show one identity's settings and directory.\n  set [options] <name>          Update an identity's settings.\n  grant [options] <lender>      Let another identity's sessions use this\n                                identity's claude.ai login for the named\n                                features, through the front door. Nothing is\n                                lent until granted.\n  revoke [options] <lender>     Stop another identity's sessions using this\n                                identity's claude.ai login, for the named\n                                features or for everything.\n  remove [options] <name>       Delete an identity and its directory, including\n                                its credentials and anything it does not share\n                                with ~/.claude, and its stored token, its cached\n                                credential (never one recorded for another\n                                identity whose id names the same file; one\n                                cached before owners were recorded names no\n                                owner and is deleted whichever identity whose id\n                                names that file cached it) and its usage\n                                snapshot. Shared data in ~/.claude is kept.\n  rename [options] <old> <new>  Rename an identity: change its name and rewrite\n                                every reference to it. Its directory, login and\n                                usage stay where they are, so it goes ahead\n                                while sessions run on it. A rename that was\n                                interrupted is finished by running the same\n                                command again.\n  use [options] <name>          Select the active identity, used by every launch\n                                that names none. Offers to create it on a\n                                terminal if it does not exist.\n  resync [options] <name>       Bring the identity's farm up to date for the\n                                current directory without launching Claude Code:\n                                the locked, atomic resync a launch here runs.\n                                For a session started with the identity's\n                                directory as CLAUDE_CONFIG_DIR, which never\n                                resyncs it. Prints what the farm now links and\n                                what it no longer links.\n  resolve-conflicts <name>      Interactively resolve data a superseded farm\n                                left behind when it collides with the current\n                                farm's copy.\n  help [command]                display help for command\n\nExamples:\n  $ agent-shim identity add work\n  $ agent-shim identity list\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "-V",
+            "--nope"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "<version>\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "--nope",
+            "-V"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "<version>\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "--"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "Usage: agent-shim [options] [command]\n\nRun Claude Code or Codex under separate logins, controlling which configuration\nand history each identity shares.\n\nOptions:\n  -V, --version               output the version number\n  -h, --help                  display help for command\n\nCommands:\n  identity                    Manage identities: each one is a separate Claude\n                              Code or Codex login with its own credentials.\n  profile                     Manage configuration profiles: named, reusable\n                              rules for what an identity shares with ~/.claude.\n  pool                        Manage pools: named sets of identities that a\n                              launch picks one member of, by remaining quota or\n                              the pool's listed order, with `claude\n                              @pool:<name>`.\n  job                         Manage jobs: prompts the front door runs\n                              unattended as an identity, on a schedule or\n                              shortly before a quota window resets to use quota\n                              that would expire.\n  provider                    Manage API providers: Anthropic-compatible\n                              endpoints a launch can route through with\n                              --provider.\n  model                       Define and inspect the models the providers offer\n                              and the virtual models chosen among them.\n  route                       Route a Claude model name or class somewhere else\n                              at runtime, per session, identity, provider or\n                              globally; the front door applies a change to the\n                              next request.\n  rule                        Manage directory rules: pin an identity or\n                              configuration profile to every launch under a\n                              path.\n  credential                  Manage the credentials identities authenticate\n                              with.\n  check [options] [path]      Show what a launch in a directory would share or\n                              hide and why, plus credential and settings\n                              diagnostics. Never touches the farm or spawns\n                              claude.\n  configure [options] [path]  Classify unknown top-level entries, then\n                              interactively configure an identity's shared\n                              categories or entries.\n  doctor [options]            Audit the whole ~/.agent-shim config graph: every\n                              identity and the links in its farm, every\n                              configuration profile's extends chain, every\n                              provider, directory-rules.json, config.json,\n                              categories.local.json, active-identity, and real\n                              Claude Code binary discoverability.\n                              Identity/directory-agnostic, unlike `check`. Exits\n                              1 when any check fails.\n  shim                        Manage the `claude` command shim: an optional,\n                              explicit way to also invoke this launcher as\n                              `claude` instead of `agent-shim run`. Off by\n                              default; every installer ships only `agent-shim`.\n  statusline                  Serve as a statusline entrypoint: read the\n                              client's stdin payload, add the identity's live\n                              provider, account and usage windows under an\n                              agent_shim key, then run the renderer named in\n                              AGENT_SHIM_STATUSLINE_CMD or print the built-in\n                              line.\n  headroom                    Inspect the headroom routing daemon and choose\n                              which sessions use it.\n  codex                       Inspect the codex translation the front-door\n                              daemon serves for codex providers.\n  frontdoor                   Inspect the front-door daemon that routes every\n                              agent-shim session.\n  mcp [options]               Serve the front door's typed API as MCP tools on\n                              standard input and output, so an agent can read\n                              quota and door state and, when allowed, act on it.\n  usage [options]             Report recorded requests, token usage and the\n                              latest quota state per identity and provider, from\n                              the usage log the front door writes (the last 7\n                              days). Read-only.\n  account                     Inspect the Claude account behind each identity:\n                              plan, tier and latest quota.\n  session                     Inspect a session's agents: its subagents, forks,\n                              workflow agents, task list and workflow runs, read\n                              from the transcripts on disk.\n  run [args...]               Launch Claude Code or, with a leading --agent\n                              codex, Codex under an identity, without needing a\n                              `claude`-named binary on PATH. Launch flags (see\n                              `agent-shim --help`) are consumed first; native\n                              arguments are forwarded to the selected CLI.\n  update [options]            Download the newest release binary and install it\n                              over the running one. An installation that belongs\n                              to a package manager (Homebrew, npm, Scoop) names\n                              its channel and its upgrade command instead of\n                              updating in place. With --mode, set the\n                              launch-time update mode in the global config\n                              instead of updating now.\n  completion <shell>          Print a shell completion script for bash, zsh or\n                              fish.\n  help [command]              display help for command\n\nGrammar:\n  agent-shim <noun> <verb> [name] [options], where the nouns are identity, profile,\n  provider and rule, and the verbs are add, set, list, show, remove and use.\n  credential is the exception: it acts on the credentials identities use (store).\n\nLaunching:\n  agent-shim run --agent codex [@<identity>] [sharing flags] [codex arguments]\n  agent-shim run [@<identity>] [launch flags] [claude arguments]\n  Create a Codex identity with identity add <name> --agent codex. For Codex, only\n  leading --identity, --config-profile, --category, --share and --hide are consumed.\n  Codex -p/--profile and all arguments after its first native argument are forwarded.\n  By default, run forwards to Claude Code, so `agent-shim run --help` shows\n  claude's own help. agent-shim consumes these launch flags first, and only before a\n  `--` terminator (everything from `--` on is forwarded untouched):\n    --identity <name>            the identity (same as a leading @<name>)\n    --config-profile <name>      the configuration profile for this launch\n    --provider <name>            route through an API provider; --no-provider opts out\n    --category <category=bool>   share or hide a category (repeatable)\n    --share <path>, --hide <path>  share or hide one <category>/<path> entry (repeatable)\n    --[no-]skip-permissions, --[no-]remote-control, --[no-]headroom, --[no-]track-usage\n    --claude-version <version>   run exactly this installed Claude Code version (not the highest)\n    --[no-]wait                  with @pool:<name>, sleep until the earliest member returns when all are refused\n    --delay <duration>           wait this long (5s, 500ms) after the launcher's own output before starting claude\n    --[no-]pause                 wait for a key press after the launcher's own output before starting claude\n    --[no-]explain               with @pool:<name>, list every member the pick ranked and why, not only the one picked\n    --native                     run the real claude with nothing from agent-shim applied (no other launch flag allowed)\n\nEnvironment:\n  AGENT_SHIM_IDENTITY, AGENT_SHIM_CONFIG_PROFILE, AGENT_SHIM_SKIP_PERMISSIONS,\n  AGENT_SHIM_REMOTE_CONTROL, AGENT_SHIM_HEADROOM, AGENT_SHIM_TRACK_USAGE, AGENT_SHIM_DELAY, AGENT_SHIM_PAUSE, AGENT_SHIM_EXPLAIN, AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL,\n  AGENT_SHIM_CATEGORY_OVERRIDE, AGENT_SHIM_ENTRY_OVERRIDE, AGENT_SHIM_HOME,\n  AGENT_SHIM_CODEX_BIN, AGENT_SHIM_CODEX_HOME (native Codex launches),\n  AGENT_SHIM_DEBUG (print stack traces), NO_COLOR. Booleans are true, false, 1 or 0.\n\nExit status:\n  0 success, 1 failure, 2 usage error, 64 a selected provider's or identity's credential\n  yields no token.\n\nExamples:\n  $ agent-shim identity add work\n  $ agent-shim run @work\n  $ agent-shim run --identity work --provider z -p \"hello\"\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "--",
+            "identity"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "Usage: agent-shim identity [options] [command]\n\nManage identities: each one is a separate Claude Code or Codex login with its\nown credentials.\n\nOptions:\n  -h, --help                    display help for command\n\nCommands:\n  add [options] <name>          Create a new identity. Fails if one with this\n                                name already exists.\n  list [options]                List every identity, marking the active one with\n                                *.\n  show [options] <name>         Show one identity's settings and directory.\n  set [options] <name>          Update an identity's settings.\n  grant [options] <lender>      Let another identity's sessions use this\n                                identity's claude.ai login for the named\n                                features, through the front door. Nothing is\n                                lent until granted.\n  revoke [options] <lender>     Stop another identity's sessions using this\n                                identity's claude.ai login, for the named\n                                features or for everything.\n  remove [options] <name>       Delete an identity and its directory, including\n                                its credentials and anything it does not share\n                                with ~/.claude, and its stored token, its cached\n                                credential (never one recorded for another\n                                identity whose id names the same file; one\n                                cached before owners were recorded names no\n                                owner and is deleted whichever identity whose id\n                                names that file cached it) and its usage\n                                snapshot. Shared data in ~/.claude is kept.\n  rename [options] <old> <new>  Rename an identity: change its name and rewrite\n                                every reference to it. Its directory, login and\n                                usage stay where they are, so it goes ahead\n                                while sessions run on it. A rename that was\n                                interrupted is finished by running the same\n                                command again.\n  use [options] <name>          Select the active identity, used by every launch\n                                that names none. Offers to create it on a\n                                terminal if it does not exist.\n  resync [options] <name>       Bring the identity's farm up to date for the\n                                current directory without launching Claude Code:\n                                the locked, atomic resync a launch here runs.\n                                For a session started with the identity's\n                                directory as CLAUDE_CONFIG_DIR, which never\n                                resyncs it. Prints what the farm now links and\n                                what it no longer links.\n  resolve-conflicts <name>      Interactively resolve data a superseded farm\n                                left behind when it collides with the current\n                                farm's copy.\n  help [command]                display help for command\n\nExamples:\n  $ agent-shim identity add work\n  $ agent-shim identity list\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "-h",
+            "identity"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "Usage: agent-shim [options] [command]\n\nRun Claude Code or Codex under separate logins, controlling which configuration\nand history each identity shares.\n\nOptions:\n  -V, --version               output the version number\n  -h, --help                  display help for command\n\nCommands:\n  identity                    Manage identities: each one is a separate Claude\n                              Code or Codex login with its own credentials.\n  profile                     Manage configuration profiles: named, reusable\n                              rules for what an identity shares with ~/.claude.\n  pool                        Manage pools: named sets of identities that a\n                              launch picks one member of, by remaining quota or\n                              the pool's listed order, with `claude\n                              @pool:<name>`.\n  job                         Manage jobs: prompts the front door runs\n                              unattended as an identity, on a schedule or\n                              shortly before a quota window resets to use quota\n                              that would expire.\n  provider                    Manage API providers: Anthropic-compatible\n                              endpoints a launch can route through with\n                              --provider.\n  model                       Define and inspect the models the providers offer\n                              and the virtual models chosen among them.\n  route                       Route a Claude model name or class somewhere else\n                              at runtime, per session, identity, provider or\n                              globally; the front door applies a change to the\n                              next request.\n  rule                        Manage directory rules: pin an identity or\n                              configuration profile to every launch under a\n                              path.\n  credential                  Manage the credentials identities authenticate\n                              with.\n  check [options] [path]      Show what a launch in a directory would share or\n                              hide and why, plus credential and settings\n                              diagnostics. Never touches the farm or spawns\n                              claude.\n  configure [options] [path]  Classify unknown top-level entries, then\n                              interactively configure an identity's shared\n                              categories or entries.\n  doctor [options]            Audit the whole ~/.agent-shim config graph: every\n                              identity and the links in its farm, every\n                              configuration profile's extends chain, every\n                              provider, directory-rules.json, config.json,\n                              categories.local.json, active-identity, and real\n                              Claude Code binary discoverability.\n                              Identity/directory-agnostic, unlike `check`. Exits\n                              1 when any check fails.\n  shim                        Manage the `claude` command shim: an optional,\n                              explicit way to also invoke this launcher as\n                              `claude` instead of `agent-shim run`. Off by\n                              default; every installer ships only `agent-shim`.\n  statusline                  Serve as a statusline entrypoint: read the\n                              client's stdin payload, add the identity's live\n                              provider, account and usage windows under an\n                              agent_shim key, then run the renderer named in\n                              AGENT_SHIM_STATUSLINE_CMD or print the built-in\n                              line.\n  headroom                    Inspect the headroom routing daemon and choose\n                              which sessions use it.\n  codex                       Inspect the codex translation the front-door\n                              daemon serves for codex providers.\n  frontdoor                   Inspect the front-door daemon that routes every\n                              agent-shim session.\n  mcp [options]               Serve the front door's typed API as MCP tools on\n                              standard input and output, so an agent can read\n                              quota and door state and, when allowed, act on it.\n  usage [options]             Report recorded requests, token usage and the\n                              latest quota state per identity and provider, from\n                              the usage log the front door writes (the last 7\n                              days). Read-only.\n  account                     Inspect the Claude account behind each identity:\n                              plan, tier and latest quota.\n  session                     Inspect a session's agents: its subagents, forks,\n                              workflow agents, task list and workflow runs, read\n                              from the transcripts on disk.\n  run [args...]               Launch Claude Code or, with a leading --agent\n                              codex, Codex under an identity, without needing a\n                              `claude`-named binary on PATH. Launch flags (see\n                              `agent-shim --help`) are consumed first; native\n                              arguments are forwarded to the selected CLI.\n  update [options]            Download the newest release binary and install it\n                              over the running one. An installation that belongs\n                              to a package manager (Homebrew, npm, Scoop) names\n                              its channel and its upgrade command instead of\n                              updating in place. With --mode, set the\n                              launch-time update mode in the global config\n                              instead of updating now.\n  completion <shell>          Print a shell completion script for bash, zsh or\n                              fish.\n  help [command]              display help for command\n\nGrammar:\n  agent-shim <noun> <verb> [name] [options], where the nouns are identity, profile,\n  provider and rule, and the verbs are add, set, list, show, remove and use.\n  credential is the exception: it acts on the credentials identities use (store).\n\nLaunching:\n  agent-shim run --agent codex [@<identity>] [sharing flags] [codex arguments]\n  agent-shim run [@<identity>] [launch flags] [claude arguments]\n  Create a Codex identity with identity add <name> --agent codex. For Codex, only\n  leading --identity, --config-profile, --category, --share and --hide are consumed.\n  Codex -p/--profile and all arguments after its first native argument are forwarded.\n  By default, run forwards to Claude Code, so `agent-shim run --help` shows\n  claude's own help. agent-shim consumes these launch flags first, and only before a\n  `--` terminator (everything from `--` on is forwarded untouched):\n    --identity <name>            the identity (same as a leading @<name>)\n    --config-profile <name>      the configuration profile for this launch\n    --provider <name>            route through an API provider; --no-provider opts out\n    --category <category=bool>   share or hide a category (repeatable)\n    --share <path>, --hide <path>  share or hide one <category>/<path> entry (repeatable)\n    --[no-]skip-permissions, --[no-]remote-control, --[no-]headroom, --[no-]track-usage\n    --claude-version <version>   run exactly this installed Claude Code version (not the highest)\n    --[no-]wait                  with @pool:<name>, sleep until the earliest member returns when all are refused\n    --delay <duration>           wait this long (5s, 500ms) after the launcher's own output before starting claude\n    --[no-]pause                 wait for a key press after the launcher's own output before starting claude\n    --[no-]explain               with @pool:<name>, list every member the pick ranked and why, not only the one picked\n    --native                     run the real claude with nothing from agent-shim applied (no other launch flag allowed)\n\nEnvironment:\n  AGENT_SHIM_IDENTITY, AGENT_SHIM_CONFIG_PROFILE, AGENT_SHIM_SKIP_PERMISSIONS,\n  AGENT_SHIM_REMOTE_CONTROL, AGENT_SHIM_HEADROOM, AGENT_SHIM_TRACK_USAGE, AGENT_SHIM_DELAY, AGENT_SHIM_PAUSE, AGENT_SHIM_EXPLAIN, AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL,\n  AGENT_SHIM_CATEGORY_OVERRIDE, AGENT_SHIM_ENTRY_OVERRIDE, AGENT_SHIM_HOME,\n  AGENT_SHIM_CODEX_BIN, AGENT_SHIM_CODEX_HOME (native Codex launches),\n  AGENT_SHIM_DEBUG (print stack traces), NO_COLOR. Booleans are true, false, 1 or 0.\n\nExit status:\n  0 success, 1 failure, 2 usage error, 64 a selected provider's or identity's credential\n  yields no token.\n\nExamples:\n  $ agent-shim identity add work\n  $ agent-shim run @work\n  $ agent-shim run --identity work --provider z -p \"hello\"\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "-h"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "Usage: agent-shim identity [options] [command]\n\nManage identities: each one is a separate Claude Code or Codex login with its\nown credentials.\n\nOptions:\n  -h, --help                    display help for command\n\nCommands:\n  add [options] <name>          Create a new identity. Fails if one with this\n                                name already exists.\n  list [options]                List every identity, marking the active one with\n                                *.\n  show [options] <name>         Show one identity's settings and directory.\n  set [options] <name>          Update an identity's settings.\n  grant [options] <lender>      Let another identity's sessions use this\n                                identity's claude.ai login for the named\n                                features, through the front door. Nothing is\n                                lent until granted.\n  revoke [options] <lender>     Stop another identity's sessions using this\n                                identity's claude.ai login, for the named\n                                features or for everything.\n  remove [options] <name>       Delete an identity and its directory, including\n                                its credentials and anything it does not share\n                                with ~/.claude, and its stored token, its cached\n                                credential (never one recorded for another\n                                identity whose id names the same file; one\n                                cached before owners were recorded names no\n                                owner and is deleted whichever identity whose id\n                                names that file cached it) and its usage\n                                snapshot. Shared data in ~/.claude is kept.\n  rename [options] <old> <new>  Rename an identity: change its name and rewrite\n                                every reference to it. Its directory, login and\n                                usage stay where they are, so it goes ahead\n                                while sessions run on it. A rename that was\n                                interrupted is finished by running the same\n                                command again.\n  use [options] <name>          Select the active identity, used by every launch\n                                that names none. Offers to create it on a\n                                terminal if it does not exist.\n  resync [options] <name>       Bring the identity's farm up to date for the\n                                current directory without launching Claude Code:\n                                the locked, atomic resync a launch here runs.\n                                For a session started with the identity's\n                                directory as CLAUDE_CONFIG_DIR, which never\n                                resyncs it. Prints what the farm now links and\n                                what it no longer links.\n  resolve-conflicts <name>      Interactively resolve data a superseded farm\n                                left behind when it collides with the current\n                                farm's copy.\n  help [command]                display help for command\n\nExamples:\n  $ agent-shim identity add work\n  $ agent-shim identity list\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "-Vh"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "<version>\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "-hV"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '-hV'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "add",
+            "-ab"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '-ab'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "__run-job"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: missing required argument 'name'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "__run-job",
+            "--help"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "Usage: agent-shim __run-job [options] <name> <identity>\n\nInternal: run a job as an identity. Started by the front door's job keeper.\n\nOptions:\n  -h, --help  display help for command\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "add",
+            "--help",
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "Usage: agent-shim identity add [options] <name>\n\nCreate a new identity. Fails if one with this name already exists.\n\nOptions:\n  --agent <agent>        CLI this identity belongs to (default: claude).\n                         (choices: \"claude\", \"codex\")\n  --keep-keychain-login  Create the identity even though the macOS Keychain\n                         already holds a Claude Code login filed for its\n                         directory (left by an identity stored there that was\n                         moved with `identity rename --move` or removed); the\n                         identity starts signed in as that account. If another\n                         identity holds that login, the two share it. Without it\n                         that login is refused and the command that deletes it\n                         is printed.\n  --json                 Print the result as JSON.\n  -h, --help             display help for command\n\nExamples:\n  $ agent-shim identity add work\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "add",
+            "x",
+            "--help"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "Usage: agent-shim identity add [options] <name>\n\nCreate a new identity. Fails if one with this name already exists.\n\nOptions:\n  --agent <agent>        CLI this identity belongs to (default: claude).\n                         (choices: \"claude\", \"codex\")\n  --keep-keychain-login  Create the identity even though the macOS Keychain\n                         already holds a Claude Code login filed for its\n                         directory (left by an identity stored there that was\n                         moved with `identity rename --move` or removed); the\n                         identity starts signed in as that account. If another\n                         identity holds that login, the two share it. Without it\n                         that login is refused and the command that deletes it\n                         is printed.\n  --json                 Print the result as JSON.\n  -h, --help             display help for command\n\nExamples:\n  $ agent-shim identity add work\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "check",
+            "-h"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "Usage: agent-shim check [options] [path]\n\nShow what a launch in a directory would share or hide and why, plus credential\nand settings diagnostics. Never touches the farm or spawns claude.\n\nOptions:\n  --agent <agent>    CLI whose sharing decisions to inspect (default: selected\n                     identity, or claude). (choices: \"claude\", \"codex\")\n  --identity <name>  Identity to check (defaults to the identity a launch there\n                     would resolve).\n  --json             Print the report as JSON.\n  --strict           Exit 1 when the report carries any warning, not only on\n                     errors.\n  -h, --help         display help for command\n\nExamples:\n  $ agent-shim check\n  $ agent-shim check ~/work/acme --identity work --json\n  $ agent-shim check --strict\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "run",
+            "--help"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": [
+                "--help"
+              ],
+              "stderr": "",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "run",
+            "-h",
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": [
+                "-h",
+                "x"
+              ],
+              "stderr": "",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "run"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": [],
+              "stderr": "",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "run",
+            "--",
+            "--help"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": [
+                "--help"
+              ],
+              "stderr": "",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "help",
+            "run"
+          ],
+          "expect": {
+            "value": {
+              "code": 0,
+              "forwarded": null,
+              "stderr": "",
+              "stdout": "Usage: agent-shim run [args...]\n\nLaunch Claude Code or, with a leading --agent codex, Codex under an identity,\nwithout needing a `claude`-named binary on PATH. Launch flags (see `agent-shim\n--help`) are consumed first; native arguments are forwarded to the selected CLI.\n\nArguments:\n  args  Arguments to forward, e.g. @<name>, --config-profile <name>, or any\n        native CLI flag.\n"
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "pool"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "Usage: agent-shim pool [options] [command]\n\nManage pools: named sets of identities that a launch picks one member of, by\nremaining quota or the pool's listed order, with `claude @pool:<name>`.\n\nOptions:\n  -h, --help               display help for command\n\nCommands:\n  add [options] <name>     Define a pool. Fails if one with this name already\n                           exists.\n  set [options] <name>     Replace a pool's members, change its preference or\n                           whether it resumes on a spent quota, or several.\n  list [options]           List every pool and its members, marking the active\n                           selection with *.\n  show [options] <name>    Show one pool's members.\n  remove [options] <name>  Delete a pool. Its member identities are untouched.\n  use [options] <name>     Make launches with no other selection pick a member\n                           of this pool.\n  pick [options] <name>    Show how a launch from this directory would rank the\n                           pool's members right now, and which it would run as.\n                           Each member is ranked on the quota of the provider\n                           its launch would spend (the --provider flag, else the\n                           directory's configuration, else the member's own\n                           provider), or on its Claude account when that is\n                           none. Read-only: it records nothing.\n  help [command]           display help for command\n\nExamples:\n  $ agent-shim pool add subs --identity work --identity personal\n  $ agent-shim pool pick subs\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "pool",
+            "pck"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown command 'pck'\n(Did you mean pick?)\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "pool",
+            "pick",
+            "--nope"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '--nope'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "remove"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: missing required argument 'name'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "remove",
+            "a",
+            "b",
+            "c"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: too many arguments for 'remove'. Expected 1 argument but got 3: a, b, c.\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "show",
+            "a",
+            "b"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: too many arguments for 'show'. Expected 1 argument but got 2: a, b.\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "rule",
+            "ad"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown command 'ad'\n(Did you mean add?)\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "completion",
+            "bash",
+            "extra"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: too many arguments for 'completion'. Expected 1 argument but got 2: bash, extra.\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "configure",
+            "--wat"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '--wat'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "statusline",
+            "keys",
+            "--wat"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '--wat'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "-x"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '-x'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "-5"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown option '-5'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "5"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown command '5'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "5"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown command '5'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "Identity"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown command 'Identity'\n(Did you mean identity?)\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
+        },
+        {
+          "args": [
+            "identity",
+            "ADD"
+          ],
+          "expect": {
+            "value": {
+              "code": 1,
+              "forwarded": null,
+              "stderr": "error: unknown command 'ADD'\n",
+              "stdout": ""
+            }
+          },
+          "fn": "commandUsage"
         }
       ]
     }
