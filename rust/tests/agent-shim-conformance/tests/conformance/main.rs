@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use agent_shim::parse::{Outcome, parse};
+use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::memory::{format_bytes, memory_use_from_meminfo, used_bytes_from_vm_stat};
@@ -20,6 +21,9 @@ use agent_shim_core::sanitise::{sanitise_display_text, strip_escape_sequences};
 use agent_shim_core::speed::{SpeedSample, speed_between};
 use agent_shim_core::statusline_settings::{
     SettingsError, check_layer, merge_statusline_settings, resolve_statusline,
+};
+use agent_shim_core::style::{
+    Bands, BarStyle, Gradient, OkRole, draw_bar, format_duration, format_tokens, status_color,
 };
 use agent_shim_core::truncate::{truncate_to_columns, truncate_with_ellipsis};
 use agent_shim_core::width::{draws_nothing, string_width};
@@ -80,6 +84,11 @@ fn registered(name: &str) -> bool {
             | "palettePaint"
             | "paletteRgb"
             | "paletteRgbOf"
+            | "formatTokens"
+            | "formatDuration"
+            | "statusColor"
+            | "drawBar"
+            | "layoutBarGrid"
     )
 }
 
@@ -283,6 +292,96 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "palettePaint" => json!(palette.paint(role, args.get(3)?.as_str()?)),
                 _ => json!(palette.rgb_of(role)),
             })
+        }
+        "formatTokens" => Some(json!(format_tokens(args.first()?.as_f64()?))),
+        "formatDuration" => Some(json!(format_duration(args.first()?.as_f64(), "available"))),
+        "statusColor" | "drawBar" => {
+            let spec = args.get(2)?;
+            let colours = spec["colours"].as_object()?.clone();
+            let lookup = move |role: &str| colours.get(role).and_then(colour_setting);
+            let palette = Palette {
+                colours: &lookup,
+                enabled: spec["enabled"].as_bool()?,
+            };
+            let (filled, empty) = (spec["filled"].as_str()?, spec["empty"].as_str()?);
+            let style = BarStyle {
+                bands: Bands {
+                    warn_at: spec["bands"]["warnAt"].as_f64()?,
+                    critical_at: spec["bands"]["criticalAt"].as_f64()?,
+                },
+                palette: &palette,
+                ok_role: if spec["okRole"].as_str()? == "context" {
+                    OkRole::Context
+                } else {
+                    OkRole::Usage
+                },
+                gradient: match spec["gradient"].as_str()? {
+                    "use" => Gradient::Use,
+                    "width" => Gradient::Width,
+                    _ => Gradient::Off,
+                },
+                band_fraction: spec["bandFraction"].as_f64(),
+                filled,
+                empty,
+            };
+            if name == "statusColor" {
+                Some(json!(status_color(
+                    args.first()?.as_f64()?,
+                    args.get(1)?.as_bool()?,
+                    &style
+                )))
+            } else {
+                Some(json!(draw_bar(
+                    args.first()?.as_f64()?,
+                    usize::try_from(args.get(1)?.as_u64()?).ok()?,
+                    &style
+                )))
+            }
+        }
+        "layoutBarGrid" => {
+            let units: Vec<BarUnit> = args
+                .first()?
+                .as_array()?
+                .iter()
+                .map(|unit| {
+                    unit.as_array().map(|groups| {
+                        groups
+                            .iter()
+                            .map(|group| {
+                                group
+                                    .as_array()
+                                    .map(|cells| {
+                                        cells
+                                            .iter()
+                                            .map(|cell| BarCell {
+                                                prefix: cell["prefix"]
+                                                    .as_str()
+                                                    .unwrap_or_default()
+                                                    .to_owned(),
+                                                suffix: cell["suffix"]
+                                                    .as_str()
+                                                    .unwrap_or_default()
+                                                    .to_owned(),
+                                                draw: Box::new(|cells| {
+                                                    format!("[{}]", "#".repeat(cells))
+                                                }),
+                                            })
+                                            .collect()
+                                    })
+                                    .unwrap_or_default()
+                            })
+                            .collect()
+                    })
+                })
+                .collect::<Option<_>>()?;
+            let width = usize::try_from(args.get(1)?.as_u64()?).ok()?;
+            let base = usize::try_from(args.get(3)?.as_u64()?).ok()?;
+            Some(json!(layout_bar_grid(
+                &units,
+                width,
+                args.get(2)?.as_str()?,
+                base
+            )))
         }
         "paletteRgb" => {
             let lookup = |_: &str| None;
