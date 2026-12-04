@@ -4,6 +4,7 @@ pub mod activity;
 pub mod ansi;
 pub mod bar_grid;
 pub mod cache_file;
+pub mod classify;
 pub mod colour;
 pub mod config_counts;
 pub mod context_frame;

@@ -209,6 +209,26 @@ fn registered(name: &str) -> bool {
             | "isDuration"
             | "evaluateWhen"
             | "evaluateWhen.reasonContains"
+            | "resolveEntry"
+            | "resolveEntry.hasDiagnostic"
+            | "selectRule"
+            | "resolveAll.decisionKeys"
+            | "resolveAll.hasDiagnostic"
+            | "resolveAll.countOf"
+            | "planFarm"
+            | "planFarm.kindOf"
+            | "planFarm.reasonOf"
+            | "planFarm.hasEntryUnder"
+            | "planFarm.noneOmittedUnder"
+            | "planFarm.linkRels"
+            | "planFarm.hasLink"
+            | "planFarm.linkTargetsAreCanonical"
+            | "planFarm.precedes"
+            | "buildChildIndex.get"
+            | "planReconciliation"
+            | "planReconciliation.actionFor"
+            | "planReconciliation.actionsOfKind"
+            | "planReconciliation.hasDiagnostic"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -1184,6 +1204,249 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 )
             })
         }
+        "resolveEntry"
+        | "resolveEntry.hasDiagnostic"
+        | "resolveAll.decisionKeys"
+        | "resolveAll.hasDiagnostic"
+        | "resolveAll.countOf" => {
+            let all = name.starts_with("resolveAll");
+            let (layers_at, facts_at) = if all { (0, 1) } else { (1, 2) };
+            let layers: Vec<resolve::types::Layer> = args
+                .get(layers_at)?
+                .as_array()?
+                .iter()
+                .map(resolve::types::Layer::from_json)
+                .collect::<Option<_>>()?;
+            let facts = entry_facts(args.get(facts_at)?)?;
+            let flattened = match resolve::flatten::flatten_layers(&layers, &facts.home) {
+                Ok(flattened) => flattened,
+                Err(error) => return Some(settings_result(Err(error))),
+            };
+            let names = resolve::decide::top_level_names(&facts);
+            let classification = agent_shim_core::classify::classify_entries(
+                &names,
+                &agent_shim_core::classify::shipped_map(),
+                None,
+            );
+            let code = args.get(facts_at + 1).and_then(Value::as_str);
+            if all {
+                let resolved = resolve::decide::resolve_all(&flattened, &facts, &classification);
+                let raised = |wanted: Option<&str>| {
+                    resolved
+                        .diagnostics
+                        .iter()
+                        .filter(|diagnostic| Some(diagnostic.code) == wanted)
+                        .count()
+                };
+                return Some(match name {
+                    "resolveAll.decisionKeys" => {
+                        let mut keys: Vec<&String> =
+                            resolved.decisions.iter().map(|(key, _)| key).collect();
+                        keys.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+                        json!(keys)
+                    }
+                    "resolveAll.hasDiagnostic" => json!(raised(code) > 0),
+                    _ => json!(raised(code)),
+                });
+            }
+            let (decision, diagnostics) = resolve::decide::resolve_entry(
+                args.first()?.as_str()?,
+                &flattened,
+                &facts,
+                &classification,
+            );
+            Some(if name == "resolveEntry" {
+                json!({ "decision": decision.to_json(&flattened), "diagnostics": diagnostics.iter().map(resolve::types::Diagnostic::to_json).collect::<Vec<_>>() })
+            } else {
+                json!(
+                    diagnostics
+                        .iter()
+                        .any(|diagnostic| Some(diagnostic.code) == code)
+                )
+            })
+        }
+        "selectRule" => {
+            let layers: Vec<resolve::types::Layer> = args
+                .get(1)?
+                .as_array()?
+                .iter()
+                .map(resolve::types::Layer::from_json)
+                .collect::<Option<_>>()?;
+            let flattened = match resolve::flatten::flatten_layers(&layers, args.get(2)?.as_str()?)
+            {
+                Ok(flattened) => flattened,
+                Err(error) => return Some(settings_result(Err(error))),
+            };
+            let given = args.get(3)?;
+            let fact = given.get("fact");
+            let context = resolve::conditions::ConditionContext {
+                now_ms: given["nowMs"].as_f64()?,
+                latest_mtime_ms: fact.and_then(|fact| fact["latestMtimeMs"].as_f64()),
+                total_size_bytes: fact.and_then(|fact| fact["totalSizeBytes"].as_f64()),
+                branch: given["branch"].as_str().map(str::to_owned),
+                branch_detached: given["branchDetached"].as_bool().unwrap_or(false),
+                env: given["env"]
+                    .as_object()?
+                    .iter()
+                    .filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned())))
+                    .collect(),
+            };
+            let selection =
+                resolve::decide::select_rule(args.first()?.as_str()?, &flattened, &context);
+            let mut result = json!({ "eliminated": selection.eliminated.iter().map(|entry| json!({ "rule": flattened.rules[entry.rule].1.to_json(), "failed": entry.failed })).collect::<Vec<_>>() });
+            if let Some(rule) = selection.rule {
+                result["rule"] = flattened.rules[rule].1.to_json();
+            }
+            Some(result)
+        }
+        "buildChildIndex.get" => {
+            let facts = entry_facts(args.first()?)?;
+            let index = resolve::plan::build_child_index(&facts);
+            Some(
+                index
+                    .get(args.get(1)?.as_str()?)
+                    .map_or_else(|| json!({ "$undefined": true }), |children| json!(children)),
+            )
+        }
+        "planFarm"
+        | "planFarm.kindOf"
+        | "planFarm.reasonOf"
+        | "planFarm.hasEntryUnder"
+        | "planFarm.noneOmittedUnder"
+        | "planFarm.linkRels"
+        | "planFarm.hasLink"
+        | "planFarm.linkTargetsAreCanonical"
+        | "planFarm.precedes" => {
+            let layers: Vec<resolve::types::Layer> = args
+                .first()?
+                .as_array()?
+                .iter()
+                .map(resolve::types::Layer::from_json)
+                .collect::<Option<_>>()?;
+            let facts = entry_facts(args.get(1)?)?;
+            let claude_home = args.get(1)?["claudeHome"].as_str()?;
+            let flattened = match resolve::flatten::flatten_layers(&layers, &facts.home) {
+                Ok(flattened) => flattened,
+                Err(error) => return Some(settings_result(Err(error))),
+            };
+            let classification = agent_shim_core::classify::classify_entries(
+                &resolve::decide::top_level_names(&facts),
+                &agent_shim_core::classify::shipped_map(),
+                None,
+            );
+            let resolved = resolve::decide::resolve_all(&flattened, &facts, &classification);
+            let plan =
+                resolve::plan::plan_farm(&facts, &resolved.decisions, &flattened, claude_home);
+            let third = args.get(2);
+            let undefined = || json!({ "$undefined": true });
+            Some(match name {
+                "planFarm" => plan.to_json(),
+                "planFarm.kindOf" => plan
+                    .entries
+                    .iter()
+                    .find(|entry| Some(entry.rel()) == third.and_then(Value::as_str))
+                    .map_or_else(undefined, |entry| json!(entry.kind())),
+                "planFarm.reasonOf" => plan
+                    .entries
+                    .iter()
+                    .find(|entry| Some(entry.rel()) == third.and_then(Value::as_str))
+                    .and_then(|entry| entry.to_json().get("reason").cloned())
+                    .unwrap_or_else(undefined),
+                "planFarm.hasEntryUnder" => json!(plan.entries.iter().any(|entry| {
+                    entry
+                        .rel()
+                        .starts_with(third.and_then(Value::as_str).unwrap_or(""))
+                })),
+                "planFarm.noneOmittedUnder" => json!(
+                    plan.entries
+                        .iter()
+                        .filter(|entry| entry
+                            .rel()
+                            .starts_with(third.and_then(Value::as_str).unwrap_or("")))
+                        .all(|entry| entry.kind() != "omit")
+                ),
+                "planFarm.linkRels" => {
+                    json!(plan.links.iter().map(|(rel, _)| rel).collect::<Vec<_>>())
+                }
+                "planFarm.hasLink" => {
+                    let wanted = third?;
+                    json!(
+                        plan.links
+                            .iter()
+                            .any(|(rel, target)| wanted["rel"].as_str() == Some(rel)
+                                && wanted["target"].as_str() == Some(target))
+                    )
+                }
+                "planFarm.linkTargetsAreCanonical" => {
+                    json!(plan.links.iter().all(|(_, target)| {
+                        target.starts_with(third.and_then(Value::as_str).unwrap_or(""))
+                            && !target.contains("..")
+                    }))
+                }
+                _ => {
+                    let order: Vec<&str> = plan.entries.iter().map(|entry| entry.rel()).collect();
+                    let at = |wanted: Option<&str>| {
+                        order
+                            .iter()
+                            .position(|rel| Some(*rel) == wanted)
+                            .map_or(-1, |position| i64::try_from(position).unwrap_or(-1))
+                    };
+                    json!(
+                        at(third.and_then(Value::as_str)) < at(args.get(3).and_then(Value::as_str))
+                    )
+                }
+            })
+        }
+        "planReconciliation"
+        | "planReconciliation.actionFor"
+        | "planReconciliation.actionsOfKind"
+        | "planReconciliation.hasDiagnostic" => {
+            let given = args.first()?;
+            let listing = |key: &str| -> Option<Vec<resolve::reconcile::ListingEntry>> {
+                given[key]
+                    .as_array()?
+                    .iter()
+                    .map(resolve::reconcile::ListingEntry::from_json)
+                    .collect()
+            };
+            let recorded: Option<Vec<String>> = given.get("manifest").map(|manifest| {
+                manifest["materialised"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|rel| rel.as_str().map(str::to_owned))
+                    .collect()
+            });
+            let plan = resolve::reconcile::plan_reconciliation(
+                recorded.as_deref(),
+                &listing("farmListing")?,
+                &listing("canonicalListing")?,
+            );
+            let second = args.get(1).and_then(Value::as_str);
+            Some(match name {
+                "planReconciliation" => plan.to_json(),
+                "planReconciliation.actionFor" => plan
+                    .actions
+                    .iter()
+                    .find(|action| Some(action.rel()) == second)
+                    .map_or_else(
+                        || json!({ "$undefined": true }),
+                        resolve::reconcile::ReconcileAction::to_json,
+                    ),
+                "planReconciliation.actionsOfKind" => Value::Array(
+                    plan.actions
+                        .iter()
+                        .filter(|action| Some(action.kind()) == second)
+                        .map(resolve::reconcile::ReconcileAction::to_json)
+                        .collect(),
+                ),
+                _ => json!(
+                    plan.diagnostics
+                        .iter()
+                        .any(|diagnostic| Some(diagnostic.code) == second)
+                ),
+            })
+        }
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?
         ))),
@@ -1930,6 +2193,36 @@ impl agent_shim_core::headroom::SocketTrust for FakeSocketTrust {
     fn lstat(&self, path: &str) -> Option<agent_shim_core::headroom::SocketPathStat> {
         self.stats.get(path).copied()
     }
+}
+
+/// The entry facts a case gives: the clock, the repository, the environment and the entries in the order listed.
+fn entry_facts(value: &Value) -> Option<resolve::decide::EntryFacts> {
+    Some(resolve::decide::EntryFacts {
+        now_ms: value["nowMs"].as_f64()?,
+        home: value["home"].as_str()?.to_owned(),
+        branch: value["branch"].as_str().map(str::to_owned),
+        branch_detached: value["branchDetached"].as_bool(),
+        env: value["env"]
+            .as_object()?
+            .iter()
+            .filter_map(|(name, text)| Some((name.clone(), text.as_str()?.to_owned())))
+            .collect(),
+        entries: value["entries"]
+            .as_array()?
+            .iter()
+            .map(|pair| {
+                let fact = pair.get(1)?;
+                Some((
+                    pair.get(0)?.as_str()?.to_owned(),
+                    resolve::decide::EntryFact {
+                        latest_mtime_ms: fact["latestMtimeMs"].as_f64()?,
+                        total_size_bytes: fact["totalSizeBytes"].as_f64()?,
+                        value: fact.clone(),
+                    },
+                ))
+            })
+            .collect::<Option<_>>()?,
+    })
 }
 
 /// A loader over the profiles a case holds, each as `{ profile, entryOrder?, filepath? }` under its name.
