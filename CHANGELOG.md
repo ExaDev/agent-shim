@@ -1,3 +1,10 @@
+## [14.28.4](https://github.com/ExaDev/agent-shim/compare/v14.28.3...v14.28.4) (2026-12-04)
+
+### Documentation
+
+* **contracts:** record that the REST frame routes answer only the real client ([0acb24d](https://github.com/ExaDev/agent-shim/commit/0acb24d6a1e4f024d6840b53af5e6f5a5e0b5be6))
+* **contracts:** record the observed answers for cross-login artifacts and Remote Control mirrors ([7020b18](https://github.com/ExaDev/agent-shim/commit/7020b1829d54edeb9ff61f7f3e748cc13c25a366))
+
 ## [14.28.3](https://github.com/ExaDev/agent-shim/compare/v14.28.2...v14.28.3) (2026-12-04)
 
 ### Bug Fixes
