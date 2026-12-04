@@ -2416,3 +2416,31 @@ pub fn speed_segment(context: &Context<'_>) -> Option<String> {
     )?;
     Some(context.t("speed.rate", &[("rate", to_fixed(rate, 1))]))
 }
+
+/// Whether the context frame the elements draw from will ask for the transcript's newest compaction: only when the payload's own frame is a suspicious zero whose percentage the row would not draw, and the payload names a transcript the frame record can be kept by.
+pub fn compaction_wanted(context: &Context<'_>) -> bool {
+    let Some(frame) = context.payload.get("context_window") else {
+        return false;
+    };
+    if crate::context_frame::transcript_key_of(
+        context.ports,
+        context.payload["transcript_path"].as_str().unwrap_or(""),
+    )
+    .is_none()
+        || context.payload["transcript_path"].as_str().is_none()
+    {
+        return false;
+    }
+    let payload_view = view_of(context.payload);
+    let draws_percent = context_used_percent(context, &payload_view).is_some_and(|percent| {
+        written_percent(percent)
+            .parse::<f64>()
+            .is_ok_and(|written| written > 0.0)
+    });
+    crate::context_frame::is_suspicious_zero(frame) && !draws_percent
+}
+
+/// `text` in the colour of `role`, as the settings paint it.
+pub fn paint_role(context: &Context<'_>, role: &str, text: &str) -> String {
+    context.paint(role, text)
+}

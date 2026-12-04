@@ -381,3 +381,15 @@ impl TranscriptFacts {
         json!({ "bytes": self.bytes, "complete": self.complete, "session": session, "tokens": self.tokens.totals_json(), "activity": self.activity.to_json() })
     }
 }
+
+impl TranscriptFacts {
+    /// The facts in the shape the elements read: the session's timing and the token totals as they are, and what the session is doing (`tools`, `agents`, `todos`, `skills` and `mcpServers`) beside them.
+    pub fn to_context_json(&self) -> Value {
+        let mut facts = self.to_json();
+        let activity = facts.as_object_mut().and_then(|map| map.remove("activity"));
+        if let (Some(Value::Object(activity)), Some(map)) = (activity, facts.as_object_mut()) {
+            map.extend(activity);
+        }
+        facts
+    }
+}

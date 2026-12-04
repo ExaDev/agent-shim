@@ -1629,7 +1629,8 @@
                   "append": [
                     {
                       "idPrefix": "big",
-                      "repeat": 30000,
+                      "padBytes": 2000,
+                      "repeat": 2600,
                       "startMs": 1792497600000,
                       "stepMs": 100,
                       "tool": "read"
@@ -1670,17 +1671,17 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/big29999"
+                        "target": "/srv/big2599"
                       }
                     ]
                   },
-                  "bytes": 5666670,
+                  "bytes": 5750470,
                   "complete": false,
                   "session": {
                     "compactions": 0,
-                    "lastResponseAtMs": 1792500599900,
+                    "lastResponseAtMs": 1792497859900,
                     "promptCache": {
-                      "anchorAtMs": 1792500599800
+                      "anchorAtMs": 1792497859800
                     },
                     "startedAtMs": 1792497600000
                   },
@@ -1697,7 +1698,7 @@
                     4194304
                   ],
                   [
-                    1472365,
+                    1556165,
                     4194305
                   ]
                 ]
@@ -1721,17 +1722,17 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/big29999"
+                        "target": "/srv/big2599"
                       }
                     ]
                   },
-                  "bytes": 5666670,
+                  "bytes": 5750470,
                   "complete": true,
                   "session": {
                     "compactions": 0,
-                    "lastResponseAtMs": 1792500599900,
+                    "lastResponseAtMs": 1792497859900,
                     "promptCache": {
-                      "anchorAtMs": 1792500599800
+                      "anchorAtMs": 1792497859800
                     },
                     "startedAtMs": 1792497600000
                   },
@@ -1748,7 +1749,7 @@
                     4096
                   ],
                   [
-                    4194170,
+                    4192518,
                     4194304
                   ]
                 ]
@@ -1772,17 +1773,17 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/big29999"
+                        "target": "/srv/big2599"
                       }
                     ]
                   },
-                  "bytes": 5666670,
+                  "bytes": 5750470,
                   "complete": true,
                   "session": {
                     "compactions": 0,
-                    "lastResponseAtMs": 1792500599900,
+                    "lastResponseAtMs": 1792497859900,
                     "promptCache": {
-                      "anchorAtMs": 1792500599800
+                      "anchorAtMs": 1792497859800
                     },
                     "startedAtMs": 1792497600000
                   },
@@ -1799,7 +1800,7 @@
                     4096
                   ],
                   [
-                    5666670,
+                    5750470,
                     4194304
                   ]
                 ]
@@ -1823,17 +1824,17 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/big29999"
+                        "target": "/srv/big2599"
                       }
                     ]
                   },
-                  "bytes": 5666670,
+                  "bytes": 5750470,
                   "complete": true,
                   "session": {
                     "compactions": 0,
-                    "lastResponseAtMs": 1792500599900,
+                    "lastResponseAtMs": 1792497859900,
                     "promptCache": {
-                      "anchorAtMs": 1792500599800
+                      "anchorAtMs": 1792497859800
                     },
                     "startedAtMs": 1792497600000
                   },
@@ -1850,7 +1851,7 @@
                     4096
                   ],
                   [
-                    5666670,
+                    5750470,
                     4194304
                   ]
                 ]
@@ -1870,7 +1871,8 @@
                     "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"early\",\"name\":\"Read\"}],\"usage\":{\"input_tokens\":5,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0}}}",
                     {
                       "idPrefix": "mid",
-                      "repeat": 30000,
+                      "padBytes": 2000,
+                      "repeat": 2600,
                       "startMs": 1792497610000,
                       "stepMs": 100,
                       "tool": "read"
@@ -1920,7 +1922,7 @@
                       }
                     ]
                   },
-                  "bytes": 5667414,
+                  "bytes": 5751214,
                   "complete": false,
                   "session": {
                     "compactions": 0,
@@ -1943,7 +1945,7 @@
                     4194304
                   ],
                   [
-                    1473109,
+                    1556909,
                     4194305
                   ]
                 ]
@@ -1971,7 +1973,7 @@
                       }
                     ]
                   },
-                  "bytes": 5667414,
+                  "bytes": 5751214,
                   "complete": true,
                   "session": {
                     "compactions": 0,
@@ -1994,7 +1996,7 @@
                     4096
                   ],
                   [
-                    4194121,
+                    4192849,
                     4194304
                   ]
                 ]
@@ -2022,7 +2024,7 @@
                       }
                     ]
                   },
-                  "bytes": 5667414,
+                  "bytes": 5751214,
                   "complete": true,
                   "session": {
                     "compactions": 0,
@@ -2045,7 +2047,7 @@
                     4096
                   ],
                   [
-                    5667414,
+                    5751214,
                     4194304
                   ]
                 ]
@@ -2073,7 +2075,7 @@
                       }
                     ]
                   },
-                  "bytes": 5667414,
+                  "bytes": 5751214,
                   "complete": true,
                   "session": {
                     "compactions": 0,
@@ -2096,7 +2098,7 @@
                     4096
                   ],
                   [
-                    5667414,
+                    5751214,
                     4194304
                   ]
                 ]
@@ -2124,7 +2126,7 @@
                       }
                     ]
                   },
-                  "bytes": 5667414,
+                  "bytes": 5751214,
                   "complete": true,
                   "session": {
                     "compactions": 0,
@@ -2147,7 +2149,7 @@
                     4096
                   ],
                   [
-                    5667414,
+                    5751214,
                     4194304
                   ]
                 ]
@@ -2165,7 +2167,8 @@
                   "append": [
                     {
                       "idPrefix": "g",
-                      "repeat": 30000,
+                      "padBytes": 2000,
+                      "repeat": 2600,
                       "startMs": 1792497600000,
                       "stepMs": 100,
                       "tool": "read"
@@ -2227,17 +2230,17 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/g29999"
+                        "target": "/srv/g2599"
                       }
                     ]
                   },
-                  "bytes": 5486670,
+                  "bytes": 5734870,
                   "complete": false,
                   "session": {
                     "compactions": 0,
-                    "lastResponseAtMs": 1792500599900,
+                    "lastResponseAtMs": 1792497859900,
                     "promptCache": {
-                      "anchorAtMs": 1792500599800
+                      "anchorAtMs": 1792497859800
                     },
                     "startedAtMs": 1792497600000
                   },
@@ -2254,7 +2257,7 @@
                     4194304
                   ],
                   [
-                    1292365,
+                    1540565,
                     4194305
                   ]
                 ]
@@ -2282,7 +2285,7 @@
                       }
                     ]
                   },
-                  "bytes": 5488390,
+                  "bytes": 5736590,
                   "complete": true,
                   "session": {
                     "compactions": 0,
@@ -2305,7 +2308,7 @@
                     4096
                   ],
                   [
-                    4194254,
+                    4192177,
                     4194304
                   ]
                 ]
@@ -2333,7 +2336,7 @@
                       }
                     ]
                   },
-                  "bytes": 5488390,
+                  "bytes": 5736590,
                   "complete": true,
                   "session": {
                     "compactions": 0,
@@ -2356,7 +2359,7 @@
                     4096
                   ],
                   [
-                    5488390,
+                    5736590,
                     4194304
                   ]
                 ]
@@ -2384,7 +2387,7 @@
                       }
                     ]
                   },
-                  "bytes": 5488390,
+                  "bytes": 5736590,
                   "complete": true,
                   "session": {
                     "compactions": 0,
@@ -2407,7 +2410,7 @@
                     4096
                   ],
                   [
-                    5488390,
+                    5736590,
                     4194304
                   ]
                 ]
@@ -2435,7 +2438,7 @@
                       }
                     ]
                   },
-                  "bytes": 5490110,
+                  "bytes": 5738310,
                   "complete": true,
                   "session": {
                     "compactions": 0,
@@ -2458,7 +2461,7 @@
                     4096
                   ],
                   [
-                    5488390,
+                    5736590,
                     4194304
                   ]
                 ]
@@ -3203,7 +3206,8 @@
                     "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-10-20T12:00:06.000Z\",\"compactMetadata\":{\"postTokens\":4000}}",
                     {
                       "idPrefix": "pad",
-                      "repeat": 25000,
+                      "padBytes": 2000,
+                      "repeat": 2200,
                       "startMs": 1792497700000,
                       "stepMs": 100,
                       "tool": "read"
@@ -3256,11 +3260,11 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/pad24999"
+                        "target": "/srv/pad2199"
                       }
                     ]
                   },
-                  "bytes": 4717660,
+                  "bytes": 4866260,
                   "complete": false,
                   "session": {
                     "compactions": 1,
@@ -3268,9 +3272,9 @@
                       "atMs": 1792497606000,
                       "postTokens": 4000
                     },
-                    "lastResponseAtMs": 1792500199900,
+                    "lastResponseAtMs": 1792497919900,
                     "promptCache": {
-                      "anchorAtMs": 1792500199800
+                      "anchorAtMs": 1792497919800
                     },
                     "startedAtMs": 1792497601000,
                     "title": "My session"
@@ -3288,7 +3292,7 @@
                     4194304
                   ],
                   [
-                    523355,
+                    671955,
                     4194305
                   ]
                 ]
@@ -3312,11 +3316,11 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/pad24999"
+                        "target": "/srv/pad2199"
                       }
                     ]
                   },
-                  "bytes": 4717660,
+                  "bytes": 4866260,
                   "complete": true,
                   "session": {
                     "compactions": 1,
@@ -3324,9 +3328,9 @@
                       "atMs": 1792497606000,
                       "postTokens": 4000
                     },
-                    "lastResponseAtMs": 1792500199900,
+                    "lastResponseAtMs": 1792497919900,
                     "promptCache": {
-                      "anchorAtMs": 1792500199800
+                      "anchorAtMs": 1792497919800
                     },
                     "startedAtMs": 1792497601000,
                     "title": "My session"
@@ -3344,7 +3348,7 @@
                     4096
                   ],
                   [
-                    4194210,
+                    4193508,
                     4194304
                   ]
                 ]
@@ -3368,11 +3372,11 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/pad24999"
+                        "target": "/srv/pad2199"
                       }
                     ]
                   },
-                  "bytes": 4717660,
+                  "bytes": 4866260,
                   "complete": true,
                   "session": {
                     "compactions": 1,
@@ -3380,9 +3384,9 @@
                       "atMs": 1792497606000,
                       "postTokens": 4000
                     },
-                    "lastResponseAtMs": 1792500199900,
+                    "lastResponseAtMs": 1792497919900,
                     "promptCache": {
-                      "anchorAtMs": 1792500199800
+                      "anchorAtMs": 1792497919800
                     },
                     "startedAtMs": 1792497601000,
                     "title": "My session"
@@ -3400,7 +3404,7 @@
                     4096
                   ],
                   [
-                    4717660,
+                    4866260,
                     4194304
                   ]
                 ]
@@ -3424,11 +3428,11 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/pad24999"
+                        "target": "/srv/pad2199"
                       }
                     ]
                   },
-                  "bytes": 4717660,
+                  "bytes": 4866260,
                   "complete": true,
                   "session": {
                     "compactions": 1,
@@ -3436,9 +3440,9 @@
                       "atMs": 1792497606000,
                       "postTokens": 4000
                     },
-                    "lastResponseAtMs": 1792500199900,
+                    "lastResponseAtMs": 1792497919900,
                     "promptCache": {
-                      "anchorAtMs": 1792500199800
+                      "anchorAtMs": 1792497919800
                     },
                     "startedAtMs": 1792497601000,
                     "title": "My session"
@@ -3456,7 +3460,7 @@
                     4096
                   ],
                   [
-                    4717660,
+                    4866260,
                     4194304
                   ]
                 ]
@@ -3476,9 +3480,15 @@
                       "total": 0
                     },
                     "todos": [],
-                    "tools": []
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/tail4"
+                      }
+                    ]
                   },
-                  "bytes": 4718565,
+                  "bytes": 4867165,
                   "complete": true,
                   "session": {
                     "compactions": 1,
@@ -3506,7 +3516,7 @@
                     4096
                   ],
                   [
-                    4717660,
+                    4866260,
                     4194304
                   ]
                 ]
@@ -3524,7 +3534,8 @@
                   "append": [
                     {
                       "idPrefix": "x",
-                      "repeat": 30000,
+                      "padBytes": 2000,
+                      "repeat": 2600,
                       "startMs": 1792497600000,
                       "stepMs": 100,
                       "tool": "read"
@@ -3571,17 +3582,17 @@
                       {
                         "name": "Read",
                         "status": "running",
-                        "target": "/srv/x29999"
+                        "target": "/srv/x2599"
                       }
                     ]
                   },
-                  "bytes": 5486670,
+                  "bytes": 5734870,
                   "complete": false,
                   "session": {
                     "compactions": 0,
-                    "lastResponseAtMs": 1792500599900,
+                    "lastResponseAtMs": 1792497859900,
                     "promptCache": {
-                      "anchorAtMs": 1792500599800
+                      "anchorAtMs": 1792497859800
                     },
                     "startedAtMs": 1792497600000
                   },
@@ -3598,7 +3609,7 @@
                     4194304
                   ],
                   [
-                    1292365,
+                    1540565,
                     4194305
                   ]
                 ]

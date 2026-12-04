@@ -27,6 +27,7 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COUNTED_NAMES, MAX_REMEMBERED_CALLS, MAX_SKIPPED_CALLS, activityFactsOf, bashLiveLimitMs, foldActivity, foldActivityLatest, replayMemoryOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { renderStatuslineBlock } from "../statusline/render";
 import { speedSegment } from "../statusline/elements/header/speed";
 import { dailyCostSegment } from "../statusline/elements/header/cost";
 import { recordDailySpend } from "../statusline/dailyLedger";
@@ -222,6 +223,8 @@ function renderContext(value: unknown): RenderContext {
       transcriptIdentity: z.strictObject({ model: z.string().optional(), advisor: z.string().optional() }).default({}),
       now: z.number().default(0),
       terminalWidth: z.number().optional(),
+      lineWidth: z.number().optional(),
+      stackedUnderDefault: z.boolean().default(false),
       commands: z.array(z.strictObject({ file: z.string(), args: z.array(z.string()), cwd: z.string(), output: z.string(), leading: z.boolean().optional() })).default([]),
       entries: z.record(z.string(), z.enum(["directory", "file", "other"])).default({}),
       files: z.record(z.string(), z.string()).default({}),
@@ -279,9 +282,10 @@ function renderContext(value: unknown): RenderContext {
 /** The cells a bar of a row is drawn at in a case. */
 const CASE_BAR_CELLS = 10;
 
-/** A run of generated transcript lines, so a case that needs thousands of calls holds a few words: `repeat` assistant records, each making one call whose id is `idPrefix` and its number (counting from `from`), of the kind `tool` (`read`, `skill` or `mcp`), each `stepMs` after the one before from `startMs` (or with no time when `timed` is false). */
+/** A run of generated transcript lines, so a case that needs thousands of calls holds a few words: `repeat` assistant records, each making one call whose id is `idPrefix` and its number (counting from `from`), of the kind `tool` (`read`, `skill` or `mcp`), each `stepMs` after the one before from `startMs` (or with no time when `timed` is false), and each followed by a block of `padBytes` letters, so a few lines fill the bytes of a window. */
 const DEFAULT_STEP_MS = 1000;
-const generatedRun = z.strictObject({ repeat: z.number().int().nonnegative(), idPrefix: z.string(), tool: z.enum(["read", "skill", "mcp"]), from: z.number().int().default(0), startMs: z.number().default(0), stepMs: z.number().default(DEFAULT_STEP_MS), timed: z.boolean().default(true) });
+const DEFAULT_RENDER_COLUMNS = 80;
+const generatedRun = z.strictObject({ repeat: z.number().int().nonnegative(), idPrefix: z.string(), tool: z.enum(["read", "skill", "mcp"]), from: z.number().int().default(0), startMs: z.number().default(0), stepMs: z.number().default(DEFAULT_STEP_MS), timed: z.boolean().default(true), padBytes: z.number().int().nonnegative().default(0) });
 
 /** The lines a case gives for the activity facts: each is a line of text, or a run of generated ones. */
 function activityLines(items: unknown): string[] {
@@ -296,7 +300,7 @@ function activityLines(items: unknown): string[] {
         const number = item.from + at;
         const id = `${item.idPrefix}${String(number)}`;
         const call = item.tool === "read" ? { type: "tool_use", id, name: "Read", input: { file_path: `/srv/${id}` } } : item.tool === "skill" ? { type: "tool_use", id, name: "Skill", input: { skill: id } } : { type: "tool_use", id, name: `mcp__${id}__tool` };
-        return JSON.stringify({ type: "assistant", ...(item.timed ? { timestamp: new Date(item.startMs + at * item.stepMs).toISOString() } : {}), message: { id: `m-${id}`, content: [call] } });
+        return JSON.stringify({ type: "assistant", ...(item.timed ? { timestamp: new Date(item.startMs + at * item.stepMs).toISOString() } : {}), message: { id: `m-${id}`, content: item.padBytes === 0 ? [call] : [call, { type: "text", text: "x".repeat(item.padBytes) }] } });
       });
     });
 }
@@ -592,6 +596,20 @@ export const statuslineTable: CaseTable = {
         process.env.TZ = previousZone;
       }
     }
+  },
+  renderBlock: (spec) => {
+    const context = renderContext(spec);
+    const parsed = z.looseObject({ colour: z.boolean(), env: z.record(z.string(), z.string()).default({}), terminalWidth: z.number().optional(), lineWidth: z.number().optional(), now: z.number().default(0), stackedUnderDefault: z.boolean().default(false) }).parse(spec);
+    return renderStatuslineBlock({
+      summary: context.summary,
+      view: parsed.stackedUnderDefault ? { ...context.view, clientModelName: undefined } : context.view,
+      payload: context.payload,
+      terminalWidth: parsed.terminalWidth ?? DEFAULT_RENDER_COLUMNS,
+      ...(parsed.lineWidth === undefined ? {} : { lineWidth: parsed.lineWidth }),
+      nowMs: parsed.now,
+      settings: context.settings,
+      ports: { ...context.ports, env: parsed.colour ? parsed.env : { ...parsed.env, NO_COLOR: "1" } },
+    });
   },
   speedScript: (script) => {
     const parsed = z

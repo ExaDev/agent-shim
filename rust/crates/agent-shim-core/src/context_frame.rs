@@ -96,7 +96,7 @@ fn is_nothing(value: Option<f64>) -> bool {
 }
 
 /// Whether a frame looks like the client's glitch rather than a reading: it reports no percentage or 0, and no `current_usage` or each of its four counters absent or 0.
-fn is_suspicious_zero(frame: &Value) -> bool {
+pub(crate) fn is_suspicious_zero(frame: &Value) -> bool {
     let usage = frame.get("current_usage").filter(|usage| usage.is_object());
     let usage_empty =
         usage.is_none_or(|usage| USAGE_KEYS.iter().all(|key| is_nothing(field(usage, key))));

@@ -43,6 +43,7 @@ use agent_shim_core::platform::{
 use agent_shim_core::ports::{EntryKind, FileRange, Ports};
 use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_path};
 use agent_shim_core::reader::read_transcript;
+use agent_shim_core::render::{RenderInput, render_statusline_block};
 use agent_shim_core::sanitise::{
     bounded_visible_words, sanitise_display_text, strip_escape_sequences, visible_display_text,
 };
@@ -139,6 +140,7 @@ fn registered(name: &str) -> bool {
             | "environmentRow"
             | "speedSegment"
             | "speedScript"
+            | "renderBlock"
             | "contextFrameScript"
             | "customLine"
             | "readTranscriptScript"
@@ -627,11 +629,11 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
         | "memoryRow" | "tokensRow" | "todosRow" | "skillsRow" | "mcpRow" | "toolsRow"
         | "contextRow" | "quotaRow" | "extraSegment" | "dailyCostSegment"
-        | "outputStyleSegment" | "speedSegment" | "environmentRow" | "customLine"
-        | "vcsSegment" | "gitFilesRow" | "sessionTimeRow" | "promptCacheRow" | "agentsRow"
-        | "accountSegment" | "headroomSegment" | "advisorSegment" | "modelSegment"
-        | "routeSegment" | "versionSegment" | "effortSegment" | "providerSegment"
-        | "identitySegment" | "projectSegment" | "costSegment" => {
+        | "outputStyleSegment" | "speedSegment" | "renderBlock" | "environmentRow"
+        | "customLine" | "vcsSegment" | "gitFilesRow" | "sessionTimeRow" | "promptCacheRow"
+        | "agentsRow" | "accountSegment" | "headroomSegment" | "advisorSegment"
+        | "modelSegment" | "routeSegment" | "versionSegment" | "effortSegment"
+        | "providerSegment" | "identitySegment" | "projectSegment" | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -704,6 +706,31 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                     ))
                 }),
             };
+            if name == "renderBlock" {
+                let mut render_env = env.clone();
+                if spec["colour"].as_bool() != Some(true) {
+                    render_env.insert("NO_COLOR".to_owned(), "1".to_owned());
+                }
+                let input = RenderInput {
+                    summary: &spec["summary"],
+                    payload: &payload,
+                    terminal_width: spec["terminalWidth"]
+                        .as_u64()
+                        .and_then(|columns| usize::try_from(columns).ok())
+                        .unwrap_or(80),
+                    line_width: spec["lineWidth"]
+                        .as_u64()
+                        .and_then(|columns| usize::try_from(columns).ok()),
+                    now_ms: spec["now"].as_f64().unwrap_or(0.0),
+                    settings: &settings,
+                    ports: &ports,
+                    env: &render_env,
+                    wall_clock: &wall_clock,
+                    memory_use: context.memory_use,
+                    stacked_under_default: spec["stackedUnderDefault"].as_bool() == Some(true),
+                };
+                return Some(json!(render_statusline_block(&input)));
+            }
             let view = view_of(&payload);
             if let Some(row) = match name {
                 "addedDirsRow" => Some(added_dirs_row(&context)),
@@ -1466,7 +1493,11 @@ fn activity_records(items: &Value) -> Vec<Value> {
                 }
                 _ => json!({ "type": "tool_use", "id": id, "name": format!("mcp__{id}__tool") }),
             };
-            let mut record = json!({ "type": "assistant", "message": { "id": format!("m-{id}"), "content": [call] } });
+            let mut content = vec![call];
+            if let Some(pad) = item["padBytes"].as_u64().filter(|pad| *pad > 0) {
+                content.push(json!({ "type": "text", "text": "x".repeat(usize::try_from(pad).unwrap_or(0)) }));
+            }
+            let mut record = json!({ "type": "assistant", "message": { "id": format!("m-{id}"), "content": content } });
             if timed {
                 record["timestamp"] = json!(iso_of(start + at as f64 * step));
             }
