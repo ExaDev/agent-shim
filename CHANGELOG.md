@@ -1,3 +1,9 @@
+## [14.28.2](https://github.com/ExaDev/agent-shim/compare/v14.28.1...v14.28.2) (2026-12-04)
+
+### Bug Fixes
+
+* **artifacts:** replay the MCP method and name headers to a lender ([0f34b17](https://github.com/ExaDev/agent-shim/commit/0f34b1760e232e16900d03f28376b848a8d43049))
+
 ## [14.28.1](https://github.com/ExaDev/agent-shim/compare/v14.28.0...v14.28.1) (2026-12-04)
 
 ### Bug Fixes
