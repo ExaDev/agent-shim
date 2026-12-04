@@ -16,5 +16,9 @@ path = "src/lib.rs"
 name = "agent-shim"
 path = "src/main.rs"
 
+[dependencies]
+agent-shim-core = { path = "../agent-shim-core" }
+agent-shim-host = { path = "../agent-shim-host" }
+
 [lints]
 workspace = true

@@ -13,7 +13,7 @@ deny = [
     { crate = "ring", wrappers = ["agent-shim-net", "rustls"] },
     { crate = "webpki-roots", wrappers = ["agent-shim-net"] },
     { crate = "rustix", wrappers = ["agent-shim-os"] },
-    { crate = "windows-sys", wrappers = ["agent-shim-win", "tokio"] },
+    { crate = "windows-sys", wrappers = ["agent-shim-win", "tokio", "rustix", "errno"] },
     { crate = "miniz_oxide", wrappers = ["agent-shim-door"] },
     { crate = "brotli-decompressor", wrappers = ["agent-shim-door"] },
     { crate = "jiff", wrappers = ["agent-shim-host"] },

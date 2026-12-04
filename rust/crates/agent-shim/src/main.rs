@@ -4,6 +4,7 @@ use std::io::Write;
 use std::process::ExitCode;
 
 use agent_shim::parse::{Outcome, parse};
+use agent_shim::statusline;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -20,12 +21,9 @@ fn main() -> ExitCode {
             let _ = std::io::stderr().write_all(stderr.as_bytes());
             ExitCode::from(u8::try_from(code).unwrap_or(1))
         }
-        Outcome::Command(parsed) => {
-            eprintln!(
-                "agent-shim: `{}` is not implemented in this build",
-                parsed.path.join(" ")
-            );
-            ExitCode::from(1)
+        Outcome::Command(parsed) if parsed.path == ["statusline"] && parsed.args.is_empty() => {
+            statusline::run(&args)
         }
+        Outcome::Command(_) => statusline::delegate_command(&args),
     }
 }

@@ -3,4 +3,5 @@
 pub mod help;
 pub mod model;
 pub mod parse;
+pub mod statusline;
 pub mod table;

@@ -9,6 +9,8 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+agent-shim-core = { path = "../agent-shim-core" }
+agent-shim-os = { path = "../agent-shim-os" }
 icu_calendar = "=2.4.0"
 icu_datetime = { version = "=2.4.0", features = ["compiled_data"] }
 icu_locale = { version = "=2.4.0", features = ["compiled_data"] }
