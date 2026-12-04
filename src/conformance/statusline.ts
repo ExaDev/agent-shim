@@ -28,6 +28,8 @@ import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COU
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { extraSegment } from "../statusline/elements/header/extra";
+import { readTranscriptIdentity } from "../statusline/identityTranscript";
+import { customLineOf } from "../statusline/elements/customLine";
 import { readTranscript } from "../statusline/transcript/reader";
 import { fakeStatuslineFilesystem, fakeStatuslinePorts } from "../statusline/testing";
 import { vcsSegment } from "../statusline/elements/header/vcs";
@@ -417,6 +419,18 @@ export const statuslineTable: CaseTable = {
   parseIsoMs: (timestamp) => {
     const ms = Date.parse(z.string().parse(timestamp));
     return Number.isNaN(ms) ? null : ms;
+  },
+  customLine: (spec) => customLineOf(renderContext(spec)) ?? null,
+  readIdentityScript: (script) => {
+    const parsed = z.strictObject({ parts: z.array(transcriptPart), missing: z.boolean().default(false) }).parse(script);
+    const filesystem = fakeStatuslineFilesystem(parsed.missing ? {} : { [TRANSCRIPT_PATH]: transcriptText(parsed.parts) });
+    const reads: [number, number][] = [];
+    const ports = fakeStatuslinePorts({ ...filesystem.ports, readRange: (file, start, length) => {
+      reads.push([start, length]);
+      return filesystem.ports.readRange(file, start, length);
+    } });
+    const identity = readTranscriptIdentity(ports, TRANSCRIPT_PATH);
+    return plain({ reads, identity });
   },
   readTranscriptScript: (script) => {
     const parsed = z

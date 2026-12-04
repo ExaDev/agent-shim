@@ -16,10 +16,11 @@ use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setti
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::elements::{
     Context, account_segment, added_dirs_row, advisor_segment, agents_row, compactions_row,
-    context_row, cost_segment, duration_segment, effort_segment, extra_segment, git_files_row,
-    headroom_segment, identity_segment, mcp_row, memory_row, model_segment, project_segment,
-    prompt_cache_row, provider_segment, quota_row, route_segment, session_name_segment,
-    session_time_row, skills_row, todos_row, tokens_row, tools_row, vcs_segment, version_segment,
+    context_row, cost_segment, custom_line, duration_segment, effort_segment, extra_segment,
+    git_files_row, headroom_segment, identity_segment, mcp_row, memory_row, model_segment,
+    project_segment, prompt_cache_row, provider_segment, quota_row, route_segment,
+    session_name_segment, session_time_row, skills_row, todos_row, tokens_row, tools_row,
+    vcs_segment, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
@@ -56,6 +57,7 @@ use agent_shim_core::style::{
     Bands, BarStyle, Gradient, OkRole, draw_bar, format_duration, format_tokens, status_color,
 };
 use agent_shim_core::tokens::{TokenState, fold_tokens};
+use agent_shim_core::transcript_identity::read_transcript_identity;
 use agent_shim_core::truncate::{truncate_to_columns, truncate_with_ellipsis};
 use agent_shim_core::width::{draws_nothing, string_width};
 use agent_shim_host::{HourCycle, WallClock, format_wall_clock};
@@ -129,6 +131,8 @@ fn registered(name: &str) -> bool {
             | "layoutRows"
             | "compactUnits"
             | "parseIsoMs"
+            | "readIdentityScript"
+            | "customLine"
             | "readTranscriptScript"
             | "activityLimits"
             | "bashLiveLimitMs"
@@ -614,8 +618,8 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         }
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
         | "memoryRow" | "tokensRow" | "todosRow" | "skillsRow" | "mcpRow" | "toolsRow"
-        | "contextRow" | "quotaRow" | "extraSegment" | "vcsSegment" | "gitFilesRow"
-        | "sessionTimeRow" | "promptCacheRow" | "agentsRow" | "accountSegment"
+        | "contextRow" | "quotaRow" | "extraSegment" | "customLine" | "vcsSegment"
+        | "gitFilesRow" | "sessionTimeRow" | "promptCacheRow" | "agentsRow" | "accountSegment"
         | "headroomSegment" | "advisorSegment" | "modelSegment" | "routeSegment"
         | "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
         | "projectSegment" | "costSegment" => {
@@ -722,6 +726,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "headroomSegment" => headroom_segment(&context),
                 "vcsSegment" => vcs_segment(&context),
                 "extraSegment" => extra_segment(&context),
+                "customLine" => custom_line(&context),
                 "advisorSegment" => advisor_segment(&context),
                 "modelSegment" => model_segment(&context, view["clientModelName"].as_str()),
                 "routeSegment" => route_segment(&context),
@@ -767,6 +772,34 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         }
         "parseIsoMs" => {
             Some(parse_iso_ms(args.first()?.as_str()?).map_or(Value::Null, |ms| json!(ms)))
+        }
+        "readIdentityScript" => {
+            let spec = args.first()?;
+            let ports = MemoryPorts {
+                files: Default::default(),
+                reads: Default::default(),
+            };
+            if spec["missing"].as_bool() != Some(true) {
+                ports.files.borrow_mut().insert(
+                    TRANSCRIPT_PATH.to_owned(),
+                    transcript_text(&spec["parts"]).into_bytes(),
+                );
+            }
+            let identity = read_transcript_identity(&ports, TRANSCRIPT_PATH);
+            let reads: Vec<Value> = ports
+                .reads
+                .borrow()
+                .iter()
+                .map(|(start, length)| json!([start, length]))
+                .collect();
+            let mut found = serde_json::Map::new();
+            if let Some(model) = identity.model {
+                found.insert("model".to_owned(), json!(model));
+            }
+            if let Some(advisor) = identity.advisor {
+                found.insert("advisor".to_owned(), json!(advisor));
+            }
+            Some(json!({ "reads": reads, "identity": Value::Object(found) }))
         }
         "readTranscriptScript" => Some(read_transcript_script(args.first()?)),
         "activityLimits" => Some(activity_limits_json()),

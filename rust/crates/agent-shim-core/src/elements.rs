@@ -32,7 +32,7 @@ use crate::style::{
     Bands, BarStyle, Gradient, OkRole, draw_bar, format_duration, format_tokens, status_color,
     with_color,
 };
-use crate::truncate::truncate_with_ellipsis;
+use crate::truncate::{truncate_to_columns, truncate_with_ellipsis};
 use crate::vcs::{
     ChangeKind, GitQuery, VcsKind, VcsStatus, is_jj_repository, read_git_status, read_jj_status,
 };
@@ -2220,4 +2220,17 @@ fn working_directory_of_payload(payload: &Value) -> Option<&str> {
     payload["cwd"]
         .as_str()
         .or_else(|| payload["workspace"]["current_dir"].as_str())
+}
+
+/// The line of the person's own text (`customLine.text`) in the custom colour, cut to the usable width; `None` when the text is empty or has nothing visible in it.
+pub fn custom_line(context: &Context<'_>) -> Option<String> {
+    let text = visible_display_text(
+        context.settings["customLine"]["text"]
+            .as_str()
+            .unwrap_or(""),
+    );
+    if text.is_empty() {
+        return None;
+    }
+    Some(context.paint("custom", &truncate_to_columns(&text, context.width)))
 }

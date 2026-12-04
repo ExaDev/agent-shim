@@ -31,6 +31,7 @@ pub mod speed;
 pub mod statusline_settings;
 pub mod style;
 pub mod tokens;
+pub mod transcript_identity;
 pub mod truncate;
 /// Generated data, kept as `scripts/width-tables.mjs` writes it.
 #[rustfmt::skip]
