@@ -426,3 +426,417 @@ pub fn portable_config_accepted(value: &Value) -> bool {
             .and_then(|statusline| statusline.get("extra"))
             .is_none()
 }
+
+/// Whether a text names an IANA time zone, which only the machine's time zone data can say.
+pub type TimeZoneCheck<'a> = &'a dyn Fn(&str) -> bool;
+
+fn in_set(value: &Value, set: &[&str]) -> bool {
+    value.as_str().is_some_and(|text| set.contains(&text))
+}
+
+fn whole_between(value: &Value, low: f64, high: f64) -> bool {
+    value
+        .as_f64()
+        .is_some_and(|number| number.fract() == 0.0 && number >= low && number <= high)
+}
+
+fn anchor(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> bool {
+    let days = |member: &Value| {
+        member.as_array().is_some_and(|days| {
+            let names: Vec<&str> = days.iter().filter_map(Value::as_str).collect();
+            !days.is_empty()
+                && names.len() == days.len()
+                && names
+                    .iter()
+                    .all(|day| ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].contains(day))
+                && names
+                    .iter()
+                    .enumerate()
+                    .all(|(at, day)| !names[..at].contains(day))
+        })
+    };
+    let time = |member: &Value| {
+        member.as_str().is_some_and(|text| {
+            let bytes = text.as_bytes();
+            bytes.len() == 5
+                && bytes[2] == b':'
+                && matches!(bytes[0], b'0' | b'1' | b'2')
+                && bytes[1].is_ascii_digit()
+                && (bytes[0] != b'2' || bytes[1] <= b'3')
+                && (b'0'..=b'5').contains(&bytes[3])
+                && bytes[4].is_ascii_digit()
+        })
+    };
+    strict(
+        value,
+        &[
+            ("days", &days),
+            ("time", &time),
+            ("timeZone", &|member| {
+                member.as_str().is_some_and(is_time_zone)
+            }),
+        ],
+        &["days", "time"],
+    )
+}
+
+fn job(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> bool {
+    let duration = |member: &Value| member.as_str().is_some_and(is_duration);
+    let trigger = |member: &Value| {
+        strict(
+            member,
+            &[("at", &|at| {
+                at.as_array().is_some_and(|anchors| {
+                    !anchors.is_empty() && anchors.iter().all(|entry| anchor(entry, is_time_zone))
+                })
+            })],
+            &["at"],
+        ) || strict(
+            member,
+            &[
+                ("beforeReset", &|window| {
+                    in_set(window, &["fiveHour", "sevenDay"])
+                }),
+                ("lead", &duration),
+            ],
+            &["beforeReset", "lead"],
+        )
+    };
+    let target = |member: &Value| {
+        strict(member, &[("identity", &identity_selector)], &["identity"])
+            || strict(
+                member,
+                &[("pool", &|name| name.as_str().is_some_and(is_pool_name))],
+                &["pool"],
+            )
+    };
+    strict(
+        value,
+        &[
+            ("target", &target),
+            ("trigger", &trigger),
+            ("prompt", &non_empty),
+            ("cwd", &non_empty),
+            ("timeout", &duration),
+            ("model", &non_empty),
+            ("allowedTools", &|member| {
+                member
+                    .as_array()
+                    .is_some_and(|tools| !tools.is_empty() && tools.iter().all(non_empty))
+            }),
+        ],
+        &["target", "trigger", "prompt", "cwd", "timeout"],
+    )
+}
+
+fn pool(value: &Value) -> bool {
+    let member = |entry: &Value| {
+        identity_selector(entry)
+            || strict(
+                entry,
+                &[("identity", &identity_selector), ("when", &when_condition)],
+                &["identity", "when"],
+            )
+    };
+    let identities = |members: &Value| {
+        members.as_array().is_some_and(|list| {
+            let names: Vec<&str> = list
+                .iter()
+                .filter_map(|entry| {
+                    entry
+                        .as_str()
+                        .or_else(|| entry.get("identity").and_then(Value::as_str))
+                })
+                .collect();
+            !list.is_empty()
+                && list.iter().all(member)
+                && names
+                    .iter()
+                    .enumerate()
+                    .all(|(at, name)| !names[..at].contains(name))
+        })
+    };
+    let fields: [(&str, Check<'_>); 5] = [
+        ("identities", &identities),
+        ("preference", &|member| in_set(member, &["score", "listed"])),
+        ("resumeOnLimit", &boolean),
+        ("compactBeforeLimit", &boolean),
+        ("compactAtUtilisation", &|member| {
+            whole_between(member, 1.0, 100.0)
+        }),
+    ];
+    let flag = |name: &str| value.get(name).and_then(Value::as_bool) == Some(true);
+    strict(value, &fields, &["identities"])
+        && (!flag("compactBeforeLimit") || flag("resumeOnLimit"))
+        && (value.get("compactAtUtilisation").is_none() || flag("compactBeforeLimit"))
+}
+
+fn headroom_global(value: &Value) -> bool {
+    let fields: [(&str, Check<'_>); 8] = [
+        ("source", &non_empty),
+        ("idleShutdownMinutes", &positive_integer),
+        ("mode", &|member| in_set(member, &["cache", "token"])),
+        ("targetRatio", &|member| {
+            member
+                .as_f64()
+                .is_some_and(|ratio| ratio > 0.0 && ratio <= 1.0)
+        }),
+        ("ccr", &|member| {
+            in_set(member, &["default", "lossless", "none"])
+        }),
+        ("rolloutChannel", &|member| {
+            in_set(member, &["beta", "canary", "dev"])
+        }),
+        ("interceptToolResults", &boolean),
+        ("readMaturation", &boolean),
+    ];
+    let channel = value
+        .get("rolloutChannel")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let on = |name: &str| value.get(name).and_then(Value::as_bool) == Some(true);
+    strict(value, &fields, &[])
+        && (!on("interceptToolResults") || ["canary", "dev"].contains(&channel))
+        && (!on("readMaturation") || ["beta", "dev"].contains(&channel))
+}
+
+fn models_config(value: &Value) -> bool {
+    let tier = non_empty;
+    strict(
+        value,
+        &[
+            ("pickerLabelSpaces", &boolean),
+            ("virtual", &|member| {
+                record(member, |key| !key.is_empty(), virtual_model)
+            }),
+            ("tiers", &|member| {
+                strict(
+                    member,
+                    &[
+                        ("fable", &tier),
+                        ("opus", &tier),
+                        ("sonnet", &tier),
+                        ("haiku", &tier),
+                    ],
+                    &[],
+                )
+            }),
+            ("prices", &|member| {
+                record(member, |key| !key.is_empty(), model_prices)
+            }),
+            ("hide", &|member| list_of(member, non_empty)),
+            ("show", &|member| list_of(member, non_empty)),
+            ("same", &|member| {
+                list_of(member, |group| {
+                    group
+                        .as_array()
+                        .is_some_and(|items| items.len() >= 2 && items.iter().all(non_empty))
+                })
+            }),
+            ("distinct", &|member| {
+                list_of(member, |pair| {
+                    pair.as_array()
+                        .is_some_and(|items| items.len() == 2 && items.iter().all(non_empty))
+                })
+            }),
+            ("families", &|member| {
+                record(member, |key| !key.is_empty(), family_settings)
+            }),
+        ],
+        &[],
+    )
+}
+
+/// The global configuration file.
+pub fn global_config_accepted(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> bool {
+    let fields: [(&str, Check<'_>); 12] = [
+        ("$schema", &text),
+        ("defaultConfigProfile", &stored_name),
+        ("walkUpLimit", &non_empty),
+        ("categories", &|member| category_map(member).is_some()),
+        ("entries", &entries_accepted),
+        ("launch", &|member| launch(member, &stored_name)),
+        ("headroom", &headroom_global),
+        ("frontdoor", &|member| {
+            strict(member, &[("idleShutdownMinutes", &positive_integer)], &[])
+        }),
+        ("update", &|member| {
+            strict(
+                member,
+                &[("mode", &|mode| in_set(mode, &["off", "notify", "auto"]))],
+                &[],
+            )
+        }),
+        ("pools", &|member| record(member, is_pool_name, pool)),
+        ("models", &models_config),
+        ("jobs", &|member| {
+            record(member, is_pool_name, |entry| job(entry, is_time_zone))
+        }),
+    ];
+    strict(value, &fields, &[])
+}
+
+fn credential_source(value: &Value) -> bool {
+    let options = |member: &Value| -> bool { member.is_boolean() };
+    let timeout = positive_integer;
+    // The program is named, and the arguments after it may be empty.
+    let argv = |member: &Value| {
+        member
+            .as_array()
+            .is_some_and(|parts| parts.first().is_some_and(non_empty) && parts.iter().all(text))
+    };
+    let file = |member: &Value| {
+        member.as_str().is_some_and(|path| {
+            !path.is_empty() && (path.starts_with("~/") || path.starts_with('/'))
+        })
+    };
+    strict(value, &[("env", &non_empty)], &["env"])
+        || strict(value, &[("file", &file)], &["file"])
+        || strict(
+            value,
+            &[
+                ("command", &argv),
+                ("interactive", &options),
+                ("timeoutMs", &timeout),
+            ],
+            &["command"],
+        )
+        || strict(
+            value,
+            &[
+                ("op", &|member| {
+                    member
+                        .as_str()
+                        .is_some_and(|reference| reference.starts_with("op://"))
+                }),
+                ("interactive", &options),
+                ("timeoutMs", &timeout),
+            ],
+            &["op"],
+        )
+        || strict(
+            value,
+            &[
+                ("keychain", &|member| {
+                    strict(
+                        member,
+                        &[("service", &non_empty), ("account", &non_empty)],
+                        &["service"],
+                    )
+                }),
+                ("interactive", &options),
+                ("timeoutMs", &timeout),
+            ],
+            &["keychain"],
+        )
+        || strict(value, &[("literal", &non_empty)], &["literal"])
+}
+
+fn credential(value: &Value) -> bool {
+    let ttl = |member: &Value| {
+        member.as_str().is_some_and(|text| {
+            let digits = text.len().saturating_sub(1);
+            text.len() >= 2
+                && text.as_bytes()[..digits].iter().all(u8::is_ascii_digit)
+                && !text.starts_with('0')
+                && "smhd".contains(&text[digits..])
+        })
+    };
+    strict(
+        value,
+        &[
+            ("sources", &|member| {
+                member.as_array().is_some_and(|sources| {
+                    !sources.is_empty() && sources.iter().all(credential_source)
+                })
+            }),
+            ("target", &|member| {
+                in_set(member, &["bearer", "apiKey", "oauthToken"])
+            }),
+            ("cache", &|member| {
+                strict(
+                    member,
+                    &[
+                        ("ttl", &ttl),
+                        ("store", &|store| in_set(store, &["keychain", "file"])),
+                    ],
+                    &[],
+                )
+            }),
+        ],
+        &["sources"],
+    )
+}
+
+/// The identity file of a stored identity.
+pub fn identity_accepted(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> bool {
+    let label = |member: &Value| {
+        member.as_str().is_some_and(|label| {
+            !label.is_empty()
+                && label.chars().count() <= MAX_NAME_BYTES
+                && label == label.trim_matches(is_js_space)
+                && !label.chars().any(|character| {
+                    character.is_control() || matches!(character, '\u{2028}' | '\u{2029}')
+                })
+        })
+    };
+    let grant = |member: &Value| {
+        strict(
+            member,
+            &[
+                ("to", &file_name),
+                ("features", &|features| {
+                    features.as_array().is_some_and(|list| {
+                        !list.is_empty()
+                            && list.iter().all(|feature| {
+                                in_set(
+                                    feature,
+                                    &["remote-control", "artifacts", "connectors", "server-tools"],
+                                )
+                            })
+                    })
+                }),
+            ],
+            &["to", "features"],
+        )
+    };
+    let anchors = |member: &Value| {
+        member.as_array().is_some_and(|list| {
+            !list.is_empty() && list.iter().all(|entry| anchor(entry, is_time_zone))
+        })
+    };
+    let fields: [(&str, Check<'_>); 11] = [
+        ("agent", &|member| in_set(member, &["claude", "codex"])),
+        ("$schema", &text),
+        ("name", &file_name),
+        ("label", &label),
+        ("defaultConfigProfile", &stored_name),
+        ("provider", &stored_name),
+        ("allowAmbientCredential", &boolean),
+        ("credential", &credential),
+        ("grants", &|member| {
+            member
+                .as_array()
+                .is_some_and(|grants| !grants.is_empty() && grants.iter().all(grant))
+        }),
+        ("toolLogins", &|member| {
+            record(
+                member,
+                |surface| {
+                    [
+                        "design",
+                        "claude-test",
+                        "pages",
+                        "triggers",
+                        "web-search",
+                        "web-fetch",
+                    ]
+                    .contains(&surface)
+                },
+                file_name,
+            )
+        }),
+        ("anchors", &anchors),
+    ];
+    strict(value, &fields, &["name"])
+}

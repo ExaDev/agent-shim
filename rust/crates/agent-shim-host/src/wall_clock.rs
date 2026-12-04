@@ -165,3 +165,8 @@ pub fn local_day(at_ms: f64, time_zone: &str) -> Result<String, ClockError> {
         civil.year, civil.month, civil.day
     ))
 }
+
+/// Whether `name` is an IANA time zone this build's database knows.
+pub fn is_time_zone(name: &str) -> bool {
+    TimeZone::get(name).is_ok()
+}

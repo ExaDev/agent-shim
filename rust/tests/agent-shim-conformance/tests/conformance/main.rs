@@ -256,6 +256,8 @@ fn registered(name: &str) -> bool {
             | "DirectoryRulesSchema.accepts"
             | "PortableConfigSchema.accepts"
             | "readConfigText"
+            | "GlobalConfigSchema.accepts"
+            | "IdentitySchema.accepts"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -1637,6 +1639,16 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 }
             },
         ),
+        "GlobalConfigSchema.accepts" => Some(json!(
+            agent_shim_core::config_schema::global_config_accepted(
+                args.first()?,
+                &agent_shim_host::is_time_zone
+            )
+        )),
+        "IdentitySchema.accepts" => Some(json!(agent_shim_core::config_schema::identity_accepted(
+            args.first()?,
+            &agent_shim_host::is_time_zone
+        ))),
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?
         ))),

@@ -1,5 +1,5 @@
 import { FileNameSchema, isFileName, isStoredName, profileFilePath, providerFilePath, requireNewProviderName, StoredNameSchema } from "../config/names";
-import { CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, EntriesSchema, PortableConfigSchema } from "../config/schema";
+import { CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, EntriesSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema } from "../config/schema";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -47,6 +47,8 @@ export const configTable: CaseTable = {
   "EntriesSchema.accepts": (value) => EntriesSchema.safeParse(value).success,
   "ConfigProfileSchema.accepts": (value) => ConfigProfileSchema.safeParse(value).success,
   "DirectoryRulesSchema.accepts": (value) => DirectoryRulesSchema.safeParse(value).success,
+  "GlobalConfigSchema.accepts": (value) => GlobalConfigSchema.safeParse(value).success,
+  "IdentitySchema.accepts": (value) => IdentitySchema.safeParse(value).success,
   "PortableConfigSchema.accepts": (value) => PortableConfigSchema.safeParse(value).success,
   readConfigText: (contents) => readConfigText(text(contents)),
   profileFilePath: (directory, name, from) => profileFilePath(text(directory), text(name), optionalText(from)),
