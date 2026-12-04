@@ -797,3 +797,37 @@ describe("the RoutedResponse tee the door's resolver applies", () => {
     });
   });
 });
+
+describe("the worker event tap", () => {
+  const WORKER_EVENTS_PATH = `/v1/code/sessions/${SESSION_ID}/worker/events`;
+  const CLIENT_EVENTS_PATH = `/v1/code/sessions/${SESSION_ID}/events`;
+  const batch = (payloads: readonly Record<string, unknown>[]): string => JSON.stringify({ worker_epoch: 1, events: payloads.map((payload) => ({ payload })) });
+
+  function tapped(): { readonly tracker: RcSessionTracker; readonly seen: { session: string; identity: string | undefined; payload: Record<string, unknown> }[] } {
+    const seen: { session: string; identity: string | undefined; payload: Record<string, unknown> }[] = [];
+    const tracker = createRcSessionTracker({
+      now: () => CLOCK_START_MS,
+      idleMs: RC_IDLE_EXPIRY_MS,
+      onWorkerEvent: (session, identity, payload) => {
+        seen.push({ session, identity, payload: { ...payload } });
+      },
+    });
+    return { tracker, seen };
+  }
+
+  it("hands each payload of an accepted worker batch to the tap with the session's attributed identity, in order", () => {
+    const { tracker, seen } = tapped();
+    exchange(tracker, { method: "POST", url: WORKER_EVENTS_PATH, authorization: "Bearer b", identity: "work", requestBody: batch([{ type: "assistant", uuid: "a1" }, { type: "result", uuid: "r1" }]) }).respond(HTTP_STATUS.ok);
+    expect(seen).toEqual([
+      { session: SESSION_ID, identity: "work", payload: { type: "assistant", uuid: "a1" } },
+      { session: SESSION_ID, identity: "work", payload: { type: "result", uuid: "r1" } },
+    ]);
+  });
+
+  it("tells the tap nothing of a refused batch, a client event write or a batch past the parse cap", () => {
+    const { tracker, seen } = tapped();
+    exchange(tracker, { method: "POST", url: WORKER_EVENTS_PATH, authorization: "Bearer b", identity: "work", requestBody: batch([{ type: "assistant", uuid: "a1" }]) }).respond(HTTP_STATUS.unauthorized);
+    exchange(tracker, { method: "POST", url: CLIENT_EVENTS_PATH, authorization: "Bearer b", identity: "work", requestBody: batch([{ type: "user", uuid: "u1" }]) }).respond(HTTP_STATUS.ok);
+    expect(seen).toEqual([]);
+  });
+});

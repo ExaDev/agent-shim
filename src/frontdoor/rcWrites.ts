@@ -481,6 +481,13 @@ async function deliverRcClientPayload(deps: RcControlRequestDeps, sessionId: str
 }
 
 /**
+ * Delivers one client-half payload to an observed session exactly as the session's own client would have written it, whatever its type: the write a mirror relays when a controller's web client sends a turn, a permission answer or an interrupt. The payload is delivered as given, so the caller has already addressed it to this session.
+ */
+export async function injectRcClientPayload(deps: RcControlRequestDeps, sessionId: string, payload: Record<string, unknown>): Promise<RcEventWriteResult> {
+  return await deliverRcClientPayload(deps, sessionId, payload, `deliver a relayed client event to session ${sessionId}`);
+}
+
+/**
  * Interrupts one observed session's running turn: the same documented client-half write the inject and answer paths perform, carrying the SDK's `control_request` envelope for the `interrupt` subtype, authenticated by the observed bearer and protocol headers. The result names the minted request id (the id the worker's `control_response` echoes on the stream) and the sequence numbers the real service assigned, or a verbose failure. A dial that cannot reach the API host is reported rather than thrown, so a caller with no exception handling still shows the user exactly what failed.
  */
 export async function interruptRcSession(deps: RcControlRequestDeps, sessionId: string): Promise<RcEventWriteResult> {

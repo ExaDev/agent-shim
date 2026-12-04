@@ -246,6 +246,8 @@ export interface RcSessionTrackerDeps {
   readonly onTransition?: (transition: RcSessionTransition) => void;
   /** Told when the tracker closes, so whatever its transitions feed stops waiting for more: the door's session event log ends its followers here. */
   readonly onClose?: () => void;
+  /** Told each payload of an accepted worker event batch, in order, with the identity the session's own requests were attributed to (undefined when none was): the tap the cross-login mirror reads, which never alters what the exchange forwards. */
+  readonly onWorkerEvent?: (session: string, identity: string | undefined, payload: Readonly<Record<string, unknown>>) => void;
   /** Where a failed sweep of idle sessions is logged; absent, the sweep's failure is dropped and the next sweep still runs. */
   readonly log?: (line: string) => void;
 }
@@ -736,6 +738,9 @@ export function createRcSessionTracker(deps: RcSessionTrackerDeps): RcSessionTra
       for (const payload of factsOfBody.payloads) {
         entryNow.liveTasks = applyAgentTaskEvent(entryNow.liveTasks, id, payload, now);
         noteInit(entryNow, payload);
+        if (bodyKind === "worker-events") {
+          deps.onWorkerEvent?.(id, entryNow.identity, payload);
+        }
       }
       entryNow.model = factsOfBody.model ?? entryNow.model;
       if (factsOfBody.idleSeconds !== undefined) {
