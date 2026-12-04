@@ -1015,7 +1015,12 @@
         {
           "args": [
             {
-              "$schema": "x"
+              "$object": [
+                [
+                  "$schema",
+                  "x"
+                ]
+              ]
             }
           ],
           "expect": {
@@ -1939,8 +1944,16 @@
         {
           "args": [
             {
-              "$schema": "x",
-              "rules": []
+              "$object": [
+                [
+                  "$schema",
+                  "x"
+                ],
+                [
+                  "rules",
+                  []
+                ]
+              ]
             }
           ],
           "expect": {
