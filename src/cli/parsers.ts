@@ -86,6 +86,16 @@ export function collectGrantFeature(value: string, previous: readonly GrantFeatu
   })];
 }
 
+/** Commander repeatable-option collector for `--session <id>`: each occurrence appends one Remote Control session id as `frontdoor rc list` shows it, and a value that is not a plain id is a usage error. */
+export function collectSessionId(value: string, previous: readonly string[] = []): string[] {
+  return [...previous, asInvalidArgument(() => {
+    if (!/^[A-Za-z0-9_-]+$/.test(value)) {
+      throw new Error(`"${value}" is not a session id (the cse_... ids \`agent-shim frontdoor rc list\` shows)`);
+    }
+    return value;
+  })];
+}
+
 /** Commander option parser for a share of a quota window in whole percent, 1 to 100. A malformed or out-of-range value is a usage error naming the option. */
 export function parseUtilisationPercent(value: string): number {
   return asInvalidArgument(() => {

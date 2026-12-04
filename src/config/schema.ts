@@ -886,10 +886,14 @@ export type GlobalConfig = z.infer<typeof GlobalConfigSchema>;
 /** Which identity a borrower chooses to serve one server-tool surface (`identity set --tool-login`), keyed by surface name and naming the lending identity by id: the surfaces a session reaches outside a grant's other three features, each served once, never merged, so a borrower picks exactly one login per surface. */
 export const ToolLoginsSchema = z.partialRecord(z.enum(TOOL_SURFACES), FileNameSchema);
 
-/** One grant on a lending identity: the borrowing identity's id and what it may use this login for. */
+/** The sessions a `remote-control` grant covers: every one (`"all"`, chosen explicitly with `--all-sessions`) or the listed session ids (`--session`). */
+export const GrantSessionsSchema = z.union([z.literal("all"), z.array(z.string().min(1)).min(1)]);
+
+/** One grant on a lending identity: the borrowing identity's id, what it may use this login for, and the sessions the `remote-control` feature covers. A grant holding that feature without `sessions` is stored as it is and covers no session (`doctor` names the command that scopes it). */
 export const IdentityGrantSchema = z.strictObject({
   to: FileNameSchema,
   features: z.array(z.enum(GRANT_FEATURES)).min(1),
+  sessions: GrantSessionsSchema.optional(),
 });
 
 export const IdentitySchema = z.strictObject({

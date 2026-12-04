@@ -136,7 +136,7 @@ export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
 
   /** Brings the session's mirrors in line with the grants as they stand now: opens one per controller lacking one, ends those whose grant is gone. */
   const reconcile = (sessionId: string, session: HubSession, title: string | undefined): void => {
-    const controllers = rcControllersOf(deps.identities(), session.identityId).map((controller) => controller.identityId);
+    const controllers = rcControllersOf(deps.identities(), session.identityId, sessionId).map((controller) => controller.identityId);
     for (const [controllerId, mirror] of [...session.mirrors]) {
       if (!controllers.includes(controllerId)) {
         session.mirrors.delete(controllerId);

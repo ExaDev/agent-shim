@@ -3,9 +3,9 @@ import { identityCacheKey } from "./credential";
 import { Option, type Command } from "commander";
 import { confirmRemoval, printJson, reportMutation, withExamples, type CommandDeps } from "./cli/commandDeps";
 import { addCredentialCacheOptions, cacheChange, collectCredentialSource, CREDENTIAL_SOURCE_SYNTAX, type CredentialCacheOptions } from "./cli/credentialOption";
-import { collectAnchor, collectGrantFeature, collectToolLoginAssignment, collectToolLoginSurface } from "./cli/parsers";
+import { collectAnchor, collectGrantFeature, collectSessionId, collectToolLoginAssignment, collectToolLoginSurface } from "./cli/parsers";
 import { TOOL_SURFACES, type ToolSurface } from "./toolLogins";
-import { GRANT_FEATURES, type GrantFeature, type IdentityGrant } from "./identityGrants";
+import { GRANT_FEATURES, describeGrantFeatures, type GrantFeature, type IdentityGrant } from "./identityGrants";
 import { CODEX_CATEGORIES } from "./codex/categories";
 import { loadClassification } from "./config/classify";
 import { CREDENTIAL_TARGETS, IdentitySchema, type Anchor, type CredentialSource, type CredentialTarget } from "./config/schema";
@@ -185,7 +185,7 @@ function toIdentityView(paths: LayoutPaths, { entry, read }: IdentityWithAccount
           allowAmbientCredential: entry.identity.allowAmbientCredential,
           ...(entry.identity.credential === undefined ? {} : { credential: summariseCredential(entry.identity.credential) }),
           ...(entry.identity.anchors === undefined ? {} : { anchors: entry.identity.anchors }),
-          ...(entry.identity.grants === undefined ? {} : { grants: entry.identity.grants.map((grant) => ({ to: nameOf(grant.to), features: grant.features })) }),
+          ...(entry.identity.grants === undefined ? {} : { grants: entry.identity.grants.map((grant) => ({ to: nameOf(grant.to), features: grant.features, ...(grant.sessions === undefined ? {} : { sessions: grant.sessions }) })) }),
           ...(entry.identity.toolLogins === undefined ? {} : { toolLogins: Object.fromEntries(Object.entries(entry.identity.toolLogins).map(([surface, lender]) => [surface, nameOf(lender)])) }),
         }
       : { problem: entry.problem, ...(entry.displaced === undefined ? {} : { displaced: entry.displaced }) }),
@@ -229,7 +229,7 @@ function formatIdentityLine(entry: IdentityListing, view: IdentityView, shared: 
   const provider = entry.identity.provider === undefined ? "" : ` (provider: ${entry.identity.provider})`;
   const ambient = entry.identity.allowAmbientCredential ? " [allows ambient credential]" : "";
   const credential = entry.identity.credential === undefined ? "" : ` [credential ${describeCredential(entry.identity.credential)}]`;
-  const grants = (view.grants ?? []).map((grant) => ` [lends to ${grant.to}: ${grant.features.join(", ")}]`).join("");
+  const grants = (view.grants ?? []).map((grant) => ` [lends to ${grant.to}: ${describeGrantFeatures(grant)}]`).join("");
   const toolLogins = Object.entries(view.toolLogins ?? {}).map(([surface, lender]) => ` [${surface} from ${lender}]`).join("");
   return `${marker}${named}${entry.identity.agent === "codex" ? " [codex]" : ""}${label}${defaultProfile}${provider}${ambient}${credential}${grants}${toolLogins}${account}${accountProblem}`;
 }
@@ -505,14 +505,24 @@ export function registerIdentityCommand(program: Command, deps: CommandDeps, ren
       .description("Let another identity's sessions use this identity's claude.ai login for the named features, through the front door. Nothing is lent until granted.")
       .requiredOption("--to <borrower>", "The identity whose sessions may use the login.")
       .requiredOption("--feature <feature>", `What the login may be used for (repeatable): ${GRANT_FEATURES.join(", ")}.`, collectGrantFeature)
+      .option("--session <id>", "For remote-control: a session this grant covers (repeatable), as `frontdoor rc list` shows it. Every session of the borrower is otherwise left alone.", collectSessionId)
+      .option("--all-sessions", "For remote-control: cover every session of the borrower, present and future, including any started for other work.")
       .option("--json", "Print the result as JSON.")
-      .action((lender: string, options: Readonly<{ to: string; feature: GrantFeature[]; json?: boolean }>) => {
-        const updated = grantIdentityLogin(paths, { lender, borrower: options.to }, options.feature);
+      .action((lender: string, options: Readonly<{ to: string; feature: GrantFeature[]; session?: string[]; allSessions?: boolean; json?: boolean }>) => {
+        if (options.allSessions === true && options.session !== undefined) {
+          throw new UsageError("Pass either --session or --all-sessions, not both.");
+        }
+        const sessions = options.allSessions === true ? "all" : options.session;
+        const updated = grantIdentityLogin(paths, { lender, borrower: options.to }, options.feature, sessions);
         reportMutation(options.json, { action: "updated", kind: "identity", name: lender, value: identityWriteView(updated) }, () => {
-          console.log(`Identity "${options.to}" may now use the login of "${lender}" for ${options.feature.join(", ")}.`);
+          console.log(`Identity "${options.to}" may now use the login of "${lender}" for ${options.feature.join(", ")}${sessions === undefined ? "" : sessions === "all" ? " (every session)" : ` (${sessions.join(", ")})`}.`);
         });
       }),
-    ["agent-shim identity grant personal --to work --feature artifacts --feature connectors"],
+    [
+      "agent-shim identity grant personal --to work --feature artifacts --feature connectors",
+      "agent-shim identity grant personal --to work --feature remote-control --session cse_01ABC",
+      "agent-shim identity grant personal --to work --feature remote-control --all-sessions",
+    ],
   );
 
   withExamples(
@@ -521,14 +531,16 @@ export function registerIdentityCommand(program: Command, deps: CommandDeps, ren
       .description("Stop another identity's sessions using this identity's claude.ai login, for the named features or for everything.")
       .requiredOption("--to <borrower>", "The identity whose grant is taken back.")
       .option("--feature <feature>", `What to stop (repeatable; everything when absent): ${GRANT_FEATURES.join(", ")}.`, collectGrantFeature)
+      .option("--session <id>", "Take only this session out of the remote-control scope (repeatable), leaving the rest of the grant.", collectSessionId)
       .option("--json", "Print the result as JSON.")
-      .action((lender: string, options: Readonly<{ to: string; feature?: GrantFeature[]; json?: boolean }>) => {
-        const updated = revokeIdentityLogin(paths, { lender, borrower: options.to }, options.feature);
+      .action((lender: string, options: Readonly<{ to: string; feature?: GrantFeature[]; session?: string[]; json?: boolean }>) => {
+        const updated = revokeIdentityLogin(paths, { lender, borrower: options.to }, options.feature, options.session);
         reportMutation(options.json, { action: "updated", kind: "identity", name: lender, value: identityWriteView(updated) }, () => {
-          console.log(`Identity "${options.to}" may no longer use the login of "${lender}" for ${options.feature === undefined ? "anything" : options.feature.join(", ")}.`);
+          const stopped = options.session !== undefined ? `remote-control for ${options.session.join(", ")}` : options.feature === undefined ? "anything" : options.feature.join(", ");
+          console.log(`Identity "${options.to}" may no longer use the login of "${lender}" for ${stopped}.`);
         });
       }),
-    ["agent-shim identity revoke personal --to work --feature connectors", "agent-shim identity revoke personal --to work"],
+    ["agent-shim identity revoke personal --to work --feature connectors", "agent-shim identity revoke personal --to work --feature remote-control --session cse_01ABC", "agent-shim identity revoke personal --to work"],
   );
 
   withExamples(

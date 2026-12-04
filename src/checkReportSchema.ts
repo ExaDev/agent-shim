@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CATEGORY_NAMES, CREDENTIAL_CACHE_STORES, CREDENTIAL_TARGETS, CredentialCacheSchema } from "./config/schema";
+import { CATEGORY_NAMES, CREDENTIAL_CACHE_STORES, CREDENTIAL_TARGETS, CredentialCacheSchema, GrantSessionsSchema } from "./config/schema";
 import { CLAUDE_VERSION_SOURCES } from "./launcher/claudeVersion";
 import { CONFIG_PROFILE_DECISION_SOURCES, IDENTITY_DECISION_SOURCES } from "./launcher/identity";
 import { ENCODING_AMBIGUITY_REASONS } from "./resolve/projects";
@@ -117,7 +117,7 @@ const CheckClaudeVersionSchema = z.strictObject({
 export const CheckReportJsonSchema = z.strictObject({
   identity: z.strictObject({ name: z.string().nullable(), source: z.enum(IDENTITY_DECISION_SOURCES) }),
   /** The logins other identities lend this one through the front door; absent when none does. */
-  borrowedLogins: z.readonly(z.array(z.strictObject({ from: z.string(), features: z.readonly(z.array(z.enum(GRANT_FEATURES))) }))).optional(),
+  borrowedLogins: z.readonly(z.array(z.strictObject({ from: z.string(), features: z.readonly(z.array(z.enum(GRANT_FEATURES))), sessions: z.readonly(GrantSessionsSchema).optional() }))).optional(),
   /** The pool ranking, when the launch named a pool instead of an identity. */
   pool: PoolPickReportSchema.optional(),
   configProfile: z.strictObject({ name: z.string().nullable(), source: z.enum(CONFIG_PROFILE_DECISION_SOURCES) }),

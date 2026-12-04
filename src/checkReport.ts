@@ -21,7 +21,7 @@ import { SHIPPED_CATEGORY_DEFAULTS, isHttpProvider, isRouterProvider, type Categ
 import { displayBaseUrl } from "./baseUrlDisplay";
 import { probeProviderReachability, realBaseUrlProbe, type BaseUrlProbe } from "./providerReachability";
 import { identityIdOf, listIdentities } from "./identityStore";
-import { loginsLentTo, type BorrowedLogin } from "./identityGrants";
+import { describeGrantFeatures, loginsLentTo, type BorrowedLogin } from "./identityGrants";
 import { formatCredentialSummary, identityCacheKey, summariseCredential, type CredentialCacheEnv, type CredentialSummary } from "./credential";
 import { resolveClaudeVersion, type PinnedClaudeVersion } from "./launcher/claudeVersion";
 import { describeCachedCredential, formatCachedCredentialState, type CachedCredentialState } from "./credentialCache";
@@ -447,7 +447,7 @@ export function formatCheckReport(report: CheckReport): string[] {
   const lines: string[] = [];
   lines.push(`Identity: ${report.identityName ?? "(none)"} (${report.identitySource})`);
   for (const loan of report.borrowedLogins ?? []) {
-    lines.push(`Borrows the login of ${loan.from} for ${loan.features.join(", ")}.`);
+    lines.push(`Borrows the login of ${loan.from} for ${describeGrantFeatures(loan)}.`);
   }
   if (report.poolPick !== undefined) {
     const top = report.poolPick.candidates.find((candidate) => candidate.identity === report.poolPick?.pick);

@@ -99,7 +99,7 @@ function setup(initial: readonly RcHubIdentity[], failures: Failures = {}): { re
   return { identities, byLogin, hub };
 }
 
-const grantTo = (to: string): { to: string; features: readonly ["remote-control"] } => ({ to, features: ["remote-control"] });
+const grantTo = (to: string, sessions: "all" | readonly string[] = "all"): { to: string; features: readonly ["remote-control"]; sessions: "all" | readonly string[] } => ({ to, features: ["remote-control"], sessions });
 
 describe("createRcMirrorHub", () => {
   it("mirrors a session to each identity that granted its identity remote-control, and relays its worker events", async () => {
@@ -198,5 +198,30 @@ describe("createRcMirrorHub", () => {
       await events(hub, 1);
       expect(byLogin.get("Bearer home")?.created).toHaveLength(2);
     });
+  });
+
+  it("mirrors only the sessions a grant names, never another session of the same identity", async () => {
+    const { byLogin, hub } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work", ["cse_named"])] }]);
+    hub.sessionStarted("cse_other", "work", "client work");
+    hub.sessionStarted("cse_named", "work", "named");
+    await settle();
+    expect(byLogin.get("Bearer home")?.created).toEqual(["named"]);
+  });
+
+  it("archives a named session's mirror on its next event once the grant stops naming it", async () => {
+    const { identities, byLogin, hub } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work", ["cse_named"])] }]);
+    hub.sessionStarted("cse_named", "work", undefined);
+    await settle();
+    identities.current = [{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work", ["cse_elsewhere"])] }];
+    hub.workerEvent("cse_named", { type: "assistant" });
+    await settle();
+    expect(byLogin.get("Bearer home")?.archived).toEqual(["mirror-of-Bearer home"]);
+  });
+
+  it("mirrors nothing for a remote-control grant that names no scope", async () => {
+    const { byLogin, hub } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [{ to: "work", features: ["remote-control"] }] }]);
+    hub.sessionStarted("cse_1", "work", undefined);
+    await settle();
+    expect(byLogin.size).toBe(0);
   });
 });

@@ -22,7 +22,7 @@ import { fileFaultCodeOf } from "./fileFaults";
 import { ignoresCase, sameDirectory } from "./sameDirectory";
 import { FARM_SUFFIX_PATTERN, IDENTITY_FILE, freeIdentityId, identityIdIn, identityNameIn, nameOfParsed, readIdentityRecords, textRecordsPort, type IdentityRecord } from "./identityRecords";
 import { liveLaunchesOn } from "./launcher/launchRecords";
-import { withGrant, withoutGrant, type GrantFeature, type IdentityGrant } from "./identityGrants";
+import { withGrant, withoutGrant, withoutGrantSessions, type GrantFeature, type GrantSessions, type IdentityGrant } from "./identityGrants";
 import { connectorProxyAuthorizationRewriter } from "./connectorProxyAuth";
 import { lendingBearer, toolSurfaceAuthorizationRewriter, type LentRequest, type ToolSurfaceAuthDeps } from "./toolSurfaceAuth";
 import { wiredMergeConnectorList as wiredMergeConnectorListFn } from "./connectorListMerge";
@@ -841,14 +841,21 @@ function changeIdentityGrants(paths: LayoutPaths, parties: IdentityGrantParties,
 
 /** Stores `grants` on the identity `id`, removing the field when none is left. */
 function writeIdentityGrants(paths: LayoutPaths, id: string, grants: readonly IdentityGrant[]): Identity {
-  return applyPatch(identityJsonPath(paths, id), IdentitySchema, { grants: grants.length === 0 ? undefined : grants.map((grant) => ({ to: grant.to, features: [...grant.features] })) });
+  return applyPatch(identityJsonPath(paths, id), IdentitySchema, { grants: grants.length === 0 ? undefined : grants.map((grant) => ({ to: grant.to, features: [...grant.features], ...(grant.sessions === undefined ? {} : { sessions: grant.sessions === "all" ? grant.sessions : [...grant.sessions] }) })) });
 }
 
 /**
- * Lets `parties.borrower` use `parties.lender`'s claude.ai login for `features`, adding to what it already holds. Throws `IdentityNotFoundError` when either identity does not exist, and `UsageError` when both are one identity or either runs Codex.
+ * Lets `parties.borrower` use `parties.lender`'s claude.ai login for `features`, adding to what it already holds. The `remote-control` feature must name its scope in `sessions` (`"all"` or the session ids it covers), and `sessions` is refused for any grant without that feature, because a grant that mirrors sessions must say which. Throws `IdentityNotFoundError` when either identity does not exist, and `UsageError` when both are one identity, either runs Codex, or the scope and the feature disagree.
  */
-export function grantIdentityLogin(paths: LayoutPaths, parties: IdentityGrantParties, features: readonly GrantFeature[], namesLock: IdentityNamesLockPorts = realIdentityNamesLockPorts): Identity {
-  return changeIdentityGrants(paths, parties, (grants, borrowerId) => withGrant(grants, borrowerId, features), namesLock);
+export function grantIdentityLogin(paths: LayoutPaths, parties: IdentityGrantParties, features: readonly GrantFeature[], sessions?: GrantSessions, namesLock: IdentityNamesLockPorts = realIdentityNamesLockPorts): Identity {
+  const holdsRemoteControl = features.includes("remote-control");
+  if (holdsRemoteControl && sessions === undefined) {
+    throw new UsageError("A remote-control grant must name the sessions it covers: pass --session <id> (repeatable, the ids `agent-shim frontdoor rc list` shows) or --all-sessions.");
+  }
+  if (!holdsRemoteControl && sessions !== undefined) {
+    throw new UsageError("--session and --all-sessions only apply to the remote-control feature.");
+  }
+  return changeIdentityGrants(paths, parties, (grants, borrowerId) => withGrant(grants, borrowerId, features, sessions), namesLock);
 }
 
 /**
@@ -867,10 +874,26 @@ export function setToolLogin(paths: LayoutPaths, borrowerName: string, surface: 
 }
 
 /**
- * Takes `features` from what `parties.borrower` may do with `parties.lender`'s login, or everything when `features` is undefined. Revoking what was never granted changes nothing. Throws as `grantIdentityLogin` does.
+ * Takes `features` from what `parties.borrower` may do with `parties.lender`'s login, or everything when `features` is undefined. With `sessionIds` it takes only those sessions out of the remote-control scope, leaving the rest of the grant; that needs a scope that names sessions, so a grant covering every session is refused (revoke the feature instead). Revoking what was never granted changes nothing. Throws as `grantIdentityLogin` does.
  */
-export function revokeIdentityLogin(paths: LayoutPaths, parties: IdentityGrantParties, features: readonly GrantFeature[] | undefined, namesLock: IdentityNamesLockPorts = realIdentityNamesLockPorts): Identity {
-  return changeIdentityGrants(paths, parties, (grants, borrowerId) => withoutGrant(grants, borrowerId, features), namesLock);
+export function revokeIdentityLogin(paths: LayoutPaths, parties: IdentityGrantParties, features: readonly GrantFeature[] | undefined, sessionIds?: readonly string[], namesLock: IdentityNamesLockPorts = realIdentityNamesLockPorts): Identity {
+  if (sessionIds === undefined) {
+    return changeIdentityGrants(paths, parties, (grants, borrowerId) => withoutGrant(grants, borrowerId, features), namesLock);
+  }
+  if (features?.some((feature) => feature !== "remote-control") === true) {
+    throw new UsageError("--session only applies to the remote-control feature.");
+  }
+  return changeIdentityGrants(
+    paths,
+    parties,
+    (grants, borrowerId) => {
+      if (grants.find((grant) => grant.to === borrowerId)?.sessions === "all") {
+        throw new UsageError(`Identity "${parties.borrower}" holds remote-control for every session of "${parties.lender}", so no session can be taken out of it: revoke the feature with --feature remote-control instead.`);
+      }
+      return withoutGrantSessions(grants, borrowerId, sessionIds);
+    },
+    namesLock,
+  );
 }
 
 /** The change `setIdentityCredential` makes: new sources and/or a new target for the credential block, or `false` to remove the block and return the identity to its stored login. */

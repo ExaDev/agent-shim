@@ -19,6 +19,7 @@ import { probeProviderReachabilities, realBaseUrlBatchProbe, type BaseUrlBatchPr
 import { pushNameFinding } from "./doctorNameFinding";
 import { currentCatalogueSettings, pushCatalogueRedirectFinding } from "./doctorCatalogueRedirect";
 import { pushKeychainFindings } from "./doctorKeychain";
+import { grantScopeProblem } from "./identityGrants";
 import { pushFarmLinkFindings, type DoctorFarmLinksInput } from "./doctorFarmLinks";
 import { danglingFarmLinks } from "./launcher/farm";
 import { providersWithRedirectedCatalogue } from "./frontdoor/catalogueFailures";
@@ -670,6 +671,13 @@ export function runDoctor(params: RunDoctorParams): DoctorReport {
     for (const grant of validated.data.grants ?? []) {
       if (!identityIds.has(grant.to)) {
         push("identity", "warn", `${entry.name} lends its login to identity id "${grant.to}", which does not exist. Remove that entry from its identity.json.`, entry.name);
+      }
+      if (grantScopeProblem(grant) === "missing-scope") {
+        const borrowerName = params.identities.find((candidate) => candidate.id === grant.to)?.name ?? grant.to;
+        push("identity", "warn", `${entry.name} grants remote-control to "${borrowerName}" without naming the sessions it covers, so it covers none. Run \`agent-shim identity grant ${entry.name} --to ${borrowerName} --feature remote-control --session <id>\` (ids from \`agent-shim frontdoor rc list\`) or add \`--all-sessions\`.`, entry.name);
+      }
+      if (grantScopeProblem(grant) === "scope-without-feature") {
+        push("identity", "warn", `${entry.name} names remote-control sessions for identity id "${grant.to}" without granting the remote-control feature, so they cover nothing. Remove \`sessions\` from that entry in its identity.json.`, entry.name);
       }
     }
     for (const [surface, lenderId] of Object.entries(validated.data.toolLogins ?? {})) {

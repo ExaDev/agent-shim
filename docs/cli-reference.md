@@ -65,8 +65,8 @@ agent-shim identity set <name> [--credential <source>]... [--credential-target <
 agent-shim identity set <name> [--anchor <days>@<HH:MM>[/<zone>]]... [--no-anchor]
 agent-shim identity set <name> [--credential-cache] [--credential-cache-ttl <ttl>] [--credential-cache-store <keychain|file>] [--no-credential-cache]
 agent-shim identity set <name> [--tool-login <surface>=<lender>]... [--clear-tool-login <surface>]...   # serve one server-tool surface (design, claude-test, pages, triggers, web-search, web-fetch) from a granted lender's login instead of its own
-agent-shim identity grant <lender> --to <borrower> --feature <remote-control|artifacts|connectors|server-tools>... [--json]   # let the borrower's sessions use the lender's claude.ai login
-agent-shim identity revoke <lender> --to <borrower> [--feature <feature>]... [--json]   # take back the named features, or everything
+agent-shim identity grant <lender> --to <borrower> --feature <remote-control|artifacts|connectors|server-tools>... [--session <id>... | --all-sessions] [--json]   # let the borrower's sessions use the lender's claude.ai login; remote-control needs --session or --all-sessions
+agent-shim identity revoke <lender> --to <borrower> [--feature <feature>]... [--session <id>...] [--json]   # take back the named features, or everything; --session takes single sessions out of a remote-control scope
 agent-shim identity remove <name> [--yes] [--json]   # deletes the directory, its stored token, its cached credential (never one recorded for another identity whose id names the same file; one cached before owners were recorded names no owner and is deleted whichever identity whose id names that file cached it) and its usage snapshot
 agent-shim identity rename <old> <new> [--id | --move] [--dry-run | --move --discard-journal] [--json]   # without --move the name alone changes, and --id takes <old> as the identity's id; see the configuration model
 agent-shim identity use <name>
