@@ -19,7 +19,7 @@ import { HEADROOM_POLL_MS } from "../headroom/supervisor";
 import { requestAccountMove } from "../supervise/registry";
 import { createTargetObservationStore } from "../selection/targetStore";
 import { checkForUpdate } from "../update/commands";
-import { createIdentityNameReader, identityDirectoryOfName, identityIdOf, identityLabeller, listAnchoredIdentities, listIdentities, usageSnapshotOfName, wiredAuthorizationRewriter, wiredLendWebSearch, wiredMergeConnectorList } from "../identityStore";
+import { createIdentityNameReader, identityDirectoryOfName, identityIdOf, identityLabeller, listAnchoredIdentities, listIdentities, usageSnapshotOfName, wiredAuthorizationRewriter, wiredConnectorLending, wiredLendWebSearch } from "../identityStore";
 import { readJobs } from "../jobStore";
 import { refreshStalePoolMembers } from "../launcher/poolRefresh";
 import { ANTHROPIC_USAGE_FRESHNESS_MS } from "../usage/anthropicUsageRefresh";
@@ -244,6 +244,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
   // The served CCR surface itself, with the mode's one ownership discriminator: a CONNECT tunnel is a self-hosted session's when its launch runs the minted identity, and a redirected connection when the process holding its other end descends from such a launch.
   // The door's in-memory view of the session registry, which the listeners' admission and the route resolver's per-launch models lookup both answer from: the supervisor's tick refreshes it, and only an id the view does not hold is looked up in the registry directory.
   const sessionRegistry = createLiveSessionRegistry({ fs: realFarmFs, sessionsDir: paths.frontdoorSessionsDir });
+  const connectorLending = wiredConnectorLending(paths, sessionRegistry.identityOf, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, log);
   const rcSelfHostSurface = rcSelfHost ? createRealRcSelfHostSurface(paths, process.pid, process.env, sessionRegistry.claudeVersionOf, log, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }) : undefined;
   // The Remote Control session record: one per door process, in memory only, fed by every resolved route's served exchanges. Wrapping the resolver (rather than any one listener) is what lets whichever pipeline serves a `/v1/code/sessions` exchange observe it, and the wrapper is inert for every path outside the Remote Control prefix. The client credential and the stream's sequence cursor are the two parts that must outlive the process (a session outlives any one door generation, only client-half calls state the OAuth bearer, and a generation that lost the cursor would re-read the stream from its head), so both are persisted per session in one owner-only file and read back by whichever generation needs them.
   const rcCredentialStore = createRcCredentialStore(realFarmFs, paths.frontdoorRcCredentialsDir);
@@ -505,7 +506,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
     headroomDecision,
     custody: createCredentialCustody(() => randomUUID()),
     log,
-    mergeConnectorList: wiredMergeConnectorList(paths, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, log),
+    mergeConnectorList: connectorLending.mergeConnectorList,
     lendWebSearch: wiredLendWebSearch(paths, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, logLent),
   });
 
@@ -720,7 +721,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
           },
           leafFor,
           upstreamFor: (host) => ({ host, port: HTTPS_PORT, tls: true }),
-          rewriteForwardedAuthorization: wiredAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, logLent, { apiBase: `https://${CONNECT_INTERCEPT_HOST}`, log }),
+          rewriteForwardedAuthorization: wiredAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, connectorLending.proxyRewriter, logLent, { apiBase: `https://${CONNECT_INTERCEPT_HOST}`, log }),
           isLiveCapability: isLiveToken,
           ...(wantedTransparentPort === undefined || Number.isNaN(wantedTransparentPort) ? {} : { transparentPort: wantedTransparentPort, ...(transparentCapability === undefined ? {} : { transparentCapability }) }),
           limits: CONNECT_LIMITS,

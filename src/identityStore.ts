@@ -23,9 +23,11 @@ import { ignoresCase, sameDirectory } from "./sameDirectory";
 import { FARM_SUFFIX_PATTERN, IDENTITY_FILE, freeIdentityId, identityIdIn, identityNameIn, nameOfParsed, readIdentityRecords, textRecordsPort, type IdentityRecord } from "./identityRecords";
 import { liveLaunchesOn } from "./launcher/launchRecords";
 import { withGrant, withoutGrant, withoutGrantSessions, type GrantFeature, type GrantSessions, type IdentityGrant } from "./identityGrants";
+import { connectorLendersOf } from "./connectorGrants";
+import { createConnectorOwners } from "./connectorOwners";
 import { connectorProxyAuthorizationRewriter } from "./connectorProxyAuth";
 import { lendingBearer, toolSurfaceAuthorizationRewriter, type LentRequest, type ToolSurfaceAuthDeps } from "./toolSurfaceAuth";
-import { wiredMergeConnectorList as wiredMergeConnectorListFn } from "./connectorListMerge";
+import { createLenderConnectorIdLookup, wiredMergeConnectorList as wiredMergeConnectorListFn } from "./connectorListMerge";
 import type { ConnectServerConfig } from "./frontdoor/connect";
 import { artifactAuthorizationRewriter } from "./artifactLending";
 import { realArtifactHttp } from "./artifactHttp";
@@ -675,14 +677,7 @@ const CONNECTOR_LENDER_LOGIN_GRACE_MS = 30000;
 /**
  * The door's whole `rewriteForwardedAuthorization`: the connector-proxy swap and the first-party tool-surface swap over the same grants, each answering only for its own host and paths, so the first answer wins and a request neither claims is left as the client sent it.
  */
-export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, loginPorts: LenderLoginPorts, onLent?: (lent: LentRequest) => void, artifacts?: { readonly apiBase: string; readonly log?: (line: string) => void }): NonNullable<ConnectServerConfig["rewriteForwardedAuthorization"]> {
-  const connector = connectorProxyAuthorizationRewriter({
-    identityOfToken,
-    identities: () => listIdentities(paths).flatMap((entry) => (entry.problem === undefined ? [{ id: entry.id, name: entry.name, grants: entry.identity.grants }] : [])),
-    identitiesDir: paths.identitiesDir,
-    loginPorts,
-    now: Date.now,
-  });
+export function wiredAuthorizationRewriter(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, loginPorts: LenderLoginPorts, connector: ReturnType<typeof connectorProxyAuthorizationRewriter>, onLent?: (lent: LentRequest) => void, artifacts?: { readonly apiBase: string; readonly log?: (line: string) => void }): NonNullable<ConnectServerConfig["rewriteForwardedAuthorization"]> {
   const tools = toolSurfaceAuthorizationRewriter({ identityOfToken, ...toolSurfaceLendingDeps(paths, loginPorts, onLent) });
   const artifactRewriter =
     artifacts === undefined
@@ -721,25 +716,36 @@ export function wiredLendWebSearch(paths: LayoutPaths, loginPorts: LenderLoginPo
 }
 
 /**
- * `PipelineDeps.mergeConnectorList` wired to this machine: every identity's grants read fresh from `paths` for who currently lends `connectors` to whom, and each lender's own stored login read on demand (never cached across requests, since a grant or a login can change between them) for the bearer each lender's list is fetched with.
+ * The door's connector lending, built once so the list merge and the proxy swap share what they learn: the merge records which login owns each connector id it serves (`PipelineDeps.mergeConnectorList`), and the swap (`proxyRewriter`, a `rewriteForwardedAuthorization` hook for the connector-proxy host) reads it to send a lent connector's call on its lender's bearer. Lent connectors keep their real ids, because Claude Code drops a list entry whose id is not one of the service's own.
  */
-export function wiredMergeConnectorList(paths: LayoutPaths, apiBase: string, loginPorts: LenderLoginPorts, log?: (line: string) => void): (identityId: string | undefined, bodyText: string) => Promise<string> {
-  return wiredMergeConnectorListFn({
-    httpGet: realQuotaHttpGet,
-    apiBase,
-    nameOf: (identityId) => listIdentities(paths).find((entry) => entry.id === identityId)?.name ?? identityId,
-    ...(log === undefined ? {} : { log }),
-    connectorLenders: (borrowerId) =>
-      listIdentities(paths).flatMap((entry) =>
-        entry.problem === undefined && entry.id !== borrowerId && entry.identity.grants?.some((grant) => grant.to === borrowerId && grant.features.includes("connectors")) === true
-          ? [{ identityId: entry.id, name: entry.name }]
-          : [],
-      ),
-    lenderBearer: async (identityId) => {
-      const login = await readLenderLogin(loginPorts, paths.identitiesDir, identityId);
-      return login !== undefined && lenderLoginUsable(login, Date.now(), CONNECTOR_LENDER_LOGIN_GRACE_MS) ? login.token : undefined;
-    },
-  });
+export function wiredConnectorLending(paths: LayoutPaths, identityOfToken: (token: string) => string | undefined, apiBase: string, loginPorts: LenderLoginPorts, log?: (line: string) => void): { readonly mergeConnectorList: (identityId: string | undefined, bodyText: string) => Promise<string>; readonly proxyRewriter: ReturnType<typeof connectorProxyAuthorizationRewriter> } {
+  const owners = createConnectorOwners();
+  const identities = (): readonly { readonly id: string; readonly name: string; readonly grants: readonly IdentityGrant[] | undefined }[] =>
+    listIdentities(paths).flatMap((entry) => (entry.problem === undefined ? [{ id: entry.id, name: entry.name, grants: entry.identity.grants }] : []));
+  const lenderBearer = async (identityId: string): Promise<string | undefined> => {
+    const login = await readLenderLogin(loginPorts, paths.identitiesDir, identityId);
+    return login !== undefined && lenderLoginUsable(login, Date.now(), CONNECTOR_LENDER_LOGIN_GRACE_MS) ? login.token : undefined;
+  };
+  return {
+    mergeConnectorList: wiredMergeConnectorListFn({
+      httpGet: realQuotaHttpGet,
+      apiBase,
+      nameOf: (identityId) => listIdentities(paths).find((entry) => entry.id === identityId)?.name ?? identityId,
+      ...(log === undefined ? {} : { log }),
+      connectorLenders: (borrowerId) => connectorLendersOf(identities(), borrowerId),
+      lenderBearer,
+      owners,
+    }),
+    proxyRewriter: connectorProxyAuthorizationRewriter({
+      identityOfToken,
+      identities,
+      identitiesDir: paths.identitiesDir,
+      loginPorts,
+      now: Date.now,
+      owners,
+      lenderConnectorIds: createLenderConnectorIdLookup({ httpGet: realQuotaHttpGet, apiBase, lenderBearer, now: Date.now }),
+    }),
+  };
 }
 
 /** Every identity that has anchors, with them and its id and name, read from each `identity.json` fresh. An identity whose file cannot be read is left out, as `listIdentities` reports it separately. */

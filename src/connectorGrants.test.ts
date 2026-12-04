@@ -1,66 +1,74 @@
 import { describe, expect, it } from "vitest";
 
-import { connectorBearerLender, connectorProxyPathFor, connectorProxyServerId, decodeLenderConnectorId, encodeLenderConnectorId, mergeConnectorLists } from "./connectorGrants";
+import { connectorLendersOf, connectorProxyServerId, mergeConnectorLists } from "./connectorGrants";
 
-const OBSERVED_REAL_ID_SUFFIX_LENGTH = 24;
-
-describe("connector id encoding", () => {
-  it("round-trips, and decodes nothing for a plain id", () => {
-    const encoded = encodeLenderConnectorId("home", "mcpsrv_abc123");
-    expect(decodeLenderConnectorId(encoded)).toEqual({ lenderId: "home", realId: "mcpsrv_abc123" });
-    expect(decodeLenderConnectorId("mcpsrv_abc123")).toBeUndefined();
-  });
-
-  it("never collides with an id naming a lender whose own id contains the separator by accident of a real id's shape", () => {
-    // A real id was observed as a fixed 31-character alphabet with no ':'; a decode on one of those finds no marker and returns undefined.
-    expect(decodeLenderConnectorId("mcpsrv_" + "a".repeat(OBSERVED_REAL_ID_SUFFIX_LENGTH))).toBeUndefined();
-  });
-});
+const REAL_ID_SHAPE = /^mcpsrv_[0-9A-Za-z]+$/;
 
 describe("mergeConnectorLists", () => {
-  it("folds each lender's list in with a re-encoded id and a suffixed display name, and leaves the borrower's own untouched", () => {
-    const merged = mergeConnectorLists(
-      [{ id: "mcpsrv_own", display_name: "Own" }],
-      [{ identity: "home", name: "home", data: [{ id: "mcpsrv_lent", display_name: "Lent" }] }],
+  it("keeps a lender's own id and marks only its display name, leaving the borrower's own untouched", () => {
+    const { data } = mergeConnectorLists(
+      [{ id: "mcpsrv_01Own", display_name: "Own" }],
+      [{ identity: "home", name: "home", data: [{ id: "mcpsrv_01Lent", display_name: "Lent" }] }],
     );
-    expect(merged).toEqual([
-      { id: "mcpsrv_own", display_name: "Own" },
-      { id: encodeLenderConnectorId("home", "mcpsrv_lent"), display_name: "claude.ai Lent (home)" },
+    expect(data).toEqual([
+      { id: "mcpsrv_01Own", display_name: "Own" },
+      { id: "mcpsrv_01Lent", display_name: "Lent (home)" },
     ]);
+    expect(data.every((entry) => REAL_ID_SHAPE.test(entry.id))).toBe(true);
   });
 
   it("names every lender's name beside its own entries when there is more than one", () => {
-    const merged = mergeConnectorLists([], [
-      { identity: "home", name: "home", data: [{ id: "a" }] },
-      { identity: "spare", name: "spare", data: [{ id: "a" }] },
+    const { data } = mergeConnectorLists([], [
+      { identity: "home", name: "home", data: [{ id: "mcpsrv_01A", display_name: "a" }] },
+      { identity: "spare", name: "spare", data: [{ id: "mcpsrv_01B", display_name: "a" }] },
     ]);
-    expect(merged.map((entry) => entry.display_name)).toEqual(["claude.ai a (home)", "claude.ai a (spare)"]);
+    expect(data.map((entry) => entry.display_name)).toEqual(["a (home)", "a (spare)"]);
+  });
+
+  it("names who owns each id, the borrower for its own and the lender for what it lent", () => {
+    const { owners } = mergeConnectorLists(
+      [{ id: "mcpsrv_01Own" }],
+      [{ identity: "home", name: "home", data: [{ id: "mcpsrv_01Lent" }] }],
+    );
+    expect(owners.get("mcpsrv_01Own")).toEqual({ kind: "own" });
+    expect(owners.get("mcpsrv_01Lent")).toEqual({ kind: "lent", lenderId: "home" });
+  });
+
+  it("leaves out an entry whose id the list already holds, so an id never has two owners and the borrower's wins", () => {
+    const { data, owners } = mergeConnectorLists(
+      [{ id: "mcpsrv_01Same", display_name: "Own" }],
+      [
+        { identity: "home", name: "home", data: [{ id: "mcpsrv_01Same", display_name: "Lent" }, { id: "mcpsrv_01Only", display_name: "Only" }] },
+        { identity: "spare", name: "spare", data: [{ id: "mcpsrv_01Only", display_name: "Only" }] },
+      ],
+    );
+    expect(data.map((entry) => entry.id)).toEqual(["mcpsrv_01Same", "mcpsrv_01Only"]);
+    expect(owners.get("mcpsrv_01Same")).toEqual({ kind: "own" });
+    expect(owners.get("mcpsrv_01Only")).toEqual({ kind: "lent", lenderId: "home" });
   });
 });
 
-describe("connectorBearerLender", () => {
-  const identities = [{ id: "home", name: "home", grants: [{ to: "work", features: ["connectors" as const] }] }, { id: "work", name: "work" }];
+describe("connectorLendersOf", () => {
+  const identities = [
+    { id: "home", name: "home", grants: [{ to: "work", features: ["connectors" as const] }] },
+    { id: "spare", name: "spare", grants: [{ to: "work", features: ["artifacts" as const] }] },
+    { id: "work", name: "work", grants: [{ to: "work", features: ["connectors" as const] }] },
+  ];
 
-  it("names the lender for an id it encoded, while the grant still covers connectors", () => {
-    expect(connectorBearerLender(encodeLenderConnectorId("home", "real"), "work", identities)).toEqual({ lenderId: "home", realId: "real" });
+  it("names the identities whose grant to the borrower covers connectors, never the borrower itself or a lender of another feature", () => {
+    expect(connectorLendersOf(identities, "work")).toEqual([{ identityId: "home", name: "home" }]);
   });
 
-  it("is undefined for the borrower's own id, and for a lender id the grant no longer covers", () => {
-    expect(connectorBearerLender("mcpsrv_own", "work", identities)).toBeUndefined();
-    expect(connectorBearerLender(encodeLenderConnectorId("home", "real"), "spare", identities)).toBeUndefined();
+  it("is empty for a borrower no grant names", () => {
+    expect(connectorLendersOf(identities, "stranger")).toEqual([]);
   });
 });
 
-describe("connectorProxyServerId and connectorProxyPathFor", () => {
+describe("connectorProxyServerId", () => {
   it("reads the id out of a proxy call's path, and nothing from any other path", () => {
     expect(connectorProxyServerId("/v1/mcp/mcpsrv_abc")).toBe("mcpsrv_abc");
     expect(connectorProxyServerId("/v1/mcp/mcpsrv_abc?x=1")).toBe("mcpsrv_abc");
     expect(connectorProxyServerId("/v1/other")).toBeUndefined();
     expect(connectorProxyServerId(undefined)).toBeUndefined();
-  });
-
-  it("swaps only the id segment, keeping the query string and leaving a non-matching path alone", () => {
-    expect(connectorProxyPathFor("/v1/mcp/encoded?x=1", "real")).toBe("/v1/mcp/real?x=1");
-    expect(connectorProxyPathFor("/v1/other", "real")).toBe("/v1/other");
   });
 });

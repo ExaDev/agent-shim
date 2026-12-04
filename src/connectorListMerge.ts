@@ -1,5 +1,6 @@
 import { HTTP_STATUS } from "./codex/http";
 import { mergeConnectorLists, type ConnectorEntry } from "./connectorGrants";
+import type { ConnectorOwner, ConnectorOwners } from "./connectorOwners";
 
 /** Whether `entry` carries the one field `ConnectorEntry` requires, every other field of it being optional. */
 function isConnectorEntry(entry: unknown): entry is ConnectorEntry {
@@ -52,7 +53,7 @@ export async function fetchLenderConnectors(httpGet: ConnectorListHttpGet, apiBa
 /**
  * The borrower's own `GET /v1/mcp_servers` response body, with every current lender's list folded in: fetches each lender's own list in parallel with its own bearer, merges what answered (`mergeConnectorLists`), and leaves the borrower's `data` alone, and the whole body untouched, when there are no lenders or the body does not parse as the documented shape. Errors from a lender's own fetch are already absorbed by `fetchLenderConnectors`; this function itself never throws, since a borrower's own list is always safe to serve even when no lender's merged in.
  */
-export async function mergedConnectorListBody(borrowerBodyText: string, lenders: readonly { readonly identityId: string; readonly name: string; readonly bearer: string }[], deps: { readonly httpGet: ConnectorListHttpGet; readonly apiBase: string; readonly report?: ConnectorMergeReport }): Promise<string> {
+export async function mergedConnectorListBody(borrowerBodyText: string, lenders: readonly { readonly identityId: string; readonly name: string; readonly bearer: string }[], deps: { readonly httpGet: ConnectorListHttpGet; readonly apiBase: string; readonly report?: ConnectorMergeReport; readonly onOwners?: (owners: ReadonlyMap<string, ConnectorOwner>) => void }): Promise<string> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(borrowerBodyText);
@@ -78,7 +79,9 @@ export async function mergedConnectorListBody(borrowerBodyText: string, lenders:
       deps.report?.log(`lent connectors for ${deps.report.borrower} on ${lender.name}'s login`);
     }
   }
-  return JSON.stringify({ ...parsed, data: mergeConnectorLists(borrowerData, fetched) });
+  const merged = mergeConnectorLists(borrowerData, fetched);
+  deps.onOwners?.(merged.owners);
+  return JSON.stringify({ ...parsed, data: merged.data });
 }
 
 /** The ports `mergeConnectorList`'s wiring needs beyond the identity grants already in scope: the HTTP getter and the API host, and a way to read a lender's current login. */
@@ -91,6 +94,8 @@ export interface ConnectorListMergeDeps {
   readonly lenderBearer: (identityId: string) => Promise<string | undefined>;
   /** An identity's name, for the lines the merge logs. */
   readonly nameOf: (identityId: string) => string;
+  /** What the door remembers about who owns each connector of a borrower's list, filled from every list the merge serves and read by the proxy path. */
+  readonly owners: ConnectorOwners;
   /** The door's log: every lender left out, every list not merged and every lender that served a list is reported here. */
   readonly log?: (line: string) => void;
 }
@@ -117,6 +122,32 @@ export function wiredMergeConnectorList(deps: ConnectorListMergeDeps): (identity
       return bodyText;
     }
     const report = deps.log === undefined ? {} : { report: { borrower: deps.nameOf(identityId), log: deps.log } };
-    return await mergedConnectorListBody(bodyText, lenders, { httpGet: deps.httpGet, apiBase: deps.apiBase, ...report });
+    return await mergedConnectorListBody(bodyText, lenders, { httpGet: deps.httpGet, apiBase: deps.apiBase, ...report, onOwners: (owners) => {
+      deps.owners.remember(identityId, owners);
+    } });
+  };
+}
+
+/** How long one lender's connector ids stay known to the proxy path, so a borrower's own connector never costs a fetch of every lender's list on each call. */
+const LENDER_CONNECTOR_IDS_TTL_MS = 60000;
+
+/**
+ * The ids of a lender's own connectors, fetched with the lender's own bearer and kept for `LENDER_CONNECTOR_IDS_TTL_MS`; undefined when the lender's login cannot be read or its list cannot be fetched (not remembered, so the next call tries again). This is how a proxy call for an id the door never saw listed (the door restarted while the session kept its list) finds the lender that owns it.
+ */
+export function createLenderConnectorIdLookup(deps: { readonly httpGet: ConnectorListHttpGet; readonly apiBase: string; readonly lenderBearer: (identityId: string) => Promise<string | undefined>; readonly now: () => number }): (lenderId: string) => Promise<ReadonlySet<string> | undefined> {
+  const remembered = new Map<string, { readonly ids: ReadonlySet<string>; readonly until: number }>();
+  return async (lenderId) => {
+    const held = remembered.get(lenderId);
+    if (held !== undefined && held.until > deps.now()) {
+      return held.ids;
+    }
+    const bearer = await deps.lenderBearer(lenderId);
+    const entries = bearer === undefined ? undefined : await fetchLenderConnectors(deps.httpGet, deps.apiBase, bearer);
+    if (entries === undefined) {
+      return undefined;
+    }
+    const ids = new Set(entries.map((entry) => entry.id));
+    remembered.set(lenderId, { ids, until: deps.now() + LENDER_CONNECTOR_IDS_TTL_MS });
+    return ids;
   };
 }
