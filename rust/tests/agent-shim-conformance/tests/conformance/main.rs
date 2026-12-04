@@ -13,6 +13,7 @@ use agent_shim_core::activity::{
 };
 use agent_shim_core::bar_grid::{BarCell, BarUnit, layout_bar_grid};
 use agent_shim_core::colour::{ColourSetting, blend_rgb, rgb_of_hex, rgb_of_setting};
+use agent_shim_core::context_frame::context_frame_of;
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::elements::{
     Context, account_segment, added_dirs_row, advisor_segment, agents_row, compactions_row,
@@ -132,6 +133,7 @@ fn registered(name: &str) -> bool {
             | "compactUnits"
             | "parseIsoMs"
             | "readIdentityScript"
+            | "contextFrameScript"
             | "customLine"
             | "readTranscriptScript"
             | "activityLimits"
@@ -773,10 +775,13 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "parseIsoMs" => {
             Some(parse_iso_ms(args.first()?.as_str()?).map_or(Value::Null, |ms| json!(ms)))
         }
+        "contextFrameScript" => Some(context_frame_script(args.first()?)),
         "readIdentityScript" => {
             let spec = args.first()?;
             let ports = MemoryPorts {
                 files: Default::default(),
+                modified: Default::default(),
+                clock: Default::default(),
                 reads: Default::default(),
             };
             if spec["missing"].as_bool() != Some(true) {
@@ -1261,6 +1266,10 @@ impl Ports for FakePorts {
         "/srv/state".to_owned()
     }
 
+    fn absolute_path(&self, path: &str) -> String {
+        resolve_path("/work/test", path)
+    }
+
     fn entry_kind(&self, path: &str) -> Option<EntryKind> {
         self.entries
             .iter()
@@ -1353,6 +1362,8 @@ fn activity_records(items: &Value) -> Vec<Value> {
 /// An in-memory file tree for the reader's cases, with a log of the ranges read.
 struct MemoryPorts {
     files: std::cell::RefCell<std::collections::BTreeMap<String, Vec<u8>>>,
+    modified: std::cell::RefCell<std::collections::BTreeMap<String, f64>>,
+    clock: std::cell::Cell<f64>,
     reads: std::cell::RefCell<Vec<(u64, u64)>>,
 }
 
@@ -1431,16 +1442,26 @@ impl Ports for MemoryPorts {
         self.files
             .borrow_mut()
             .insert(path.to_owned(), text.as_bytes().to_vec());
+        self.modified
+            .borrow_mut()
+            .insert(path.to_owned(), self.clock.get());
     }
 
     fn remove_path(&self, path: &str) {
         self.files
             .borrow_mut()
             .retain(|file, _| file != path && !file.starts_with(&format!("{path}/")));
+        self.modified
+            .borrow_mut()
+            .retain(|file, _| file != path && !file.starts_with(&format!("{path}/")));
     }
 
     fn state_directory(&self) -> String {
         "/state/test".to_owned()
+    }
+
+    fn absolute_path(&self, path: &str) -> String {
+        resolve_path("/work/test", path)
     }
 
     fn entry_kind(&self, path: &str) -> Option<EntryKind> {
@@ -1458,8 +1479,8 @@ impl Ports for MemoryPorts {
             .then(|| path.to_owned())
     }
 
-    fn modified_at_ms(&self, _path: &str) -> Option<f64> {
-        None
+    fn modified_at_ms(&self, path: &str) -> Option<f64> {
+        self.modified.borrow().get(path).copied()
     }
 }
 
@@ -1497,6 +1518,8 @@ fn read_transcript_script(script: &Value) -> Value {
         .collect();
     let ports = MemoryPorts {
         files: Default::default(),
+        modified: Default::default(),
+        clock: Default::default(),
         reads: Default::default(),
     };
     let mut text = String::new();
@@ -1516,6 +1539,7 @@ fn read_transcript_script(script: &Value) -> Value {
                 .insert(TRANSCRIPT_PATH.to_owned(), text.as_bytes().to_vec());
         }
         ports.reads.borrow_mut().clear();
+        ports.clock.set(step["nowMs"].as_f64().unwrap_or(0.0));
         let facts = read_transcript(
             &ports,
             &env,
@@ -1533,4 +1557,103 @@ fn read_transcript_script(script: &Value) -> Value {
         );
     }
     Value::Array(results)
+}
+
+/// `path` resolved against `base` as `path.resolve` resolves it: an absolute path is only normalised, `.` and empty segments are dropped and `..` takes the segment before it.
+fn resolve_path(base: &str, path: &str) -> String {
+    let joined = if path.starts_with('/') {
+        path.to_owned()
+    } else {
+        format!("{base}/{path}")
+    };
+    let mut parts: Vec<&str> = Vec::new();
+    for part in joined.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    format!("/{}", parts.join("/"))
+}
+
+/// Runs the steps a case describes against an in-memory file tree whose files are stamped with the time of the step that wrote them, and gives for each the frame drawn and the files kept.
+fn context_frame_script(script: &Value) -> Value {
+    let ports = MemoryPorts {
+        files: Default::default(),
+        modified: Default::default(),
+        clock: Default::default(),
+        reads: Default::default(),
+    };
+    for seed in script["seeds"].as_array().into_iter().flatten() {
+        let start = seed["startMs"].as_f64().unwrap_or(0.0);
+        for at in 0..seed["count"].as_u64().unwrap_or(0) {
+            let file = format!("/state/test/session/context-seed{at:04}.json");
+            ports
+                .files
+                .borrow_mut()
+                .insert(file.clone(), b"{}".to_vec());
+            ports.modified.borrow_mut().insert(file, start + at as f64);
+        }
+    }
+    let mut results = Vec::new();
+    for step in script["steps"].as_array().into_iter().flatten() {
+        let now = step["nowMs"].as_f64().unwrap_or(0.0);
+        ports.clock.set(now);
+        let payload = parse_client_payload(&json!({ "context_window": step["frame"] }));
+        let compaction = || {
+            let found = step.get("compaction")?;
+            Some(agent_shim_core::session::Compaction {
+                at_ms: found.get("atMs")?.as_f64()?,
+                post_tokens: found.get("postTokens").and_then(Value::as_f64),
+            })
+        };
+        let drawn = context_frame_of(
+            &ports,
+            step["transcriptPath"].as_str(),
+            payload.get("context_window"),
+            step["drawsPercent"].as_bool() == Some(true),
+            now,
+            compaction,
+        );
+        let files: Vec<Value> = ports
+            .files
+            .borrow()
+            .iter()
+            .filter(|(file, _)| !file.contains("context-seed"))
+            .map(|(file, bytes)| {
+                json!([
+                    short_digest_name(file),
+                    serde_json::from_slice::<Value>(bytes).unwrap_or(Value::Null)
+                ])
+            })
+            .collect();
+        let seeded = ports
+            .files
+            .borrow()
+            .keys()
+            .filter(|file| file.contains("context-seed"))
+            .count();
+        results.push(
+            json!({ "drawn": drawn.unwrap_or(Value::Null), "files": files, "seeded": seeded }),
+        );
+    }
+    Value::Array(results)
+}
+
+/// A cache file's path with the 64 hexadecimal digits of the digest in its name cut to the first eight, so that a case names a file without holding something that looks like an identifier.
+fn short_digest_name(file: &str) -> String {
+    match file
+        .strip_suffix(".json")
+        .and_then(|stem| stem.rsplit_once('-'))
+    {
+        Some((head, digest))
+            if digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit()) =>
+        {
+            format!("{head}-{}.json", &digest[..8])
+        }
+        _ => file.to_owned(),
+    }
 }

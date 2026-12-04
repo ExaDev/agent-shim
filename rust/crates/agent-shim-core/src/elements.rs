@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use crate::bar_grid::BarCell;
 use crate::colour::ColourSetting;
+use crate::context_frame::context_frame_of;
 use crate::cost::format_usd;
 use crate::graphemes::{graphemes_of, leading_graphemes};
 use crate::iso_time::parse_iso_ms;
@@ -17,7 +18,7 @@ use crate::messages::{paint_core, write_around};
 use crate::model_id::parse_claude_model_id;
 use crate::numbers::{to_fixed, written_percent};
 use crate::palette::Palette;
-use crate::payload::view_of;
+use crate::payload::{context_view_of, view_of};
 use crate::platform::{
     ModelPlatform, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
 };
@@ -1395,8 +1396,8 @@ fn cache_share_text(context: &Context<'_>, view: &Value, style: &OwnedBarStyle) 
 }
 
 /// The tokens the last request held, over the input and the cache, or `None` when the frame does not report the last request.
-fn breakdown_text(context: &Context<'_>) -> Option<String> {
-    let usage = context.payload["context_window"]["current_usage"].as_object()?;
+fn breakdown_text(context: &Context<'_>, frame: Option<&Value>) -> Option<String> {
+    let usage = frame?.get("current_usage")?.as_object()?;
     let count = |key: &str| usage.get(key).and_then(Value::as_f64).unwrap_or(0.0);
     let cached = count("cache_creation_input_tokens") + count("cache_read_input_tokens");
     let text = context.t(
@@ -1411,9 +1412,49 @@ fn breakdown_text(context: &Context<'_>) -> Option<String> {
 
 /// The context window's bar, or its figures alone, written as the settings ask: the tokens held and the percentage in use, the prompt cache's hit share, and from the breakdown threshold the breakdown of the last request.
 pub fn context_row(context: &Context<'_>) -> RowOutput {
-    let view = view_of(context.payload);
+    let payload_view = view_of(context.payload);
     let settings = &context.settings["context"];
     let shown = settings["bar"].as_str() == Some("shown");
+    // The frame the row draws is the payload's own, or one drawn in its place (the transcript's last good frame, or the percentage its newest compaction left), judged by whether the payload's own frame gives a percentage the row would draw.
+    let own_percent = context_used_percent(context, &payload_view);
+    let draws_percent = own_percent.is_some_and(|percent| {
+        written_percent(percent)
+            .parse::<f64>()
+            .is_ok_and(|written| written > 0.0)
+    });
+    let compaction = || {
+        let last = context.transcript?.get("session")?.get("lastCompaction")?;
+        Some(crate::session::Compaction {
+            at_ms: last.get("atMs")?.as_f64()?,
+            post_tokens: last.get("postTokens").and_then(Value::as_f64),
+        })
+    };
+    let frame = context_frame_of(
+        context.ports,
+        context.payload["transcript_path"].as_str(),
+        context.payload.get("context_window"),
+        draws_percent,
+        context.now_ms,
+        compaction,
+    );
+    let view = if frame.as_ref() == context.payload.get("context_window") {
+        payload_view
+    } else {
+        let mut merged = payload_view.as_object().cloned().unwrap_or_default();
+        for key in [
+            "contextUsedPercentage",
+            "contextTotalTokens",
+            "contextWindowTokens",
+            "cacheReadTokens",
+            "freshInputTokens",
+        ] {
+            merged.remove(key);
+        }
+        if let Value::Object(from_frame) = context_view_of(frame.as_ref()) {
+            merged.extend(from_frame);
+        }
+        Value::Object(merged)
+    };
     let Some(percent) = context_used_percent(context, &view) else {
         return if shown {
             RowOutput::Bars(Vec::new())
@@ -1461,7 +1502,7 @@ pub fn context_row(context: &Context<'_>) -> RowOutput {
     let high = if settings["breakdown"].as_str() == Some("critical")
         && js_round(percent) >= breakdown_at
     {
-        breakdown_text(context)
+        breakdown_text(context, frame.as_ref())
     } else {
         None
     };

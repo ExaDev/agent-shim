@@ -28,6 +28,7 @@ import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COU
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { extraSegment } from "../statusline/elements/header/extra";
+import { contextFrameOf } from "../statusline/contextFrame";
 import { readTranscriptIdentity } from "../statusline/identityTranscript";
 import { customLineOf } from "../statusline/elements/customLine";
 import { readTranscript } from "../statusline/transcript/reader";
@@ -314,6 +315,15 @@ function transcriptText(parts: readonly z.infer<typeof transcriptPart>[]): strin
 
 const TRANSCRIPT_PATH = "/work/test/transcript.jsonl";
 
+/** The digits of a seeded record's number in its file name, and the digits of a cache file's digest a case keeps in its name. */
+const SEED_NAME_DIGITS = 4;
+const KEPT_DIGEST_DIGITS = 8;
+
+/** A cache file's path with the 64 hexadecimal digits of the digest in its name cut to the first eight, so that a case names a file without holding something that looks like an identifier. */
+function shortDigestName(file: string): string {
+  return file.replace(/-([0-9a-f]{64})\.json$/u, (_match, digest: string) => `-${digest.slice(0, KEPT_DIGEST_DIGITS)}.json`);
+}
+
 /** The records of the transcript lines a case gives, in order, skipping the lines that are not records. */
 function recordsOf(lines: unknown): TranscriptRecord[] {
   return z
@@ -419,6 +429,44 @@ export const statuslineTable: CaseTable = {
   parseIsoMs: (timestamp) => {
     const ms = Date.parse(z.string().parse(timestamp));
     return Number.isNaN(ms) ? null : ms;
+  },
+  contextFrameScript: (script) => {
+    const parsed = z
+      .strictObject({
+        seeds: z.array(z.strictObject({ count: z.number().int().positive(), startMs: z.number() })).default([]),
+        steps: z.array(z.strictObject({ nowMs: z.number(), transcriptPath: z.string().optional(), frame: z.unknown(), drawsPercent: z.boolean(), compaction: z.strictObject({ atMs: z.number(), postTokens: z.number().optional() }).optional() })),
+      })
+      .parse(script);
+    const filesystem = fakeStatuslineFilesystem({});
+    const modified = new Map<string, number>();
+    let clock = 0;
+    for (const seed of parsed.seeds) {
+      for (let at = 0; at < seed.count; at += 1) {
+        const file = `/state/test/session/context-seed${String(at).padStart(SEED_NAME_DIGITS, "0")}.json`;
+        filesystem.files.set(file, "{}");
+        modified.set(file, seed.startMs + at);
+      }
+    }
+    const ports = fakeStatuslinePorts({
+      ...filesystem.ports,
+      modifiedAtMs: (file) => modified.get(file),
+      writeText: (file, contents) => {
+        filesystem.ports.writeText(file, contents);
+        modified.set(file, clock);
+      },
+      removePath: (file) => {
+        filesystem.ports.removePath(file);
+        modified.delete(file);
+      },
+    });
+    return parsed.steps.map((step) => {
+      clock = step.nowMs;
+      const frame = parseClientPayload({ context_window: step.frame }).context_window;
+      const drawn = contextFrameOf({ ports, transcriptPath: step.transcriptPath, frame, drawsPercent: step.drawsPercent, nowMs: step.nowMs, compaction: () => step.compaction === undefined ? undefined : { atMs: step.compaction.atMs, ...(step.compaction.postTokens === undefined ? {} : { postTokens: step.compaction.postTokens }) } });
+      const files = [...filesystem.files.entries()].filter(([file]) => !file.includes("context-seed")).sort(([left], [right]) => (left < right ? -1 : 1)).map(([file, contents]) => [shortDigestName(file), z.unknown().parse(JSON.parse(contents))]);
+      const seeded = [...filesystem.files.keys()].filter((file) => file.includes("context-seed")).length;
+      return plain({ drawn: drawn ?? null, files, seeded });
+    });
   },
   customLine: (spec) => customLineOf(renderContext(spec)) ?? null,
   readIdentityScript: (script) => {

@@ -165,6 +165,13 @@
         "ts": []
       }
     },
+    "function/statusline-context-frame.json": {
+      "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-context.json": {
       "cases": 1,
       "skip": {

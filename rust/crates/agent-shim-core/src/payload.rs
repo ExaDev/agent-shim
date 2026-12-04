@@ -160,14 +160,10 @@ fn reported_percent(value: Option<f64>) -> Option<f64> {
 /// The payload fields the context row and the model segment draw: the model's name (its display name, else its id, each trimmed and read as absent when blank) and the context window's figures, in the keys the renderer takes them by.
 pub fn view_of(payload: &Value) -> Value {
     let model = payload.get("model");
-    let frame = payload.get("context_window");
-    let usage = frame.and_then(|window| window.get("current_usage"));
-    let number = |value: Option<&Value>, key: &str| {
-        value
-            .and_then(|object| object.get(key))
-            .and_then(Value::as_f64)
+    let mut view = match context_view_of(payload.get("context_window")) {
+        Value::Object(map) => map,
+        _ => Map::new(),
     };
-    let mut view = Map::new();
     let mut put = |key: &str, value: Option<Value>| {
         if let Some(present) = value {
             view.insert(key.to_owned(), present);
@@ -184,28 +180,47 @@ pub fn view_of(payload: &Value) -> Value {
         .map(Value::String),
     );
     put(
+        "cacheHitRatio",
+        number_of(payload.get("prompt_cache"), "hit_ratio").map(|n| json!(n)),
+    );
+    Value::Object(view)
+}
+
+/// A number member of `value`, or `None` when it is absent or not a number.
+fn number_of(value: Option<&Value>, key: &str) -> Option<f64> {
+    value
+        .and_then(|object| object.get(key))
+        .and_then(Value::as_f64)
+}
+
+/// The view's fields that come from the context window's frame, so a frame the context row draws in place of the payload's is read exactly as the payload's own would be.
+pub fn context_view_of(frame: Option<&Value>) -> Value {
+    let usage = frame.and_then(|window| window.get("current_usage"));
+    let mut view = Map::new();
+    let mut put = |key: &str, value: Option<Value>| {
+        if let Some(present) = value {
+            view.insert(key.to_owned(), present);
+        }
+    };
+    put(
         "contextUsedPercentage",
-        reported_percent(number(frame, "used_percentage")).map(|n| json!(n)),
+        reported_percent(number_of(frame, "used_percentage")).map(|n| json!(n)),
     );
     put(
         "contextTotalTokens",
-        non_negative(number(frame, "total_input_tokens")).map(|n| json!(n)),
+        non_negative(number_of(frame, "total_input_tokens")).map(|n| json!(n)),
     );
     put(
         "contextWindowTokens",
-        number(frame, "context_window_size").map(|n| json!(n)),
+        number_of(frame, "context_window_size").map(|n| json!(n)),
     );
     put(
         "cacheReadTokens",
-        number(usage, "cache_read_input_tokens").map(|n| json!(n)),
+        number_of(usage, "cache_read_input_tokens").map(|n| json!(n)),
     );
     put(
         "freshInputTokens",
-        number(usage, "input_tokens").map(|n| json!(n)),
-    );
-    put(
-        "cacheHitRatio",
-        number(payload.get("prompt_cache"), "hit_ratio").map(|n| json!(n)),
+        number_of(usage, "input_tokens").map(|n| json!(n)),
     );
     Value::Object(view)
 }

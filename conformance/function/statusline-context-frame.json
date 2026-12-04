@@ -1,0 +1,3652 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/contextFrame.ts (contextFrameOf keeps the last good frame and restores it)",
+      "id": "statusline-context-frame.script",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": null,
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": null,
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "   "
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": ""
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {},
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {},
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 31
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 32
+                  },
+                  "nowMs": 1800000002999,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 33
+                  },
+                  "nowMs": 1800000003000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 34
+                  },
+                  "nowMs": 1800000003001,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 31
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 32
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 33
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000003000,
+                      "savedAtMs": 1800000003000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 33,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 34
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000003000,
+                      "savedAtMs": 1800000003000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 33,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": true,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 100000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "total_input_tokens": 7,
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 100000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 100000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": -1
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": -1
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 1
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 1
+                  },
+                  "used_percentage": 0
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": -3,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": -3,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "compaction": {
+                    "atMs": 1799999995000,
+                    "postTokens": 20000
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 10
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                        "input_tokens": 0,
+                        "output_tokens": 0
+                      },
+                      "observedAtMs": 1799999995000,
+                      "savedAtMs": 1800000000000,
+                      "usedPercentage": 10,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "compaction": {
+                    "atMs": 1799999995000,
+                    "postTokens": 250000
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 100
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                        "input_tokens": 0,
+                        "output_tokens": 0
+                      },
+                      "observedAtMs": 1799999995000,
+                      "savedAtMs": 1800000000000,
+                      "usedPercentage": 100,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "compaction": {
+                    "atMs": 1799999995000,
+                    "postTokens": 0
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "compaction": {
+                    "atMs": 1799999995000
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "compaction": {
+                    "atMs": 1799999995000,
+                    "postTokens": 20000
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "compaction": {
+                    "atMs": 1799999995000,
+                    "postTokens": 20000
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 0,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 0,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "compaction": {
+                    "atMs": 1800000005000,
+                    "postTokens": 20000
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000020000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 10
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                        "input_tokens": 0,
+                        "output_tokens": 0
+                      },
+                      "observedAtMs": 1800000005000,
+                      "savedAtMs": 1800000010000,
+                      "usedPercentage": 10,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 10
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                        "input_tokens": 0,
+                        "output_tokens": 0
+                      },
+                      "observedAtMs": 1800000005000,
+                      "savedAtMs": 1800000020000,
+                      "usedPercentage": 10,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "compaction": {
+                    "atMs": 1799999995000,
+                    "postTokens": 20000
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "compaction": {
+                    "atMs": 1800000000000,
+                    "postTokens": 20000
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "compaction": {
+                    "atMs": 1800000010000,
+                    "postTokens": 20000
+                  },
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000020000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 10
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                        "input_tokens": 0,
+                        "output_tokens": 0
+                      },
+                      "observedAtMs": 1800000010000,
+                      "savedAtMs": 1800000010000,
+                      "usedPercentage": 10,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 10
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                        "input_tokens": 0,
+                        "output_tokens": 0
+                      },
+                      "observedAtMs": 1800000010000,
+                      "savedAtMs": 1800000020000,
+                      "usedPercentage": 10,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800604800000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800604800001,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800604800000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800604800000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800604801000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/other.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/./transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000020000,
+                  "transcriptPath": "  /work/test/sub/../transcript.jsonl  "
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000020000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "extra": 5,
+                      "input_tokens": 1
+                    },
+                    "total_input_tokens": 1,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "extra": 5,
+                    "input_tokens": 1
+                  },
+                  "total_input_tokens": 1,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "input_tokens": 1
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 1,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "input_tokens": 1
+                  },
+                  "total_input_tokens": 1,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "input_tokens": 1
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 1,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "used_percentage": 30
+                },
+                "files": [],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 0,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 0,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 100000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 150
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 100000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 150
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 150,
+                      "windowTokens": 100000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 300000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000010000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": -5,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000020000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 300000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 300000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": -5,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000010000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 300000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [
+                {
+                  "count": 100,
+                  "startMs": 1000
+                }
+              ],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000003000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000003000,
+                      "savedAtMs": 1800000003000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [
+                {
+                  "count": 101,
+                  "startMs": 1000
+                }
+              ],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000003000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000003000,
+                      "savedAtMs": 1800000003000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [
+                {
+                  "count": 150,
+                  "startMs": 1000
+                }
+              ],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000003000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 100,
+                      "cache_read_input_tokens": 900,
+                      "input_tokens": 10,
+                      "output_tokens": 5
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 31
+                  },
+                  "nowMs": 1800000009000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 30
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000003000,
+                      "savedAtMs": 1800000003000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              },
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 100,
+                    "cache_read_input_tokens": 900,
+                    "input_tokens": 10,
+                    "output_tokens": 5
+                  },
+                  "total_input_tokens": 50000,
+                  "used_percentage": 31
+                },
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 900,
+                        "input_tokens": 10,
+                        "output_tokens": 5
+                      },
+                      "observedAtMs": 1800000009000,
+                      "savedAtMs": 1800000009000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 31,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "seeded": 0
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        },
+        {
+          "args": [
+            {
+              "seeds": [
+                {
+                  "count": 150,
+                  "startMs": 1000
+                }
+              ],
+              "steps": [
+                {
+                  "drawsPercent": false,
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000003000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "drawn": {
+                  "context_window_size": 200000,
+                  "current_usage": {
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0
+                  },
+                  "used_percentage": 0
+                },
+                "files": [],
+                "seeded": 150
+              }
+            ]
+          },
+          "fn": "contextFrameScript"
+        }
+      ]
+    }
+  ]
+}

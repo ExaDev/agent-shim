@@ -5,6 +5,7 @@ pub mod ansi;
 pub mod bar_grid;
 pub mod cache_file;
 pub mod colour;
+pub mod context_frame;
 pub mod cost;
 pub mod elements;
 pub mod graphemes;

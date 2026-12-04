@@ -42,6 +42,8 @@ pub trait Ports {
     fn remove_path(&self, path: &str);
     /// The directory the statusline keeps its own state in, which it may create and rewrite whenever it is gone.
     fn state_directory(&self) -> String;
+    /// `path` resolved against the directory the statusline runs in: the text alone, with nothing looked up on the file system (an absolute path is only normalised).
+    fn absolute_path(&self, path: &str) -> String;
     /// When the file at `path` was last modified, in milliseconds since the epoch, or `None` when it cannot be read.
     fn modified_at_ms(&self, path: &str) -> Option<f64>;
 }
