@@ -1,3 +1,13 @@
+## [14.28.1](https://github.com/ExaDev/agent-shim/compare/v14.28.0...v14.28.1) (2026-12-04)
+
+### Bug Fixes
+
+* **frontdoor:** read the bridge's worker epoch when the service sends it as a string ([d2feb90](https://github.com/ExaDev/agent-shim/commit/d2feb90abebbba5635f8b39b0e3f6a1a52ee8366))
+
+### Tests
+
+* **rust:** write the configuration schema cases with the ordered object form ([5368bb4](https://github.com/ExaDev/agent-shim/commit/5368bb483a1929a8566530b92fd77f64b806854d)), references [#849](https://github.com/ExaDev/agent-shim/issues/849)
+
 ## [14.28.0](https://github.com/ExaDev/agent-shim/compare/v14.27.0...v14.28.0) (2026-12-04)
 
 ### Features
