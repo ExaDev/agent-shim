@@ -41,9 +41,22 @@ pub fn normalise(path: &str) -> String {
 /// The directory part of `path` as `path.dirname` writes it: everything before the last separator, `/` for a path directly under the root and `.` for one with no separator.
 pub fn dirname(path: &str) -> String {
     let trimmed = path.trim_end_matches('/');
+    if trimmed.is_empty() && path.starts_with('/') {
+        return "/".to_owned();
+    }
     match trimmed.rfind('/') {
         None => ".".to_owned(),
         Some(0) => "/".to_owned(),
         Some(at) => trimmed[..at].to_owned(),
+    }
+}
+
+/// `path` as `path.resolve` writes an absolute one: normalised, with no trailing separator except the root's own. A relative path is not resolved against a working directory here, since pure code has none; callers pass the real one.
+pub fn resolve_absolute(path: &str) -> String {
+    let normalised = normalise(path);
+    if normalised.len() > 1 {
+        normalised.trim_end_matches('/').to_owned()
+    } else {
+        normalised
     }
 }

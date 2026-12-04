@@ -155,6 +155,36 @@ fn registered(name: &str) -> bool {
             | "compareSpecificity.sign"
             | "sortBySpecificity"
             | "matchBranch"
+            | "lineariseProfile"
+            | "lineariseProfile.diagnosticCodes"
+            | "lineariseProfile.hasDiagnostic"
+            | "lineariseProfile.countOf"
+            | "lineariseProfile.messageContains"
+            | "lineariseProfile.orderIsUnique"
+            | "profileLayers"
+            | "profileLayers.layerField"
+            | "profileLayers.firstLayer"
+            | "walkDirectoryAncestors"
+            | "walkDirectoryAncestors.last"
+            | "assembleCascade"
+            | "assembleCascade.layerField"
+            | "assembleCascade.diagnosticCodes"
+            | "assembleCascade.lastLayer"
+            | "assembleCascade.firstLayerHolds"
+            | "expandTilde"
+            | "normaliseRulePath"
+            | "isAncestorOrSelf"
+            | "flattenLayers"
+            | "flattenLayers.category"
+            | "flattenLayers.hasCategory"
+            | "flattenLayers.ruleCount"
+            | "flattenLayers.rule"
+            | "flattenLayers.diagnosticCodes"
+            | "flattenLayers.diagnosticsOfCode"
+            | "flattenLayers.diagnostic"
+            | "flattenLayers.hasLaunchField"
+            | "flattenLayers.launchStatuslineHolds"
+            | "matchingRules"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -672,6 +702,251 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             args.get(1).and_then(Value::as_str),
             args.get(2).and_then(Value::as_bool).unwrap_or(false),
         ))),
+        "lineariseProfile"
+        | "lineariseProfile.diagnosticCodes"
+        | "lineariseProfile.hasDiagnostic"
+        | "lineariseProfile.countOf"
+        | "lineariseProfile.messageContains"
+        | "lineariseProfile.orderIsUnique" => {
+            let held = args.get(1)?;
+            let load = profile_loader(held);
+            let linearised = resolve::extends::linearise_profile(args.first()?.as_str()?, &load);
+            let code_of = |diagnostic: &resolve::types::Diagnostic| diagnostic.code;
+            let wanted = args.get(2).and_then(Value::as_str);
+            Some(match name {
+                "lineariseProfile" => {
+                    json!({ "order": linearised.order, "diagnostics": linearised.diagnostics.iter().map(resolve::types::Diagnostic::to_json).collect::<Vec<_>>() })
+                }
+                "lineariseProfile.diagnosticCodes" => json!(
+                    linearised
+                        .diagnostics
+                        .iter()
+                        .map(code_of)
+                        .collect::<Vec<_>>()
+                ),
+                "lineariseProfile.hasDiagnostic" => json!(
+                    linearised
+                        .diagnostics
+                        .iter()
+                        .any(|diagnostic| Some(diagnostic.code) == wanted)
+                ),
+                "lineariseProfile.countOf" => json!(
+                    linearised
+                        .diagnostics
+                        .iter()
+                        .filter(|diagnostic| Some(diagnostic.code) == wanted)
+                        .count()
+                ),
+                "lineariseProfile.messageContains" => json!(
+                    linearised
+                        .diagnostics
+                        .iter()
+                        .find(|diagnostic| Some(diagnostic.code) == wanted)
+                        .is_some_and(|diagnostic| diagnostic
+                            .message
+                            .contains(args.get(3).and_then(Value::as_str).unwrap_or("")))
+                ),
+                _ => {
+                    let mut seen = std::collections::BTreeSet::new();
+                    json!(
+                        linearised
+                            .order
+                            .iter()
+                            .all(|name| seen.insert(name.clone()))
+                    )
+                }
+            })
+        }
+        "profileLayers" | "profileLayers.layerField" | "profileLayers.firstLayer" => {
+            let load = profile_loader(args.get(1)?);
+            let made = resolve::extends::profile_layers(
+                args.first()?.as_str()?,
+                &load,
+                args.get(2)?.as_i64()?,
+            );
+            let layers: Vec<Value> = made
+                .layers
+                .iter()
+                .map(resolve::types::Layer::to_json)
+                .collect();
+            Some(match name {
+                "profileLayers" => {
+                    json!({ "layers": layers, "nextId": made.next_id, "diagnostics": made.diagnostics.iter().map(resolve::types::Diagnostic::to_json).collect::<Vec<_>>() })
+                }
+                "profileLayers.layerField" => {
+                    let field = args.get(3)?.as_str()?;
+                    Value::Array(layers.iter().map(|layer| at_path(layer, field)).collect())
+                }
+                _ => layers.first().cloned().unwrap_or(Value::Null),
+            })
+        }
+        "expandTilde" => Some(json!(agent_shim_core::path_norm::expand_tilde(
+            args.first()?.as_str()?,
+            args.get(1)?.as_str()?
+        ))),
+        "normaliseRulePath" => Some(json!(agent_shim_core::path_norm::normalise_rule_path(
+            args.first()?.as_str()?,
+            args.get(1)?.as_str()?
+        ))),
+        "isAncestorOrSelf" => Some(json!(agent_shim_core::path_norm::is_ancestor_or_self(
+            args.first()?.as_str()?,
+            args.get(1)?.as_str()?
+        ))),
+        "walkDirectoryAncestors" | "walkDirectoryAncestors.last" => {
+            let options = args.get(1)?;
+            let hidden: Vec<&str> = options["unreadable"]
+                .as_array()
+                .map(|list| list.iter().filter_map(Value::as_str).collect())
+                .unwrap_or_default();
+            let none_readable = options["allUnreadable"].as_bool() == Some(true);
+            let readable = |dir: &str| !none_readable && !hidden.contains(&dir);
+            let walked = resolve::walk::walk_directory_ancestors(
+                args.first()?.as_str()?,
+                options["home"].as_str()?,
+                options["limit"].as_str(),
+                &readable,
+            );
+            Some(if name == "walkDirectoryAncestors" {
+                json!(walked)
+            } else {
+                walked
+                    .last()
+                    .map_or_else(|| json!({ "$undefined": true }), |last| json!(last))
+            })
+        }
+        "assembleCascade"
+        | "assembleCascade.layerField"
+        | "assembleCascade.diagnosticCodes"
+        | "assembleCascade.lastLayer"
+        | "assembleCascade.firstLayerHolds" => {
+            let spec = args.first()?;
+            let load = profile_loader(&spec["profiles"]);
+            let input = cascade_input(spec, &load);
+            let assembled = resolve::walk::assemble_cascade(&input);
+            let layers: Vec<Value> = assembled
+                .layers
+                .iter()
+                .map(resolve::types::Layer::to_json)
+                .collect();
+            Some(match name {
+                "assembleCascade" => {
+                    let mut result = json!({ "layers": layers, "diagnostics": assembled.diagnostics.iter().map(resolve::types::Diagnostic::to_json).collect::<Vec<_>>() });
+                    if let Some(pin) = &assembled.identity_pin {
+                        result["identityPin"] = json!(pin);
+                    }
+                    if let Some(profile) = &assembled.directory_config_profile {
+                        result["directoryConfigProfile"] = json!(profile);
+                    }
+                    result
+                }
+                "assembleCascade.layerField" => Value::Array(
+                    layers
+                        .iter()
+                        .map(|layer| {
+                            at_path(layer, args.get(1).and_then(Value::as_str).unwrap_or(""))
+                        })
+                        .collect(),
+                ),
+                "assembleCascade.diagnosticCodes" => json!(
+                    assembled
+                        .diagnostics
+                        .iter()
+                        .map(|diagnostic| diagnostic.code)
+                        .collect::<Vec<_>>()
+                ),
+                "assembleCascade.lastLayer" => layers
+                    .last()
+                    .cloned()
+                    .unwrap_or_else(|| json!({ "$undefined": true })),
+                _ => json!(
+                    layers
+                        .first()
+                        .is_some_and(|first| holds(first, args.get(1).unwrap_or(&Value::Null)))
+                ),
+            })
+        }
+        "flattenLayers"
+        | "flattenLayers.category"
+        | "flattenLayers.hasCategory"
+        | "flattenLayers.ruleCount"
+        | "flattenLayers.rule"
+        | "flattenLayers.diagnosticCodes"
+        | "flattenLayers.diagnosticsOfCode"
+        | "flattenLayers.diagnostic"
+        | "flattenLayers.hasLaunchField"
+        | "flattenLayers.launchStatuslineHolds"
+        | "matchingRules" => {
+            let layers: Vec<resolve::types::Layer> = args
+                .first()?
+                .as_array()?
+                .iter()
+                .map(resolve::types::Layer::from_json)
+                .collect::<Option<_>>()?;
+            let flattened = match resolve::flatten::flatten_layers(&layers, args.get(1)?.as_str()?)
+            {
+                Ok(flattened) => flattened,
+                Err(error) => return Some(settings_result(Err(error))),
+            };
+            let third = args.get(2);
+            let undefined = || json!({ "$undefined": true });
+            Some(match name {
+                "flattenLayers" => flattened.to_json(),
+                "flattenLayers.category" => flattened
+                    .categories
+                    .iter()
+                    .find(|(known, _)| Some(known.as_str()) == third.and_then(Value::as_str))
+                    .map_or_else(undefined, |(_, value)| json!(value)),
+                "flattenLayers.hasCategory" => json!(
+                    flattened
+                        .categories
+                        .iter()
+                        .any(|(known, _)| Some(known.as_str()) == third.and_then(Value::as_str))
+                ),
+                "flattenLayers.ruleCount" => json!(flattened.rules.len()),
+                "flattenLayers.rule" => flattened
+                    .rules
+                    .iter()
+                    .find(|(known, _)| Some(known.as_str()) == third.and_then(Value::as_str))
+                    .map_or_else(undefined, |(_, rule)| rule.to_json()),
+                "flattenLayers.diagnosticCodes" => json!(
+                    flattened
+                        .diagnostics
+                        .iter()
+                        .map(|diagnostic| diagnostic.code)
+                        .collect::<Vec<_>>()
+                ),
+                "flattenLayers.diagnosticsOfCode" => Value::Array(
+                    flattened
+                        .diagnostics
+                        .iter()
+                        .filter(|diagnostic| Some(diagnostic.code) == third.and_then(Value::as_str))
+                        .map(resolve::types::Diagnostic::to_json)
+                        .collect(),
+                ),
+                "flattenLayers.diagnostic" => flattened
+                    .diagnostics
+                    .iter()
+                    .find(|diagnostic| Some(diagnostic.code) == third.and_then(Value::as_str))
+                    .map_or_else(undefined, resolve::types::Diagnostic::to_json),
+                "flattenLayers.hasLaunchField" => json!(
+                    flattened
+                        .launch
+                        .contains_key(third.and_then(Value::as_str)?)
+                ),
+                "flattenLayers.launchStatuslineHolds" => json!(
+                    flattened
+                        .launch
+                        .get("statusline")
+                        .is_some_and(|statusline| holds(statusline, third.unwrap_or(&Value::Null)))
+                ),
+                _ => json!(
+                    resolve::flatten::matching_rules(&flattened, third?.as_str()?)
+                        .iter()
+                        .map(|rule| rule.canonical_pattern.clone())
+                        .collect::<Vec<_>>()
+                ),
+            })
+        }
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?
         ))),
@@ -1239,6 +1514,130 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
     }
 }
 
+/// The value at a dotted path of keys, or `$undefined` where the path ends.
+fn at_path(value: &Value, dotted: &str) -> Value {
+    let mut current = value;
+    for key in dotted.split('.') {
+        match current.get(key) {
+            Some(next) => current = next,
+            None => return json!({ "$undefined": true }),
+        }
+    }
+    current.clone()
+}
+
+/// Whether `actual` holds everything `expected` states: an object holds each member `expected` has, a list is equal member by member, anything else is the same value.
+fn holds(actual: &Value, expected: &Value) -> bool {
+    match expected {
+        Value::Array(members) => actual.as_array().is_some_and(|list| {
+            list.len() == members.len()
+                && members
+                    .iter()
+                    .zip(list)
+                    .all(|(member, item)| holds(item, member))
+        }),
+        Value::Object(members) => {
+            actual.is_object()
+                && members
+                    .iter()
+                    .all(|(key, member)| actual.get(key).is_some_and(|item| holds(item, member)))
+        }
+        _ => actual == expected,
+    }
+}
+
+/// A configuration source as a case gives it: `{ config, entryOrder?, filepath }`, or `{ rule, entryOrder?, filepath }` for a directory rule.
+fn config_source(value: &Value, key: &str) -> Option<resolve::walk::ConfigSource> {
+    Some(resolve::walk::ConfigSource {
+        config: value.get(key)?.clone(),
+        entry_order: value
+            .get("entryOrder")
+            .and_then(Value::as_array)
+            .map(|order| {
+                order
+                    .iter()
+                    .filter_map(|name| name.as_str().map(str::to_owned))
+                    .collect()
+            }),
+        filepath: value.get("filepath")?.as_str()?.to_owned(),
+    })
+}
+
+/// The cascade input a case gives, over the loader for its profiles.
+fn cascade_input<'a>(
+    spec: &Value,
+    load: resolve::extends::ProfileLoader<'a>,
+) -> resolve::walk::CascadeInput<'a> {
+    resolve::walk::CascadeInput {
+        global_config: spec
+            .get("globalConfig")
+            .and_then(|global| config_source(global, "config")),
+        base_config_profile: spec["baseConfigProfile"].as_str().map(str::to_owned),
+        load_profile: load,
+        levels: spec["levels"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|level| {
+                Some(resolve::walk::DirectoryLevel {
+                    dir: level["dir"].as_str()?.to_owned(),
+                    portable: level
+                        .get("portable")
+                        .and_then(|source| config_source(source, "config")),
+                    rules: level["rules"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|rule| config_source(rule, "rule"))
+                        .collect(),
+                    portable_local: level
+                        .get("portableLocal")
+                        .and_then(|source| config_source(source, "config")),
+                })
+            })
+            .collect(),
+        cli_override: spec
+            .get("cliOverride")
+            .map(|overrides| resolve::walk::CliOverride {
+                categories: overrides.get("categories").cloned(),
+                entries: overrides.get("entries").cloned(),
+                entry_order: overrides
+                    .get("entryOrder")
+                    .and_then(Value::as_array)
+                    .map(|order| {
+                        order
+                            .iter()
+                            .filter_map(|name| name.as_str().map(str::to_owned))
+                            .collect()
+                    }),
+                launch: overrides.get("launch").cloned(),
+            }),
+    }
+}
+
+/// A loader over the profiles a case holds, each as `{ profile, entryOrder?, filepath? }` under its name.
+fn profile_loader(held: &Value) -> impl Fn(&str) -> Option<resolve::extends::ProfileSource> + '_ {
+    move |name| {
+        let entry = held.get(name)?;
+        Some(resolve::extends::ProfileSource {
+            profile: entry.get("profile")?.clone(),
+            entry_order: entry
+                .get("entryOrder")
+                .and_then(Value::as_array)
+                .map(|order| {
+                    order
+                        .iter()
+                        .filter_map(|key| key.as_str().map(str::to_owned))
+                        .collect()
+                }),
+            filepath: entry
+                .get("filepath")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+        })
+    }
+}
+
 /// A rule as a case gives it for ranking: its pattern, layer and ordinal.
 fn ranked(value: &Value) -> Option<resolve::matching::RankedRule<'_>> {
     Some(resolve::matching::RankedRule::of(
@@ -1264,7 +1663,10 @@ fn selected(result: &Value, select: &Value) -> Option<Value> {
                 json!(at.as_str()?.encode_utf16().count())
             }
             Value::String(name) if at.is_array() => at.get(name.parse::<usize>().ok()?)?.clone(),
-            Value::String(name) => at.get(name)?.clone(),
+            Value::String(name) => at
+                .get(name)
+                .cloned()
+                .unwrap_or_else(|| json!({ "$undefined": true })),
             Value::Number(index) => at.get(usize::try_from(index.as_u64()?).ok()?)?.clone(),
             _ => return None,
         };
