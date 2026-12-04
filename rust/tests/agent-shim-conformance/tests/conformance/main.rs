@@ -143,6 +143,7 @@ fn registered(name: &str) -> bool {
             | "speedScript"
             | "renderBlock"
             | "enrichPayload"
+            | "widthsOf"
             | "contextFrameScript"
             | "customLine"
             | "readTranscriptScript"
@@ -596,6 +597,21 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             } else {
                 json!(pack_lines(&texts, width, separator))
             })
+        }
+        "widthsOf" => {
+            let env: std::collections::BTreeMap<String, String> = args
+                .get(1)?
+                .as_object()?
+                .iter()
+                .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
+                .collect();
+            let widths = agent_shim_core::render::widths_of(
+                args.first()?,
+                &env,
+                usize::try_from(args.get(2)?.as_u64()?).ok()?,
+                args.get(3)?.as_bool()?,
+            );
+            Some(json!({ "terminal": widths.terminal, "line": widths.line }))
         }
         "enrichPayload" => {
             let spec = args.first()?;

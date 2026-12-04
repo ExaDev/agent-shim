@@ -1,0 +1,575 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/width.ts (widthsOf reads the width a line is drawn to)",
+      "id": "statusline-widths.of",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            null,
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            "x",
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            [],
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": 120
+            },
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 116,
+              "terminal": 120
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": 120.9
+            },
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 116,
+              "terminal": 120
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": 0
+            },
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": -5
+            },
+            {
+              "COLUMNS": "90"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 86,
+              "terminal": 90
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": "120"
+            },
+            {
+              "COLUMNS": "90"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 86,
+              "terminal": 90
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": 10
+            },
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 20,
+              "terminal": 10
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": 24
+            },
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 20,
+              "terminal": 24
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": 25
+            },
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 21,
+              "terminal": 25
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": 0.5
+            },
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 20,
+              "terminal": 0
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "100"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 96,
+              "terminal": 100
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "100px"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 96,
+              "terminal": 100
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "  70"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 66,
+              "terminal": 70
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "+60"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 56,
+              "terminal": 60
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "-60"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "0"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "abc"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": ""
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "0x50"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "1e3"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 20,
+              "terminal": 1
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "12.9"
+            },
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 20,
+              "terminal": 12
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {},
+            120,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 120,
+              "terminal": 120
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {},
+            20,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 20,
+              "terminal": 20
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {},
+            19,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {},
+            0,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 76,
+              "terminal": 80
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": 150
+            },
+            {
+              "COLUMNS": "90"
+            },
+            120,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 146,
+              "terminal": 150
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "90"
+            },
+            120,
+            false
+          ],
+          "expect": {
+            "value": {
+              "line": 86,
+              "terminal": 90
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {
+              "terminal_width": 150
+            },
+            {},
+            120,
+            true
+          ],
+          "expect": {
+            "value": {
+              "line": 120,
+              "terminal": 120
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "COLUMNS": "90"
+            },
+            120,
+            true
+          ],
+          "expect": {
+            "value": {
+              "line": 120,
+              "terminal": 120
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {},
+            0,
+            true
+          ],
+          "expect": {
+            "value": {
+              "line": 0,
+              "terminal": 0
+            }
+          },
+          "fn": "widthsOf"
+        },
+        {
+          "args": [
+            {},
+            {},
+            10,
+            true
+          ],
+          "expect": {
+            "value": {
+              "line": 10,
+              "terminal": 10
+            }
+          },
+          "fn": "widthsOf"
+        }
+      ]
+    }
+  ]
+}

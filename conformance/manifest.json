@@ -388,6 +388,13 @@
         "rust": [],
         "ts": []
       }
+    },
+    "function/statusline-widths.json": {
+      "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
     }
   }
 }

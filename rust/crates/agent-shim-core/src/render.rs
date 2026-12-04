@@ -302,3 +302,60 @@ pub fn render_statusline_block(input: &RenderInput<'_>) -> String {
 fn context_paint(context: &Context<'_>, role: &str, text: &str) -> String {
     crate::elements::paint_role(context, role, text)
 }
+
+/// The width assumed when neither the payload nor the environment names one.
+pub const DEFAULT_COLUMNS: usize = 80;
+
+/// How wide the terminal is taken to be and how many columns a line is drawn to.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Widths {
+    pub terminal: usize,
+    pub line: usize,
+}
+
+/// The widths a statusline renders for. A forced `max_width` is both, whatever the client reports. Otherwise the payload's own `terminal_width`, then the environment's `COLUMNS`, then a configured `max_width` of at least the narrowest line, then the default.
+pub fn widths_of(
+    payload: &Value,
+    env: &BTreeMap<String, String>,
+    max_width: usize,
+    force_max_width: bool,
+) -> Widths {
+    let configured = Widths {
+        terminal: max_width,
+        line: max_width,
+    };
+    if force_max_width {
+        return configured;
+    }
+    let reported = |terminal: usize| Widths {
+        terminal,
+        line: line_width_of(terminal),
+    };
+    if let Some(width) = payload
+        .get("terminal_width")
+        .and_then(Value::as_f64)
+        .filter(|width| width.is_finite() && *width > 0.0)
+    {
+        return reported(width.floor() as usize);
+    }
+    if let Some(columns) = env
+        .get("COLUMNS")
+        .and_then(|text| parse_int_prefix(text))
+        .filter(|columns| *columns > 0)
+    {
+        return reported(columns);
+    }
+    if max_width >= MIN_STATUSLINE_COLUMNS {
+        configured
+    } else {
+        reported(DEFAULT_COLUMNS)
+    }
+}
+
+/// The leading integer of a text as `Number.parseInt(text, 10)` reads it: optional leading whitespace and sign, then digits, ignoring what follows.
+fn parse_int_prefix(text: &str) -> Option<usize> {
+    let trimmed = text.trim_start_matches(crate::sanitise::is_js_space);
+    let digits = trimmed.strip_prefix('+').unwrap_or(trimmed);
+    let end = digits.bytes().take_while(u8::is_ascii_digit).count();
+    digits[..end].parse().ok()
+}

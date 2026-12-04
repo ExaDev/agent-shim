@@ -28,6 +28,7 @@ import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COU
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { renderStatuslineBlock } from "../statusline/render";
+import { widthsOf } from "../statusline/width";
 import { enrichStatuslinePayload } from "../statusline/enrich";
 import { AccountMetadataSchema, UsageSnapshotSchema } from "../usage/schema";
 import { speedSegment } from "../statusline/elements/header/speed";
@@ -598,6 +599,10 @@ export const statuslineTable: CaseTable = {
         process.env.TZ = previousZone;
       }
     }
+  },
+  widthsOf: (payload, env, maxWidth, forceMaxWidth) => {
+    const parsed = z.object({ env: z.record(z.string(), z.string()), maxWidth: z.number(), forceMaxWidth: z.boolean() }).parse({ env, maxWidth, forceMaxWidth });
+    return widthsOf(payload, parsed.env, { maxWidth: parsed.maxWidth, forceMaxWidth: parsed.forceMaxWidth });
   },
   enrichPayload: (spec) => {
     const parsed = z
