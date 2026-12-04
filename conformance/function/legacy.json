@@ -1,7 +1,7 @@
 {
   "cases": [
     {
-      "from": "recorded: src/legacy.ts and src/claudeShim.ts (the old names a call may still arrive under)",
+      "from": "recorded: src/legacy.ts (the old names a call may still arrive under, and the name a binary is invoked as)",
       "id": "legacy.aliases-and-invoked-name",
       "kind": "function",
       "steps": [
