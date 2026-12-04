@@ -12,7 +12,7 @@ describe("rcControllersOf", () => {
     { id: "work", name: "work", grants: [remoteControl("work", "all")] },
   ];
 
-  it("names every identity granting remote-control for every session to the session's identity, never itself", () => {
+  it("names every identity granting remote-control to the session's identity, never itself", () => {
     expect(rcControllersOf(identities, "work", "cse_a")).toEqual([{ identityId: "home", name: "home" }]);
   });
 
