@@ -1,3 +1,9 @@
+## [14.28.3](https://github.com/ExaDev/agent-shim/compare/v14.28.2...v14.28.3) (2026-12-04)
+
+### Bug Fixes
+
+* **frontdoor:** rewrite tool_reference items to text for providers that reject them ([fd87676](https://github.com/ExaDev/agent-shim/commit/fd87676d36681f8974227c6a77b3edab5faaa5d0))
+
 ## [14.28.2](https://github.com/ExaDev/agent-shim/compare/v14.28.1...v14.28.2) (2026-12-04)
 
 ### Bug Fixes
