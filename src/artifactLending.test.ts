@@ -67,7 +67,23 @@ function build(options: { readonly lenders?: readonly ArtifactLender[]; readonly
 
 const owned = (owner: boolean): { status: number; text: string } => ({ status: 200, text: JSON.stringify({ owned: owner }) });
 const mcpCall = (name: string, args: unknown): string => JSON.stringify({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } });
-const listBody = (frames: readonly unknown[]): string => JSON.stringify({ jsonrpc: "2.0", id: 7, result: { content: [{ type: "text", text: "listed" }], structuredContent: { frames, next: null } } });
+/** A `list_artifacts` answer as the service sends it: a banner block, then one text block holding the list as JSON under `artifacts`, and no `structuredContent`. */
+const liveListResult = (frames: readonly unknown[]): { readonly content: readonly { readonly type: string; readonly text: string }[] } => ({
+  content: [
+    { type: "text", text: "<artifact-content-authored-by-others/>\nThis result includes Artifact content written by people other than the user." },
+    { type: "text", text: JSON.stringify({ artifacts: frames, note: "An entry you pinned says pinned: true." }) },
+  ],
+});
+const listBody = (frames: readonly unknown[]): string => JSON.stringify({ jsonrpc: "2.0", id: 7, result: liveListResult(frames) });
+/** The slugs a list answer's list block names, in order. */
+const listedSlugs = (answerBody: unknown): unknown => {
+  const content: unknown = typeof answerBody === "object" && answerBody !== null && "result" in answerBody && typeof answerBody.result === "object" && answerBody.result !== null && "content" in answerBody.result ? answerBody.result.content : undefined;
+  const block: unknown = Array.isArray(content) ? content[1] : undefined;
+  const text: unknown = typeof block === "object" && block !== null && "text" in block ? block.text : undefined;
+  const parsed: unknown = typeof text === "string" ? JSON.parse(text) : undefined;
+  const frames: unknown = typeof parsed === "object" && parsed !== null && "artifacts" in parsed ? parsed.artifacts : undefined;
+  return Array.isArray(frames) ? frames.map((frame: unknown) => (typeof frame === "object" && frame !== null && "slug" in frame ? frame.slug : undefined)) : undefined;
+};
 
 describe("artifactAuthorizationRewriter", () => {
   it("does nothing for a launch with no lender, another host, or a route that names no artifact", async () => {
@@ -168,7 +184,8 @@ describe("artifactAuthorizationRewriter", () => {
     const answered = await rewrite(HOST, request("POST", "/api/artifacts/mcp", body), TOKEN);
     expect(answered).toMatchObject({ answer: { status: 200 } });
     const merged: unknown = answered !== undefined && "answer" in answered ? JSON.parse(answered.answer.body.toString("utf8")) : undefined;
-    expect(merged).toMatchObject({ id: 7, result: { structuredContent: { frames: [own, theirs] } } });
+    expect(merged).toMatchObject({ id: 7 });
+    expect(listedSlugs(merged)).toEqual(["mine", "abc"]);
     expect(calls.filter((call) => call.path === "/api/artifacts/mcp").map((call) => call.body)).toEqual([body, body]);
     // The listing told the door who owns "abc", so a later call about it asks nobody.
     const before = calls.length;
@@ -195,7 +212,7 @@ describe("artifactAuthorizationRewriter", () => {
       } });
     const answered = await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("list_artifacts", {})), TOKEN);
     const merged: unknown = answered !== undefined && "answer" in answered ? JSON.parse(answered.answer.body.toString("utf8")) : undefined;
-    expect(merged).toMatchObject({ result: { structuredContent: { frames: [own] } } });
+    expect(listedSlugs(merged)).toEqual(["mine"]);
     expect(lines.join("\n")).toContain("home");
   });
 
@@ -208,12 +225,15 @@ describe("artifactAuthorizationRewriter", () => {
 });
 
 describe("mergedArtifactList", () => {
-  it("keeps the session's own entry for a duplicated slug", () => {
-    const body = { result: { structuredContent: { frames: [{ slug: "a", title: "own" }] } } };
-    expect(mergedArtifactList(body, [{ slug: "a", title: "lender" }, { slug: "b" }])).toEqual({ result: { structuredContent: { frames: [{ slug: "a", title: "own" }, { slug: "b" }] } } });
+  it("keeps the session's own entry for a duplicated slug and keeps the banner block", () => {
+    const body = { result: liveListResult([{ slug: "a", title: "own" }]) };
+    const merged = mergedArtifactList(body, [{ slug: "a", title: "lender" }, { slug: "b" }]);
+    expect(listedSlugs(merged)).toEqual(["a", "b"]);
+    expect(merged).toMatchObject({ result: { content: [{ text: expect.stringContaining("authored-by-others") as unknown }, { text: expect.stringContaining('"title":"own"') as unknown }] } });
   });
 
   it("answers undefined for a body that is not a list", () => {
     expect(mergedArtifactList({ result: {} }, [])).toBeUndefined();
+    expect(mergedArtifactList({ result: { content: [{ type: "text", text: "not json" }] } }, [])).toBeUndefined();
   });
 });

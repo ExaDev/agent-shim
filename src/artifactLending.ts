@@ -121,11 +121,29 @@ function jsonAnswer(status: number, value: unknown): ForwardedAnswer {
   return { answer: { status, headers: { "content-type": "application/json" }, body: Buffer.from(JSON.stringify(value), "utf8") } };
 }
 
-/** The frames of an `list_artifacts` answer in `structuredContent`, with the object that holds them. */
-function framesOf(body: unknown): { readonly holder: object; readonly frames: readonly unknown[] } | undefined {
-  const holder = fieldOf(fieldOf(body, "result"), "structuredContent");
-  const frames = fieldOf(holder, "frames");
-  return typeof holder === "object" && holder !== null && Array.isArray(frames) ? { holder, frames } : undefined;
+/** Where a `list_artifacts` answer holds its list: the service sends no `structuredContent`, so the list is the JSON text of one `content` block, under `artifacts`, beside a banner block that is not JSON. */
+interface ListedFrames {
+  readonly content: readonly unknown[];
+  readonly index: number;
+  readonly holder: object;
+  readonly frames: readonly unknown[];
+}
+
+/** The list a `list_artifacts` answer carries, or undefined when no `content` block parses to an object holding an `artifacts` array. */
+function framesOf(body: unknown): ListedFrames | undefined {
+  const content = fieldOf(fieldOf(body, "result"), "content");
+  if (!Array.isArray(content)) {
+    return undefined;
+  }
+  for (const [index, block] of content.entries()) {
+    const text = fieldOf(block, "text");
+    const holder = typeof text === "string" ? parsedJson(text) : undefined;
+    const frames = fieldOf(holder, "artifacts");
+    if (typeof holder === "object" && holder !== null && Array.isArray(frames)) {
+      return { content, index, holder, frames };
+    }
+  }
+  return undefined;
 }
 
 /** The slug a listed frame carries, or undefined. */
@@ -134,7 +152,7 @@ function slugOfFrame(frame: unknown): string | undefined {
   return typeof slug === "string" ? slug : undefined;
 }
 
-/** `listBody` with every frame in `lenderFrames` that it does not already hold appended to its `structuredContent.frames`; the borrower's own entry wins a duplicated slug. Undefined when `listBody` is not a `list_artifacts` answer. */
+/** `listBody` with every frame in `lenderFrames` that it does not already hold appended to the `artifacts` of its list block, the rest of the answer (the banner block, the other fields) untouched; the borrower's own entry wins a duplicated slug. Undefined when `listBody` is not a `list_artifacts` answer. */
 export function mergedArtifactList(listBody: unknown, lenderFrames: readonly unknown[]): unknown {
   const found = framesOf(listBody);
   if (found === undefined) {
@@ -142,9 +160,13 @@ export function mergedArtifactList(listBody: unknown, lenderFrames: readonly unk
   }
   const held = new Set(found.frames.map(slugOfFrame));
   const added = lenderFrames.filter((frame) => !held.has(slugOfFrame(frame)));
+  const block: unknown = found.content[found.index];
+  const mergedBlock = { ...(typeof block === "object" && block !== null ? block : {}), text: JSON.stringify({ ...found.holder, artifacts: [...found.frames, ...added] }) };
   const result = fieldOf(listBody, "result");
-  const merged = { ...found.holder, frames: [...found.frames, ...added] };
-  return { ...(typeof listBody === "object" && listBody !== null ? listBody : {}), result: { ...(typeof result === "object" && result !== null ? result : {}), structuredContent: merged } };
+  return {
+    ...(typeof listBody === "object" && listBody !== null ? listBody : {}),
+    result: { ...(typeof result === "object" && result !== null ? result : {}), content: found.content.map((other, index) => (index === found.index ? mergedBlock : other)) },
+  };
 }
 
 /** The decisions of who owns which artifact, per borrower, bounded. */
