@@ -1,3 +1,15 @@
+## [14.27.0](https://github.com/ExaDev/agent-shim/compare/v14.26.0...v14.27.0) (2026-12-04)
+
+### Features
+
+* **frontdoor:** lend a login's artifacts to another identity's sessions ([e293f50](https://github.com/ExaDev/agent-shim/commit/e293f502c5f72e6f10d7c8cb5a00d72ca5343166)), references [#931](https://github.com/ExaDev/agent-shim/issues/931)
+
+### Tests
+
+* **conformance:** record every command's help and usage errors ([be16f77](https://github.com/ExaDev/agent-shim/commit/be16f7756b50824ff0ed3052d8d3d49181eeee0b)), references [#859](https://github.com/ExaDev/agent-shim/issues/859)
+* **conformance:** record suggestions, short flag groups and help forms ([c399e1e](https://github.com/ExaDev/agent-shim/commit/c399e1ea1f85bcaec983df8dc65cccc9acf850ad)), references [#859](https://github.com/ExaDev/agent-shim/issues/859)
+* **conformance:** write the message corpus ids in lower case ([1e1b957](https://github.com/ExaDev/agent-shim/commit/1e1b95701c8512cffbaba32a39636683fc8a61f2)), references [#844](https://github.com/ExaDev/agent-shim/issues/844)
+
 ## [14.26.0](https://github.com/ExaDev/agent-shim/compare/v14.25.2...v14.26.0) (2026-12-03)
 
 ### Features
