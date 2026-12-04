@@ -205,6 +205,10 @@ fn registered(name: &str) -> bool {
             | "headroomStatsOf"
             | "verifyHeadroomSocket"
             | "headroomSocketTarget"
+            | "parseDuration"
+            | "isDuration"
+            | "evaluateWhen"
+            | "evaluateWhen.reasonContains"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -1142,6 +1146,43 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 agent_shim_core::headroom::headroom_socket_target(&ports, &trust, &paths)
                     .map_or_else(|| json!({ "$undefined": true }), |path| json!(path)),
             )
+        }
+        "parseDuration" => Some(
+            match resolve::conditions::parse_duration(args.first()?.as_str()?) {
+                Ok(milliseconds) => json!(milliseconds),
+                Err(message) => json!({ "$throws": { "name": "Error", "message": message } }),
+            },
+        ),
+        "isDuration" => Some(json!(resolve::conditions::is_duration(
+            args.first()?.as_str()?
+        ))),
+        "evaluateWhen" | "evaluateWhen.reasonContains" => {
+            let given = args.get(1)?;
+            let fact = given.get("fact");
+            let context = resolve::conditions::ConditionContext {
+                now_ms: given["nowMs"].as_f64()?,
+                latest_mtime_ms: fact.and_then(|fact| fact["latestMtimeMs"].as_f64()),
+                total_size_bytes: fact.and_then(|fact| fact["totalSizeBytes"].as_f64()),
+                branch: given["branch"].as_str().map(str::to_owned),
+                branch_detached: given["branchDetached"].as_bool().unwrap_or(false),
+                env: given["env"]
+                    .as_object()?
+                    .iter()
+                    .filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned())))
+                    .collect(),
+            };
+            let when = args
+                .first()
+                .filter(|when| !when.get("$undefined").is_some_and(|flag| flag == true));
+            let evaluated = resolve::conditions::evaluate_when(when, &context);
+            Some(if name == "evaluateWhen" {
+                evaluated.to_json()
+            } else {
+                let wanted = args.get(2)?.as_str()?;
+                json!(
+                    matches!(&evaluated, resolve::conditions::WhenEvaluation::Indeterminate { reason, .. } if reason.contains(wanted))
+                )
+            })
         }
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?

@@ -2,6 +2,7 @@
 
 use serde_json::{Map, Value, json};
 
+use super::conditions::is_vacuous_when;
 use super::matching::{
     EntryKeyReason, Matcher, RankedRule, canonicalise_entry_key, compare_specificity,
     compile_matcher,
@@ -120,11 +121,6 @@ const LAUNCH_FLAGS: [&str; 10] = [
     "explain",
     "proxyBypass",
 ];
-
-fn is_vacuous_when(when: Option<&Value>) -> bool {
-    when.and_then(Value::as_object)
-        .is_some_and(|object| !object.contains_key("kind") && object.is_empty())
-}
 
 /// The keys of a layer's entries in the order they were written: those `entry_order` names that are present first, then any that remain.
 fn ordered_keys(layer: &Layer) -> Vec<String> {

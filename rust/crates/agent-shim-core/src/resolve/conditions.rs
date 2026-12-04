@@ -1,0 +1,289 @@
+//! Evaluating the `when` of an entries rule: a few fields every one of which must hold, or a predicate tree of trilean, over the facts about the entry and the repository.
+
+use serde_json::{Map, Value, json};
+use trilean_eval::evaluate::{Evaluation, Evaluator, Resolution, SyncResolvers};
+use trilean_eval::{ComputedValue, IndeterminateReason, JsonValue, PredicateNode, schemas};
+use trilean_json_shape::Value as ShapeValue;
+
+use super::matching::match_branch;
+
+const MS_PER_UNIT: [(&str, f64); 6] = [
+    ("ms", 1.0),
+    ("s", 1_000.0),
+    ("m", 60_000.0),
+    ("h", 3_600_000.0),
+    ("d", 86_400_000.0),
+    ("w", 604_800_000.0),
+];
+
+/// A duration literal as the schema's own pattern reads one: a whole count with no leading zero (or zero alone) and a unit.
+fn split_duration(value: &str) -> Option<(f64, f64)> {
+    let digits_end = value.bytes().position(|byte| !byte.is_ascii_digit())?;
+    let (count, unit) = value.split_at(digits_end);
+    if count.is_empty() || (count.len() > 1 && count.starts_with('0')) {
+        return None;
+    }
+    let multiplier = MS_PER_UNIT.iter().find(|(name, _)| *name == unit)?.1;
+    Some((count.parse().ok()?, multiplier))
+}
+
+/// Parses a duration literal like `90d` or `500ms` into milliseconds, or says why it is not one.
+pub fn parse_duration(value: &str) -> Result<f64, String> {
+    split_duration(value).map(|(count, multiplier)| count * multiplier).ok_or_else(|| format!("\"{value}\" is not a valid duration. Expected a count followed by ms, s, m, h, d, or w."))
+}
+
+/// Whether a text satisfies the schema's duration pattern.
+pub fn is_duration(value: &str) -> bool {
+    split_duration(value).is_some()
+}
+
+/// What a `when` is evaluated against.
+#[derive(Default)]
+pub struct ConditionContext {
+    pub now_ms: f64,
+    /// The newest modification time and the total size beneath the entry being decided, when there is one.
+    pub latest_mtime_ms: Option<f64>,
+    pub total_size_bytes: Option<f64>,
+    pub branch: Option<String>,
+    pub branch_detached: bool,
+    pub env: Vec<(String, String)>,
+}
+
+/// The result of evaluating one `when`.
+#[derive(Debug, PartialEq)]
+pub enum WhenEvaluation {
+    /// Which condition fields were present and evaluated, and which of them did not hold.
+    Definite {
+        passed: bool,
+        checked: Vec<String>,
+        failed: Vec<String>,
+    },
+    /// A datum the condition needed is missing, or wrong: not false, since a missing fact is not a failed one.
+    Indeterminate {
+        reason: String,
+        checked: Vec<String>,
+    },
+}
+
+impl WhenEvaluation {
+    /// The evaluation as a corpus case records it.
+    pub fn to_json(&self) -> Value {
+        match self {
+            Self::Definite {
+                passed,
+                checked,
+                failed,
+            } => {
+                json!({ "status": "definite", "passed": passed, "checked": checked, "failed": failed })
+            }
+            Self::Indeterminate { reason, checked } => {
+                json!({ "status": "indeterminate", "reason": reason, "checked": checked })
+            }
+        }
+    }
+}
+
+/// The facts a reference names, by the names the `when` forms document.
+struct Facts<'a>(&'a ConditionContext);
+
+impl SyncResolvers<()> for Facts<'_> {
+    type Error = std::convert::Infallible;
+
+    fn resolve_value(&self, key: &JsonValue, _: &()) -> Result<Resolution, Self::Error> {
+        let context = self.0;
+        let ShapeValue::String(key) = &key.0 else {
+            return Ok(Resolution::Absent {
+                not_yet_known: false,
+            });
+        };
+        let number =
+            |value: Option<f64>| value.map(|value| ComputedValue::Number { value, unit: None });
+        let found = match key.as_str() {
+            "now" => number(Some(context.now_ms)),
+            "entry.latestMtimeMs" => number(context.latest_mtime_ms),
+            "entry.totalSizeBytes" => number(context.total_size_bytes),
+            "repo.branch" => context
+                .branch
+                .clone()
+                .map(|value| ComputedValue::Text { value }),
+            "repo.detached" => Some(ComputedValue::Boolean {
+                value: context.branch_detached,
+            }),
+            other => other
+                .strip_prefix("env.")
+                .and_then(|name| context.env.iter().find(|(known, _)| known == name))
+                .map(|(_, value)| ComputedValue::Text {
+                    value: value.clone(),
+                }),
+        };
+        Ok(found.map_or(
+            Resolution::Absent {
+                not_yet_known: false,
+            },
+            Resolution::Found,
+        ))
+    }
+
+    fn resolve_lookup(
+        &self,
+        _: &JsonValue,
+        _: &[ComputedValue],
+        _: &(),
+    ) -> Result<Resolution, Self::Error> {
+        Ok(Resolution::Absent {
+            not_yet_known: false,
+        })
+    }
+
+    fn resolve_collection(&self, _: &JsonValue, _: &()) -> Result<Vec<()>, Self::Error> {
+        Ok(Vec::new())
+    }
+}
+
+/// A serde_json value as trilean reads one, keeping the order of an object's members.
+pub fn shape_value(value: &Value) -> ShapeValue {
+    match value {
+        Value::Null => ShapeValue::Null,
+        Value::Bool(flag) => ShapeValue::Bool(*flag),
+        Value::Number(number) => ShapeValue::Number(number.as_f64().unwrap_or(f64::NAN)),
+        Value::String(text) => ShapeValue::String(text.clone()),
+        Value::Array(items) => ShapeValue::Array(items.iter().map(shape_value).collect()),
+        Value::Object(members) => ShapeValue::Object(
+            members
+                .iter()
+                .map(|(name, member)| (name.clone(), shape_value(member)))
+                .collect(),
+        ),
+    }
+}
+
+fn evaluate_tree(tree: &Value, context: &ConditionContext) -> Result<bool, IndeterminateReason> {
+    let node: PredicateNode =
+        schemas::read_predicate(&shape_value(tree)).map_err(|issues| IndeterminateReason {
+            code: trilean_eval::IndeterminateCode::WrongType,
+            message: format!("{} problem(s) in the tree", issues.len()),
+        })?;
+    match Evaluator::new().evaluate_predicate(&node, &(), &Facts(context)) {
+        Ok(Evaluation::Definite(passed)) => Ok(passed),
+        Ok(Evaluation::Indeterminate(reason)) => Err(reason),
+        Err(_) => unreachable!("the facts never fail and no function is registered"),
+    }
+}
+
+fn reference(key: &str) -> Value {
+    json!({ "kind": "reference", "key": key })
+}
+
+fn number_literal(value: f64) -> Value {
+    json!({ "kind": "numberLiteral", "value": value })
+}
+
+/// The predicate one field of the object form maps onto.
+fn field_predicate(field: &str, when: &Map<String, Value>, context: &ConditionContext) -> Value {
+    match field {
+        "newerThan" => {
+            json!({ "kind": "compare", "op": "gte", "left": reference("entry.latestMtimeMs"), "right": number_literal(context.now_ms - parse_duration(when["newerThan"].as_str().unwrap_or("")).unwrap_or(f64::NAN)) })
+        }
+        "olderThan" => {
+            json!({ "kind": "compare", "op": "lt", "left": reference("entry.latestMtimeMs"), "right": number_literal(context.now_ms - parse_duration(when["olderThan"].as_str().unwrap_or("")).unwrap_or(f64::NAN)) })
+        }
+        "maxSizeBytes" => {
+            json!({ "kind": "compare", "op": "lte", "left": reference("entry.totalSizeBytes"), "right": number_literal(when["maxSizeBytes"].as_f64().unwrap_or(0.0)) })
+        }
+        "branch" => json!({
+            "kind": "allOf",
+            "operands": [
+                { "kind": "textCompare", "op": "portableMatches", "left": reference("repo.branch"), "right": { "kind": "textLiteral", "value": when["branch"].as_str().unwrap_or("") } },
+                { "kind": "compare", "op": "eq", "left": reference("repo.detached"), "right": { "kind": "booleanLiteral", "value": false } },
+            ],
+        }),
+        _ => {
+            let entries = when["env"].as_object().map(|map| map.iter().map(|(name, expected)| json!({ "kind": "textCompare", "op": "equals", "left": reference(&format!("env.{name}")), "right": { "kind": "textLiteral", "value": expected } })).collect::<Vec<_>>()).unwrap_or_default();
+            json!({ "kind": "allOf", "operands": entries })
+        }
+    }
+}
+
+/// Evaluates a `when`, in either form. The object form needs every field it has to hold, in the order `newerThan`, `olderThan`, `maxSizeBytes`, `branch`, `env`, and stops at the first field that cannot be decided. The predicate form is a trilean tree, evaluated over the same facts.
+pub fn evaluate_when(when: Option<&Value>, context: &ConditionContext) -> WhenEvaluation {
+    let Some(when) = when else {
+        return WhenEvaluation::Definite {
+            passed: true,
+            checked: Vec::new(),
+            failed: Vec::new(),
+        };
+    };
+    let Some(object) = when.as_object() else {
+        return WhenEvaluation::Indeterminate {
+            reason: "the condition is not an object".to_owned(),
+            checked: Vec::new(),
+        };
+    };
+    if object.contains_key("kind") {
+        return match evaluate_tree(when, context) {
+            Ok(passed) => WhenEvaluation::Definite {
+                passed,
+                checked: vec!["predicate".to_owned()],
+                failed: if passed {
+                    Vec::new()
+                } else {
+                    vec!["predicate".to_owned()]
+                },
+            },
+            Err(reason) => WhenEvaluation::Indeterminate {
+                reason: reason.message,
+                checked: vec!["predicate".to_owned()],
+            },
+        };
+    }
+    let mut checked = Vec::new();
+    let mut failed = Vec::new();
+    for field in ["newerThan", "olderThan", "maxSizeBytes", "branch", "env"] {
+        if !object.contains_key(field) {
+            continue;
+        }
+        checked.push(field.to_owned());
+        match evaluate_tree(&field_predicate(field, object, context), context) {
+            Err(reason) => {
+                return WhenEvaluation::Indeterminate {
+                    reason: reason.message,
+                    checked,
+                };
+            }
+            Ok(false) => failed.push(field.to_owned()),
+            Ok(true) => {}
+        }
+    }
+    WhenEvaluation::Definite {
+        passed: failed.is_empty(),
+        checked,
+        failed,
+    }
+}
+
+/// Whether a `when` references the named fact, by walking the predicate tree for reference nodes with that key.
+pub fn references_fact(when: Option<&Value>, key: &str) -> bool {
+    fn walk(node: &Value, key: &str) -> bool {
+        match node {
+            Value::Array(items) => items.iter().any(|item| walk(item, key)),
+            Value::Object(members) => {
+                (members.get("kind").and_then(Value::as_str) == Some("reference")
+                    && members.get("key").and_then(Value::as_str) == Some(key))
+                    || members.values().any(|member| walk(member, key))
+            }
+            _ => false,
+        }
+    }
+    when.is_some_and(|when| when.get("kind").is_some() && walk(when, key))
+}
+
+/// Whether the `when` is present but an empty object, which is vacuously true and so has no effect.
+pub fn is_vacuous_when(when: Option<&Value>) -> bool {
+    when.and_then(Value::as_object)
+        .is_some_and(|object| !object.contains_key("kind") && object.is_empty())
+}
+
+/// Whether `branch` matches a pattern, as the object form's `branch` field does not (that field is a trilean text match) but a directory rule's branch does.
+pub fn branch_matches(pattern: &str, branch: Option<&str>, detached: bool) -> bool {
+    match_branch(pattern, branch, detached)
+}
