@@ -24,6 +24,7 @@ deny = [
     { crate = "wasm-bindgen", wrappers = ["agent-shim-wasm", "js-sys", "wasm-bindgen-futures"] },
     { crate = "js-sys", wrappers = ["agent-shim-wasm", "wasm-bindgen-futures"] },
     { crate = "wasm-bindgen-futures", wrappers = ["agent-shim-wasm"] },
+    { crate = "globset", wrappers = ["agent-shim-core"] },
     { crate = "unicode-segmentation", wrappers = ["agent-shim-core"] },
     { crate = "unicode-width", wrappers = ["agent-shim-core"] },
 ]

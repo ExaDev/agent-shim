@@ -145,6 +145,16 @@ fn registered(name: &str) -> bool {
             | "renderBlock"
             | "enrichPayload"
             | "widthsOf"
+            | "canonicaliseEntryKey"
+            | "normaliseRelative"
+            | "isExactPattern"
+            | "literalPrefixOf"
+            | "compileMatcher"
+            | "patternCouldReachUnder"
+            | "compareSpecificity"
+            | "compareSpecificity.sign"
+            | "sortBySpecificity"
+            | "matchBranch"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -607,6 +617,61 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 json!(pack_lines(&texts, width, separator))
             })
         }
+        "canonicaliseEntryKey" => Some(
+            match resolve::matching::canonicalise_entry_key(
+                args.first()?.as_str()?,
+                args.get(1)?.as_str()?,
+            ) {
+                Ok(key) => resolve::matching::canonical_key_json(&key),
+                Err(error) => {
+                    json!({ "$throws": { "name": "EntryKeyError", "message": error.message } })
+                }
+            },
+        ),
+        "normaliseRelative" => Some(json!(resolve::matching::normalise_relative(
+            args.first()?.as_str()?
+        ))),
+        "isExactPattern" => Some(json!(resolve::matching::is_exact_pattern(
+            args.first()?.as_str()?
+        ))),
+        "literalPrefixOf" => Some(json!(resolve::matching::literal_prefix_of(
+            args.first()?.as_str()?
+        ))),
+        "compileMatcher" => Some(json!(
+            resolve::matching::compile_matcher(args.first()?.as_str()?)
+                .is_match(args.get(1)?.as_str()?)
+        )),
+        "patternCouldReachUnder" => Some(json!(resolve::matching::pattern_could_reach_under(
+            args.first()?.as_str()?,
+            args.get(1)?.as_str()?
+        ))),
+        "compareSpecificity" | "compareSpecificity.sign" => {
+            let (left, right) = (args.first()?, args.get(1)?);
+            let (a, b) = (ranked(left)?, ranked(right)?);
+            let difference = resolve::matching::compare_specificity(&a, &b);
+            Some(json!(if name == "compareSpecificity" {
+                difference
+            } else {
+                difference.signum()
+            }))
+        }
+        "sortBySpecificity" => {
+            let rules = args.first()?.as_array()?;
+            let mut ranked_rules: Vec<resolve::matching::RankedRule<'_>> =
+                rules.iter().map(ranked).collect::<Option<_>>()?;
+            ranked_rules.sort_by(|a, b| resolve::matching::compare_specificity(b, a).cmp(&0));
+            Some(json!(
+                ranked_rules
+                    .iter()
+                    .map(|rule| rule.canonical_pattern)
+                    .collect::<Vec<_>>()
+            ))
+        }
+        "matchBranch" => Some(json!(resolve::matching::match_branch(
+            args.first()?.as_str()?,
+            args.get(1).and_then(Value::as_str),
+            args.get(2).and_then(Value::as_bool).unwrap_or(false),
+        ))),
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?
         ))),
@@ -1172,6 +1237,15 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "stripEscapeSequences" => Some(json!(strip_escape_sequences(&text_arg(args, 0)))),
         _ => None,
     }
+}
+
+/// A rule as a case gives it for ranking: its pattern, layer and ordinal.
+fn ranked(value: &Value) -> Option<resolve::matching::RankedRule<'_>> {
+    Some(resolve::matching::RankedRule::of(
+        value["canonicalPattern"].as_str()?,
+        value["layer"].as_i64()?,
+        value["ordinal"].as_i64()?,
+    ))
 }
 
 /// The part of a result a step's `select` follows into: each key is a field of an object or an index of an array, and a result that stands for a raised error is compared whole. None when a key leads nowhere.
