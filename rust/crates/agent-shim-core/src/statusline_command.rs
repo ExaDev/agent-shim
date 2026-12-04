@@ -4,13 +4,14 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use crate::cascade_loader::statusline_settings_from_cascade;
 use crate::enrich::{EnrichParams, enrich_statusline_payload, identity_of};
 use crate::headroom::{
     HeadroomGet, SocketTrust, fetch_headroom_session_stats, headroom_session_id_of,
     headroom_socket_target, headroom_target_of,
 };
 use crate::identity_store::{IdentityRead, read_identity_name_and_label};
-use crate::path_join::{dirname, join_path};
+use crate::path_join::join_path;
 use crate::paths::LayoutPaths;
 use crate::payload::parse_client_payload;
 use crate::ports::Ports;
@@ -41,37 +42,8 @@ pub struct Machine<'a> {
     pub wall_clock: &'a dyn Fn(f64, f64, bool, &str) -> String,
     /// How much of the machine's memory is in use and how much it has, read only when a row asks for it.
     pub memory_use: &'a dyn Fn() -> Option<(f64, f64)>,
-}
-
-/// The files whose text names a statusline setting anywhere the cascade could read one: the global config, the directory rules, every configuration profile, and the portable files of the working directory and each directory above it.
-fn cascade_files(ports: &dyn Ports, paths: &LayoutPaths, cwd: &str) -> Vec<String> {
-    let mut files = vec![
-        paths.global_config_file.clone(),
-        paths.directory_rules_file.clone(),
-    ];
-    for name in ports
-        .list_directory(&paths.config_profiles_dir)
-        .unwrap_or_default()
-    {
-        files.push(join_path(&paths.config_profiles_dir, &name));
-    }
-    let mut directory = cwd.to_owned();
-    loop {
-        for name in [
-            ".agent-shim.json",
-            ".agent-shim.local.json",
-            ".claude-use.json",
-            ".claude-use.local.json",
-        ] {
-            files.push(join_path(&directory, name));
-        }
-        let parent = dirname(&directory);
-        if parent == directory {
-            break;
-        }
-        directory = parent;
-    }
-    files
+    /// Whether a text names a time zone the machine knows.
+    pub is_time_zone: &'a dyn Fn(&str) -> bool,
 }
 
 /// The session id the launcher put in the custom headers, as `x-agent-shim-session: <id>` anywhere in the value, matched without regard to case.
@@ -146,18 +118,24 @@ pub fn run_statusline(
             }
         }
     } else {
-        if cascade_files(ports, paths, cwd).iter().any(|file| {
-            ports
-                .read_text(file)
-                .is_some_and(|text| text.contains("statusline"))
-        }) {
-            return Outcome::Delegate(
-                "a configuration file names statusline settings, which are read through the cascade",
-            );
-        }
-        match resolve_statusline(None) {
+        let from_files = match statusline_settings_from_cascade(
+            ports,
+            paths,
+            env,
+            cwd,
+            home,
+            machine.is_time_zone,
+        ) {
+            Ok(settings) => settings,
+            Err(_) => {
+                return Outcome::Delegate(
+                    "the configuration files are read through the TypeScript, which reports what is wrong with them",
+                );
+            }
+        };
+        match resolve_statusline(from_files.as_ref()) {
             Ok(resolved) => resolved,
-            Err(_) => return Outcome::Delegate("the default settings cannot be drawn"),
+            Err(_) => return Outcome::Delegate("the configured settings cannot be drawn"),
         }
     };
     let header_names: Vec<&str> = settings["layout"]["header"]

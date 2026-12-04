@@ -109,6 +109,7 @@ pub fn run(args: &[String]) -> ExitCode {
         socket_trust: trust,
         wall_clock: &wall_clock,
         memory_use: &|| memory_use(&run_program),
+        is_time_zone: &agent_shim_host::is_time_zone,
     };
     match run_statusline(&stdin, &env, &machine, &paths, now_ms, &cwd, &home) {
         Outcome::Print(line) => {
