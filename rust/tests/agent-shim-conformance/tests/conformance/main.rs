@@ -250,6 +250,11 @@ fn registered(name: &str) -> bool {
             | "sameDirectory"
             | "ignoresCase"
             | "extraSegment"
+            | "CategoryMapSchema.parse"
+            | "EntriesSchema.accepts"
+            | "ConfigProfileSchema.accepts"
+            | "DirectoryRulesSchema.accepts"
+            | "PortableConfigSchema.accepts"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -1600,6 +1605,24 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "ignoresCase" => agent_shim_host::ignores_case(args.first()?.as_str()?)
             .ok()
             .map(|ignores| json!(ignores)),
+        "CategoryMapSchema.parse" => Some(
+            agent_shim_core::config_schema::category_map(args.first()?).map_or_else(
+                || json!({ "refused": true }),
+                |data| json!({ "data": data }),
+            ),
+        ),
+        "EntriesSchema.accepts" => Some(json!(agent_shim_core::config_schema::entries_accepted(
+            args.first()?
+        ))),
+        "ConfigProfileSchema.accepts" => Some(json!(
+            agent_shim_core::config_schema::config_profile_accepted(args.first()?)
+        )),
+        "DirectoryRulesSchema.accepts" => Some(json!(
+            agent_shim_core::config_schema::directory_rules_accepted(args.first()?)
+        )),
+        "PortableConfigSchema.accepts" => Some(json!(
+            agent_shim_core::config_schema::portable_config_accepted(args.first()?)
+        )),
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?
         ))),
