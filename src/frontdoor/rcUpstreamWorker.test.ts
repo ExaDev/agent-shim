@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "../codex/http";
 
-import { createRcUpstreamWorker, RcUpstreamRefused, type RcUpstreamPorts, type RcUpstreamRequest, type RcWorkerBridge, type RcWorkerClientEvent } from "./rcUpstreamWorker";
+import { createRcUpstreamWorker, RcUpstreamMalformed, RcUpstreamRefused, RcUpstreamThrottled, type RcUpstreamPorts, type RcUpstreamRequest, type RcWorkerBridge, type RcWorkerClientEvent } from "./rcUpstreamWorker";
 
 const WORKER_EPOCH = 4;
 const EXPIRES_IN_SECONDS = 3600;
@@ -21,7 +21,7 @@ function chunksOf(texts: readonly string[]): AsyncIterable<Uint8Array> {
   return Readable.from(texts.map((text) => new TextEncoder().encode(text)));
 }
 
-function fakePorts(answers: Record<string, { status: number; body: string }>, streamStatus: number = HTTP_STATUS.ok, streamTexts: readonly string[] = []): { ports: RcUpstreamPorts; seen: RcUpstreamRequest[]; streams: { path: string; headers: Readonly<Record<string, string>> }[] } {
+function fakePorts(answers: Record<string, { status: number; body: string; retryAfterSeconds?: number }>, streamStatus: number = HTTP_STATUS.ok, streamTexts: readonly string[] = []): { ports: RcUpstreamPorts; seen: RcUpstreamRequest[]; streams: { path: string; headers: Readonly<Record<string, string>> }[] } {
   const seen: RcUpstreamRequest[] = [];
   const streams: { path: string; headers: Readonly<Record<string, string>> }[] = [];
   return {
@@ -44,6 +44,24 @@ const LOGIN = { authorization: "Bearer login-token", "anthropic-version": "2023-
 const CLIENT = { "anthropic-version": "2023-06-01" };
 
 describe("createRcUpstreamWorker", () => {
+  it("reports a 429 as a throttle carrying the Retry-After the answer named", async () => {
+    const retryAfter = 12;
+    const { ports } = fakePorts({ "POST /v1/code/sessions/cse_1/bridge": { status: HTTP_STATUS.tooManyRequests, body: "", retryAfterSeconds: retryAfter } });
+    const worker = createRcUpstreamWorker(ports, { authorization: "Bearer login" }, {});
+    const failure: unknown = await worker.bridge("cse_1").then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(RcUpstreamThrottled);
+    expect(failure).toMatchObject({ retryAfterSeconds: retryAfter });
+  });
+
+  it("reports a bridge answer without the protocol's fields as malformed, which no retry can fix", async () => {
+    const { ports } = fakePorts({ "POST /v1/code/sessions/cse_1/bridge": { status: OK, body: JSON.stringify({ worker_jwt: "jwt-1" }) } });
+    const worker = createRcUpstreamWorker(ports, { authorization: "Bearer login" }, {});
+    await expect(worker.bridge("cse_1")).rejects.toBeInstanceOf(RcUpstreamMalformed);
+  });
+
   it("reads the worker epoch the service sends as a decimal string into a number", async () => {
     const { ports } = fakePorts({
       "POST /v1/code/sessions/cse_1/bridge": { status: OK, body: JSON.stringify({ worker_jwt: "jwt-1", worker_epoch: String(WORKER_EPOCH), expires_in: EXPIRES_IN_SECONDS }) },

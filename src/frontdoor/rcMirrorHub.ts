@@ -1,7 +1,7 @@
 import { rcControllersOf } from "../rcControlGrants";
 import type { IdentityGrant } from "../identityGrants";
-import { createRcPendingClaims, startRcMirror, type RcMirror, type RcPendingClaims } from "./rcMirrorRelay";
-import { createRcUpstreamWorker, type RcUpstreamPorts, type RcUpstreamWorker } from "./rcUpstreamWorker";
+import { MIRROR_MAX_CONSECUTIVE_FAILURES, createRcPendingClaims, startRcMirror, type RcMirror, type RcPendingClaims } from "./rcMirrorRelay";
+import { RcUpstreamMalformed, createRcUpstreamWorker, type RcUpstreamPorts, type RcUpstreamWorker } from "./rcUpstreamWorker";
 
 /** The identities the hub reads grants from: the same shape `rcControllersOf` takes. */
 export type RcHubIdentity = Readonly<{ id: string; name: string; grants?: readonly IdentityGrant[] }>;
@@ -51,11 +51,15 @@ interface HubSession {
   readonly mirrors: Map<string, LiveMirror>;
   /** Controllers whose mirror is being set up, so a second event cannot start a duplicate. */
   readonly pending: Set<string>;
+  /** Controllers whose mirror the hub has given up on for this session (a terminal failure, or too many failed attempts to open one): no later event reopens it, so a failing upstream is not asked again on every event. A controller leaving the grants clears its entry, so a fresh grant starts afresh. */
+  readonly failed: Set<string>;
+  /** Consecutive failed attempts to open a mirror, per controller; cleared by a success. */
+  readonly openFailures: Map<string, number>;
   ended: boolean;
 }
 
 /**
- * Mirrors each self-hosted session to a session of its own under every login that granted its identity `remote-control`, so a person signed in as that login drives the session from claude.ai. A mirror is a session created under the controller's login, relayed by `startRcMirror`; the first answer to a pending permission wins across every view because they share one claim set. A revoked grant ends and archives that controller's mirror on the session's next event, and the session ending archives them all.
+ * Mirrors each self-hosted session to a session of its own under every login that granted its identity `remote-control`, so a person signed in as that login drives the session from claude.ai. A mirror is a session created under the controller's login, relayed by `startRcMirror`; the first answer to a pending permission wins across every view because they share one claim set. A revoked grant ends and archives that controller's mirror on the session's next event, and the session ending archives them all. A mirror the relay gives up on is archived and, like one its web client ended or one that failed to open too many times in a row, is not reopened for that session unless the grant is revoked and made afresh.
  */
 export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
   const sessions = new Map<string, HubSession>();
@@ -103,14 +107,28 @@ export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
         return;
       }
       session.mirrors.set(controllerId, mirror);
-      void relay.done.then(() => {
+      session.openFailures.delete(controllerId);
+      void relay.done.then((end) => {
         if (session.mirrors.get(controllerId) === mirror) {
           session.mirrors.delete(controllerId);
+        }
+        // Only the hub's own stop ends a mirror as "stopped". An upstream end (its web client archived it) or a give-up is final for this session: reopening on the next event would create a session the controller just ended, or one the upstream keeps refusing.
+        if (end !== "stopped") {
+          session.failed.add(controllerId);
+        }
+        if (end === "gave-up") {
+          void stopMirror(mirror);
         }
       });
       deps.log?.(`rc mirror ${mirrorSessionId}: relaying session ${sessionId} to a controller's login`);
     } catch (error) {
+      const failures = (session.openFailures.get(controllerId) ?? 0) + 1;
+      session.openFailures.set(controllerId, failures);
       deps.log?.(`rc mirror for session ${sessionId}: could not be opened: ${error instanceof Error ? error.message : String(error)}`);
+      if (error instanceof RcUpstreamMalformed || failures >= MIRROR_MAX_CONSECUTIVE_FAILURES) {
+        session.failed.add(controllerId);
+        deps.log?.(`rc mirror for session ${sessionId}: gave up opening one for a controller's login`);
+      }
     } finally {
       session.pending.delete(controllerId);
     }
@@ -125,8 +143,14 @@ export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
         void stopMirror(mirror);
       }
     }
+    for (const controllerId of [...session.failed, ...session.openFailures.keys()]) {
+      if (!controllers.includes(controllerId)) {
+        session.failed.delete(controllerId);
+        session.openFailures.delete(controllerId);
+      }
+    }
     for (const controllerId of controllers) {
-      if (!session.mirrors.has(controllerId) && !session.pending.has(controllerId)) {
+      if (!session.mirrors.has(controllerId) && !session.pending.has(controllerId) && !session.failed.has(controllerId)) {
         void openMirror(sessionId, session, controllerId, title);
       }
     }
@@ -134,7 +158,7 @@ export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
 
   return {
     sessionStarted: (sessionId, identityId, title) => {
-      const session: HubSession = { identityId, claims: createRcPendingClaims(), listeners: new Set(), mirrors: new Map(), pending: new Set(), ended: false };
+      const session: HubSession = { identityId, claims: createRcPendingClaims(), listeners: new Set(), mirrors: new Map(), pending: new Set(), failed: new Set(), openFailures: new Map(), ended: false };
       sessions.set(sessionId, session);
       reconcile(sessionId, session, title);
     },

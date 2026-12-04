@@ -30,7 +30,12 @@ export function realRcUpstreamPorts(target: RcDialTarget = { host: CONNECT_INTER
             chunks.push(chunk);
           });
           response.on("end", () => {
-            resolve({ status: response.statusCode ?? HTTP_BAD_GATEWAY, body: Buffer.concat(chunks).toString("utf8") });
+            const retryAfter = Number(response.headers["retry-after"]);
+            resolve({
+              status: response.statusCode ?? HTTP_BAD_GATEWAY,
+              body: Buffer.concat(chunks).toString("utf8"),
+              ...(Number.isFinite(retryAfter) && retryAfter >= 0 ? { retryAfterSeconds: retryAfter } : {}),
+            });
           });
         });
         sent.once("error", reject);

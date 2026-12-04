@@ -11,6 +11,8 @@ function isSuccessful(status: number): boolean {
 interface RcUpstreamAnswer {
   readonly status: number;
   readonly body: string;
+  /** The `Retry-After` header in whole seconds, when the answer carried one in that form. */
+  readonly retryAfterSeconds?: number;
 }
 
 /** One request to the upstream API, with the headers of whichever credential is making it. */
@@ -55,6 +57,22 @@ export class RcUpstreamRefused extends Error {
   }
 }
 
+/** The upstream shed load (`429`): the same call may succeed later, so the caller backs off, waiting at least `retryAfterSeconds` when the answer named it. */
+export class RcUpstreamThrottled extends Error {
+  public constructor(public readonly retryAfterSeconds: number | undefined) {
+    super(`the upstream throttled the Remote Control worker call with ${String(HTTP_STATUS.tooManyRequests)}`);
+    this.name = "RcUpstreamThrottled";
+  }
+}
+
+/** The upstream answered a call successfully but without the fields the protocol promises, so repeating the call cannot help: the caller stops rather than retries. */
+export class RcUpstreamMalformed extends Error {
+  public constructor(what: string) {
+    super(`the upstream answered ${what}`);
+    this.name = "RcUpstreamMalformed";
+  }
+}
+
 const SESSIONS_PATH = "/v1/code/sessions";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -77,6 +95,9 @@ function expectOk(answer: RcUpstreamAnswer, what: string): unknown {
   }
   if (answer.status === HTTP_STATUS.unauthorized) {
     throw new RcUpstreamRefused("unauthorized", answer.status);
+  }
+  if (answer.status === HTTP_STATUS.tooManyRequests) {
+    throw new RcUpstreamThrottled(answer.retryAfterSeconds);
   }
   if (!isSuccessful(answer.status)) {
     throw new Error(`the upstream answered ${String(answer.status)} to ${what}`);
@@ -114,7 +135,7 @@ export function createRcUpstreamWorker(ports: RcUpstreamPorts, loginHeaders: Rea
       const session = isRecord(parsed) ? parsed.session : undefined;
       const id = isRecord(session) ? session.id : undefined;
       if (typeof id !== "string") {
-        throw new Error("the upstream answered a session create without a session id");
+        throw new RcUpstreamMalformed("a session create without a session id");
       }
       return id;
     },
@@ -126,7 +147,7 @@ export function createRcUpstreamWorker(ports: RcUpstreamPorts, loginHeaders: Rea
       const epoch = typeof rawEpoch === "string" && rawEpoch.trim() !== "" ? Number(rawEpoch) : rawEpoch;
       const expires = isRecord(parsed) ? parsed.expires_in : undefined;
       if (typeof jwt !== "string" || typeof epoch !== "number" || !Number.isFinite(epoch) || typeof expires !== "number") {
-        throw new Error("the upstream answered a bridge without a worker JWT, epoch and expiry");
+        throw new RcUpstreamMalformed("a bridge without a worker JWT, epoch and expiry");
       }
       return { workerJwt: jwt, workerEpoch: epoch, expiresInSeconds: expires };
     },
@@ -164,6 +185,9 @@ export function createRcUpstreamWorker(ports: RcUpstreamPorts, loginHeaders: Rea
       }
       if (answer.status === HTTP_STATUS.unauthorized) {
         throw new RcUpstreamRefused("unauthorized", answer.status);
+      }
+      if (answer.status === HTTP_STATUS.tooManyRequests) {
+        throw new RcUpstreamThrottled(undefined);
       }
       if (!isSuccessful(answer.status)) {
         throw new Error(`the upstream answered ${String(answer.status)} to opening the worker stream`);
