@@ -229,6 +229,20 @@ fn registered(name: &str) -> bool {
             | "planReconciliation.actionFor"
             | "planReconciliation.actionsOfKind"
             | "planReconciliation.hasDiagnostic"
+            | "topLevelNames"
+            | "resolveDecisions"
+            | "resolveDecisions.shared"
+            | "resolveDecisions.decision"
+            | "resolveDecisions.hasDecision"
+            | "resolveDecisions.decisionsStartingWith"
+            | "resolveDecisions.hasDiagnostic"
+            | "resolveDecisions.layerSources"
+            | "resolveDecisions.rulePatternsContaining"
+            | "resolveDecisions.farmKind"
+            | "resolveDecisions.farmMaterialises"
+            | "resolveDecisions.hasLinkStartingWith"
+            | "resolveDecisions.hasLinkTo"
+            | "resolveDecisions.linkTargetsUnder"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -1444,6 +1458,111 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                     plan.diagnostics
                         .iter()
                         .any(|diagnostic| Some(diagnostic.code) == second)
+                ),
+            })
+        }
+        "topLevelNames" => Some(json!(resolve::decide::top_level_names(&entry_facts(
+            args.first()?
+        )?))),
+        name if name == "resolveDecisions" || name.starts_with("resolveDecisions.") => {
+            let spec = args.first()?;
+            let load = profile_loader(&spec["profiles"]);
+            let cascade = cascade_input(spec, &load);
+            let facts = entry_facts(args.get(1)?)?;
+            let defaults = agent_shim_core::classify::shipped_map();
+            let input = resolve::pipeline::ResolveDecisionsInput {
+                facts: &facts,
+                claude_home: args.get(1)?["claudeHome"].as_str()?,
+                cascade: &cascade,
+                defaults: &defaults,
+                overlay: None,
+            };
+            let state = match resolve::pipeline::resolve_decisions(&input) {
+                Ok(state) => state,
+                Err(error) => return Some(settings_result(Err(error))),
+            };
+            let third = args.get(2);
+            let text = third.and_then(Value::as_str);
+            let undefined = || json!({ "$undefined": true });
+            let decision_of = |rel: Option<&str>| {
+                state
+                    .decisions
+                    .iter()
+                    .find(|(known, _)| Some(known.as_str()) == rel)
+                    .map(|(_, decision)| decision)
+            };
+            Some(match name {
+                "resolveDecisions" => state.to_json(),
+                "resolveDecisions.shared" => {
+                    decision_of(text).map_or_else(undefined, |decision| json!(decision.shared))
+                }
+                "resolveDecisions.decision" => decision_of(text)
+                    .map_or_else(undefined, |decision| decision.to_json(&state.flattened)),
+                "resolveDecisions.hasDecision" => json!(decision_of(text).is_some()),
+                "resolveDecisions.decisionsStartingWith" => json!(
+                    state
+                        .decisions
+                        .iter()
+                        .map(|(rel, _)| rel)
+                        .filter(|rel| rel.starts_with(text.unwrap_or("")))
+                        .collect::<Vec<_>>()
+                ),
+                "resolveDecisions.hasDiagnostic" => json!(
+                    state
+                        .diagnostics
+                        .iter()
+                        .any(|diagnostic| Some(diagnostic.code) == text)
+                ),
+                "resolveDecisions.layerSources" => json!(
+                    state
+                        .assembled
+                        .layers
+                        .iter()
+                        .map(|layer| layer.source.as_str())
+                        .collect::<Vec<_>>()
+                ),
+                "resolveDecisions.rulePatternsContaining" => json!(
+                    state
+                        .flattened
+                        .rules
+                        .iter()
+                        .map(|(pattern, _)| pattern)
+                        .filter(|pattern| pattern.contains(text.unwrap_or("")))
+                        .collect::<Vec<_>>()
+                ),
+                "resolveDecisions.farmKind" => state
+                    .farm
+                    .entries
+                    .iter()
+                    .find(|entry| Some(entry.rel()) == text)
+                    .map_or_else(undefined, |entry| json!(entry.kind())),
+                "resolveDecisions.farmMaterialises" => json!(
+                    state
+                        .farm
+                        .materialised
+                        .iter()
+                        .any(|rel| Some(rel.as_str()) == text)
+                ),
+                "resolveDecisions.hasLinkStartingWith" => json!(
+                    state
+                        .farm
+                        .links
+                        .iter()
+                        .any(|(rel, _)| rel.starts_with(text.unwrap_or("")))
+                ),
+                "resolveDecisions.hasLinkTo" => json!(
+                    state
+                        .farm
+                        .links
+                        .iter()
+                        .any(|(rel, _)| Some(rel.as_str()) == text)
+                ),
+                _ => json!(
+                    state
+                        .farm
+                        .links
+                        .iter()
+                        .all(|(_, target)| target.starts_with(text.unwrap_or("")))
                 ),
             })
         }
