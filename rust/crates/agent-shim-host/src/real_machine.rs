@@ -212,3 +212,64 @@ pub fn time_zone_of(env: &BTreeMap<String, String>) -> Option<String> {
     }
     jiff::tz::TimeZone::system().iana_name().map(str::to_owned)
 }
+
+/// What stat says of a path in the one respect the comparison needs, or None when the path has no such answer because of what it names or points through (it does not exist, a component is not a directory, a link loops, the name is too long, it may not be reached): a fault of the path's own. Any other failure is a failure of the moment, which is reported.
+fn reachable_identity(path: &str) -> Result<Option<(u64, u64)>, std::io::Error> {
+    match std::fs::metadata(path) {
+        Ok(metadata) => Ok(Some((metadata.dev(), metadata.ino()))),
+        Err(error)
+            if error
+                .raw_os_error()
+                .is_some_and(agent_shim_os::is_file_fault) =>
+        {
+            Ok(None)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// Whether two paths are one directory on disk, by device and inode: true for a name that differs only in case on a file system that ignores case, and for a link to the directory. False when either does not exist or cannot be reached.
+pub fn same_directory(first: &str, second: &str) -> Result<bool, std::io::Error> {
+    Ok(
+        match (reachable_identity(first)?, reachable_identity(second)?) {
+            (Some(a), Some(b)) => a == b,
+            _ => false,
+        },
+    )
+}
+
+/// `name` with the case of every letter reversed.
+fn case_swapped(name: &str) -> String {
+    name.chars()
+        .map(|letter| {
+            if letter.is_ascii_lowercase() {
+                letter.to_ascii_uppercase()
+            } else {
+                letter.to_ascii_lowercase()
+            }
+        })
+        .collect()
+}
+
+/// Whether names directly inside `directory` that differ only in case are one name, which is what a file system that ignores case does. False for a directory that does not exist.
+pub fn ignores_case(directory: &str) -> Result<bool, std::io::Error> {
+    if !std::path::Path::new(directory).exists() {
+        return Ok(false);
+    }
+    let probe = std::path::Path::new(directory).join(format!(
+        ".case-probe-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos())
+    ));
+    std::fs::create_dir(&probe)?;
+    let swapped = probe.with_file_name(case_swapped(
+        &probe
+            .file_name()
+            .map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
+    ));
+    let same = same_directory(&probe.to_string_lossy(), &swapped.to_string_lossy());
+    std::fs::remove_dir_all(&probe)?;
+    same
+}

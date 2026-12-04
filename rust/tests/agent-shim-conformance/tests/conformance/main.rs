@@ -243,6 +243,12 @@ fn registered(name: &str) -> bool {
             | "resolveDecisions.hasLinkStartingWith"
             | "resolveDecisions.hasLinkTo"
             | "resolveDecisions.linkTargetsUnder"
+            | "canonicalJson"
+            | "within"
+            | "holdFrom"
+            | "shellQuoted"
+            | "sameDirectory"
+            | "ignoresCase"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -1566,6 +1572,33 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 ),
             })
         }
+        "canonicalJson" => Some(json!(agent_shim_core::canonical_json::canonical_json(
+            args.first()?
+        ))),
+        "within" => Some(json!(agent_shim_core::elapsed_window::within(
+            args.first()?.as_f64()?,
+            args.get(1)?.as_f64()?,
+            args.get(2)?.as_f64()?
+        ))),
+        "holdFrom" => {
+            let (held, since) = agent_shim_core::elapsed_window::hold_from(
+                args.first()?.as_f64()?,
+                args.get(1)?.as_f64()?,
+                args.get(2)?.as_f64()?,
+            );
+            Some(json!({ "held": held, "sinceMs": since }))
+        }
+        "shellQuoted" => Some(json!(agent_shim_core::shell_quote::shell_quoted(
+            args.first()?.as_str()?
+        ))),
+        "sameDirectory" => {
+            agent_shim_host::same_directory(args.first()?.as_str()?, args.get(1)?.as_str()?)
+                .ok()
+                .map(|same| json!(same))
+        }
+        "ignoresCase" => agent_shim_host::ignores_case(args.first()?.as_str()?)
+            .ok()
+            .map(|ignores| json!(ignores)),
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?
         ))),
@@ -2234,6 +2267,100 @@ fn cascade_input<'a>(
     }
 }
 
+/// A case's argument with the corpus encodings read back: `$TMP` at the start of a text becomes the case's directory, `{ "$object": [[name, value], ...] }` becomes an object without the members that are `$undefined`.
+fn decode(value: &Value, tmp: Option<&str>) -> Value {
+    match value {
+        Value::String(text) => match (tmp, text.strip_prefix("$TMP")) {
+            (Some(directory), Some(rest)) => json!(format!("{directory}{rest}")),
+            _ => value.clone(),
+        },
+        Value::Array(items) => Value::Array(items.iter().map(|item| decode(item, tmp)).collect()),
+        Value::Object(members) => match members
+            .get("$object")
+            .filter(|_| members.len() == 1)
+            .and_then(Value::as_array)
+        {
+            Some(pairs) => Value::Object(
+                pairs
+                    .iter()
+                    .filter_map(|pair| {
+                        Some((pair.get(0)?.as_str()?.to_owned(), decode(pair.get(1)?, tmp)))
+                    })
+                    .filter(|(_, member)| member.get("$undefined").is_none())
+                    .collect(),
+            ),
+            None => Value::Object(
+                members
+                    .iter()
+                    .map(|(name, member)| (name.clone(), decode(member, tmp)))
+                    .collect(),
+            ),
+        },
+        other => other.clone(),
+    }
+}
+
+/// Writes a case's file tree under a fresh directory and returns it as a real path: a text is a file's contents, `{ "base64": ... }` its exact bytes, `{ "symlink": target }` a link and `{ "directory": true }` a directory.
+fn materialise(files: &Value, id: &str) -> String {
+    use std::os::unix::fs::symlink;
+    let base = std::env::temp_dir().join(format!("agent-shim-corpus-{}-{id}", std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    fs::create_dir_all(&base).expect("a directory for the case's files");
+    let root = fs::canonicalize(&base).expect("a real path for it");
+    let entries: Vec<(&String, &Value)> = files.as_object().into_iter().flatten().collect();
+    for (name, entry) in &entries {
+        let target = root.join(name);
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).expect("the parents of a file");
+        }
+        match entry {
+            Value::String(contents) => fs::write(&target, contents).expect("a file"),
+            other if other.get("directory").is_some() => {
+                fs::create_dir_all(&target).expect("a directory")
+            }
+            other if other.get("base64").is_some() => {
+                fs::write(
+                    &target,
+                    decode_base64(other["base64"].as_str().unwrap_or("")),
+                )
+                .expect("a file of exact bytes");
+            }
+            _ => {}
+        }
+    }
+    let directory = root.to_string_lossy().into_owned();
+    for (name, entry) in &entries {
+        if let Some(link) = entry.get("symlink").and_then(Value::as_str) {
+            let to = decode(&json!(link), Some(&directory));
+            symlink(to.as_str().unwrap_or(""), root.join(name)).expect("a link");
+        }
+    }
+    directory
+}
+
+/// Standard base64 with or without padding.
+fn decode_base64(text: &str) -> Vec<u8> {
+    let value = |byte: u8| match byte {
+        b'A'..=b'Z' => Some(byte - b'A'),
+        b'a'..=b'z' => Some(byte - b'a' + 26),
+        b'0'..=b'9' => Some(byte - b'0' + 52),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    };
+    let mut bytes = Vec::new();
+    let (mut buffer, mut bits) = (0_u32, 0_u32);
+    for sextet in text.bytes().filter_map(value) {
+        buffer = (buffer << 6) | u32::from(sextet);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push(u8::try_from((buffer >> bits) & 0xff).unwrap_or(0));
+        }
+    }
+    bytes
+}
+
 /// The members of a case's object whose values are text, by name: the files a case holds, or the environment it gives.
 fn text_files(value: &Value) -> Option<std::collections::BTreeMap<String, String>> {
     Some(
@@ -2502,9 +2629,17 @@ fn main() -> ExitCode {
                 continue;
             }
             ran += 1;
+            let tree = case.get("files").map(|files| materialise(files, &id));
+            let tmp = tree.as_deref();
             for step in steps {
                 let function = step["fn"].as_str().unwrap_or("");
-                let args = step["args"].as_array().cloned().unwrap_or_default();
+                let args: Vec<Value> = step["args"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|arg| decode(arg, tmp))
+                    .collect();
                 let actual =
                     call(function, &args).and_then(|result| selected(&result, &step["select"]));
                 if !actual
@@ -2518,6 +2653,9 @@ fn main() -> ExitCode {
                         "{id}: {function}({args:?})\n  expected {expected}\n  actual   {shown}"
                     ));
                 }
+            }
+            if let Some(directory) = tmp {
+                let _ = fs::remove_dir_all(directory);
             }
         }
         skipped_here.sort();
