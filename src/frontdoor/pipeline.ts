@@ -389,7 +389,7 @@ export async function serveRouted(incoming: PipelineRequest, givenDeps: Pipeline
     const { mergeConnectorList } = deps;
     const servedResponse =
       mergeConnectorList !== undefined && request.method === "GET" && pathOf(request.url) === MCP_SERVERS_PATH
-        ? bufferingRoutedResponse(response, async (_status, _headers, body) => await mergeConnectorList(identified.session.identity, body))
+        ? bufferingRoutedResponse(response, async (_status, _headers, body) => await mergeConnectorList(routed.session.identity, body))
         : response;
     if (viaHeadroom) {
       // The ordering the whole design turns on: headroom first, on the Anthropic-shaped request, then the route (a translator receives what headroom compressed). A route that opts out, or a listener that serves routes directly, falls through to serving.

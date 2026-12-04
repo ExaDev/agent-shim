@@ -505,7 +505,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
     headroomDecision,
     custody: createCredentialCustody(() => randomUUID()),
     log,
-    mergeConnectorList: wiredMergeConnectorList(paths, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }),
+    mergeConnectorList: wiredMergeConnectorList(paths, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, log),
     lendWebSearch: wiredLendWebSearch(paths, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, logLent),
   });
 

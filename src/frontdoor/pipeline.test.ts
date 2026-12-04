@@ -162,6 +162,47 @@ describe("createRoutedResponse", () => {
 });
 
 describe("serveRouted", () => {
+  describe("merging a lender's connectors into the list an OAuth launch reads", () => {
+    const OWN_LIST = JSON.stringify({ data: [{ id: "own-1", display_name: "Own" }] });
+
+    /** Serves `GET /v1/mcp_servers` the way an OAuth launch through the proxy sends it, with no identity header of its own, to a pipeline whose admission names `admitted` (when it names one); returns the identity the merge hook was asked about and the body the client received. */
+    async function listServed(admitted: string | undefined): Promise<{ readonly asked: (string | undefined)[]; readonly body: string }> {
+      const asked: (string | undefined)[] = [];
+      const route = recordingRoute({
+        serve: async (_request, response) => {
+          response.start(HTTP_STATUS.ok, { "Content-Type": "application/json" });
+          await response.write(OWN_LIST);
+          response.end();
+        },
+      });
+      const out = new FakeServerResponse();
+      const request: PipelineRequest = { method: "GET", url: "/v1/mcp_servers?limit=1000&include_additional_installs=true", headers: { authorization: "Bearer own" }, body: fakeBody(), signal: new AbortController().signal, response: out as unknown as PipelineRequest["response"] };
+      const pipeline = deps({ ok: true, route }, [], {
+        mergeConnectorList: async (identityId, bodyText) => {
+          asked.push(identityId);
+          return await Promise.resolve(identityId === undefined ? bodyText : JSON.stringify({ data: [...(JSON.parse(bodyText) as { data: unknown[] }).data, { id: "lent-1", display_name: "Lent" }] }));
+        },
+      }).deps;
+      await serveRouted(request, { ...pipeline, admit: () => ({ ok: true, headers: request.headers, ...(admitted === undefined ? {} : { identity: admitted }) }) });
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+      });
+      return { asked, body: out.chunks.join("") };
+    }
+
+    it("asks the merge about the identity the admission names, since the request carries no identity header", async () => {
+      const served = await listServed("borrower");
+      expect(served.asked).toEqual(["borrower"]);
+      expect(JSON.parse(served.body)).toEqual({ data: [{ id: "own-1", display_name: "Own" }, { id: "lent-1", display_name: "Lent" }] });
+    });
+
+    it("hands the list back untouched when the admission names no identity", async () => {
+      const served = await listServed(undefined);
+      expect(served.asked).toEqual([undefined]);
+      expect(served.body).toBe(OWN_LIST);
+    });
+  });
+
   describe("lending web search", () => {
     const SEARCH = JSON.stringify({ tools: [{ type: "web_search_20250305", name: "web_search" }] });
     const CHAT = JSON.stringify({ tools: [{ name: "WebSearch", input_schema: {} }] });

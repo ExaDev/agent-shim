@@ -17,6 +17,12 @@ export type ConnectorListHttpGet = (url: string, headers: Readonly<Record<string
 /** How long the door waits for one lender's own connector list before giving up on it alone; a slow or unreachable lender never holds up the borrower's own list. */
 const LENDER_CONNECTORS_TIMEOUT_MS = 5000;
 
+/** Where the merge reports what it did and did not do: the borrower's name for the lines, and the door's log. Every drop the merge makes (a lender it could not read, a list it could not merge) is reported here, since a silent drop is indistinguishable from the merge never having run. */
+export interface ConnectorMergeReport {
+  readonly borrower: string;
+  readonly log: (line: string) => void;
+}
+
 /** The exact query Claude Code sends for its own connector list, replayed by the door for each lender with that lender's own bearer. */
 const MCP_SERVERS_PATH = "/v1/mcp_servers?limit=1000&include_additional_installs=true";
 const MCP_SERVERS_BETA = "mcp-servers-2025-12-04";
@@ -46,18 +52,17 @@ export async function fetchLenderConnectors(httpGet: ConnectorListHttpGet, apiBa
 /**
  * The borrower's own `GET /v1/mcp_servers` response body, with every current lender's list folded in: fetches each lender's own list in parallel with its own bearer, merges what answered (`mergeConnectorLists`), and leaves the borrower's `data` alone, and the whole body untouched, when there are no lenders or the body does not parse as the documented shape. Errors from a lender's own fetch are already absorbed by `fetchLenderConnectors`; this function itself never throws, since a borrower's own list is always safe to serve even when no lender's merged in.
  */
-export async function mergedConnectorListBody(borrowerBodyText: string, lenders: readonly { readonly identityId: string; readonly name: string; readonly bearer: string }[], deps: { readonly httpGet: ConnectorListHttpGet; readonly apiBase: string }): Promise<string> {
+export async function mergedConnectorListBody(borrowerBodyText: string, lenders: readonly { readonly identityId: string; readonly name: string; readonly bearer: string }[], deps: { readonly httpGet: ConnectorListHttpGet; readonly apiBase: string; readonly report?: ConnectorMergeReport }): Promise<string> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(borrowerBodyText);
   } catch {
+    deps.report?.log(`connectors: ${deps.report.borrower}'s own connector list is not JSON, so no lender's connectors were added to it`);
     return borrowerBodyText;
   }
-  if (typeof parsed !== "object" || parsed === null || !("data" in parsed)) {
-    return borrowerBodyText;
-  }
-  const borrowerData = connectorEntriesOf(Reflect.get(parsed, "data"));
-  if (borrowerData === undefined) {
+  const borrowerData = typeof parsed === "object" && parsed !== null && "data" in parsed ? connectorEntriesOf(Reflect.get(parsed, "data")) : undefined;
+  if (typeof parsed !== "object" || parsed === null || borrowerData === undefined) {
+    deps.report?.log(`connectors: ${deps.report.borrower}'s own connector list has no data array of connectors, so no lender's connectors were added to it`);
     return borrowerBodyText;
   }
   if (lenders.length === 0) {
@@ -66,6 +71,13 @@ export async function mergedConnectorListBody(borrowerBodyText: string, lenders:
   const fetched = await Promise.all(
     lenders.map(async (lender) => ({ identity: lender.identityId, name: lender.name, data: (await fetchLenderConnectors(deps.httpGet, deps.apiBase, lender.bearer)) ?? [] })),
   );
+  for (const lender of fetched) {
+    if (lender.data.length === 0) {
+      deps.report?.log(`connectors: ${lender.name}'s connector list could not be read or is empty, so nothing of it was added to ${deps.report.borrower}'s list`);
+    } else {
+      deps.report?.log(`lent connectors for ${deps.report.borrower} on ${lender.name}'s login`);
+    }
+  }
   return JSON.stringify({ ...parsed, data: mergeConnectorLists(borrowerData, fetched) });
 }
 
@@ -77,6 +89,10 @@ export interface ConnectorListMergeDeps {
   readonly connectorLenders: (borrowerId: string) => readonly { readonly identityId: string; readonly name: string }[];
   /** The lender's current bearer, or undefined when its stored login cannot be read right now (expired with no refresh path, say): that lender is simply left out of the merge. */
   readonly lenderBearer: (identityId: string) => Promise<string | undefined>;
+  /** An identity's name, for the lines the merge logs. */
+  readonly nameOf: (identityId: string) => string;
+  /** The door's log: every lender left out, every list not merged and every lender that served a list is reported here. */
+  readonly log?: (line: string) => void;
 }
 
 /**
@@ -90,6 +106,9 @@ export function wiredMergeConnectorList(deps: ConnectorListMergeDeps): (identity
     const candidates = await Promise.all(
       deps.connectorLenders(identityId).map(async (lender) => {
         const bearer = await deps.lenderBearer(lender.identityId);
+        if (bearer === undefined) {
+          deps.log?.(`connectors: ${lender.name}'s login cannot be read right now, so its connectors are left out of ${deps.nameOf(identityId)}'s list`);
+        }
         return bearer === undefined ? [] : [{ identityId: lender.identityId, name: lender.name, bearer }];
       }),
     );
@@ -97,6 +116,7 @@ export function wiredMergeConnectorList(deps: ConnectorListMergeDeps): (identity
     if (lenders.length === 0) {
       return bodyText;
     }
-    return await mergedConnectorListBody(bodyText, lenders, { httpGet: deps.httpGet, apiBase: deps.apiBase });
+    const report = deps.log === undefined ? {} : { report: { borrower: deps.nameOf(identityId), log: deps.log } };
+    return await mergedConnectorListBody(bodyText, lenders, { httpGet: deps.httpGet, apiBase: deps.apiBase, ...report });
   };
 }

@@ -723,10 +723,12 @@ export function wiredLendWebSearch(paths: LayoutPaths, loginPorts: LenderLoginPo
 /**
  * `PipelineDeps.mergeConnectorList` wired to this machine: every identity's grants read fresh from `paths` for who currently lends `connectors` to whom, and each lender's own stored login read on demand (never cached across requests, since a grant or a login can change between them) for the bearer each lender's list is fetched with.
  */
-export function wiredMergeConnectorList(paths: LayoutPaths, apiBase: string, loginPorts: LenderLoginPorts): (identityId: string | undefined, bodyText: string) => Promise<string> {
+export function wiredMergeConnectorList(paths: LayoutPaths, apiBase: string, loginPorts: LenderLoginPorts, log?: (line: string) => void): (identityId: string | undefined, bodyText: string) => Promise<string> {
   return wiredMergeConnectorListFn({
     httpGet: realQuotaHttpGet,
     apiBase,
+    nameOf: (identityId) => listIdentities(paths).find((entry) => entry.id === identityId)?.name ?? identityId,
+    ...(log === undefined ? {} : { log }),
     connectorLenders: (borrowerId) =>
       listIdentities(paths).flatMap((entry) =>
         entry.problem === undefined && entry.id !== borrowerId && entry.identity.grants?.some((grant) => grant.to === borrowerId && grant.features.includes("connectors")) === true

@@ -63,6 +63,7 @@ describe("wiredMergeConnectorList", () => {
       apiBase: "https://api.example",
       connectorLenders: (borrowerId) => (borrowerId === "work" ? [{ identityId: "home", name: "home" }, { identityId: "spare", name: "spare" }] : []),
       lenderBearer: async (id) => Promise.resolve(id === "home" ? "home-tok" : undefined),
+      nameOf: (id) => id,
     });
     const body = JSON.stringify({ data: [{ id: "own" }] });
     expect(await wired(undefined, body)).toBe(body);
@@ -70,5 +71,39 @@ describe("wiredMergeConnectorList", () => {
     const merged = parsedBody(await wired("work", body));
     expect(merged.data.map((entry) => entry.id)).toEqual(["own", encodeLenderConnectorId("home", "lent")]);
     expect(httpGet).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what the merge reports to the door's log", () => {
+  const OWN = JSON.stringify({ data: [{ id: "own" }] });
+
+  /** The lines logged when `own` is merged for borrower `work` with lender `home` (readable login) and `spare` (unreadable), `home` answering with `lenderBody`. */
+  async function logged(own: string, lenderBody: string): Promise<string[]> {
+    const lines: string[] = [];
+    const wired = wiredMergeConnectorList({
+      httpGet: vi.fn().mockResolvedValue({ status: HTTP_OK, text: lenderBody }),
+      apiBase: "https://api.example",
+      connectorLenders: () => [{ identityId: "home", name: "home" }, { identityId: "spare", name: "spare" }],
+      lenderBearer: async (id) => Promise.resolve(id === "home" ? "home-tok" : undefined),
+      nameOf: (id) => id,
+      log: (line) => {
+        lines.push(line);
+      },
+    });
+    await wired("work", own);
+    return lines;
+  }
+
+  it("names a lender whose login could not be read, and a lender that served its list", async () => {
+    expect(await logged(OWN, JSON.stringify({ data: [{ id: "lent" }] }))).toEqual(["connectors: spare's login cannot be read right now, so its connectors are left out of work's list", "lent connectors for work on home's login"]);
+  });
+
+  it("names a lender whose list came back empty or unreadable instead of dropping it silently", async () => {
+    expect(await logged(OWN, "not json")).toContain("connectors: home's connector list could not be read or is empty, so nothing of it was added to work's list");
+  });
+
+  it("names a borrower list it could not merge", async () => {
+    expect(await logged("not json", JSON.stringify({ data: [{ id: "lent" }] }))).toContain("connectors: work's own connector list is not JSON, so no lender's connectors were added to it");
+    expect(await logged(JSON.stringify({ data: "no" }), JSON.stringify({ data: [{ id: "lent" }] }))).toContain("connectors: work's own connector list has no data array of connectors, so no lender's connectors were added to it");
   });
 });
