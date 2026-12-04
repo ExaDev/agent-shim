@@ -225,7 +225,7 @@ describe("artifactAuthorizationRewriter", () => {
 });
 
 describe("mergedArtifactList", () => {
-  it("keeps the session's own entry for a duplicated slug and keeps the banner block", () => {
+  it("keeps the session's own entry for a duplicated slug", () => {
     const body = { result: liveListResult([{ slug: "a", title: "own" }]) };
     const merged = mergedArtifactList(body, [{ slug: "a", title: "lender" }, { slug: "b" }]);
     expect(listedSlugs(merged)).toEqual(["a", "b"]);
