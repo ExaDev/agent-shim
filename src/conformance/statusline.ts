@@ -28,6 +28,8 @@ import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COU
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { renderStatuslineBlock } from "../statusline/render";
+import { enrichStatuslinePayload } from "../statusline/enrich";
+import { AccountMetadataSchema, UsageSnapshotSchema } from "../usage/schema";
 import { speedSegment } from "../statusline/elements/header/speed";
 import { dailyCostSegment } from "../statusline/elements/header/cost";
 import { recordDailySpend } from "../statusline/dailyLedger";
@@ -596,6 +598,41 @@ export const statuslineTable: CaseTable = {
         process.env.TZ = previousZone;
       }
     }
+  },
+  enrichPayload: (spec) => {
+    const parsed = z
+      .strictObject({
+        payload: z.unknown(),
+        env: z.record(z.string(), z.string()).default({}),
+        snapshot: UsageSnapshotSchema.optional(),
+        identityName: z.string().optional(),
+        identityLabel: z.string().optional(),
+        account: AccountMetadataSchema.optional(),
+        providerName: z.string().optional(),
+        nowMs: z.number(),
+        headroom: z.strictObject({ tokensSaved: z.number().optional(), savingsPercent: z.number().optional(), savingsUsd: z.number().optional() }).optional(),
+        routedTarget: z.string().optional(),
+        modelChoice: z.strictObject({ requested: z.string(), served: z.string(), provider: z.string(), providers: z.array(z.string()) }).optional(),
+        doorCostUsd: z.number().optional(),
+      })
+      .parse(spec);
+    // A summary leaves out a field it has no value for, which a JSON round trip does and the in-memory object does not.
+    const enriched = enrichStatuslinePayload({
+      payload: parsed.payload,
+      env: parsed.env,
+      snapshot: parsed.snapshot,
+      identityName: parsed.identityName,
+      identityLabel: parsed.identityLabel,
+      account: parsed.account,
+      providerName: parsed.providerName,
+      nowMs: parsed.nowMs,
+      headroom: parsed.headroom === undefined ? undefined : { tokensSaved: parsed.headroom.tokensSaved, savingsPercent: parsed.headroom.savingsPercent, savingsUsd: parsed.headroom.savingsUsd },
+      routedTarget: parsed.routedTarget,
+      ...(parsed.modelChoice === undefined ? {} : { modelChoice: parsed.modelChoice }),
+      ...(parsed.doorCostUsd === undefined ? {} : { doorCostUsd: parsed.doorCostUsd }),
+    });
+    const withoutUndefined: unknown = JSON.parse(JSON.stringify(enriched));
+    return withoutUndefined;
   },
   renderBlock: (spec) => {
     const context = renderContext(spec);

@@ -10,6 +10,7 @@ pub mod context_frame;
 pub mod cost;
 pub mod daily_ledger;
 pub mod elements;
+pub mod enrich;
 pub mod graphemes;
 pub mod iso_time;
 pub(crate) mod json_read;

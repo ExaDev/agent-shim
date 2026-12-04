@@ -23,6 +23,7 @@ use agent_shim_core::elements::{
     provider_segment, quota_row, route_segment, session_name_segment, session_time_row, skills_row,
     speed_segment, todos_row, tokens_row, tools_row, vcs_segment, version_segment,
 };
+use agent_shim_core::enrich::{EnrichParams, enrich_statusline_payload};
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
 use agent_shim_core::keys::{KEYS, format_statusline_keys};
@@ -141,6 +142,7 @@ fn registered(name: &str) -> bool {
             | "speedSegment"
             | "speedScript"
             | "renderBlock"
+            | "enrichPayload"
             | "contextFrameScript"
             | "customLine"
             | "readTranscriptScript"
@@ -594,6 +596,33 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             } else {
                 json!(pack_lines(&texts, width, separator))
             })
+        }
+        "enrichPayload" => {
+            let spec = args.first()?;
+            let env: std::collections::BTreeMap<String, String> = spec["env"]
+                .as_object()
+                .map(|map| {
+                    map.iter()
+                        .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let params = EnrichParams {
+                payload: &spec["payload"],
+                env: &env,
+                snapshot: spec.get("snapshot"),
+                identity_name: spec["identityName"].as_str(),
+                identity_label: spec["identityLabel"].as_str(),
+                account: spec.get("account"),
+                provider_name: spec["providerName"].as_str(),
+                now_ms: spec["nowMs"].as_f64()?,
+                headroom: spec.get("headroom"),
+                routed_target: spec["routedTarget"].as_str(),
+                model_choice: spec.get("modelChoice"),
+                door_cost_usd: spec["doorCostUsd"].as_f64(),
+            };
+            let (payload, summary) = enrich_statusline_payload(&params);
+            Some(json!({ "payload": payload, "summary": summary }))
         }
         "layoutRows" | "compactUnits" => {
             let rows = drawn_rows(args.first()?)?;

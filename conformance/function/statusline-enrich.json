@@ -1,0 +1,3775 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/enrich.ts (enrichStatuslinePayload folds what the door knows into the summary)",
+      "id": "statusline-enrich.payload",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": [],
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": "text",
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": null,
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "a": 1,
+                "model": {
+                  "id": "x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "a": 1,
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "x"
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "ANTHROPIC_CUSTOM_HEADERS": "x-agent-shim-identity: work"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "identity": "work",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "identity": "work",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "ANTHROPIC_CUSTOM_HEADERS": "X-Agent-Shim-Identity:   Mixed.Case_1@x"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "identity": "Mixed.Case_1@x",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "identity": "Mixed.Case_1@x",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "ANTHROPIC_CUSTOM_HEADERS": "a: b\nx-agent-shim-identity:\nx-agent-shim-identity: second"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "identity": "x-agent-shim-identity",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "identity": "x-agent-shim-identity",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "ANTHROPIC_CUSTOM_HEADERS": "x-agent-shim-identity: !!"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "ANTHROPIC_CUSTOM_HEADERS": "other: header"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "CLAUDE_CONFIG_DIR": "/srv/root/identities/abc-123"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "identity": "abc-123",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "identity": "abc-123",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "CLAUDE_CONFIG_DIR": "/srv/root/other/abc-123"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "CLAUDE_CONFIG_DIR": "/srv/root/identities/"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "CLAUDE_CONFIG_DIR": "identities"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "CLAUDE_CONFIG_DIR": "identities/x"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "ANTHROPIC_CUSTOM_HEADERS": "x-agent-shim-identity: from-header",
+                "CLAUDE_CONFIG_DIR": "/srv/root/identities/from-dir"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "identity": "from-header",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "identity": "from-header",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "ANTHROPIC_CUSTOM_HEADERS": "x-agent-shim-identity: id"
+              },
+              "identityLabel": "Label",
+              "identityName": "named",
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "identity": "named",
+                  "identityLabel": "Label",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "identity": "named",
+                "identityLabel": "Label",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "identityLabel": "Label only",
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "identityLabel": "Label only",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "identityLabel": "Label only",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "account": {
+                "emailAddress": "dev@example.com",
+                "organizationName": "Org",
+                "organizationRateLimitTier": "org",
+                "organizationType": "team",
+                "seatTier": "premium",
+                "userRateLimitTier": "max_5x"
+              },
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "loginAccountEmail": "dev@example.com",
+                  "loginOrganizationName": "Org",
+                  "loginOrganizationType": "team",
+                  "loginRateLimitTier": "max_5x",
+                  "loginSeatTier": "premium",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "loginAccountEmail": "dev@example.com",
+                "loginOrganizationName": "Org",
+                "loginOrganizationType": "team",
+                "loginRateLimitTier": "max_5x",
+                "loginSeatTier": "premium",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "account": {
+                "organizationRateLimitTier": "org",
+                "seatTier": "none"
+              },
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "loginRateLimitTier": "org",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "loginRateLimitTier": "org",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "account": {
+                "emailAddress": "dev@example.com"
+              },
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "email": "agy@example.com",
+                "plan_tier": "Pro"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "loginAccountEmail": "agy@example.com",
+                  "loginPlan": "Pro",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "email": "agy@example.com",
+                "plan_tier": "Pro"
+              },
+              "summary": {
+                "loginAccountEmail": "agy@example.com",
+                "loginPlan": "Pro",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "account": {
+                "emailAddress": "dev@example.com"
+              },
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "email": "",
+                "plan_tier": "Pro"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "loginAccountEmail": "dev@example.com",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "email": "",
+                "plan_tier": "Pro"
+              },
+              "summary": {
+                "loginAccountEmail": "dev@example.com",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "email": "agy@example.com",
+                "plan_tier": ""
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "loginAccountEmail": "agy@example.com",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "email": "agy@example.com",
+                "plan_tier": ""
+              },
+              "summary": {
+                "loginAccountEmail": "agy@example.com",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "plan_tier": "Pro"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "plan_tier": "Pro"
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "doorCostUsd": 1.25,
+              "env": {},
+              "headroom": {
+                "savingsPercent": 12.5,
+                "savingsUsd": 0.5,
+                "tokensSaved": 100
+              },
+              "modelChoice": {
+                "provider": "z.ai",
+                "providers": [
+                  "z.ai",
+                  "anthropic"
+                ],
+                "requested": "fast",
+                "served": "glm"
+              },
+              "nowMs": 1792506600000,
+              "payload": {},
+              "routedTarget": "z.ai/glm-4.6"
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "doorCostUsd": 1.25,
+                  "headroom": {
+                    "savingsPercent": 12.5,
+                    "savingsUsd": 0.5,
+                    "tokensSaved": 100
+                  },
+                  "modelChoice": {
+                    "provider": "z.ai",
+                    "providers": [
+                      "z.ai",
+                      "anthropic"
+                    ],
+                    "requested": "fast",
+                    "served": "glm"
+                  },
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "routedTarget": "z.ai/glm-4.6"
+                }
+              },
+              "summary": {
+                "doorCostUsd": 1.25,
+                "headroom": {
+                  "savingsPercent": 12.5,
+                  "savingsUsd": 0.5,
+                  "tokensSaved": 100
+                },
+                "modelChoice": {
+                  "provider": "z.ai",
+                  "providers": [
+                    "z.ai",
+                    "anthropic"
+                  ],
+                  "requested": "fast",
+                  "served": "glm"
+                },
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "routedTarget": "z.ai/glm-4.6"
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "headroom": {},
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "headroom": {},
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "headroom": {},
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "doorCostUsd": 0,
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "doorCostUsd": 0,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "doorCostUsd": 0,
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/glm-4.6"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/glm-4.6"
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "display_name": "z.ai / glm",
+                  "id": "glm"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "display_name": "z.ai / glm",
+                  "id": "glm"
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "/glm"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "/glm"
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/"
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "a /b"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "a",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "a /b"
+                }
+              },
+              "summary": {
+                "provider": "a",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "plain"
+                }
+              },
+              "routedTarget": "anthropic/opus"
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "anthropic",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "routedTarget": "anthropic/opus"
+                },
+                "model": {
+                  "id": "plain"
+                }
+              },
+              "summary": {
+                "provider": "anthropic",
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "routedTarget": "anthropic/opus"
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "plain"
+                }
+              },
+              "routedTarget": "bad"
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "routedTarget": "bad"
+                },
+                "model": {
+                  "id": "plain"
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "routedTarget": "bad"
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "modelChoice": {
+                "provider": "chosen",
+                "providers": [],
+                "requested": "r",
+                "served": "s"
+              },
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "plain"
+                }
+              },
+              "routedTarget": "anthropic/opus"
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "modelChoice": {
+                    "provider": "chosen",
+                    "providers": [],
+                    "requested": "r",
+                    "served": "s"
+                  },
+                  "provider": "chosen",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "routedTarget": "anthropic/opus"
+                },
+                "model": {
+                  "id": "plain"
+                }
+              },
+              "summary": {
+                "modelChoice": {
+                  "provider": "chosen",
+                  "providers": [],
+                  "requested": "r",
+                  "served": "s"
+                },
+                "provider": "chosen",
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "routedTarget": "anthropic/opus"
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "modelChoice": {
+                "provider": "",
+                "providers": [],
+                "requested": "r",
+                "served": "s"
+              },
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "plain"
+                }
+              },
+              "routedTarget": "anthropic/opus"
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "modelChoice": {
+                    "provider": "",
+                    "providers": [],
+                    "requested": "r",
+                    "served": "s"
+                  },
+                  "provider": "anthropic",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "routedTarget": "anthropic/opus"
+                },
+                "model": {
+                  "id": "plain"
+                }
+              },
+              "summary": {
+                "modelChoice": {
+                  "provider": "",
+                  "providers": [],
+                  "requested": "r",
+                  "served": "s"
+                },
+                "provider": "anthropic",
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "routedTarget": "anthropic/opus"
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "AGENT_SHIM_PROVIDER": "z.ai"
+              },
+              "nowMs": 1792506600000,
+              "payload": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "AGENT_SHIM_PROVIDER": ""
+              },
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/x"
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "AGENT_SHIM_PROVIDER": "z.ai"
+              },
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/x"
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "AGENT_SHIM_PROVIDER": "Z.AI"
+              },
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "Z.AI",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/x"
+                }
+              },
+              "summary": {
+                "provider": "Z.AI",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "AGENT_SHIM_PROVIDER": "z"
+              },
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/x"
+                }
+              },
+              "providerName": "z.ai"
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/x"
+                }
+              },
+              "summary": {
+                "provider": "z",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "AGENT_SHIM_PROVIDER": "z"
+              },
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "openai/x"
+                }
+              },
+              "providerName": "z.ai"
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "openai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "openai/x"
+                }
+              },
+              "summary": {
+                "provider": "openai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.42
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-23T14:30:00.000Z",
+                          "utilization": 0.85
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 42,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-23T14:30:00.000Z",
+                  "sevenDayUsed": 85
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 42,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-23T14:30:00.000Z",
+                "sevenDayUsed": 85
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.42
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 42,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 42,
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.4
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 40
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 40
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T14:29:59.000Z",
+                          "utilization": 0.999
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.5
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 50
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 50
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "utilization": 0.42
+                        },
+                        "sevenDay": {
+                          "utilization": 0.5
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourUsed": 42,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayUsed": 50
+                }
+              },
+              "summary": {
+                "fiveHourUsed": 42,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayUsed": 50
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.125
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.375
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 13,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 38
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 13,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 38
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.005
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.015
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 1,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 2
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 1,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 2
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 7
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 100,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 0
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 100,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 0
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T14:30:00.000Z",
+                          "utilization": 0.5
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.5
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 50
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 50
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.3
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.2
+                        }
+                      }
+                    }
+                  },
+                  "other": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.1
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T16:30:00.000Z",
+                          "utilization": 0.6
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 10,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T16:30:00.000Z",
+                  "sevenDayUsed": 60
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 10,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T16:30:00.000Z",
+                "sevenDayUsed": 60
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.3
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.2
+                        }
+                      }
+                    }
+                  },
+                  "other": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.3
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T16:30:00.000Z",
+                          "utilization": 0.1
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 30,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 20
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 30,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 20
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "a": {},
+                  "b": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.2
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 20,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 20,
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {},
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {}
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "AGENT_SHIM_PROVIDER": "z.ai"
+              },
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.9
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.9
+                        }
+                      }
+                    }
+                  },
+                  "z.ai": {
+                    "quota": {
+                      "account": {
+                        "accountId": "acct-1",
+                        "email": "z@example.com"
+                      },
+                      "level": "pro",
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "source": "z.ai",
+                      "windows": [
+                        {
+                          "measures": "5h tokens",
+                          "periodMs": 18000000,
+                          "resetsAt": "2026-10-20T16:30:00.000Z",
+                          "utilization": 0.55
+                        },
+                        {
+                          "measures": "monthly calls",
+                          "periodMs": 2592000000,
+                          "resetsAt": "2026-11-10T10:30:00.000Z",
+                          "utilization": 0.1
+                        },
+                        {
+                          "measures": "odd",
+                          "utilization": 0.9
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerAccountEmail": "z@example.com",
+                  "providerAccountSub": "acct-1",
+                  "providerPlan": "pro",
+                  "providerQuotaWindows": [
+                    {
+                      "measures": "5h tokens",
+                      "periodMs": 18000000,
+                      "resetsAt": "2026-10-20T16:30:00.000Z",
+                      "utilization": 0.55
+                    },
+                    {
+                      "measures": "monthly calls",
+                      "periodMs": 2592000000,
+                      "resetsAt": "2026-11-10T10:30:00.000Z",
+                      "utilization": 0.1
+                    },
+                    {
+                      "measures": "odd",
+                      "utilization": 0.9
+                    }
+                  ],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerAccountEmail": "z@example.com",
+                "providerAccountSub": "acct-1",
+                "providerPlan": "pro",
+                "providerQuotaWindows": [
+                  {
+                    "measures": "5h tokens",
+                    "periodMs": 18000000,
+                    "resetsAt": "2026-10-20T16:30:00.000Z",
+                    "utilization": 0.55
+                  },
+                  {
+                    "measures": "monthly calls",
+                    "periodMs": 2592000000,
+                    "resetsAt": "2026-11-10T10:30:00.000Z",
+                    "utilization": 0.1
+                  },
+                  {
+                    "measures": "odd",
+                    "utilization": 0.9
+                  }
+                ],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/glm"
+                }
+              },
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "z.ai": {
+                    "quota": {
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "source": "z.ai",
+                      "windows": [
+                        {
+                          "measures": "b",
+                          "periodMs": 9,
+                          "utilization": 0.2
+                        },
+                        {
+                          "measures": "a",
+                          "periodMs": 3,
+                          "utilization": 0.1
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [
+                    {
+                      "measures": "a",
+                      "periodMs": 3,
+                      "utilization": 0.1
+                    },
+                    {
+                      "measures": "b",
+                      "periodMs": 9,
+                      "utilization": 0.2
+                    }
+                  ],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/glm"
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [
+                  {
+                    "measures": "a",
+                    "periodMs": 3,
+                    "utilization": 0.1
+                  },
+                  {
+                    "measures": "b",
+                    "periodMs": 9,
+                    "utilization": 0.2
+                  }
+                ],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/glm"
+                }
+              },
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "z.ai": {
+                    "quota": {
+                      "account": {
+                        "accountId": "",
+                        "email": ""
+                      },
+                      "level": "",
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "source": "z.ai",
+                      "windows": []
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/glm"
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/glm"
+                }
+              },
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "z.ai": {
+                    "quota": {
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "source": "z.ai",
+                      "windows": [
+                        {
+                          "measures": "x",
+                          "resetsAt": "2026-10-20T13:30:00.000Z",
+                          "utilization": 0.5
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [
+                    {
+                      "measures": "x",
+                      "resetsAt": "2026-10-20T13:30:00.000Z",
+                      "utilization": 0.5
+                    }
+                  ],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/glm"
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [
+                  {
+                    "measures": "x",
+                    "resetsAt": "2026-10-20T13:30:00.000Z",
+                    "utilization": 0.5
+                  }
+                ],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "AGENT_SHIM_PROVIDER": "z.ai"
+              },
+              "nowMs": 1792506600000,
+              "payload": {},
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.9
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.9
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/glm"
+                }
+              },
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.9
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.9
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/glm"
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "AGENT_SHIM_PROVIDER": "Anthropic"
+              },
+              "nowMs": 1792506600000,
+              "payload": {},
+              "providerName": "anthropic",
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.9
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.9
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 90,
+                  "provider": "Anthropic",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 90
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 90,
+                "provider": "Anthropic",
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 90
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "five_hour": {
+                    "resets_at": 1792510200,
+                    "used_percentage": 33.5
+                  },
+                  "seven_day": {
+                    "resets_at": 1792593000,
+                    "used_percentage": 120
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                  "fiveHourUsed": 33.5,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-21T14:30:00.000Z",
+                  "sevenDayUsed": 100
+                },
+                "rate_limits": {
+                  "five_hour": {
+                    "resets_at": 1792510200,
+                    "used_percentage": 33.5
+                  },
+                  "seven_day": {
+                    "resets_at": 1792593000,
+                    "used_percentage": 120
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:30:00.000Z",
+                "fiveHourUsed": 33.5,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-21T14:30:00.000Z",
+                "sevenDayUsed": 100
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "five_hour": {
+                    "used_percentage": -5
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourUsed": 0,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "rate_limits": {
+                  "five_hour": {
+                    "used_percentage": -5
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourUsed": 0,
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "five_hour": {
+                    "used_percentage": "x"
+                  },
+                  "seven_day": {
+                    "resets_at": 9000000000000,
+                    "used_percentage": 5
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayUsed": 5
+                },
+                "rate_limits": {
+                  "five_hour": {
+                    "used_percentage": "x"
+                  },
+                  "seven_day": {
+                    "resets_at": 9000000000000,
+                    "used_percentage": 5
+                  }
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayUsed": 5
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "rate_limits": []
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "rate_limits": []
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "five_hour": {
+                    "resets_at": 8640000000000,
+                    "used_percentage": 10
+                  },
+                  "seven_day": {
+                    "resets_at": 8650000000000,
+                    "used_percentage": 20
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "+275760-09-13T00:00:00.000Z",
+                  "fiveHourUsed": 10,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayUsed": 20
+                },
+                "rate_limits": {
+                  "five_hour": {
+                    "resets_at": 8640000000000,
+                    "used_percentage": 10
+                  },
+                  "seven_day": {
+                    "resets_at": 8650000000000,
+                    "used_percentage": 20
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "+275760-09-13T00:00:00.000Z",
+                "fiveHourUsed": 10,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayUsed": 20
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "five_hour": {
+                    "used_percentage": 77
+                  }
+                }
+              },
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.3
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.4
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourUsed": 77,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 40
+                },
+                "rate_limits": {
+                  "five_hour": {
+                    "used_percentage": 77
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourUsed": 77,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 40
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "rate_limits": {
+                  "five_hour": {
+                    "resets_at": 1792506660,
+                    "used_percentage": 77
+                  },
+                  "seven_day": {
+                    "used_percentage": 5
+                  }
+                }
+              },
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.3
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.4
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T14:31:00.000Z",
+                  "fiveHourUsed": 77,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [],
+                  "sevenDayUsed": 5
+                },
+                "rate_limits": {
+                  "five_hour": {
+                    "resets_at": 1792506660,
+                    "used_percentage": 77
+                  },
+                  "seven_day": {
+                    "used_percentage": 5
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:31:00.000Z",
+                "fiveHourUsed": 77,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [],
+                "sevenDayUsed": 5
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "gemini-3-pro"
+                },
+                "quota": {
+                  "3p-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 600
+                  },
+                  "3p-weekly": {
+                    "remaining_fraction": 0.8,
+                    "reset_in_seconds": 90000
+                  },
+                  "gemini-5h": {
+                    "remaining_fraction": 0.25,
+                    "reset_in_seconds": 1800
+                  },
+                  "gemini-argon-wtu-weekly": {
+                    "remaining_fraction": 0.1,
+                    "reset_in_seconds": 5000
+                  },
+                  "gemini-weekly": {
+                    "remaining_fraction": 0.9,
+                    "reset_in_seconds": 400000
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T15:00:00.000Z",
+                  "fiveHourUsed": 75,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [
+                    {
+                      "measures": "Gem 5h",
+                      "resetsAt": "2026-10-20T15:00:00.000Z",
+                      "utilization": 0.75
+                    },
+                    {
+                      "measures": "Gem Wk",
+                      "resetsAt": "2026-10-25T05:36:40.000Z",
+                      "utilization": 0.09999999999999998
+                    },
+                    {
+                      "measures": "3P 5h",
+                      "resetsAt": "2026-10-20T14:40:00.000Z",
+                      "utilization": 0.5
+                    },
+                    {
+                      "measures": "3P Wk",
+                      "resetsAt": "2026-10-21T15:30:00.000Z",
+                      "utilization": 0.19999999999999996
+                    },
+                    {
+                      "measures": "Argon Wk",
+                      "resetsAt": "2026-10-20T15:53:20.000Z",
+                      "utilization": 0.9
+                    }
+                  ],
+                  "sevenDayResetAt": "2026-10-25T05:36:40.000Z",
+                  "sevenDayUsed": 9.999999999999998
+                },
+                "model": {
+                  "id": "gemini-3-pro"
+                },
+                "quota": {
+                  "3p-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 600
+                  },
+                  "3p-weekly": {
+                    "remaining_fraction": 0.8,
+                    "reset_in_seconds": 90000
+                  },
+                  "gemini-5h": {
+                    "remaining_fraction": 0.25,
+                    "reset_in_seconds": 1800
+                  },
+                  "gemini-argon-wtu-weekly": {
+                    "remaining_fraction": 0.1,
+                    "reset_in_seconds": 5000
+                  },
+                  "gemini-weekly": {
+                    "remaining_fraction": 0.9,
+                    "reset_in_seconds": 400000
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T15:00:00.000Z",
+                "fiveHourUsed": 75,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [
+                  {
+                    "measures": "Gem 5h",
+                    "resetsAt": "2026-10-20T15:00:00.000Z",
+                    "utilization": 0.75
+                  },
+                  {
+                    "measures": "Gem Wk",
+                    "resetsAt": "2026-10-25T05:36:40.000Z",
+                    "utilization": 0.09999999999999998
+                  },
+                  {
+                    "measures": "3P 5h",
+                    "resetsAt": "2026-10-20T14:40:00.000Z",
+                    "utilization": 0.5
+                  },
+                  {
+                    "measures": "3P Wk",
+                    "resetsAt": "2026-10-21T15:30:00.000Z",
+                    "utilization": 0.19999999999999996
+                  },
+                  {
+                    "measures": "Argon Wk",
+                    "resetsAt": "2026-10-20T15:53:20.000Z",
+                    "utilization": 0.9
+                  }
+                ],
+                "sevenDayResetAt": "2026-10-25T05:36:40.000Z",
+                "sevenDayUsed": 9.999999999999998
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "claude-sonnet"
+                },
+                "quota": {
+                  "claude": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 600
+                  },
+                  "claude-weekly": {
+                    "remaining_fraction": 0.7
+                  },
+                  "gemini-5h": {
+                    "remaining_fraction": 0.25,
+                    "reset_in_seconds": 1800
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T14:40:00.000Z",
+                  "fiveHourUsed": 50,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [
+                    {
+                      "measures": "Gem 5h",
+                      "resetsAt": "2026-10-20T15:00:00.000Z",
+                      "utilization": 0.75
+                    },
+                    {
+                      "measures": "3P 5h",
+                      "resetsAt": "2026-10-20T14:40:00.000Z",
+                      "utilization": 0.5
+                    },
+                    {
+                      "measures": "3P Wk",
+                      "utilization": 0.30000000000000004
+                    }
+                  ],
+                  "sevenDayUsed": 30.000000000000004
+                },
+                "model": {
+                  "id": "claude-sonnet"
+                },
+                "quota": {
+                  "claude": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 600
+                  },
+                  "claude-weekly": {
+                    "remaining_fraction": 0.7
+                  },
+                  "gemini-5h": {
+                    "remaining_fraction": 0.25,
+                    "reset_in_seconds": 1800
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:40:00.000Z",
+                "fiveHourUsed": 50,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [
+                  {
+                    "measures": "Gem 5h",
+                    "resetsAt": "2026-10-20T15:00:00.000Z",
+                    "utilization": 0.75
+                  },
+                  {
+                    "measures": "3P 5h",
+                    "resetsAt": "2026-10-20T14:40:00.000Z",
+                    "utilization": 0.5
+                  },
+                  {
+                    "measures": "3P Wk",
+                    "utilization": 0.30000000000000004
+                  }
+                ],
+                "sevenDayUsed": 30.000000000000004
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "Gemini-Argon-1"
+                },
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.25,
+                    "reset_in_seconds": 1800
+                  },
+                  "gemini-argon-wtu-weekly": {
+                    "remaining_fraction": 0.1,
+                    "reset_in_seconds": 5000
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [
+                    {
+                      "measures": "Gem 5h",
+                      "resetsAt": "2026-10-20T15:00:00.000Z",
+                      "utilization": 0.75
+                    },
+                    {
+                      "measures": "Argon Wk",
+                      "resetsAt": "2026-10-20T15:53:20.000Z",
+                      "utilization": 0.9
+                    }
+                  ],
+                  "sevenDayResetAt": "2026-10-20T15:53:20.000Z",
+                  "sevenDayUsed": 90
+                },
+                "model": {
+                  "id": "Gemini-Argon-1"
+                },
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.25,
+                    "reset_in_seconds": 1800
+                  },
+                  "gemini-argon-wtu-weekly": {
+                    "remaining_fraction": 0.1,
+                    "reset_in_seconds": 5000
+                  }
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": [
+                  {
+                    "measures": "Gem 5h",
+                    "resetsAt": "2026-10-20T15:00:00.000Z",
+                    "utilization": 0.75
+                  },
+                  {
+                    "measures": "Argon Wk",
+                    "resetsAt": "2026-10-20T15:53:20.000Z",
+                    "utilization": 0.9
+                  }
+                ],
+                "sevenDayResetAt": "2026-10-20T15:53:20.000Z",
+                "sevenDayUsed": 90
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {
+                  "gemini": {
+                    "remaining_fraction": 0.4,
+                    "reset_in_seconds": 0
+                  },
+                  "gemini_weekly": {
+                    "remaining_fraction": 0.6,
+                    "reset_in_seconds": -5
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T14:30:00.000Z",
+                  "fiveHourUsed": 0,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [
+                    {
+                      "measures": "Gem 5h",
+                      "resetsAt": "2026-10-20T14:30:00.000Z",
+                      "utilization": 0
+                    },
+                    {
+                      "measures": "Gem Wk",
+                      "resetsAt": "2026-10-20T14:29:55.000Z",
+                      "utilization": 0
+                    }
+                  ],
+                  "sevenDayResetAt": "2026-10-20T14:29:55.000Z",
+                  "sevenDayUsed": 0
+                },
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {
+                  "gemini": {
+                    "remaining_fraction": 0.4,
+                    "reset_in_seconds": 0
+                  },
+                  "gemini_weekly": {
+                    "remaining_fraction": 0.6,
+                    "reset_in_seconds": -5
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:30:00.000Z",
+                "fiveHourUsed": 0,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [
+                  {
+                    "measures": "Gem 5h",
+                    "resetsAt": "2026-10-20T14:30:00.000Z",
+                    "utilization": 0
+                  },
+                  {
+                    "measures": "Gem Wk",
+                    "resetsAt": "2026-10-20T14:29:55.000Z",
+                    "utilization": 0
+                  }
+                ],
+                "sevenDayResetAt": "2026-10-20T14:29:55.000Z",
+                "sevenDayUsed": 0
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {
+                  "gemini": {
+                    "remaining_fraction": 2,
+                    "reset_in_seconds": 100
+                  },
+                  "gemini_weekly": {
+                    "remaining_fraction": -1,
+                    "reset_in_seconds": 100
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T14:31:40.000Z",
+                  "fiveHourUsed": 0,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [
+                    {
+                      "measures": "Gem 5h",
+                      "resetsAt": "2026-10-20T14:31:40.000Z",
+                      "utilization": 0
+                    },
+                    {
+                      "measures": "Gem Wk",
+                      "resetsAt": "2026-10-20T14:31:40.000Z",
+                      "utilization": 1
+                    }
+                  ],
+                  "sevenDayResetAt": "2026-10-20T14:31:40.000Z",
+                  "sevenDayUsed": 100
+                },
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {
+                  "gemini": {
+                    "remaining_fraction": 2,
+                    "reset_in_seconds": 100
+                  },
+                  "gemini_weekly": {
+                    "remaining_fraction": -1,
+                    "reset_in_seconds": 100
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:31:40.000Z",
+                "fiveHourUsed": 0,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [
+                  {
+                    "measures": "Gem 5h",
+                    "resetsAt": "2026-10-20T14:31:40.000Z",
+                    "utilization": 0
+                  },
+                  {
+                    "measures": "Gem Wk",
+                    "resetsAt": "2026-10-20T14:31:40.000Z",
+                    "utilization": 1
+                  }
+                ],
+                "sevenDayResetAt": "2026-10-20T14:31:40.000Z",
+                "sevenDayUsed": 100
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {
+                  "3p_5h": {
+                    "remaining_fraction": "x"
+                  },
+                  "gemini": {},
+                  "gemini_weekly": "bad"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {
+                  "3p_5h": {
+                    "remaining_fraction": "x"
+                  },
+                  "gemini": {},
+                  "gemini_weekly": "bad"
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {}
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {}
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 60
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [
+                    {
+                      "measures": "Gem 5h",
+                      "resetsAt": "2026-10-20T14:31:00.000Z",
+                      "utilization": 0.5
+                    }
+                  ]
+                },
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 60
+                  }
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": [
+                  {
+                    "measures": "Gem 5h",
+                    "resetsAt": "2026-10-20T14:31:00.000Z",
+                    "utilization": 0.5
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "quota": []
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "quota": []
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "email": "agy@example.com",
+                "model": {
+                  "id": "gemini-x"
+                },
+                "plan_tier": "Ultra",
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 60
+                  }
+                },
+                "rate_limits": {
+                  "five_hour": {
+                    "used_percentage": 12
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourUsed": 12,
+                  "loginAccountEmail": "agy@example.com",
+                  "loginPlan": "Ultra",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [
+                    {
+                      "measures": "Gem 5h",
+                      "resetsAt": "2026-10-20T14:31:00.000Z",
+                      "utilization": 0.5
+                    }
+                  ]
+                },
+                "email": "agy@example.com",
+                "model": {
+                  "id": "gemini-x"
+                },
+                "plan_tier": "Ultra",
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 60
+                  }
+                },
+                "rate_limits": {
+                  "five_hour": {
+                    "used_percentage": 12
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourUsed": 12,
+                "loginAccountEmail": "agy@example.com",
+                "loginPlan": "Ultra",
+                "providerQuotaWindows": [],
+                "quotaFamilies": [
+                  {
+                    "measures": "Gem 5h",
+                    "resetsAt": "2026-10-20T14:31:00.000Z",
+                    "utilization": 0.5
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 60
+                  }
+                }
+              },
+              "snapshot": {
+                "identity": "work",
+                "providers": {
+                  "anthropic": {
+                    "rateLimit": {
+                      "headers": {},
+                      "observedAt": "2026-10-20T14:30:00.000Z",
+                      "unified": {
+                        "fiveHour": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.3
+                        },
+                        "sevenDay": {
+                          "resetsAt": "2026-10-20T15:30:00.000Z",
+                          "utilization": 0.4
+                        }
+                      }
+                    }
+                  }
+                },
+                "schemaVersion": 1,
+                "updatedAt": "2026-10-20T14:30:00.000Z"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "fiveHourResetAt": "2026-10-20T14:31:00.000Z",
+                  "fiveHourUsed": 50,
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": [
+                    {
+                      "measures": "Gem 5h",
+                      "resetsAt": "2026-10-20T14:31:00.000Z",
+                      "utilization": 0.5
+                    }
+                  ],
+                  "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                  "sevenDayUsed": 40
+                },
+                "model": {
+                  "id": "gemini-x"
+                },
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 60
+                  }
+                }
+              },
+              "summary": {
+                "fiveHourResetAt": "2026-10-20T14:31:00.000Z",
+                "fiveHourUsed": 50,
+                "providerQuotaWindows": [],
+                "quotaFamilies": [
+                  {
+                    "measures": "Gem 5h",
+                    "resetsAt": "2026-10-20T14:31:00.000Z",
+                    "utilization": 0.5
+                  }
+                ],
+                "sevenDayResetAt": "2026-10-20T15:30:00.000Z",
+                "sevenDayUsed": 40
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "model": {
+                  "id": "z.ai/glm"
+                },
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 60
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "agent_shim": {
+                  "provider": "z.ai",
+                  "providerQuotaWindows": [],
+                  "quotaFamilies": []
+                },
+                "model": {
+                  "id": "z.ai/glm"
+                },
+                "quota": {
+                  "gemini-5h": {
+                    "remaining_fraction": 0.5,
+                    "reset_in_seconds": 60
+                  }
+                }
+              },
+              "summary": {
+                "provider": "z.ai",
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "nowMs": 1792506600000,
+              "payload": {
+                "10": "a",
+                "agent_shim": "overwritten",
+                "b": "c",
+                "nested": {
+                  "deep": [
+                    1,
+                    {
+                      "a": 2
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "payload": {
+                "10": "a",
+                "agent_shim": "overwritten",
+                "b": "c",
+                "nested": {
+                  "deep": [
+                    1,
+                    {
+                      "a": 2
+                    }
+                  ]
+                }
+              },
+              "summary": {
+                "providerQuotaWindows": [],
+                "quotaFamilies": []
+              }
+            }
+          },
+          "fn": "enrichPayload"
+        }
+      ]
+    }
+  ]
+}
