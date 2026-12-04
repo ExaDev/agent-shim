@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use crate::bar_grid::BarCell;
 use crate::colour::ColourSetting;
+use crate::config_counts::count_configuration;
 use crate::context_frame::context_frame_of;
 use crate::cost::format_usd;
 use crate::graphemes::{graphemes_of, leading_graphemes};
@@ -18,6 +19,7 @@ use crate::messages::{paint_core, write_around};
 use crate::model_id::parse_claude_model_id;
 use crate::numbers::{to_fixed, written_percent};
 use crate::palette::Palette;
+use crate::path_join::join_path;
 use crate::payload::{context_view_of, view_of};
 use crate::platform::{
     ModelPlatform, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
@@ -2274,4 +2276,82 @@ pub fn custom_line(context: &Context<'_>) -> Option<String> {
         return None;
     }
     Some(context.paint("custom", &truncate_to_columns(&text, context.width)))
+}
+
+/// The count of one kind of configuration item in words, or `None` at zero. The language has one message for a count of one and another for any other number.
+fn counted(context: &Context<'_>, count: usize, id: &str) -> Option<String> {
+    if count == 0 {
+        return None;
+    }
+    let form = if count == 1 { "one" } else { "other" };
+    Some(context.t(&format!("{id}.{form}"), &[("count", count.to_string())]))
+}
+
+/// What the session's configuration holds, as a line of counts (`2 CLAUDE.md | 14 rules | 3 MCPs | 5 hooks`, each left out at zero, broken onto further lines when the width needs it); drawn only when the total reaches `environment.threshold`, and never when there is nothing to count.
+pub fn environment_row(context: &Context<'_>) -> RowOutput {
+    let project = working_directory_of_payload(context.payload);
+    let counts = count_configuration(context.ports, context.env, project);
+    let total = counts.claude_md + counts.rules + counts.mcp_servers + counts.hook_events;
+    let threshold = context.settings["environment"]["threshold"]
+        .as_f64()
+        .unwrap_or(0.0);
+    if total == 0 || (total as f64) < threshold {
+        return RowOutput::Lines(Vec::new());
+    }
+    let parts: Vec<String> = [
+        counted(context, counts.claude_md, "environment.claudeMd"),
+        counted(context, counts.rules, "environment.rules"),
+        counted(context, counts.mcp_servers, "environment.mcp"),
+        counted(context, counts.hook_events, "environment.hooks"),
+    ]
+    .into_iter()
+    .flatten()
+    .map(|part| context.paint("label", &part))
+    .collect();
+    RowOutput::Lines(
+        pack_lines(&parts, context.width, SEPARATOR)
+            .iter()
+            .map(|line| line.join(SEPARATOR))
+            .collect(),
+    )
+}
+
+/// The output style a settings file names, or `None` when the file is missing, is not JSON, or names none.
+fn output_style_in(ports: &dyn Ports, file: &str) -> Option<String> {
+    let parsed: Value = serde_json::from_str(&ports.read_text(file)?).ok()?;
+    let style = bounded_display_text(
+        parsed
+            .as_object()?
+            .get("outputStyle")
+            .and_then(Value::as_str)
+            .unwrap_or(""),
+    );
+    if style.is_empty() { None } else { Some(style) }
+}
+
+/// The output style the session's settings choose, or `None` when none does. The settings layers are read in the order the client applies them, each overriding the last: the user's settings, the user's local settings, the project's, and the project's local ones.
+pub fn output_style_segment(context: &Context<'_>) -> Option<String> {
+    // An empty `CLAUDE_CONFIG_DIR` is unset, as the launcher reads it: taken literally it would put the settings files in the working directory.
+    let configuration = context
+        .env
+        .get("CLAUDE_CONFIG_DIR")
+        .filter(|pinned| !pinned.is_empty())
+        .cloned()
+        .unwrap_or_else(|| join_path(&context.ports.home_directory(), ".claude"));
+    let mut files = vec![
+        join_path(&configuration, "settings.json"),
+        join_path(&configuration, "settings.local.json"),
+    ];
+    if let Some(project) = working_directory_of_payload(context.payload) {
+        files.push(join_path(&join_path(project, ".claude"), "settings.json"));
+        files.push(join_path(
+            &join_path(project, ".claude"),
+            "settings.local.json",
+        ));
+    }
+    let style = files
+        .iter()
+        .rev()
+        .find_map(|file| output_style_in(context.ports, file))?;
+    Some(context.t("outputStyle.name", &[("name", style)]))
 }

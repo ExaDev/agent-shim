@@ -1,0 +1,1893 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/rows/environment.ts (environmentRow counts what the session's configuration holds)",
+      "id": "statusline-env.environment-row",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {},
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 CLAUDE.md | 4 rules | 5 MCPs | 4 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 CLAUDE.md | 4 rules | 5 MCPs | 4 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/CLAUDE.md": "x"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 CLAUDE.md"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/rules/a.md": "x"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 rule"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"A\":1}}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 hook"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"mcpServers\":{\"a\":1}}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 MCP"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "environment": {
+                  "threshold": 10
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 CLAUDE.md | 4 rules | 5 MCPs | 4 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "environment": {
+                  "threshold": 11
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 CLAUDE.md | 4 rules | 5 MCPs | 4 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "environment": {
+                  "threshold": 1000
+                }
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {},
+              "width": 30
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 CLAUDE.md | 4 rules | 5 MCPs",
+                "4 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {},
+              "width": 12
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 CLAUDE.md",
+                "4 rules",
+                "5 MCPs",
+                "4 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 个 CLAUDE.md | 4 条规则 | 5 个 MCP | 4 个钩子"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "language": "zh-Hant"
+              },
+              "summary": {},
+              "transcriptIdentity": {},
+              "width": 25
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 個 CLAUDE.md | 4 條規則",
+                "5 個 MCP | 4 個鉤子"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 CLAUDE.md | 3 rules | 2 MCPs | 2 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "workspace": {
+                  "current_dir": "/srv/work/project"
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 CLAUDE.md | 4 rules | 5 MCPs | 4 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": ""
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 CLAUDE.md | 3 rules | 2 MCPs | 2 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/home"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 CLAUDE.md | 3 rules | 2 MCPs | 2 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CONFIG_DIR": "/srv/pinned"
+              },
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "3 CLAUDE.md | 1 rule | 3 MCPs | 2 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CONFIG_DIR": "/srv/pinned"
+              },
+              "files": {
+                "/srv/pinned/.claude.json": "{\"mcpServers\":{\"pinned\":{}}}",
+                "/srv/pinned/CLAUDE.md": "x",
+                "/srv/pinned/rules/z.md": "x"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 CLAUDE.md | 1 rule | 1 MCP"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CONFIG_DIR": ""
+              },
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "4 CLAUDE.md | 4 rules | 5 MCPs | 4 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CONFIG_DIR": "/srv/work/project/.claude"
+              },
+              "files": {
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]}}",
+                "/srv/work/project/CLAUDE.md": "x"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 CLAUDE.md | 1 hook"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/CLAUDE.md": "x",
+                "/srv/home/.claude/rules/a.md": "x"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/home"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 CLAUDE.md | 1 rule"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/b.md": "x"
+              },
+              "links": {
+                "/srv/home/.claude/rules/a.md": "/srv/home/.claude/rules/b.md"
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 rule"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/store/shared.md": "x"
+              },
+              "links": {
+                "/srv/home/.claude/rules/one.md": "/srv/store/shared.md",
+                "/srv/home/.claude/rules/two.md": "/srv/store/shared.md"
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/store/rules/r1.md": "x",
+                "/srv/store/rules/r2.md": "x"
+              },
+              "links": {
+                "/srv/home/.claude/rules": "/srv/store/rules"
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "2 rules"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/store/CLAUDE.md": "x"
+              },
+              "links": {
+                "/srv/home/.claude/CLAUDE.md": "/srv/store/CLAUDE.md"
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 CLAUDE.md"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/rules/a.md": "x"
+              },
+              "links": {
+                "/srv/home/.claude/rules/loop": "/srv/home/.claude"
+              },
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 rule"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/CLAUDE.md": "x",
+                "/srv/home/.claude/settings.json": "not json"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 CLAUDE.md"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "[]"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"mcpServers\":[\"a\"],\"hooks\":\"x\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": []
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"A\":[],\"B\":[],\"C\":[]}}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "3 hooks"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"a\":{},\"b\":{}},\"disabledMcpServers\":[\"a\",5,null]}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 MCP"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"a\":{}},\"disabledMcpServers\":\"a\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 MCP"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"a\":{},\"b\":{}}}",
+                "/srv/home/.claude/settings.json": "{\"mcpServers\":{\"a\":{}}}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "2 MCPs"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/work/project/.claude/settings.local.json": "{\"disabledMcpjsonServers\":[\"a\"]}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"a\":{},\"b\":{}}}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 MCP"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/work/project/.claude/settings.json": "{\"mcpServers\":{\"a\":{}}}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"a\":{}}}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 MCP"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/work/project/.claude/CLAUDE.local.md": "x",
+                "/srv/work/project/CLAUDE.local.md": "y"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "2 CLAUDE.md"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/rules/r0.md": "x",
+                "/srv/home/.claude/rules/r1.md": "x",
+                "/srv/home/.claude/rules/r10.md": "x",
+                "/srv/home/.claude/rules/r11.md": "x",
+                "/srv/home/.claude/rules/r12.md": "x",
+                "/srv/home/.claude/rules/r13.md": "x",
+                "/srv/home/.claude/rules/r14.md": "x",
+                "/srv/home/.claude/rules/r15.md": "x",
+                "/srv/home/.claude/rules/r16.md": "x",
+                "/srv/home/.claude/rules/r17.md": "x",
+                "/srv/home/.claude/rules/r18.md": "x",
+                "/srv/home/.claude/rules/r19.md": "x",
+                "/srv/home/.claude/rules/r2.md": "x",
+                "/srv/home/.claude/rules/r20.md": "x",
+                "/srv/home/.claude/rules/r21.md": "x",
+                "/srv/home/.claude/rules/r22.md": "x",
+                "/srv/home/.claude/rules/r23.md": "x",
+                "/srv/home/.claude/rules/r24.md": "x",
+                "/srv/home/.claude/rules/r25.md": "x",
+                "/srv/home/.claude/rules/r26.md": "x",
+                "/srv/home/.claude/rules/r27.md": "x",
+                "/srv/home/.claude/rules/r28.md": "x",
+                "/srv/home/.claude/rules/r29.md": "x",
+                "/srv/home/.claude/rules/r3.md": "x",
+                "/srv/home/.claude/rules/r4.md": "x",
+                "/srv/home/.claude/rules/r5.md": "x",
+                "/srv/home/.claude/rules/r6.md": "x",
+                "/srv/home/.claude/rules/r7.md": "x",
+                "/srv/home/.claude/rules/r8.md": "x",
+                "/srv/home/.claude/rules/r9.md": "x"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "30 rules"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/rules/.hidden.md": "x",
+                "/srv/home/.claude/rules/A.MD": "x",
+                "/srv/home/.claude/rules/b.md.bak": "x"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "text",
+              "lines": [
+                "1 rule"
+              ]
+            }
+          },
+          "fn": "environmentRow"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header/outputStyle.ts (outputStyleSegment names the output style the settings choose)",
+      "id": "statusline-env.output-style",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {},
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: Learning"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": true,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: Learning"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude.json": "{\"mcpServers\":{\"playwright\":{},\"shared\":{}},\"disabledMcpServers\":[\"github\"],\"projects\":{\"x\":1}}",
+                "/srv/home/.claude/CLAUDE.md": "# user",
+                "/srv/home/.claude/rules/a.md": "x",
+                "/srv/home/.claude/rules/deep/er/c.md": "x",
+                "/srv/home/.claude/rules/notes.txt": "x",
+                "/srv/home/.claude/rules/sub/b.md": "x",
+                "/srv/home/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[],\"Stop\":[]},\"mcpServers\":{\"github\":{},\"shared\":{}},\"outputStyle\":\"Explanatory\"}",
+                "/srv/work/project/.claude/CLAUDE.md": "# dot",
+                "/srv/work/project/.claude/rules/p.md": "x",
+                "/srv/work/project/.claude/settings.json": "{\"hooks\":{\"Stop\":[]},\"mcpServers\":{\"local\":{}}}",
+                "/srv/work/project/.claude/settings.local.json": "{\"hooks\":{\"Notification\":[]},\"mcpServers\":{\"extra\":{}},\"disabledMcpjsonServers\":[\"fromjson2\"],\"outputStyle\":\"Learning\"}",
+                "/srv/work/project/.mcp.json": "{\"mcpServers\":{\"fromjson\":{},\"fromjson2\":{}}}",
+                "/srv/work/project/CLAUDE.local.md": "# local",
+                "/srv/work/project/CLAUDE.md": "# project"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": {
+                "language": "zh-Hans"
+              },
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "输出风格：Learning"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"outputStyle\":\"Explanatory\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: Explanatory"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"outputStyle\":\"A\"}",
+                "/srv/home/.claude/settings.local.json": "{\"outputStyle\":\"B\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: B"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.local.json": "{\"outputStyle\":\"B\"}",
+                "/srv/work/project/.claude/settings.json": "{\"outputStyle\":\"C\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: C"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/work/project/.claude/settings.json": "{\"outputStyle\":\"C\"}",
+                "/srv/work/project/.claude/settings.local.json": "{\"outputStyle\":\"D\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: D"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"outputStyle\":\"A\"}",
+                "/srv/work/project/.claude/settings.json": "{\"outputStyle\":\"  \"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: A"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"outputStyle\":\"A\"}",
+                "/srv/work/project/.claude/settings.json": "not json"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: A"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"outputStyle\":5}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"outputStyle\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"outputStyle\":\"\\u001b[31mred\\u001b[0m\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: red"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/home/.claude/settings.json": "[]"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CONFIG_DIR": "/srv/pinned"
+              },
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"outputStyle\":\"Explanatory\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CONFIG_DIR": "/srv/pinned"
+              },
+              "files": {
+                "/srv/pinned/settings.json": "{\"outputStyle\":\"Pinned\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: Pinned"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {
+                "CLAUDE_CONFIG_DIR": ""
+              },
+              "files": {
+                "/srv/home/.claude/settings.json": "{\"outputStyle\":\"Explanatory\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "cwd": "/srv/work/project"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: Explanatory"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/work/project/.claude/settings.json": "{\"outputStyle\":\"Workspace\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {
+                "workspace": {
+                  "current_dir": "/srv/work/project"
+                }
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "style: Workspace"
+          },
+          "fn": "outputStyleSegment"
+        },
+        {
+          "args": [
+            {
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/work/project/.claude/settings.json": "{\"outputStyle\":\"Cwd\"}"
+              },
+              "links": {},
+              "now": 0,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "outputStyleSegment"
+        }
+      ]
+    }
+  ]
+}

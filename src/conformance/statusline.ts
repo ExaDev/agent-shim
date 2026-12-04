@@ -27,6 +27,8 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COUNTED_NAMES, MAX_REMEMBERED_CALLS, MAX_SKIPPED_CALLS, activityFactsOf, bashLiveLimitMs, foldActivity, foldActivityLatest, replayMemoryOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { outputStyleSegment } from "../statusline/elements/header/outputStyle";
+import { environmentRow } from "../statusline/elements/rows/environment";
 import { extraSegment } from "../statusline/elements/header/extra";
 import { contextFrameOf } from "../statusline/contextFrame";
 import { readTranscriptIdentity } from "../statusline/identityTranscript";
@@ -219,6 +221,8 @@ function renderContext(value: unknown): RenderContext {
       terminalWidth: z.number().optional(),
       commands: z.array(z.strictObject({ file: z.string(), args: z.array(z.string()), cwd: z.string(), output: z.string(), leading: z.boolean().optional() })).default([]),
       entries: z.record(z.string(), z.enum(["directory", "file", "other"])).default({}),
+      files: z.record(z.string(), z.string()).default({}),
+      links: z.record(z.string(), z.string()).default({}),
       modified: z.record(z.string(), z.number()).default({}),
       clock: z.strictObject({ locale: z.string(), timeZone: z.string() }).default({ locale: "en-GB", timeZone: "UTC" }),
       width: z.number().default(DEFAULT_CASE_WIDTH),
@@ -242,6 +246,7 @@ function renderContext(value: unknown): RenderContext {
   const { headroom, ...given } = spec.summary;
   const summary: StatuslineSummary = { identity: undefined, provider: undefined, providerAccountEmail: undefined, providerAccountSub: undefined, providerPlan: undefined, loginAccountEmail: undefined, loginRateLimitTier: undefined, loginOrganizationName: undefined, loginOrganizationType: undefined, loginSeatTier: undefined, loginPlan: undefined, fiveHourUsed: undefined, fiveHourResetAt: undefined, sevenDayUsed: undefined, sevenDayResetAt: undefined, ...given, providerQuotaWindows: quotaWindowsOf(given.providerQuotaWindows), quotaFamilies: quotaWindowsOf(given.quotaFamilies), headroom: headroom === undefined ? undefined : { tokensSaved: headroom.tokensSaved, savingsPercent: headroom.savingsPercent, savingsUsd: headroom.savingsUsd } };
   const nothing = (): undefined => undefined;
+  const files = fakeStatuslineFilesystem(spec.files, spec.links).ports;
   return {
     summary,
     view: viewOf(payload),
@@ -252,7 +257,7 @@ function renderContext(value: unknown): RenderContext {
     settings,
     t: translatorFor(settings.language),
     palette: createPalette(settings.colours, spec.colour),
-    ports: { env: spec.env, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: spec.clock, readText: nothing, readRange: nothing, listDirectory: nothing, writeText: nothing, removePath: nothing, run: (file, args, cwd) => spec.commands.find((command) => command.file === file && command.cwd === cwd && (command.leading === true ? args.length >= command.args.length : command.args.length === args.length) && command.args.every((arg, at) => arg === args[at]))?.output, entryKind: (path) => ownEntry(spec.entries, path), realPath: (path) => (ownEntry(spec.entries, path) === undefined ? undefined : path), modifiedAtMs: (path) => ownEntry(spec.modified, path), fileSize: nothing, absolutePath: (path) => path, memoryUse: () => spec.memoryUse },
+    ports: { env: spec.env, homeDirectory: "/srv/home", stateDirectory: "/srv/state", clock: spec.clock, readText: files.readText, readRange: files.readRange, listDirectory: files.listDirectory, writeText: nothing, removePath: nothing, run: (file, args, cwd) => spec.commands.find((command) => command.file === file && command.cwd === cwd && (command.leading === true ? args.length >= command.args.length : command.args.length === args.length) && command.args.every((arg, at) => arg === args[at]))?.output, entryKind: (path) => files.entryKind(path) ?? ownEntry(spec.entries, path), realPath: (path) => files.realPath(path) ?? (ownEntry(spec.entries, path) === undefined ? undefined : path), modifiedAtMs: (path) => ownEntry(spec.modified, path), fileSize: files.fileSize, absolutePath: (path) => path, memoryUse: () => spec.memoryUse },
     transcriptIdentity: () => ({ model: spec.transcriptIdentity.model, advisor: spec.transcriptIdentity.advisor }),
     transcript: () =>
       spec.transcript === undefined
@@ -545,6 +550,8 @@ export const statuslineTable: CaseTable = {
   promptCacheRow: (spec) => drawnRow(promptCacheRow(renderContext(spec))),
   boundedVisibleWords: (value) => boundedVisibleWords(text(value)),
   extraSegment: (spec) => extraSegment(renderContext(spec)) ?? null,
+  outputStyleSegment: (spec) => outputStyleSegment(renderContext(spec)) ?? null,
+  environmentRow: (spec) => drawnRow(environmentRow(renderContext(spec))),
   vcsSegment: (spec) => vcsSegment(renderContext(spec)) ?? null,
   gitFilesRow: (spec) => drawnRow(gitFilesRow(renderContext(spec))),
   quotaRow: (spec) => drawnRow(quotaRow(renderContext(spec))),

@@ -17,11 +17,11 @@ use agent_shim_core::context_frame::context_frame_of;
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::elements::{
     Context, account_segment, added_dirs_row, advisor_segment, agents_row, compactions_row,
-    context_row, cost_segment, custom_line, duration_segment, effort_segment, extra_segment,
-    git_files_row, headroom_segment, identity_segment, mcp_row, memory_row, model_segment,
-    project_segment, prompt_cache_row, provider_segment, quota_row, route_segment,
-    session_name_segment, session_time_row, skills_row, todos_row, tokens_row, tools_row,
-    vcs_segment, version_segment,
+    context_row, cost_segment, custom_line, duration_segment, effort_segment, environment_row,
+    extra_segment, git_files_row, headroom_segment, identity_segment, mcp_row, memory_row,
+    model_segment, output_style_segment, project_segment, prompt_cache_row, provider_segment,
+    quota_row, route_segment, session_name_segment, session_time_row, skills_row, todos_row,
+    tokens_row, tools_row, vcs_segment, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
@@ -133,6 +133,8 @@ fn registered(name: &str) -> bool {
             | "compactUnits"
             | "parseIsoMs"
             | "readIdentityScript"
+            | "outputStyleSegment"
+            | "environmentRow"
             | "contextFrameScript"
             | "customLine"
             | "readTranscriptScript"
@@ -620,11 +622,11 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         }
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
         | "memoryRow" | "tokensRow" | "todosRow" | "skillsRow" | "mcpRow" | "toolsRow"
-        | "contextRow" | "quotaRow" | "extraSegment" | "customLine" | "vcsSegment"
-        | "gitFilesRow" | "sessionTimeRow" | "promptCacheRow" | "agentsRow" | "accountSegment"
-        | "headroomSegment" | "advisorSegment" | "modelSegment" | "routeSegment"
-        | "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
-        | "projectSegment" | "costSegment" => {
+        | "contextRow" | "quotaRow" | "extraSegment" | "outputStyleSegment" | "environmentRow"
+        | "customLine" | "vcsSegment" | "gitFilesRow" | "sessionTimeRow" | "promptCacheRow"
+        | "agentsRow" | "accountSegment" | "headroomSegment" | "advisorSegment"
+        | "modelSegment" | "routeSegment" | "versionSegment" | "effortSegment"
+        | "providerSegment" | "identitySegment" | "projectSegment" | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -702,6 +704,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "compactionsRow" => Some(compactions_row(&context)),
                 "memoryRow" => Some(memory_row(&context)),
                 "tokensRow" => Some(tokens_row(&context)),
+                "environmentRow" => Some(environment_row(&context)),
                 "todosRow" => Some(todos_row(&context)),
                 "skillsRow" => Some(skills_row(&context)),
                 "toolsRow" => Some(tools_row(&context)),
@@ -728,6 +731,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "headroomSegment" => headroom_segment(&context),
                 "vcsSegment" => vcs_segment(&context),
                 "extraSegment" => extra_segment(&context),
+                "outputStyleSegment" => output_style_segment(&context),
                 "customLine" => custom_line(&context),
                 "advisorSegment" => advisor_segment(&context),
                 "modelSegment" => model_segment(&context, view["clientModelName"].as_str()),
@@ -1164,6 +1168,8 @@ struct FakePorts {
     commands: Vec<(String, Vec<String>, String, String, bool)>,
     entries: Vec<(String, EntryKind)>,
     modified: Vec<(String, f64)>,
+    files: Vec<(String, Vec<u8>)>,
+    links: Vec<(String, String)>,
 }
 
 impl FakePorts {
@@ -1209,7 +1215,52 @@ impl FakePorts {
                 .flatten()
                 .filter_map(|(path, at)| Some((path.clone(), at.as_f64()?)))
                 .collect(),
+            files: spec["files"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(path, contents)| {
+                    (
+                        path.clone(),
+                        contents.as_str().unwrap_or("").as_bytes().to_vec(),
+                    )
+                })
+                .collect(),
+            links: spec["links"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(from, to)| (from.clone(), to.as_str().unwrap_or("").to_owned()))
+                .collect(),
         }
+    }
+
+    /// A path with the first link that is it or an ancestor of it replaced by its target, as the TypeScript in-memory file system resolves one.
+    fn resolve(&self, target: &str) -> String {
+        match self
+            .links
+            .iter()
+            .find(|(from, _)| target == from || target.starts_with(&format!("{from}/")))
+        {
+            Some((from, to)) => format!("{to}{}", &target[from.len()..]),
+            None => target.to_owned(),
+        }
+    }
+
+    fn file(&self, path: &str) -> Option<&Vec<u8>> {
+        let resolved = self.resolve(path);
+        self.files
+            .iter()
+            .find(|(known, _)| *known == resolved)
+            .map(|(_, contents)| contents)
+    }
+
+    fn beneath(&self, directory: &str) -> Vec<&str> {
+        self.files
+            .iter()
+            .map(|(file, _)| file.as_str())
+            .filter(|file| file.starts_with(&format!("{directory}/")))
+            .collect()
     }
 }
 
@@ -1242,20 +1293,50 @@ impl Ports for FakePorts {
         "/srv/home".to_owned()
     }
 
-    fn read_range(&self, _path: &str, _start: u64, _length: u64) -> Option<FileRange> {
-        None
+    fn read_range(&self, path: &str, start: u64, length: u64) -> Option<FileRange> {
+        let all = self.file(path)?;
+        let from = usize::try_from(start).unwrap_or(usize::MAX).min(all.len());
+        let to = usize::try_from(start.saturating_add(length))
+            .unwrap_or(usize::MAX)
+            .min(all.len());
+        Some(FileRange {
+            size: all.len() as u64,
+            bytes: all[from..to].to_vec(),
+        })
     }
 
-    fn read_text(&self, _path: &str) -> Option<String> {
-        None
+    fn read_text(&self, path: &str) -> Option<String> {
+        self.file(path)
+            .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
     }
 
-    fn file_size(&self, _path: &str) -> Option<u64> {
-        None
+    fn file_size(&self, path: &str) -> Option<u64> {
+        self.file(path).map(|bytes| bytes.len() as u64)
     }
 
-    fn list_directory(&self, _path: &str) -> Option<Vec<String>> {
-        None
+    fn list_directory(&self, path: &str) -> Option<Vec<String>> {
+        let resolved = self.resolve(path);
+        let below = self.beneath(&resolved);
+        let linked: Vec<&str> = self
+            .links
+            .iter()
+            .filter(|(from, _)| agent_shim_core::path_join::dirname(from) == path)
+            .map(|(from, _)| from.rsplit('/').next().unwrap_or(""))
+            .collect();
+        if below.is_empty() && linked.is_empty() {
+            return None;
+        }
+        let mut names: Vec<String> = Vec::new();
+        for name in below
+            .iter()
+            .map(|file| file[resolved.len() + 1..].split('/').next().unwrap_or(""))
+            .chain(linked)
+        {
+            if !names.iter().any(|known| known == name) {
+                names.push(name.to_owned());
+            }
+        }
+        Some(names)
     }
 
     fn write_text(&self, _path: &str, _text: &str) {}
@@ -1271,6 +1352,17 @@ impl Ports for FakePorts {
     }
 
     fn entry_kind(&self, path: &str) -> Option<EntryKind> {
+        // Like lstat: a path that is itself a link is `other`, whatever it points at.
+        if self.links.iter().any(|(from, _)| from == path) {
+            return Some(EntryKind::Other);
+        }
+        let resolved = self.resolve(path);
+        if self.files.iter().any(|(known, _)| *known == resolved) {
+            return Some(EntryKind::File);
+        }
+        if !self.beneath(&resolved).is_empty() {
+            return Some(EntryKind::Directory);
+        }
         self.entries
             .iter()
             .find(|(known, _)| known == path)
@@ -1278,6 +1370,12 @@ impl Ports for FakePorts {
     }
 
     fn real_path(&self, path: &str) -> Option<String> {
+        let resolved = self.resolve(path);
+        if self.files.iter().any(|(known, _)| *known == resolved)
+            || !self.beneath(&resolved).is_empty()
+        {
+            return Some(resolved);
+        }
         self.entries
             .iter()
             .any(|(known, _)| known == path)
