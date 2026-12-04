@@ -1,3 +1,18 @@
+## [14.29.0](https://github.com/ExaDev/agent-shim/compare/v14.28.5...v14.29.0) (2026-12-04)
+
+### Features
+
+* **identity:** scope a remote-control grant to the sessions it names ([4c09a0b](https://github.com/ExaDev/agent-shim/commit/4c09a0be435d8ebcfd0d718b7ec69cb5dc5282da))
+
+### Bug Fixes
+
+* **rust:** render the grant and revoke help with the session scope options ([2804b84](https://github.com/ExaDev/agent-shim/commit/2804b84709424b2882c3ef063ad10ca915b37746))
+
+### Tests
+
+* **conformance:** record the grant and revoke help with the session scope options ([a6a1052](https://github.com/ExaDev/agent-shim/commit/a6a1052c62427bc88d8a5e6a71188a33a7845fef))
+* **rc:** keep the controller lookup test under its original name ([15ae402](https://github.com/ExaDev/agent-shim/commit/15ae402fc9bf5dc02d21283bef153592710809b5))
+
 ## [14.28.5](https://github.com/ExaDev/agent-shim/compare/v14.28.4...v14.28.5) (2026-12-04)
 
 ### Bug Fixes
