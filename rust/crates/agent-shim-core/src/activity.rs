@@ -4,6 +4,7 @@ use std::sync::OnceLock;
 
 use serde_json::{Map, Value, json};
 
+use crate::json_read::{array, flag, number, optional, required, strict, text as json_text};
 use crate::record::{content_blocks, input_of, message_id, record_time_ms, text};
 use crate::sanitise::{is_js_space, visible_display_text};
 use crate::sha256::{base64url, sha256};
@@ -1077,7 +1078,7 @@ fn put(map: &mut Map<String, Value>, key: &str, value: Option<Value>) {
     }
 }
 
-fn flag(map: &mut Map<String, Value>, key: &str, on: bool) {
+fn put_flag(map: &mut Map<String, Value>, key: &str, on: bool) {
     if on {
         map.insert(key.to_owned(), json!(true));
     }
@@ -1088,7 +1089,7 @@ impl NameSet {
         let mut map = Map::new();
         map.insert("names".to_owned(), json!(self.names));
         map.insert("others".to_owned(), json!(self.others));
-        flag(&mut map, "overflowed", self.overflowed);
+        put_flag(&mut map, "overflowed", self.overflowed);
         Value::Object(map)
     }
 }
@@ -1114,8 +1115,8 @@ impl ActivityLatest {
                     tool.started_at_ms.map(|at| json!(at)),
                 );
                 put(&mut map, "endedAtMs", tool.ended_at_ms.map(|at| json!(at)));
-                flag(&mut map, "failed", tool.failed);
-                flag(&mut map, "abandoned", tool.abandoned);
+                put_flag(&mut map, "failed", tool.failed);
+                put_flag(&mut map, "abandoned", tool.abandoned);
                 Value::Object(map)
             })
             .collect();
@@ -1149,8 +1150,8 @@ impl ActivityLatest {
                     agent.started_at_ms.map(|at| json!(at)),
                 );
                 put(&mut map, "endedAtMs", agent.ended_at_ms.map(|at| json!(at)));
-                flag(&mut map, "background", agent.background);
-                flag(&mut map, "abandoned", agent.abandoned);
+                put_flag(&mut map, "background", agent.background);
+                put_flag(&mut map, "abandoned", agent.abandoned);
                 put(
                     &mut map,
                     "announcedAtMs",
@@ -1182,19 +1183,19 @@ impl ActivityLatest {
                 let mut map = Map::new();
                 map.insert("id".to_owned(), json!(result.id));
                 put(&mut map, "atMs", result.at_ms.map(|at| json!(at)));
-                flag(&mut map, "failed", result.failed);
+                put_flag(&mut map, "failed", result.failed);
                 put(
                     &mut map,
                     "resolvedModel",
                     result.resolved_model.as_ref().map(|model| json!(model)),
                 );
-                flag(&mut map, "async", result.is_async);
+                put_flag(&mut map, "async", result.is_async);
                 put(
                     &mut map,
                     "taskId",
                     result.task_id.as_ref().map(|id| json!(id)),
                 );
-                flag(&mut map, "announced", result.announced);
+                put_flag(&mut map, "announced", result.announced);
                 Value::Object(map)
             })
             .collect();
@@ -1202,8 +1203,8 @@ impl ActivityLatest {
         map.insert("tools".to_owned(), json!(tools));
         map.insert("agents".to_owned(), json!(agents));
         map.insert("todos".to_owned(), json!(todos));
-        flag(&mut map, "todosReplaced", self.todos_replaced);
-        flag(&mut map, "todosEdited", self.todos_edited);
+        put_flag(&mut map, "todosReplaced", self.todos_replaced);
+        put_flag(&mut map, "todosEdited", self.todos_edited);
         map.insert("unmatchedResults".to_owned(), json!(unmatched));
         map.insert("rememberedCalls".to_owned(), json!(self.remembered_calls));
         map.insert("skippedCalls".to_owned(), json!(self.skipped_calls));
@@ -1302,4 +1303,153 @@ impl ActivityFacts {
 pub fn limits_json() -> Value {
     let limits = limits();
     json!({ "callDigestChars": limits.digest_chars, "maxRememberedCalls": limits.remembered_calls, "maxSkippedCalls": limits.skipped_calls, "maxCountedNames": limits.counted_names })
+}
+
+fn read_tool_call(value: &Value) -> Option<ToolCall> {
+    let map = strict(
+        value,
+        &[
+            "id",
+            "name",
+            "target",
+            "startedAtMs",
+            "endedAtMs",
+            "failed",
+            "abandoned",
+        ],
+    )?;
+    Some(ToolCall {
+        id: required(map, "id", json_text)?,
+        name: required(map, "name", json_text)?,
+        target: optional(map, "target", json_text)?,
+        started_at_ms: optional(map, "startedAtMs", number)?,
+        ended_at_ms: optional(map, "endedAtMs", number)?,
+        failed: flag(map, "failed")?,
+        abandoned: flag(map, "abandoned")?,
+    })
+}
+
+fn read_agent_call(value: &Value) -> Option<AgentCall> {
+    let map = strict(
+        value,
+        &[
+            "id",
+            "type",
+            "model",
+            "description",
+            "startedAtMs",
+            "endedAtMs",
+            "background",
+            "abandoned",
+            "announcedAtMs",
+        ],
+    )?;
+    Some(AgentCall {
+        id: required(map, "id", json_text)?,
+        kind: optional(map, "type", json_text)?,
+        model: optional(map, "model", json_text)?,
+        description: optional(map, "description", json_text)?,
+        started_at_ms: optional(map, "startedAtMs", number)?,
+        ended_at_ms: optional(map, "endedAtMs", number)?,
+        background: flag(map, "background")?,
+        abandoned: flag(map, "abandoned")?,
+        announced_at_ms: optional(map, "announcedAtMs", number)?,
+    })
+}
+
+fn read_call_result(value: &Value) -> Option<CallResult> {
+    let map = strict(
+        value,
+        &[
+            "id",
+            "atMs",
+            "failed",
+            "resolvedModel",
+            "async",
+            "taskId",
+            "announced",
+        ],
+    )?;
+    Some(CallResult {
+        id: required(map, "id", json_text)?,
+        at_ms: optional(map, "atMs", number)?,
+        failed: flag(map, "failed")?,
+        resolved_model: optional(map, "resolvedModel", json_text)?,
+        is_async: flag(map, "async")?,
+        task_id: optional(map, "taskId", json_text)?,
+        announced: flag(map, "announced")?,
+    })
+}
+
+fn read_todo(value: &Value) -> Option<Todo> {
+    let map = strict(value, &["content", "status", "id", "pendingCallId"])?;
+    let status = match required(map, "status", json_text)?.as_str() {
+        "pending" => "pending",
+        "in_progress" => "in_progress",
+        "completed" => "completed",
+        _ => return None,
+    };
+    Some(Todo {
+        content: required(map, "content", json_text)?,
+        status,
+        id: optional(map, "id", json_text)?,
+        pending_call_id: optional(map, "pendingCallId", json_text)?,
+    })
+}
+
+fn read_name_set(value: &Value) -> Option<NameSet> {
+    let map = strict(value, &["names", "others", "overflowed"])?;
+    Some(NameSet {
+        names: required(map, "names", |names| array(names, json_text))?,
+        others: required(map, "others", |others| array(others, json_text))?,
+        overflowed: flag(map, "overflowed")?,
+    })
+}
+
+impl ActivityLatest {
+    /// The state a cache file holds, or `None` when the value is not what `to_json` writes.
+    pub fn from_json(value: &Value) -> Option<Self> {
+        let map = strict(
+            value,
+            &[
+                "tools",
+                "agents",
+                "todos",
+                "todosReplaced",
+                "todosEdited",
+                "unmatchedResults",
+                "rememberedCalls",
+                "skippedCalls",
+                "forgottenUpToMs",
+                "responseKey",
+            ],
+        )?;
+        Some(Self {
+            tools: required(map, "tools", |tools| array(tools, read_tool_call))?,
+            agents: required(map, "agents", |agents| array(agents, read_agent_call))?,
+            todos: required(map, "todos", |todos| array(todos, read_todo))?,
+            todos_replaced: flag(map, "todosReplaced")?,
+            todos_edited: flag(map, "todosEdited")?,
+            unmatched_results: required(map, "unmatchedResults", |results| {
+                array(results, read_call_result)
+            })?,
+            remembered_calls: required(map, "rememberedCalls", |calls| array(calls, json_text))?,
+            skipped_calls: required(map, "skippedCalls", |calls| array(calls, json_text))?,
+            forgotten_up_to_ms: optional(map, "forgottenUpToMs", number)?,
+            response_key: optional(map, "responseKey", json_text)?,
+        })
+    }
+}
+
+impl ActivityState {
+    /// The state a cache file holds, or `None` when the value is not what `to_json` writes.
+    pub fn from_json(value: &Value) -> Option<Self> {
+        let map = strict(value, &["cumulative", "latest"])?;
+        let cumulative = strict(map.get("cumulative")?, &["skills", "mcpServers"])?;
+        Some(Self {
+            skills: read_name_set(cumulative.get("skills")?)?,
+            mcp_servers: read_name_set(cumulative.get("mcpServers")?)?,
+            latest: ActivityLatest::from_json(map.get("latest")?)?,
+        })
+    }
 }

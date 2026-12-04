@@ -161,3 +161,8 @@ pub fn base64url(bytes: &[u8]) -> String {
     }
     text
 }
+
+/// `bytes` as lower-case hexadecimal.
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}

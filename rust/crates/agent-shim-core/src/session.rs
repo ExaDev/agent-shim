@@ -2,7 +2,9 @@
 
 use serde_json::{Map, Value, json};
 
+use crate::json_read::{count, flag, number, optional, required, strict, text as json_text};
 use crate::record::{content_blocks, record_time_ms, text};
+use crate::sanitise::visible_display_text;
 
 const FIVE_MINUTES: f64 = 300.0;
 const ONE_HOUR: f64 = 3600.0;
@@ -46,6 +48,8 @@ pub struct LatestState {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SessionState {
     pub started_at_ms: Option<f64>,
+    /// True once the start of the transcript was read and held no timestamp, so a timestamp met later is not the session's start.
+    pub start_unknown: bool,
     pub compactions: u32,
     pub latest: LatestState,
 }
@@ -53,6 +57,7 @@ pub struct SessionState {
 /// What the session's transcript says about its timing, as the statusline draws it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SessionTiming {
+    pub title: Option<String>,
     pub started_at_ms: Option<f64>,
     pub last_response_at_ms: Option<f64>,
     pub compactions: u32,
@@ -183,7 +188,10 @@ pub fn fold_latest(state: &LatestState, record: &Value) -> LatestState {
 pub fn fold_session(state: &SessionState, record: &Value) -> SessionState {
     let at_ms = record_time_ms(record);
     SessionState {
-        started_at_ms: state.started_at_ms.or(at_ms),
+        started_at_ms: state
+            .started_at_ms
+            .or(if state.start_unknown { None } else { at_ms }),
+        start_unknown: state.start_unknown,
         compactions: state.compactions + u32::from(is_compact_boundary(record) && at_ms.is_some()),
         latest: fold_latest(&state.latest, record),
     }
@@ -227,7 +235,13 @@ pub fn session_timing(state: &SessionState, newer: Option<&LatestState>) -> Sess
         (Some(pending), _) => Some(pending),
         (None, anchor) => anchor,
     };
+    let title = [&latest.custom_title, &latest.slug, &latest.ai_title]
+        .into_iter()
+        .flatten()
+        .map(|name| visible_display_text(name))
+        .find(|name| !name.is_empty());
     SessionTiming {
+        title,
         started_at_ms: state.started_at_ms,
         last_response_at_ms: latest.last_assistant_at_ms,
         compactions: state.compactions,
@@ -334,6 +348,9 @@ impl SessionState {
             "startedAtMs",
             self.started_at_ms.map(|at| json!(at)),
         );
+        if self.start_unknown {
+            cumulative.insert("startUnknown".to_owned(), json!(true));
+        }
         cumulative.insert("compactions".to_owned(), json!(self.compactions));
         json!({ "cumulative": Value::Object(cumulative), "latest": self.latest.to_json() })
     }
@@ -370,5 +387,79 @@ impl SessionTiming {
             }),
         );
         Value::Object(map)
+    }
+}
+
+const PROMPT_CACHE_KEYS: [&str; 6] = [
+    "previousMainAtMs",
+    "requestId",
+    "requestAnchorAtMs",
+    "anchorAtMs",
+    "ttlSeconds",
+    "pendingAtMs",
+];
+const LATEST_KEYS: [&str; 6] = [
+    "lastAssistantAtMs",
+    "compaction",
+    "customTitle",
+    "slug",
+    "aiTitle",
+    "cache",
+];
+
+fn read_ttl(value: &Value) -> Option<f64> {
+    number(value).filter(|ttl| *ttl == FIVE_MINUTES || *ttl == ONE_HOUR)
+}
+
+fn read_compaction(value: &Value) -> Option<Compaction> {
+    let map = strict(value, &["atMs", "postTokens"])?;
+    Some(Compaction {
+        at_ms: required(map, "atMs", number)?,
+        post_tokens: optional(map, "postTokens", count)?,
+    })
+}
+
+fn read_cache_clock(value: &Value) -> Option<CacheClock> {
+    let map = strict(value, &PROMPT_CACHE_KEYS)?;
+    Some(CacheClock {
+        previous_main_at_ms: optional(map, "previousMainAtMs", number)?,
+        request_id: optional(map, "requestId", json_text)?,
+        request_anchor_at_ms: optional(map, "requestAnchorAtMs", number)?,
+        anchor_at_ms: optional(map, "anchorAtMs", number)?,
+        ttl_seconds: optional(map, "ttlSeconds", read_ttl)?,
+        pending_at_ms: optional(map, "pendingAtMs", number)?,
+    })
+}
+
+impl LatestState {
+    /// The state a cache file holds, or `None` when the value is not what `to_json` writes.
+    pub fn from_json(value: &Value) -> Option<Self> {
+        let map = strict(value, &LATEST_KEYS)?;
+        Some(Self {
+            last_assistant_at_ms: optional(map, "lastAssistantAtMs", number)?,
+            compaction: optional(map, "compaction", read_compaction)?,
+            custom_title: optional(map, "customTitle", json_text)?,
+            slug: optional(map, "slug", json_text)?,
+            ai_title: optional(map, "aiTitle", json_text)?,
+            cache: read_cache_clock(map.get("cache")?)?,
+        })
+    }
+}
+
+impl SessionState {
+    /// The state a cache file holds, or `None` when the value is not what `to_json` writes.
+    pub fn from_json(value: &Value) -> Option<Self> {
+        let map = strict(value, &["cumulative", "latest"])?;
+        let cumulative = strict(
+            map.get("cumulative")?,
+            &["startedAtMs", "startUnknown", "compactions"],
+        )?;
+        let compactions = required(cumulative, "compactions", count)?;
+        Some(Self {
+            started_at_ms: optional(cumulative, "startedAtMs", number)?,
+            start_unknown: flag(cumulative, "startUnknown")?,
+            compactions: u32::try_from(compactions as u64).ok()?,
+            latest: LatestState::from_json(map.get("latest")?)?,
+        })
     }
 }

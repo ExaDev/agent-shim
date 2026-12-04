@@ -38,8 +38,9 @@ use agent_shim_core::payload::{parse_client_payload, view_of};
 use agent_shim_core::platform::{
     Env, hides_subscription_windows, is_bedrock_model_id, model_platform_of,
 };
-use agent_shim_core::ports::{EntryKind, Ports};
+use agent_shim_core::ports::{EntryKind, FileRange, Ports};
 use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_path};
+use agent_shim_core::reader::read_transcript;
 use agent_shim_core::sanitise::{
     bounded_visible_words, sanitise_display_text, strip_escape_sequences, visible_display_text,
 };
@@ -128,6 +129,7 @@ fn registered(name: &str) -> bool {
             | "layoutRows"
             | "compactUnits"
             | "parseIsoMs"
+            | "readTranscriptScript"
             | "activityLimits"
             | "bashLiveLimitMs"
             | "foldActivityLines"
@@ -766,6 +768,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "parseIsoMs" => {
             Some(parse_iso_ms(args.first()?.as_str()?).map_or(Value::Null, |ms| json!(ms)))
         }
+        "readTranscriptScript" => Some(read_transcript_script(args.first()?)),
         "activityLimits" => Some(activity_limits_json()),
         "bashLiveLimitMs" => {
             let env: std::collections::BTreeMap<String, String> = args
@@ -1201,6 +1204,30 @@ impl Ports for FakePorts {
         "/srv/home".to_owned()
     }
 
+    fn read_range(&self, _path: &str, _start: u64, _length: u64) -> Option<FileRange> {
+        None
+    }
+
+    fn read_text(&self, _path: &str) -> Option<String> {
+        None
+    }
+
+    fn file_size(&self, _path: &str) -> Option<u64> {
+        None
+    }
+
+    fn list_directory(&self, _path: &str) -> Option<Vec<String>> {
+        None
+    }
+
+    fn write_text(&self, _path: &str, _text: &str) {}
+
+    fn remove_path(&self, _path: &str) {}
+
+    fn state_directory(&self) -> String {
+        "/srv/state".to_owned()
+    }
+
     fn entry_kind(&self, path: &str) -> Option<EntryKind> {
         self.entries
             .iter()
@@ -1288,4 +1315,189 @@ fn activity_records(items: &Value) -> Vec<Value> {
         }
     }
     records
+}
+
+/// An in-memory file tree for the reader's cases, with a log of the ranges read.
+struct MemoryPorts {
+    files: std::cell::RefCell<std::collections::BTreeMap<String, Vec<u8>>>,
+    reads: std::cell::RefCell<Vec<(u64, u64)>>,
+}
+
+impl MemoryPorts {
+    fn beneath(&self, directory: &str) -> Vec<String> {
+        self.files
+            .borrow()
+            .keys()
+            .filter(|file| file.starts_with(&format!("{directory}/")))
+            .cloned()
+            .collect()
+    }
+}
+
+impl Ports for MemoryPorts {
+    fn run(&self, _file: &str, _args: &[&str], _cwd: &str) -> Option<String> {
+        None
+    }
+
+    fn run_in_file(&self, _file: &str, _args: &[&str], _cwd: &str) -> Option<String> {
+        None
+    }
+
+    fn home_directory(&self) -> String {
+        "/home/test".to_owned()
+    }
+
+    fn read_range(&self, path: &str, start: u64, length: u64) -> Option<FileRange> {
+        self.reads.borrow_mut().push((start, length));
+        let files = self.files.borrow();
+        let all = files.get(path)?;
+        let from = usize::try_from(start).unwrap_or(usize::MAX).min(all.len());
+        let to = usize::try_from(start.saturating_add(length))
+            .unwrap_or(usize::MAX)
+            .min(all.len());
+        Some(FileRange {
+            size: all.len() as u64,
+            bytes: all[from..to].to_vec(),
+        })
+    }
+
+    fn read_text(&self, path: &str) -> Option<String> {
+        self.files
+            .borrow()
+            .get(path)
+            .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
+    }
+
+    fn file_size(&self, path: &str) -> Option<u64> {
+        self.files
+            .borrow()
+            .get(path)
+            .map(|bytes| bytes.len() as u64)
+    }
+
+    fn list_directory(&self, path: &str) -> Option<Vec<String>> {
+        let below = self.beneath(path);
+        if below.is_empty() {
+            return None;
+        }
+        let mut names: Vec<String> = below
+            .iter()
+            .map(|file| {
+                file[path.len() + 1..]
+                    .split('/')
+                    .next()
+                    .unwrap_or("")
+                    .to_owned()
+            })
+            .collect();
+        names.dedup();
+        Some(names)
+    }
+
+    fn write_text(&self, path: &str, text: &str) {
+        self.files
+            .borrow_mut()
+            .insert(path.to_owned(), text.as_bytes().to_vec());
+    }
+
+    fn remove_path(&self, path: &str) {
+        self.files
+            .borrow_mut()
+            .retain(|file, _| file != path && !file.starts_with(&format!("{path}/")));
+    }
+
+    fn state_directory(&self) -> String {
+        "/state/test".to_owned()
+    }
+
+    fn entry_kind(&self, path: &str) -> Option<EntryKind> {
+        if self.files.borrow().contains_key(path) {
+            Some(EntryKind::File)
+        } else if self.beneath(path).is_empty() {
+            None
+        } else {
+            Some(EntryKind::Directory)
+        }
+    }
+
+    fn real_path(&self, path: &str) -> Option<String> {
+        (self.files.borrow().contains_key(path) || !self.beneath(path).is_empty())
+            .then(|| path.to_owned())
+    }
+
+    fn modified_at_ms(&self, _path: &str) -> Option<f64> {
+        None
+    }
+}
+
+const TRANSCRIPT_PATH: &str = "/work/test/transcript.jsonl";
+
+/// The text a case's part writes into a transcript: a line (the newline is added), `raw` text with none, a run of generated lines or a line of `filler` bytes.
+fn transcript_text(parts: &Value) -> String {
+    let mut text = String::new();
+    for part in parts.as_array().into_iter().flatten() {
+        if let Some(line) = part.as_str() {
+            text.push_str(line);
+            text.push('\n');
+        } else if let Some(raw) = part["raw"].as_str() {
+            text.push_str(raw);
+        } else if let Some(filler) = part["filler"].as_u64() {
+            text.push_str(&json!({ "type": "user", "message": { "content": "x".repeat(usize::try_from(filler).unwrap_or(0)) } }).to_string());
+            text.push('\n');
+        } else {
+            for record in activity_records(&json!([part])) {
+                text.push_str(&record.to_string());
+                text.push('\n');
+            }
+        }
+    }
+    text
+}
+
+/// Reads a transcript through the steps a case describes, as the reader is run at successive refreshes: each step changes the file and reads it, and gives the facts with the ranges the read asked for.
+fn read_transcript_script(script: &Value) -> Value {
+    let env: std::collections::BTreeMap<String, String> = script["env"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
+        .collect();
+    let ports = MemoryPorts {
+        files: Default::default(),
+        reads: Default::default(),
+    };
+    let mut text = String::new();
+    let mut results = Vec::new();
+    for step in script["steps"].as_array().into_iter().flatten() {
+        if step.get("replace").is_some() {
+            text = transcript_text(&step["replace"]);
+        } else if step.get("append").is_some() {
+            text.push_str(&transcript_text(&step["append"]));
+        }
+        if step["missing"].as_bool() == Some(true) {
+            ports.files.borrow_mut().remove(TRANSCRIPT_PATH);
+        } else {
+            ports
+                .files
+                .borrow_mut()
+                .insert(TRANSCRIPT_PATH.to_owned(), text.as_bytes().to_vec());
+        }
+        ports.reads.borrow_mut().clear();
+        let facts = read_transcript(
+            &ports,
+            &env,
+            TRANSCRIPT_PATH,
+            step["nowMs"].as_f64().unwrap_or(0.0),
+        );
+        let reads: Vec<Value> = ports
+            .reads
+            .borrow()
+            .iter()
+            .map(|(start, length)| json!([start, length]))
+            .collect();
+        results.push(
+            json!({ "reads": reads, "facts": facts.map_or(Value::Null, |facts| facts.to_json()) }),
+        );
+    }
+    Value::Array(results)
 }

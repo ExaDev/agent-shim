@@ -2,6 +2,8 @@
 
 use serde_json::{Value, json};
 
+use crate::json_read::{required, strict, whole_count};
+
 /// The four counts the API reports for a response.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Counts {
@@ -26,7 +28,8 @@ impl Counts {
         self.input + self.output + self.cache_creation + self.cache_read
     }
 
-    fn to_json(self) -> Value {
+    /// The four counts as the cache and the corpus write them.
+    pub fn totals_json(self) -> Value {
         json!({ "inputTokens": self.input, "outputTokens": self.output, "cacheCreationTokens": self.cache_creation, "cacheReadTokens": self.cache_read })
     }
 }
@@ -42,11 +45,11 @@ impl TokenState {
     /// The state as the cache and the corpus write it.
     pub fn to_json(&self) -> Value {
         let mut state = serde_json::Map::new();
-        state.insert("totals".to_owned(), self.totals.to_json());
+        state.insert("totals".to_owned(), self.totals.totals_json());
         if let Some((key, usage)) = &self.open {
             state.insert(
                 "open".to_owned(),
-                json!({ "key": key, "usage": usage.to_json() }),
+                json!({ "key": key, "usage": usage.totals_json() }),
             );
         }
         Value::Object(state)
@@ -120,5 +123,71 @@ pub fn fold_tokens(state: &TokenState, record: &Value) -> TokenState {
     TokenState {
         totals: state.totals.zip(counts, |left, right| left + right),
         open: Some((key, counts)),
+    }
+}
+
+fn read_counts(value: &Value) -> Option<Counts> {
+    let map = strict(
+        value,
+        &[
+            "inputTokens",
+            "outputTokens",
+            "cacheCreationTokens",
+            "cacheReadTokens",
+        ],
+    )?;
+    Some(Counts {
+        input: required(map, "inputTokens", whole_count)?,
+        output: required(map, "outputTokens", whole_count)?,
+        cache_creation: required(map, "cacheCreationTokens", whole_count)?,
+        cache_read: required(map, "cacheReadTokens", whole_count)?,
+    })
+}
+
+/// A summed count as the cache holds it: a whole number, or null for a sum that passed the largest number and was written as null.
+fn read_total(value: &Value) -> Option<f64> {
+    if value.is_null() {
+        Some(f64::INFINITY)
+    } else {
+        whole_count(value)
+    }
+}
+
+fn read_total_counts(value: &Value) -> Option<Counts> {
+    let map = strict(
+        value,
+        &[
+            "inputTokens",
+            "outputTokens",
+            "cacheCreationTokens",
+            "cacheReadTokens",
+        ],
+    )?;
+    Some(Counts {
+        input: required(map, "inputTokens", read_total)?,
+        output: required(map, "outputTokens", read_total)?,
+        cache_creation: required(map, "cacheCreationTokens", read_total)?,
+        cache_read: required(map, "cacheReadTokens", read_total)?,
+    })
+}
+
+impl TokenState {
+    /// The state a cache file holds, or `None` when the value is not what `to_json` writes.
+    pub fn from_json(value: &Value) -> Option<Self> {
+        let map = strict(value, &["totals", "open"])?;
+        let open = match map.get("open") {
+            None => None,
+            Some(open) => {
+                let open = strict(open, &["key", "usage"])?;
+                Some((
+                    required(open, "key", crate::json_read::text)?,
+                    read_counts(open.get("usage")?)?,
+                ))
+            }
+        };
+        Some(Self {
+            totals: read_total_counts(map.get("totals")?)?,
+            open,
+        })
     }
 }

@@ -28,6 +28,8 @@ import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COU
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { extraSegment } from "../statusline/elements/header/extra";
+import { readTranscript } from "../statusline/transcript/reader";
+import { fakeStatuslineFilesystem, fakeStatuslinePorts } from "../statusline/testing";
 import { vcsSegment } from "../statusline/elements/header/vcs";
 import { gitFilesRow } from "../statusline/elements/rows/gitFiles";
 import { quotaRow } from "../statusline/elements/rows/quota";
@@ -288,6 +290,28 @@ function activityLines(items: unknown): string[] {
     });
 }
 
+/** A part of a transcript's text a case writes: a line (the newline is added), `raw` text with none (a record still being written), a run of generated lines, or a line of `filler` bytes holding nothing the statusline reads. */
+const transcriptPart = z.union([z.string(), z.strictObject({ raw: z.string() }), generatedRun, z.strictObject({ filler: z.number().int().positive() })]);
+
+function transcriptText(parts: readonly z.infer<typeof transcriptPart>[]): string {
+  return parts
+    .map((part) => {
+      if (typeof part === "string") {
+        return `${part}\n`;
+      }
+      if ("raw" in part) {
+        return part.raw;
+      }
+      if ("filler" in part) {
+        return `${JSON.stringify({ type: "user", message: { content: "x".repeat(part.filler) } })}\n`;
+      }
+      return activityLines([part]).map((line) => `${line}\n`).join("");
+    })
+    .join("");
+}
+
+const TRANSCRIPT_PATH = "/work/test/transcript.jsonl";
+
 /** The records of the transcript lines a case gives, in order, skipping the lines that are not records. */
 function recordsOf(lines: unknown): TranscriptRecord[] {
   return z
@@ -393,6 +417,36 @@ export const statuslineTable: CaseTable = {
   parseIsoMs: (timestamp) => {
     const ms = Date.parse(z.string().parse(timestamp));
     return Number.isNaN(ms) ? null : ms;
+  },
+  readTranscriptScript: (script) => {
+    const parsed = z
+      .strictObject({
+        env: z.record(z.string(), z.string()).default({}),
+        steps: z.array(z.strictObject({ nowMs: z.number(), append: z.array(transcriptPart).optional(), replace: z.array(transcriptPart).optional(), missing: z.literal(true).optional() })),
+      })
+      .parse(script);
+    const filesystem = fakeStatuslineFilesystem({});
+    const reads: [number, number][] = [];
+    const ports = fakeStatuslinePorts({ ...filesystem.ports, env: parsed.env, readRange: (file, start, length) => {
+      reads.push([start, length]);
+      return filesystem.ports.readRange(file, start, length);
+    } });
+    let contents = "";
+    return parsed.steps.map((step) => {
+      if (step.replace !== undefined) {
+        contents = transcriptText(step.replace);
+      } else if (step.append !== undefined) {
+        contents += transcriptText(step.append);
+      }
+      if (step.missing === true) {
+        filesystem.files.delete(TRANSCRIPT_PATH);
+      } else {
+        filesystem.files.set(TRANSCRIPT_PATH, contents);
+      }
+      reads.length = 0;
+      const facts = readTranscript(ports, TRANSCRIPT_PATH, step.nowMs);
+      return plain({ reads: [...reads], facts: facts === undefined ? null : { bytes: facts.bytes, complete: facts.complete, session: facts.session, tokens: facts.tokens, activity: facts.activity } });
+    });
   },
   activityLimits: () => ({ callDigestChars: CALL_DIGEST_CHARS, maxRememberedCalls: MAX_REMEMBERED_CALLS, maxSkippedCalls: MAX_SKIPPED_CALLS, maxCountedNames: MAX_COUNTED_NAMES }),
   bashLiveLimitMs: (env) => bashLiveLimitMs(z.record(z.string(), z.string()).parse(env)),

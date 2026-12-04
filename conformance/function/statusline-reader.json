@@ -1,0 +1,3823 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/transcript/reader.ts (readTranscript reads and keeps what a transcript says)",
+      "id": "statusline-reader.small",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "nowMs": 1792498200000
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 0,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "missing": true,
+                  "nowMs": 1792498200000
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": null,
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [],
+                  "nowMs": 1792498200000
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 0,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"hello\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/srv/a.ts\"}}],\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":1000}}}",
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:03.000Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"ok\"}]}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:04.000Z\",\"message\":{\"id\":\"m4\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\"}}],\"usage\":{\"input_tokens\":12,\"output_tokens\":6,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":1100}}}",
+                    "{\"type\":\"custom-title\",\"customTitle\":\"My session\",\"timestamp\":\"2026-10-20T12:00:05.000Z\"}",
+                    "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-10-20T12:00:06.000Z\",\"compactMetadata\":{\"postTokens\":4000}}"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498201000
+                },
+                {
+                  "append": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:10.000Z\",\"message\":{\"content\":\"more\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:11.000Z\",\"message\":{\"id\":\"m11\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Grep\",\"input\":{\"pattern\":\"x\"}}],\"usage\":{\"input_tokens\":1,\"output_tokens\":1,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0}}}"
+                  ],
+                  "nowMs": 1792498202000
+                },
+                {
+                  "nowMs": 1792498203000
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      },
+                      {
+                        "name": "Bash",
+                        "status": "running",
+                        "target": "ls"
+                      }
+                    ]
+                  },
+                  "bytes": 990,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792497604000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497603000
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      },
+                      {
+                        "name": "Bash",
+                        "status": "running",
+                        "target": "ls"
+                      }
+                    ]
+                  },
+                  "bytes": 990,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792497604000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497603000
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    990,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      },
+                      {
+                        "name": "Grep",
+                        "status": "running",
+                        "target": "x"
+                      }
+                    ]
+                  },
+                  "bytes": 1342,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792497611000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497610000
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 23,
+                    "outputTokens": 12
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    990,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      },
+                      {
+                        "name": "Grep",
+                        "status": "running",
+                        "target": "x"
+                      }
+                    ]
+                  },
+                  "bytes": 1342,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792497611000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497610000
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 23,
+                    "outputTokens": 12
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    1342,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"hello\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/srv/a.ts\"}}],\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":1000}}}"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "append": [
+                    {
+                      "raw": "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:03.000Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"ok\"}]}}"
+                    }
+                  ],
+                  "nowMs": 1792498200001
+                },
+                {
+                  "append": [
+                    {
+                      "raw": "\n"
+                    }
+                  ],
+                  "nowMs": 1792498200002
+                },
+                {
+                  "append": [
+                    {
+                      "raw": "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:04.000Z\",\"message\":{\"id\":\"m4\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\"}}],\"usage\":{\"input_tokens\":12,\"output_tokens\":6,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":1100}}}"
+                    }
+                  ],
+                  "nowMs": 1792498200003
+                },
+                {
+                  "nowMs": 1792498200004
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/a.ts"
+                      }
+                    ]
+                  },
+                  "bytes": 368,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 1000,
+                    "inputTokens": 10,
+                    "outputTokens": 5
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/a.ts"
+                      }
+                    ]
+                  },
+                  "bytes": 503,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 1000,
+                    "inputTokens": 10,
+                    "outputTokens": 5
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    368,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      }
+                    ]
+                  },
+                  "bytes": 504,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497603000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 1000,
+                    "inputTokens": 10,
+                    "outputTokens": 5
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    368,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      }
+                    ]
+                  },
+                  "bytes": 775,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497603000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 1000,
+                    "inputTokens": 10,
+                    "outputTokens": 5
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    504,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      }
+                    ]
+                  },
+                  "bytes": 775,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497603000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 1000,
+                    "inputTokens": 10,
+                    "outputTokens": 5
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    504,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"hello\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/srv/a.ts\"}}],\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":1000}}}",
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:03.000Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"ok\"}]}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:04.000Z\",\"message\":{\"id\":\"m4\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\"}}],\"usage\":{\"input_tokens\":12,\"output_tokens\":6,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":1100}}}",
+                    "{\"type\":\"custom-title\",\"customTitle\":\"My session\",\"timestamp\":\"2026-10-20T12:00:05.000Z\"}",
+                    "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-10-20T12:00:06.000Z\",\"compactMetadata\":{\"postTokens\":4000}}"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001,
+                  "replace": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"different first line\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"n1\",\"name\":\"Read\"}],\"usage\":{\"input_tokens\":1,\"output_tokens\":1,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0}}}"
+                  ]
+                },
+                {
+                  "nowMs": 1792498200002
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      },
+                      {
+                        "name": "Bash",
+                        "status": "running",
+                        "target": "ls"
+                      }
+                    ]
+                  },
+                  "bytes": 990,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792497604000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497603000
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 343,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 1,
+                    "outputTokens": 1
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 343,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 1,
+                    "outputTokens": 1
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    343,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"hello\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/srv/a.ts\"}}],\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":1000}}}",
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:03.000Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"ok\"}]}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:04.000Z\",\"message\":{\"id\":\"m4\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\"}}],\"usage\":{\"input_tokens\":12,\"output_tokens\":6,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":1100}}}",
+                    "{\"type\":\"custom-title\",\"customTitle\":\"My session\",\"timestamp\":\"2026-10-20T12:00:05.000Z\"}",
+                    "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-10-20T12:00:06.000Z\",\"compactMetadata\":{\"postTokens\":4000}}"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001,
+                  "replace": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"hello\"}}"
+                  ]
+                },
+                {
+                  "nowMs": 1792498200002,
+                  "replace": []
+                },
+                {
+                  "missing": true,
+                  "nowMs": 1792498200003
+                },
+                {
+                  "append": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"hello\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/srv/a.ts\"}}],\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":1000}}}",
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:03.000Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"ok\"}]}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:04.000Z\",\"message\":{\"id\":\"m4\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\"}}],\"usage\":{\"input_tokens\":12,\"output_tokens\":6,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":1100}}}",
+                    "{\"type\":\"custom-title\",\"customTitle\":\"My session\",\"timestamp\":\"2026-10-20T12:00:05.000Z\"}",
+                    "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-10-20T12:00:06.000Z\",\"compactMetadata\":{\"postTokens\":4000}}"
+                  ],
+                  "nowMs": 1792498200004
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      },
+                      {
+                        "name": "Bash",
+                        "status": "running",
+                        "target": "ls"
+                      }
+                    ]
+                  },
+                  "bytes": 990,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792497604000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497603000
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 85,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 0,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": null,
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "completed",
+                        "target": "/srv/a.ts"
+                      },
+                      {
+                        "name": "Bash",
+                        "status": "running",
+                        "target": "ls"
+                      }
+                    ]
+                  },
+                  "bytes": 990,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792497604000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497603000
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    85,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    "not json",
+                    "",
+                    "[]",
+                    "7",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\"}]}}",
+                    "{\"type\":"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "append": [
+                    {
+                      "raw": "é日本"
+                    }
+                  ],
+                  "nowMs": 1792498200001
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 162,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497602000
+                    },
+                    "startedAtMs": 1792497602000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 170,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497602000
+                    },
+                    "startedAtMs": 1792497602000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    162,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    {
+                      "idPrefix": "a",
+                      "repeat": 3,
+                      "startMs": 1792497600000,
+                      "tool": "read"
+                    }
+                  ],
+                  "nowMs": 1792498200000
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/a2"
+                      }
+                    ]
+                  },
+                  "bytes": 516,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"id\":\"m1\",\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"sleep 100\"}}]}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"b2\",\"name\":\"Bash\",\"input\":{\"command\":\"sleep 100\"}}]}}"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792508400000
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Bash",
+                        "status": "running",
+                        "target": "sleep 100"
+                      }
+                    ]
+                  },
+                  "bytes": 340,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 340,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    340,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {
+                "BASH_DEFAULT_TIMEOUT_MS": "900000"
+              },
+              "steps": [
+                {
+                  "append": [
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"id\":\"m1\",\"content\":[{\"type\":\"tool_use\",\"id\":\"b1\",\"name\":\"Bash\",\"input\":{\"command\":\"sleep 100\"}}]}}"
+                  ],
+                  "nowMs": 1792497750000
+                },
+                {
+                  "nowMs": 1792498300000
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Bash",
+                        "status": "running",
+                        "target": "sleep 100"
+                      }
+                    ]
+                  },
+                  "bytes": 170,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497601000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Bash",
+                        "status": "running",
+                        "target": "sleep 100"
+                      }
+                    ]
+                  },
+                  "bytes": 170,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497601000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    170,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/transcript/reader.ts (readTranscript catches up with a transcript bigger than a read)",
+      "id": "statusline-reader.large",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    {
+                      "idPrefix": "big",
+                      "repeat": 30000,
+                      "startMs": 1792497600000,
+                      "stepMs": 100,
+                      "tool": "read"
+                    }
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001
+                },
+                {
+                  "nowMs": 1792498200002
+                },
+                {
+                  "nowMs": 1792498200003
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/big29999"
+                      }
+                    ]
+                  },
+                  "bytes": 5666670,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792500599900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500599800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ],
+                  [
+                    1472365,
+                    4194305
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/big29999"
+                      }
+                    ]
+                  },
+                  "bytes": 5666670,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792500599900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500599800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4194170,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/big29999"
+                      }
+                    ]
+                  },
+                  "bytes": 5666670,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792500599900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500599800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5666670,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/big29999"
+                      }
+                    ]
+                  },
+                  "bytes": 5666670,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792500599900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500599800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5666670,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"first\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"early\",\"name\":\"Read\"}],\"usage\":{\"input_tokens\":5,\"output_tokens\":5,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0}}}",
+                    {
+                      "idPrefix": "mid",
+                      "repeat": 30000,
+                      "startMs": 1792497610000,
+                      "stepMs": 100,
+                      "tool": "read"
+                    },
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-21T13:00:00.000Z\",\"message\":{\"id\":\"m90000\",\"content\":[{\"type\":\"tool_use\",\"id\":\"late\",\"name\":\"Grep\",\"input\":{\"pattern\":\"end\"}}],\"usage\":{\"input_tokens\":7,\"output_tokens\":7,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0}}}",
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-21T13:00:01.000Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"late\",\"content\":\"ok\"}]}}"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001
+                },
+                {
+                  "nowMs": 1792498200002
+                },
+                {
+                  "nowMs": 1792498200003
+                },
+                {
+                  "nowMs": 1792498200004
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Grep",
+                        "status": "completed",
+                        "target": "end"
+                      }
+                    ]
+                  },
+                  "bytes": 5667414,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792587600000,
+                    "promptCache": {
+                      "anchorAtMs": 1792587601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 5,
+                    "outputTokens": 5
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ],
+                  [
+                    1473109,
+                    4194305
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Grep",
+                        "status": "completed",
+                        "target": "end"
+                      }
+                    ]
+                  },
+                  "bytes": 5667414,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792587600000,
+                    "promptCache": {
+                      "anchorAtMs": 1792587601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 12,
+                    "outputTokens": 12
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4194121,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Grep",
+                        "status": "completed",
+                        "target": "end"
+                      }
+                    ]
+                  },
+                  "bytes": 5667414,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792587600000,
+                    "promptCache": {
+                      "anchorAtMs": 1792587601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 12,
+                    "outputTokens": 12
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5667414,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Grep",
+                        "status": "completed",
+                        "target": "end"
+                      }
+                    ]
+                  },
+                  "bytes": 5667414,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792587600000,
+                    "promptCache": {
+                      "anchorAtMs": 1792587601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 12,
+                    "outputTokens": 12
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5667414,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Grep",
+                        "status": "completed",
+                        "target": "end"
+                      }
+                    ]
+                  },
+                  "bytes": 5667414,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792587600000,
+                    "promptCache": {
+                      "anchorAtMs": 1792587601000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 12,
+                    "outputTokens": 12
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5667414,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    {
+                      "idPrefix": "g",
+                      "repeat": 30000,
+                      "startMs": 1792497600000,
+                      "stepMs": 100,
+                      "tool": "read"
+                    }
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "append": [
+                    {
+                      "idPrefix": "h",
+                      "repeat": 10,
+                      "startMs": 1792502600000,
+                      "stepMs": 100,
+                      "tool": "read"
+                    }
+                  ],
+                  "nowMs": 1792498200001
+                },
+                {
+                  "nowMs": 1792498200002
+                },
+                {
+                  "nowMs": 1792498200003
+                },
+                {
+                  "append": [
+                    {
+                      "idPrefix": "i",
+                      "repeat": 10,
+                      "startMs": 1792503600000,
+                      "stepMs": 100,
+                      "tool": "read"
+                    }
+                  ],
+                  "nowMs": 1792498200004
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/g29999"
+                      }
+                    ]
+                  },
+                  "bytes": 5486670,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792500599900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500599800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ],
+                  [
+                    1292365,
+                    4194305
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/h9"
+                      }
+                    ]
+                  },
+                  "bytes": 5488390,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792502600900,
+                    "promptCache": {
+                      "anchorAtMs": 1792502600800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4194254,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/h9"
+                      }
+                    ]
+                  },
+                  "bytes": 5488390,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792502600900,
+                    "promptCache": {
+                      "anchorAtMs": 1792502600800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5488390,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/h9"
+                      }
+                    ]
+                  },
+                  "bytes": 5488390,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792502600900,
+                    "promptCache": {
+                      "anchorAtMs": 1792502600800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5488390,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/i9"
+                      }
+                    ]
+                  },
+                  "bytes": 5490110,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792503600900,
+                    "promptCache": {
+                      "anchorAtMs": 1792503600800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5488390,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    {
+                      "filler": 5242880
+                    },
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"after the giant line\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\"}],\"usage\":{\"input_tokens\":1,\"output_tokens\":1,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0}}}"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001
+                },
+                {
+                  "nowMs": 1792498200002
+                },
+                {
+                  "nowMs": 1792498200003
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 5243264,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    }
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ],
+                  [
+                    1048959,
+                    4194305
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 5243264,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    }
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 1,
+                    "outputTokens": 1
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4194304,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 5243264,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    }
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 1,
+                    "outputTokens": 1
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5243264,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 5243264,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497602000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    }
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 1,
+                    "outputTokens": 1
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5243264,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"before\"}}",
+                    {
+                      "filler": 5242880
+                    },
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"content\":\"after\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:03.000Z\",\"message\":{\"id\":\"m3\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\"}],\"usage\":{\"input_tokens\":1,\"output_tokens\":1,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0}}}"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001
+                },
+                {
+                  "nowMs": 1792498200002
+                },
+                {
+                  "nowMs": 1792498200003
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 5243335,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497603000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497602000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ],
+                  [
+                    1049030,
+                    4194305
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 5243335,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497603000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497602000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    86,
+                    4194304
+                  ],
+                  [
+                    5243335,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 5243335,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497603000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497602000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 1,
+                    "outputTokens": 1
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4194390,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running"
+                      }
+                    ]
+                  },
+                  "bytes": 5243335,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497603000,
+                    "promptCache": {
+                      "anchorAtMs": 1792497602000
+                    },
+                    "startedAtMs": 1792497601000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 1,
+                    "outputTokens": 1
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    5243335,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    {
+                      "filler": 9437184
+                    },
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"end\"}}"
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001
+                },
+                {
+                  "nowMs": 1792498200002
+                },
+                {
+                  "nowMs": 1792498200003
+                },
+                {
+                  "nowMs": 1792498200004
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 9437308,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    }
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ],
+                  [
+                    5243003,
+                    4194305
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 9437308,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    }
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4194304,
+                    4194304
+                  ],
+                  [
+                    9437308,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 9437308,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    }
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    8388608,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 9437308,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    }
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    9437308,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 9437308,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "promptCache": {
+                      "anchorAtMs": 1792497601000
+                    }
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    9437308,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:01.000Z\",\"message\":{\"content\":\"hello\"}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:02.000Z\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/srv/a.ts\"}}],\"usage\":{\"input_tokens\":10,\"output_tokens\":5,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":1000}}}",
+                    "{\"type\":\"user\",\"timestamp\":\"2026-10-20T12:00:03.000Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"ok\"}]}}",
+                    "{\"type\":\"assistant\",\"timestamp\":\"2026-10-20T12:00:04.000Z\",\"message\":{\"id\":\"m4\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\"}}],\"usage\":{\"input_tokens\":12,\"output_tokens\":6,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":1100}}}",
+                    "{\"type\":\"custom-title\",\"customTitle\":\"My session\",\"timestamp\":\"2026-10-20T12:00:05.000Z\"}",
+                    "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"timestamp\":\"2026-10-20T12:00:06.000Z\",\"compactMetadata\":{\"postTokens\":4000}}",
+                    {
+                      "idPrefix": "pad",
+                      "repeat": 25000,
+                      "startMs": 1792497700000,
+                      "stepMs": 100,
+                      "tool": "read"
+                    }
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001
+                },
+                {
+                  "nowMs": 1792498200002
+                },
+                {
+                  "nowMs": 1792498200003
+                },
+                {
+                  "append": [
+                    {
+                      "idPrefix": "tail",
+                      "repeat": 5,
+                      "startMs": 1792497800000,
+                      "stepMs": 100,
+                      "tool": "read"
+                    }
+                  ],
+                  "nowMs": 1792498200004
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/pad24999"
+                      }
+                    ]
+                  },
+                  "bytes": 4717660,
+                  "complete": false,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792500199900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500199800
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ],
+                  [
+                    523355,
+                    4194305
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/pad24999"
+                      }
+                    ]
+                  },
+                  "bytes": 4717660,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792500199900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500199800
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4194210,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/pad24999"
+                      }
+                    ]
+                  },
+                  "bytes": 4717660,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792500199900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500199800
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4717660,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/pad24999"
+                      }
+                    ]
+                  },
+                  "bytes": 4717660,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792500199900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500199800
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4717660,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 4718565,
+                  "complete": true,
+                  "session": {
+                    "compactions": 1,
+                    "lastCompaction": {
+                      "atMs": 1792497606000,
+                      "postTokens": 4000
+                    },
+                    "lastResponseAtMs": 1792497800400,
+                    "promptCache": {
+                      "anchorAtMs": 1792497800300
+                    },
+                    "startedAtMs": 1792497601000,
+                    "title": "My session"
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 100,
+                    "cacheReadTokens": 2100,
+                    "inputTokens": 22,
+                    "outputTokens": 11
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4717660,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    {
+                      "idPrefix": "x",
+                      "repeat": 30000,
+                      "startMs": 1792497600000,
+                      "stepMs": 100,
+                      "tool": "read"
+                    }
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001,
+                  "replace": [
+                    {
+                      "idPrefix": "y",
+                      "repeat": 10,
+                      "startMs": 1792497600000,
+                      "stepMs": 100,
+                      "tool": "read"
+                    }
+                  ]
+                },
+                {
+                  "nowMs": 1792498200002
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/x29999"
+                      }
+                    ]
+                  },
+                  "bytes": 5486670,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792500599900,
+                    "promptCache": {
+                      "anchorAtMs": 1792500599800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ],
+                  [
+                    1292365,
+                    4194305
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/y9"
+                      }
+                    ]
+                  },
+                  "bytes": 1720,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497600900,
+                    "promptCache": {
+                      "anchorAtMs": 1792497600800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    0,
+                    4194304
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": [
+                      {
+                        "name": "Read",
+                        "status": "running",
+                        "target": "/srv/y9"
+                      }
+                    ]
+                  },
+                  "bytes": 1720,
+                  "complete": true,
+                  "session": {
+                    "compactions": 0,
+                    "lastResponseAtMs": 1792497600900,
+                    "promptCache": {
+                      "anchorAtMs": 1792497600800
+                    },
+                    "startedAtMs": 1792497600000
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    1720,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        },
+        {
+          "args": [
+            {
+              "env": {},
+              "steps": [
+                {
+                  "append": [
+                    {
+                      "raw": "{"
+                    },
+                    {
+                      "filler": 4200000
+                    }
+                  ],
+                  "nowMs": 1792498200000
+                },
+                {
+                  "nowMs": 1792498200001
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 4200042,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4194304
+                  ],
+                  [
+                    5737,
+                    4194305
+                  ]
+                ]
+              },
+              {
+                "facts": {
+                  "activity": {
+                    "agents": [],
+                    "mcpServers": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "skills": {
+                      "exact": true,
+                      "names": [],
+                      "total": 0
+                    },
+                    "todos": [],
+                    "tools": []
+                  },
+                  "bytes": 4200042,
+                  "complete": false,
+                  "session": {
+                    "compactions": 0
+                  },
+                  "tokens": {
+                    "cacheCreationTokens": 0,
+                    "cacheReadTokens": 0,
+                    "inputTokens": 0,
+                    "outputTokens": 0
+                  }
+                },
+                "reads": [
+                  [
+                    0,
+                    4096
+                  ],
+                  [
+                    4194304,
+                    4194304
+                  ]
+                ]
+              }
+            ]
+          },
+          "fn": "readTranscriptScript"
+        }
+      ]
+    }
+  ]
+}

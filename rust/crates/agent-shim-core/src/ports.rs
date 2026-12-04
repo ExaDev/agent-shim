@@ -9,6 +9,13 @@ pub enum EntryKind {
     Other,
 }
 
+/// Up to the bytes asked for of a file from a byte, with the file's whole size.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileRange {
+    pub size: u64,
+    pub bytes: Vec<u8>,
+}
+
 /// The machine, as the statusline's elements see it.
 pub trait Ports {
     /// The standard output of a program run in `cwd`, or `None` when it fails, outruns the time the statusline allows a program, or writes more than it may. No shell ever interprets the arguments.
@@ -21,6 +28,20 @@ pub trait Ports {
     fn entry_kind(&self, path: &str) -> Option<EntryKind>;
     /// `path` with every symbolic link resolved, or `None` when it does not exist.
     fn real_path(&self, path: &str) -> Option<String>;
+    /// Up to `length` bytes of a file from byte `start`, with the file's whole size, or `None` when it cannot be read or is not a regular file once a final symbolic link is followed.
+    fn read_range(&self, path: &str, start: u64, length: u64) -> Option<FileRange>;
+    /// The text of a file, or `None` when it cannot be read.
+    fn read_text(&self, path: &str) -> Option<String>;
+    /// The size in bytes of the regular file at `path`, a final symbolic link followed, or `None` when nothing is there or it is not a regular file. The file is not opened.
+    fn file_size(&self, path: &str) -> Option<u64>;
+    /// The names of a directory's entries, or `None` when it cannot be listed.
+    fn list_directory(&self, path: &str) -> Option<Vec<String>>;
+    /// Replaces a file's text, creating its directories, so a reader never sees half of it. A failure to write is dropped, leaving the file as it was for the next write to replace.
+    fn write_text(&self, path: &str, text: &str);
+    /// Removes a file or a directory with everything beneath it. A failure is dropped, like a failed write.
+    fn remove_path(&self, path: &str);
+    /// The directory the statusline keeps its own state in, which it may create and rewrite whenever it is gone.
+    fn state_directory(&self) -> String;
     /// When the file at `path` was last modified, in milliseconds since the epoch, or `None` when it cannot be read.
     fn modified_at_ms(&self, path: &str) -> Option<f64>;
 }

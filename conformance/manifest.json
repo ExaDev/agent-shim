@@ -256,6 +256,13 @@
         "ts": []
       }
     },
+    "function/statusline-reader.json": {
+      "cases": 2,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-rows.json": {
       "cases": 6,
       "skip": {
