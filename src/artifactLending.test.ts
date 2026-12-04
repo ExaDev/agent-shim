@@ -176,6 +176,16 @@ describe("artifactAuthorizationRewriter", () => {
     expect(calls.length).toBe(before);
   });
 
+  it("replays every MCP request header to a lender except the borrower's session id", async () => {
+    const { rewrite, calls } = build({
+      answers: { [`POST /api/artifacts/mcp ${OWN_AUTH}`]: { status: 200, text: listBody([]) }, [`POST /api/artifacts/mcp ${HOME_AUTH}`]: { status: 200, text: listBody([]) } },
+    });
+    await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("list_artifacts", {}), { "mcp-method": "tools/call", "mcp-name": "list_artifacts", "mcp-session-id": "borrower-session" }), TOKEN);
+    const lent = calls.find((call) => call.headers.authorization === HOME_AUTH);
+    expect(lent?.headers).toMatchObject({ "mcp-method": "tools/call", "mcp-name": "list_artifacts" });
+    expect(lent?.headers).not.toHaveProperty("mcp-session-id");
+  });
+
   it("leaves a lender out of a list when its login cannot be read, and answers the session's own list as it was", async () => {
     const lines: string[] = [];
     const own = { slug: "mine" };

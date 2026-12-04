@@ -22,8 +22,10 @@ const OWNER_CACHE_PER_BORROWER = 1024;
 const LENDER_CALL_TIMEOUT_MS = 8000;
 
 /** The request headers an artifact call is replayed with to a lender: the client's own descriptive headers, never its credential, its framing or its connection. */
-const REPLAYED_HEADERS: readonly string[] = ["accept", "anthropic-beta", "anthropic-version", "content-type", "mcp-method", "mcp-protocol-version", "user-agent"];
-const REPLAYED_HEADER_PREFIX = "x-frame-";
+const REPLAYED_HEADERS: readonly string[] = ["accept", "anthropic-beta", "anthropic-version", "content-type", "user-agent"];
+const REPLAYED_HEADER_PREFIXES: readonly string[] = ["x-frame-", "mcp-"];
+/** The one MCP header never replayed: a session id names a session on the borrower's own login, which a lender's service does not know. */
+const UNREPLAYED_HEADER = "mcp-session-id";
 
 /** One call the door makes to the artifact service itself, with the replayed headers and one login's bearer. */
 export interface ArtifactHttpRequest {
@@ -82,7 +84,7 @@ function parsedJson(text: string): unknown {
 function replayedHeaders(request: IncomingMessage, authorization: string): Readonly<Record<string, string>> {
   const headers: Record<string, string> = { authorization };
   for (const [name, value] of Object.entries(request.headers)) {
-    if (typeof value === "string" && (REPLAYED_HEADERS.includes(name) || name.startsWith(REPLAYED_HEADER_PREFIX))) {
+    if (typeof value === "string" && name !== UNREPLAYED_HEADER && (REPLAYED_HEADERS.includes(name) || REPLAYED_HEADER_PREFIXES.some((prefix) => name.startsWith(prefix)))) {
       headers[name] = value;
     }
   }
