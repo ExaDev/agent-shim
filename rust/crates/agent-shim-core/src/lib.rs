@@ -23,6 +23,7 @@ pub mod numbers;
 pub mod palette;
 pub mod path_join;
 pub mod path_norm;
+pub mod paths;
 pub mod payload;
 pub mod platform;
 pub mod ports;

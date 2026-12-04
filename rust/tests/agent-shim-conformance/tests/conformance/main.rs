@@ -185,6 +185,8 @@ fn registered(name: &str) -> bool {
             | "flattenLayers.hasLaunchField"
             | "flattenLayers.launchStatuslineHolds"
             | "matchingRules"
+            | "resolveAgentShimHome"
+            | "buildLayoutPaths"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -946,6 +948,24 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                         .collect::<Vec<_>>()
                 ),
             })
+        }
+        "buildLayoutPaths" => {
+            Some(agent_shim_core::paths::LayoutPaths::build(args.first()?.as_str()?).to_json())
+        }
+        "resolveAgentShimHome" => {
+            let env = args.first()?.as_object()?;
+            let lookup = |name: &str| env.get(name).and_then(Value::as_str).map(str::to_owned);
+            // The third argument says which directories exist: all of them, none, or a list.
+            let exists = |path: &str| match args.get(2) {
+                Some(Value::Bool(all)) => *all,
+                Some(Value::Array(list)) => list.iter().any(|known| known.as_str() == Some(path)),
+                _ => false,
+            };
+            Some(json!(agent_shim_core::paths::resolve_agent_shim_home(
+                &lookup,
+                args.get(1)?.as_str()?,
+                &exists
+            )))
         }
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?
