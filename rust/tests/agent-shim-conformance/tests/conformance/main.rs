@@ -255,6 +255,7 @@ fn registered(name: &str) -> bool {
             | "ConfigProfileSchema.accepts"
             | "DirectoryRulesSchema.accepts"
             | "PortableConfigSchema.accepts"
+            | "readConfigText"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -1623,6 +1624,19 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "PortableConfigSchema.accepts" => Some(json!(
             agent_shim_core::config_schema::portable_config_accepted(args.first()?)
         )),
+        "readConfigText" => Some(
+            match agent_shim_core::config_read::read_config_text(args.first()?.as_str()?) {
+                agent_shim_core::config_read::ConfigRead::Absent => json!({ "absent": true }),
+                agent_shim_core::config_read::ConfigRead::NotJson => json!({ "notJson": true }),
+                agent_shim_core::config_read::ConfigRead::Value {
+                    value,
+                    entry_order,
+                    rule_entry_orders,
+                } => {
+                    json!({ "value": value, "entryOrder": entry_order, "ruleEntryOrders": rule_entry_orders })
+                }
+            },
+        ),
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?
         ))),

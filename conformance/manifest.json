@@ -21,6 +21,15 @@
         "ts": []
       }
     },
+    "function/config-read.json": {
+      "cases": 2,
+      "skip": {
+        "rust": [
+          "config-read.lone-surrogate"
+        ],
+        "ts": []
+      }
+    },
     "function/config-schema.json": {
       "cases": 1,
       "skip": {

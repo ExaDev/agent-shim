@@ -1,0 +1,1126 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/config/load.ts (cosmiconfigReader reads the exact text of a configuration file)",
+      "id": "config-read.text",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": {
+              "absent": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": {
+              "absent": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "\n\n"
+          ],
+          "expect": {
+            "value": {
+              "absent": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "\t \r\n"
+          ],
+          "expect": {
+            "value": {
+              "absent": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {}
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            " {} "
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {}
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\n}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {}
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "[]"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": []
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "[1,2]"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": [
+                1,
+                2
+              ]
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "null"
+          ],
+          "expect": {
+            "value": {
+              "absent": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "true"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "0"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": 0
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "\"text\""
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": "text"
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "-0"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": 0
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "1e3"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": 1000
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "1.5"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": 1.5
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "1e400"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": null
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "﻿{}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "﻿"
+          ],
+          "expect": {
+            "value": {
+              "absent": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":1}\n"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": 1
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":1} trailing"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":1}{\"b\":2}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":1,}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{'a':1}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{a:1}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":1 // note\n}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "/* c */{}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":01}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":.5}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":+1}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":NaN}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":Infinity}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":undefined}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":\"\\x41\"}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":\"line\nbreak\"}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":\"tab\there\"}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":1,\"a\":2}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": 2
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":1,\"b\":2,\"a\":3}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": 3,
+                "b": 2
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":{\"knowledge/b\":true,\"knowledge/a\":true}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [
+                "knowledge/b",
+                "knowledge/a"
+              ],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": {
+                  "knowledge/a": true,
+                  "knowledge/b": true
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":{\"knowledge/b\":true,\"knowledge/a\":true,\"knowledge/b\":false}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [
+                "knowledge/b",
+                "knowledge/a"
+              ],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": {
+                  "knowledge/a": true,
+                  "knowledge/b": false
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":{\"b\":1,\"10\":2,\"2\":3,\"a\":4}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [
+                "2",
+                "10",
+                "b",
+                "a"
+              ],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": {
+                  "10": 2,
+                  "2": 3,
+                  "a": 4,
+                  "b": 1
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":{\"__proto__\":1,\"x\":2}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [
+                "__proto__",
+                "x"
+              ],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": {
+                  "__proto__": 1,
+                  "x": 2
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":{}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": {}
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":[]}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": []
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":null}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": null
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":\"x\"}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": "x"
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":{\"a\":{\"b\":1}}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [
+                "a"
+              ],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": {
+                  "a": {
+                    "b": 1
+                  }
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"rules\":[{\"path\":\"/a\",\"entries\":{\"knowledge/b\":true,\"knowledge/a\":true}},{\"path\":\"/b\"}]}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [
+                [
+                  "knowledge/b",
+                  "knowledge/a"
+                ],
+                []
+              ],
+              "value": {
+                "rules": [
+                  {
+                    "entries": {
+                      "knowledge/a": true,
+                      "knowledge/b": true
+                    },
+                    "path": "/a"
+                  },
+                  {
+                    "path": "/b"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"rules\":[]}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "rules": []
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"rules\":{}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "rules": {}
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"rules\":[1,null,{\"entries\":{\"x\":1}}]}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [
+                [],
+                [],
+                [
+                  "x"
+                ]
+              ],
+              "value": {
+                "rules": [
+                  1,
+                  null,
+                  {
+                    "entries": {
+                      "x": 1
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"rules\":[[{\"entries\":1}]]}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [
+                []
+              ],
+              "value": {
+                "rules": [
+                  [
+                    {
+                      "entries": 1
+                    }
+                  ]
+                ]
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":\"\\u00e9\\ud83d\\ude00\"}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": "é😀"
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":\"\\u0000\"}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": "\u0000"
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"\\u0061\":1}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": 1
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":\"é\"}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": "é"
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":[1,[2,[3]]],\"b\":{\"c\":{\"d\":null}}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": [
+                  1,
+                  [
+                    2,
+                    [
+                      3
+                    ]
+                  ]
+                ],
+                "b": {
+                  "c": {
+                    "d": null
+                  }
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"__proto__\":{\"x\":1}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "__proto__": {
+                  "x": 1
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"constructor\":1}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "constructor": 1
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":1"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\""
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "tru"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "\"unterminated"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":1}\u0000"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            " {}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            " {}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{} "
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "﻿﻿{}"
+          ],
+          "expect": {
+            "value": {
+              "notJson": true
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "false"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": false
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "\"\""
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": ""
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"entries\":{\"4294967294\":1,\"4294967295\":2,\"01\":3,\"1\":4,\"-1\":5,\"1.5\":6}}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [
+                "1",
+                "4294967294",
+                "4294967295",
+                "01",
+                "-1",
+                "1.5"
+              ],
+              "ruleEntryOrders": [],
+              "value": {
+                "entries": {
+                  "-1": 5,
+                  "01": 3,
+                  "1": 4,
+                  "1.5": 6,
+                  "4294967294": 1,
+                  "4294967295": 2
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/load.ts (cosmiconfigReader reads an escape naming half of a surrogate pair)",
+      "id": "config-read.lone-surrogate",
+      "kind": "function",
+      "reason": "A Rust string cannot hold half of a surrogate pair, so a file with such an escape is refused as not JSON where JavaScript reads it.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            "{\"a\":\"\\ud83d\"}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": {
+                  "codeUnits": [
+                    55357
+                  ]
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":\"\\ude00\"}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": {
+                  "codeUnits": [
+                    56832
+                  ]
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        },
+        {
+          "args": [
+            "{\"a\":\"\\ud83dx\"}"
+          ],
+          "expect": {
+            "value": {
+              "entryOrder": [],
+              "ruleEntryOrders": [],
+              "value": {
+                "a": {
+                  "codeUnits": [
+                    55357,
+                    120
+                  ]
+                }
+              }
+            }
+          },
+          "fn": "readConfigText"
+        }
+      ]
+    }
+  ]
+}
