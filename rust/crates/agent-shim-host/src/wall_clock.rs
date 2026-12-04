@@ -154,3 +154,14 @@ pub fn format_wall_clock(
             .replace(NARROW_NO_BREAK_SPACE, " ")
     ))
 }
+
+/// The calendar day `at_ms` falls on in the zone `time_zone`, written `YYYY-MM-DD`, so a day's total starts again at the person's own midnight and not at UTC's.
+pub fn local_day(at_ms: f64, time_zone: &str) -> Result<String, ClockError> {
+    let zone = TimeZone::get(time_zone)
+        .map_err(|_| ClockError(format!("Invalid time zone specified: {time_zone}")))?;
+    let civil = civil_of(at_ms, &zone)?;
+    Ok(format!(
+        "{:04}-{:02}-{:02}",
+        civil.year, civil.month, civil.day
+    ))
+}

@@ -44,6 +44,8 @@ pub trait Ports {
     fn state_directory(&self) -> String;
     /// `path` resolved against the directory the statusline runs in: the text alone, with nothing looked up on the file system (an absolute path is only normalised).
     fn absolute_path(&self, path: &str) -> String;
+    /// The local calendar day `now_ms` falls on in the machine's time zone, as `YYYY-MM-DD`.
+    fn local_day(&self, now_ms: f64) -> String;
     /// When the file at `path` was last modified, in milliseconds since the epoch, or `None` when it cannot be read.
     fn modified_at_ms(&self, path: &str) -> Option<f64>;
 }

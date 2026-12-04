@@ -17,11 +17,11 @@ use agent_shim_core::context_frame::context_frame_of;
 use agent_shim_core::cost::{CostedRecord, Price, Usage, door_cost_usd_of, format_usd};
 use agent_shim_core::elements::{
     Context, account_segment, added_dirs_row, advisor_segment, agents_row, compactions_row,
-    context_row, cost_segment, custom_line, duration_segment, effort_segment, environment_row,
-    extra_segment, git_files_row, headroom_segment, identity_segment, mcp_row, memory_row,
-    model_segment, output_style_segment, project_segment, prompt_cache_row, provider_segment,
-    quota_row, route_segment, session_name_segment, session_time_row, skills_row, todos_row,
-    tokens_row, tools_row, vcs_segment, version_segment,
+    context_row, cost_segment, custom_line, daily_cost_segment, duration_segment, effort_segment,
+    environment_row, extra_segment, git_files_row, headroom_segment, identity_segment, mcp_row,
+    memory_row, model_segment, output_style_segment, project_segment, prompt_cache_row,
+    provider_segment, quota_row, route_segment, session_name_segment, session_time_row, skills_row,
+    todos_row, tokens_row, tools_row, vcs_segment, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
@@ -61,7 +61,7 @@ use agent_shim_core::tokens::{TokenState, fold_tokens};
 use agent_shim_core::transcript_identity::read_transcript_identity;
 use agent_shim_core::truncate::{truncate_to_columns, truncate_with_ellipsis};
 use agent_shim_core::width::{draws_nothing, string_width};
-use agent_shim_host::{HourCycle, WallClock, format_wall_clock};
+use agent_shim_host::{HourCycle, WallClock, format_wall_clock, local_day};
 use serde_json::{Value, json};
 
 /// What the corpus writes where the program's version stands.
@@ -134,6 +134,8 @@ fn registered(name: &str) -> bool {
             | "parseIsoMs"
             | "readIdentityScript"
             | "outputStyleSegment"
+            | "dailyLedgerScript"
+            | "dailyCostSegment"
             | "environmentRow"
             | "contextFrameScript"
             | "customLine"
@@ -622,11 +624,12 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         }
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
         | "memoryRow" | "tokensRow" | "todosRow" | "skillsRow" | "mcpRow" | "toolsRow"
-        | "contextRow" | "quotaRow" | "extraSegment" | "outputStyleSegment" | "environmentRow"
-        | "customLine" | "vcsSegment" | "gitFilesRow" | "sessionTimeRow" | "promptCacheRow"
-        | "agentsRow" | "accountSegment" | "headroomSegment" | "advisorSegment"
-        | "modelSegment" | "routeSegment" | "versionSegment" | "effortSegment"
-        | "providerSegment" | "identitySegment" | "projectSegment" | "costSegment" => {
+        | "contextRow" | "quotaRow" | "extraSegment" | "dailyCostSegment"
+        | "outputStyleSegment" | "environmentRow" | "customLine" | "vcsSegment" | "gitFilesRow"
+        | "sessionTimeRow" | "promptCacheRow" | "agentsRow" | "accountSegment"
+        | "headroomSegment" | "advisorSegment" | "modelSegment" | "routeSegment"
+        | "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
+        | "projectSegment" | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -732,6 +735,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "vcsSegment" => vcs_segment(&context),
                 "extraSegment" => extra_segment(&context),
                 "outputStyleSegment" => output_style_segment(&context),
+                "dailyCostSegment" => daily_cost_segment(&context),
                 "customLine" => custom_line(&context),
                 "advisorSegment" => advisor_segment(&context),
                 "modelSegment" => model_segment(&context, view["clientModelName"].as_str()),
@@ -780,6 +784,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             Some(parse_iso_ms(args.first()?.as_str()?).map_or(Value::Null, |ms| json!(ms)))
         }
         "contextFrameScript" => Some(context_frame_script(args.first()?)),
+        "dailyLedgerScript" => Some(daily_ledger_script(args.first()?)),
         "readIdentityScript" => {
             let spec = args.first()?;
             let ports = MemoryPorts {
@@ -1170,6 +1175,7 @@ struct FakePorts {
     modified: Vec<(String, f64)>,
     files: Vec<(String, Vec<u8>)>,
     links: Vec<(String, String)>,
+    time_zone: String,
 }
 
 impl FakePorts {
@@ -1232,6 +1238,10 @@ impl FakePorts {
                 .flatten()
                 .map(|(from, to)| (from.clone(), to.as_str().unwrap_or("").to_owned()))
                 .collect(),
+            time_zone: spec["clock"]["timeZone"]
+                .as_str()
+                .unwrap_or("UTC")
+                .to_owned(),
         }
     }
 
@@ -1345,6 +1355,10 @@ impl Ports for FakePorts {
 
     fn state_directory(&self) -> String {
         "/srv/state".to_owned()
+    }
+
+    fn local_day(&self, now_ms: f64) -> String {
+        local_day(now_ms, &self.time_zone).expect("a zone that exists")
     }
 
     fn absolute_path(&self, path: &str) -> String {
@@ -1558,6 +1572,10 @@ impl Ports for MemoryPorts {
         "/state/test".to_owned()
     }
 
+    fn local_day(&self, now_ms: f64) -> String {
+        local_day(now_ms, "UTC").expect("a zone that exists")
+    }
+
     fn absolute_path(&self, path: &str) -> String {
         resolve_path("/work/test", path)
     }
@@ -1753,5 +1771,126 @@ fn short_digest_name(file: &str) -> String {
             format!("{head}-{}.json", &digest[..8])
         }
         _ => file.to_owned(),
+    }
+}
+
+/// Runs the ledger's steps against an in-memory state directory in the zone the case names, and gives the day's spend and the files left after each.
+fn daily_ledger_script(script: &Value) -> Value {
+    let zone = script["timeZone"].as_str().unwrap_or("UTC").to_owned();
+    let ports = ZonedPorts {
+        memory: MemoryPorts {
+            files: Default::default(),
+            modified: Default::default(),
+            clock: Default::default(),
+            reads: Default::default(),
+        },
+        zone,
+    };
+    for (file, contents) in script["files"].as_object().into_iter().flatten() {
+        ports.memory.files.borrow_mut().insert(
+            file.clone(),
+            contents.as_str().unwrap_or("").as_bytes().to_vec(),
+        );
+    }
+    let mut results = Vec::new();
+    for step in script["steps"].as_array().into_iter().flatten() {
+        let now = step["nowMs"].as_f64().unwrap_or(0.0);
+        ports.memory.clock.set(now);
+        let cost = step.get("cost").and_then(|cost| {
+            Some(agent_shim_core::daily_ledger::DailyCost {
+                usd: cost["usd"].as_f64()?,
+                source: if cost["source"].as_str() == Some("native") {
+                    agent_shim_core::daily_ledger::CostSource::Native
+                } else {
+                    agent_shim_core::daily_ledger::CostSource::Estimate
+                },
+            })
+        });
+        let spend = agent_shim_core::daily_ledger::record_daily_spend(
+            &ports,
+            now,
+            &ports.local_day(now),
+            step["sessionId"].as_str(),
+            cost,
+        );
+        let files: Vec<Value> = ports
+            .memory
+            .files
+            .borrow()
+            .iter()
+            .map(|(file, bytes)| json!([file, String::from_utf8_lossy(bytes)]))
+            .collect();
+        results.push(
+            json!({ "spend": spend.map_or(Value::Null, |spend| json!(spend)), "files": files }),
+        );
+    }
+    Value::Array(results)
+}
+
+/// The in-memory ports with the state directory the ledger's cases use and a zone to tell the day in.
+struct ZonedPorts {
+    memory: MemoryPorts,
+    zone: String,
+}
+
+impl Ports for ZonedPorts {
+    fn run(&self, file: &str, args: &[&str], cwd: &str) -> Option<String> {
+        self.memory.run(file, args, cwd)
+    }
+
+    fn run_in_file(&self, file: &str, args: &[&str], cwd: &str) -> Option<String> {
+        self.memory.run_in_file(file, args, cwd)
+    }
+
+    fn home_directory(&self) -> String {
+        self.memory.home_directory()
+    }
+
+    fn read_range(&self, path: &str, start: u64, length: u64) -> Option<FileRange> {
+        self.memory.read_range(path, start, length)
+    }
+
+    fn read_text(&self, path: &str) -> Option<String> {
+        self.memory.read_text(path)
+    }
+
+    fn file_size(&self, path: &str) -> Option<u64> {
+        self.memory.file_size(path)
+    }
+
+    fn list_directory(&self, path: &str) -> Option<Vec<String>> {
+        self.memory.list_directory(path)
+    }
+
+    fn write_text(&self, path: &str, text: &str) {
+        self.memory.write_text(path, text);
+    }
+
+    fn remove_path(&self, path: &str) {
+        self.memory.remove_path(path);
+    }
+
+    fn state_directory(&self) -> String {
+        "/srv/state".to_owned()
+    }
+
+    fn absolute_path(&self, path: &str) -> String {
+        self.memory.absolute_path(path)
+    }
+
+    fn local_day(&self, now_ms: f64) -> String {
+        local_day(now_ms, &self.zone).expect("a zone that exists")
+    }
+
+    fn entry_kind(&self, path: &str) -> Option<EntryKind> {
+        self.memory.entry_kind(path)
+    }
+
+    fn real_path(&self, path: &str) -> Option<String> {
+        self.memory.real_path(path)
+    }
+
+    fn modified_at_ms(&self, path: &str) -> Option<f64> {
+        self.memory.modified_at_ms(path)
     }
 }

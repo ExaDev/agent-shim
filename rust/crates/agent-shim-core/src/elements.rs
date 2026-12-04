@@ -10,6 +10,7 @@ use crate::colour::ColourSetting;
 use crate::config_counts::count_configuration;
 use crate::context_frame::context_frame_of;
 use crate::cost::format_usd;
+use crate::daily_ledger::{CostSource, DailyCost, record_daily_spend};
 use crate::graphemes::{graphemes_of, leading_graphemes};
 use crate::iso_time::parse_iso_ms;
 use crate::layout::{RowOutput, SEPARATOR, pack_lines};
@@ -2354,4 +2355,25 @@ pub fn output_style_segment(context: &Context<'_>) -> Option<String> {
         .rev()
         .find_map(|file| output_style_in(context.ports, file))?;
     Some(context.t("outputStyle.name", &[("name", style)]))
+}
+
+/// Today's spend across the sessions seen on this machine, as `Today $12.34`; `None` until a session has been seen. Drawing it records this session's cost in the day's ledger through the state port, which is how the sessions' spends reach one another.
+pub fn daily_cost_segment(context: &Context<'_>) -> Option<String> {
+    let cost = resolve_session_cost(context).map(|cost| DailyCost {
+        usd: cost.usd,
+        source: if cost.native {
+            CostSource::Native
+        } else {
+            CostSource::Estimate
+        },
+    });
+    let today = context.ports.local_day(context.now_ms);
+    let spend = record_daily_spend(
+        context.ports,
+        context.now_ms,
+        &today,
+        context.payload["session_id"].as_str(),
+        cost,
+    )?;
+    Some(context.t("cost.today", &[("amount", format_usd(spend))]))
 }

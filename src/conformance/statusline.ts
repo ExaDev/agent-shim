@@ -27,6 +27,8 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COUNTED_NAMES, MAX_REMEMBERED_CALLS, MAX_SKIPPED_CALLS, activityFactsOf, bashLiveLimitMs, foldActivity, foldActivityLatest, replayMemoryOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { dailyCostSegment } from "../statusline/elements/header/cost";
+import { recordDailySpend } from "../statusline/dailyLedger";
 import { outputStyleSegment } from "../statusline/elements/header/outputStyle";
 import { environmentRow } from "../statusline/elements/rows/environment";
 import { extraSegment } from "../statusline/elements/header/extra";
@@ -550,6 +552,46 @@ export const statuslineTable: CaseTable = {
   promptCacheRow: (spec) => drawnRow(promptCacheRow(renderContext(spec))),
   boundedVisibleWords: (value) => boundedVisibleWords(text(value)),
   extraSegment: (spec) => extraSegment(renderContext(spec)) ?? null,
+  dailyLedgerScript: (script) => {
+    const parsed = z
+      .strictObject({
+        timeZone: z.string(),
+        files: z.record(z.string(), z.string()).default({}),
+        steps: z.array(z.strictObject({ nowMs: z.number(), sessionId: z.string().optional(), cost: z.strictObject({ usd: z.number(), source: z.enum(["native", "estimate"]) }).optional() })),
+      })
+      .parse(script);
+    const filesystem = fakeStatuslineFilesystem(parsed.files);
+    const ports = fakeStatuslinePorts({ ...filesystem.ports, stateDirectory: "/srv/state" });
+    const previousZone = process.env.TZ;
+    process.env.TZ = parsed.timeZone;
+    try {
+      return parsed.steps.map((step) => {
+        const spend = recordDailySpend(ports, step.nowMs, step.sessionId, step.cost);
+        const files = [...filesystem.files.entries()].sort(([left], [right]) => (left < right ? -1 : 1)).map(([file, contents]) => [file, contents]);
+        return plain({ spend: spend ?? null, files });
+      });
+    } finally {
+      if (previousZone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = previousZone;
+      }
+    }
+  },
+  dailyCostSegment: (spec) => {
+    const previousZone = process.env.TZ;
+    const context = renderContext(spec);
+    process.env.TZ = context.ports.clock.timeZone;
+    try {
+      return dailyCostSegment(context) ?? null;
+    } finally {
+      if (previousZone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = previousZone;
+      }
+    }
+  },
   outputStyleSegment: (spec) => outputStyleSegment(renderContext(spec)) ?? null,
   environmentRow: (spec) => drawnRow(environmentRow(renderContext(spec))),
   vcsSegment: (spec) => vcsSegment(renderContext(spec)) ?? null,

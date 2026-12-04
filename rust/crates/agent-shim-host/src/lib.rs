@@ -2,4 +2,4 @@
 
 mod wall_clock;
 
-pub use wall_clock::{ClockError, HourCycle, WallClock, format_wall_clock};
+pub use wall_clock::{ClockError, HourCycle, WallClock, format_wall_clock, local_day};

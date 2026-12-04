@@ -8,6 +8,7 @@ pub mod colour;
 pub mod config_counts;
 pub mod context_frame;
 pub mod cost;
+pub mod daily_ledger;
 pub mod elements;
 pub mod graphemes;
 pub mod iso_time;

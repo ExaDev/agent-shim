@@ -1,0 +1,1809 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/dailyLedger.ts (recordDailySpend keeps one file per session per local day)",
+      "id": "statusline-daily-ledger.script",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1.5
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1.5,\"totalUsd\":1.5,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1.5
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 2.5
+                  },
+                  "nowMs": 1792497601000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 2
+                  },
+                  "nowMs": 1792497602000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 2.75
+                  },
+                  "nowMs": 1792497603000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1.5,\"totalUsd\":1.5,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1.5,\"totalUsd\":2.5,\"source\":\"native\",\"seenAtMs\":1792497601000}\n"
+                  ]
+                ],
+                "spend": 1
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1.5,\"totalUsd\":2.5,\"source\":\"native\",\"seenAtMs\":1792497601000}\n"
+                  ]
+                ],
+                "spend": 1
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1.5,\"totalUsd\":2.75,\"source\":\"native\",\"seenAtMs\":1792497603000}\n"
+                  ]
+                ],
+                "spend": 1.25
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 10
+                  },
+                  "nowMs": 1792497601000,
+                  "sessionId": "s2"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 12
+                  },
+                  "nowMs": 1792497602000,
+                  "sessionId": "s2"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1.25
+                  },
+                  "nowMs": 1792497603000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s2.json",
+                    "{\"baselineUsd\":10,\"totalUsd\":10,\"source\":\"native\",\"seenAtMs\":1792497601000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s2.json",
+                    "{\"baselineUsd\":10,\"totalUsd\":12,\"source\":\"native\",\"seenAtMs\":1792497602000}\n"
+                  ]
+                ],
+                "spend": 2
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1.25,\"source\":\"native\",\"seenAtMs\":1792497603000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s2.json",
+                    "{\"baselineUsd\":10,\"totalUsd\":12,\"source\":\"native\",\"seenAtMs\":1792497602000}\n"
+                  ]
+                ],
+                "spend": 2.25
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "estimate",
+                    "usd": 5
+                  },
+                  "nowMs": 1792497601000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 3
+                  },
+                  "nowMs": 1792497602000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":3,\"source\":\"native\",\"seenAtMs\":1792497602000}\n"
+                  ]
+                ],
+                "spend": 2
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792501199999,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792501200000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792501200001,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792501200000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792501200000}\n"
+                  ]
+                ],
+                "spend": 0
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 0
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 0.0001
+                  },
+                  "nowMs": 1792497600001,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":0,\"totalUsd\":0,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":0,\"totalUsd\":0.0001,\"source\":\"native\",\"seenAtMs\":1792497600001}\n"
+                  ]
+                ],
+                "spend": 0.0001
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": -1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":-1,\"totalUsd\":-1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "bad/id"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": ".hidden"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "-lead"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": ""
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "has space"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "ok.id_1-x"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/ok.id_1-x.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "日本"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792539000000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1.5
+                  },
+                  "nowMs": 1792542600000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 4
+                  },
+                  "nowMs": 1792546200000,
+                  "sessionId": "s2"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792539000000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792539000000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-21/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1.5,\"source\":\"native\",\"seenAtMs\":1792542600000}\n"
+                  ]
+                ],
+                "spend": 0.5
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792539000000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-21/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1.5,\"source\":\"native\",\"seenAtMs\":1792542600000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-21/s2.json",
+                    "{\"baselineUsd\":4,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":1792546200000}\n"
+                  ]
+                ],
+                "spend": 0.5
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792539000000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1.5
+                  },
+                  "nowMs": 1792542600000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "Asia/Tokyo"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-21/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792539000000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-21/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1.5,\"source\":\"native\",\"seenAtMs\":1792542600000}\n"
+                  ]
+                ],
+                "spend": 0.5
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792539000000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1.5
+                  },
+                  "nowMs": 1792542600000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "America/Los_Angeles"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792539000000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1.5,\"source\":\"native\",\"seenAtMs\":1792542600000}\n"
+                  ]
+                ],
+                "spend": 0.5
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 2
+                  },
+                  "nowMs": 1792670400000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 3
+                  },
+                  "nowMs": 1792843200000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-22/s1.json",
+                    "{\"baselineUsd\":2,\"totalUsd\":2,\"source\":\"native\",\"seenAtMs\":1792670400000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-22/s1.json",
+                    "{\"baselineUsd\":2,\"totalUsd\":2,\"source\":\"native\",\"seenAtMs\":1792670400000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-24/s1.json",
+                    "{\"baselineUsd\":3,\"totalUsd\":3,\"source\":\"native\",\"seenAtMs\":1792843200000}\n"
+                  ]
+                ],
+                "spend": 0
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792537200000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 3
+                  },
+                  "nowMs": 1792623540000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792537200000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792537200000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-21/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":3,\"source\":\"native\",\"seenAtMs\":1792623540000}\n"
+                  ]
+                ],
+                "spend": 2
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792537200000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 3
+                  },
+                  "nowMs": 1792623660000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792537200000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792537200000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-21/s1.json",
+                    "{\"baselineUsd\":3,\"totalUsd\":3,\"source\":\"native\",\"seenAtMs\":1792623660000}\n"
+                  ]
+                ],
+                "spend": 0
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792537200000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "estimate",
+                    "usd": 3
+                  },
+                  "nowMs": 1792542600000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792537200000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792537200000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-21/s1.json",
+                    "{\"baselineUsd\":3,\"totalUsd\":3,\"source\":\"estimate\",\"seenAtMs\":1792542600000}\n"
+                  ]
+                ],
+                "spend": 0
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/s1.json": "{\"baselineUsd\":1,\"totalUsd\":2,\"source\":\"native\",\"seenAtMs\":1792882800000}\n"
+              },
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 3
+                  },
+                  "nowMs": 1792888200000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":2,\"source\":\"native\",\"seenAtMs\":1792882800000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-25/s1.json",
+                    "{\"baselineUsd\":2,\"totalUsd\":3,\"source\":\"native\",\"seenAtMs\":1792888200000}\n"
+                  ]
+                ],
+                "spend": 1
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":1792497600000}\n",
+                "/srv/state/daily-cost/2026-10-20/b.json": "{\"baselineUsd\":0,\"totalUsd\":0.5,\"source\":\"estimate\",\"seenAtMs\":1792497600000}\n"
+              },
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/a.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-20/b.json",
+                    "{\"baselineUsd\":0,\"totalUsd\":0.5,\"source\":\"estimate\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 3.5
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/.tmp.json": "{\"baselineUsd\":0,\"totalUsd\":100,\"source\":\"native\",\"seenAtMs\":1792497600000}\n",
+                "/srv/state/daily-cost/2026-10-20/a.json": "not json",
+                "/srv/state/daily-cost/2026-10-20/b.json": "{\"baselineUsd\":0,\"totalUsd\":0.5,\"source\":\"native\",\"seenAtMs\":1792497600000}\n",
+                "/srv/state/daily-cost/2026-10-20/notes.txt": "x"
+              },
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/.tmp.json",
+                    "{\"baselineUsd\":0,\"totalUsd\":100,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-20/a.json",
+                    "not json"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-20/b.json",
+                    "{\"baselineUsd\":0,\"totalUsd\":0.5,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-20/notes.txt",
+                    "x"
+                  ]
+                ],
+                "spend": 0.5
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":1792497600000,\"extra\":1}"
+              },
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/a.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":1792497600000,\"extra\":1}"
+                  ]
+                ],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":-1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":1792497600000}"
+              },
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/a.json",
+                    "{\"baselineUsd\":-1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":1792497600000}"
+                  ]
+                ],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"other\",\"seenAtMs\":1792497600000}"
+              },
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/a.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"other\",\"seenAtMs\":1792497600000}"
+                  ]
+                ],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":0}"
+              },
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/a.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":0}"
+                  ]
+                ],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":1.5}"
+              },
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/a.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":4,\"source\":\"native\",\"seenAtMs\":1.5}"
+                  ]
+                ],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "[]"
+              },
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/a.json",
+                    "[]"
+                  ]
+                ],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/s1.json": "garbage"
+              },
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 5
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":5,\"totalUsd\":5,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {
+                "/srv/state/daily-cost/2026-10-17/old.json": "{\"baselineUsd\":0,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n",
+                "/srv/state/daily-cost/2026-10-18/old.json": "{\"baselineUsd\":0,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n",
+                "/srv/state/daily-cost/2026-10-19/old.json": "{\"baselineUsd\":0,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n",
+                "/srv/state/daily-cost/2026-10-21/future.json": "{\"baselineUsd\":0,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n",
+                "/srv/state/daily-cost/notaday/x.json": "{\"baselineUsd\":0,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+              },
+              "steps": [
+                {
+                  "nowMs": 1792497600000
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-19/old.json",
+                    "{\"baselineUsd\":0,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/2026-10-21/future.json",
+                    "{\"baselineUsd\":0,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ],
+                  [
+                    "/srv/state/daily-cost/notaday/x.json",
+                    "{\"baselineUsd\":0,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": null
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        },
+        {
+          "args": [
+            {
+              "files": {},
+              "steps": [
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497600000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 1
+                  },
+                  "nowMs": 1792497601000,
+                  "sessionId": "s1"
+                },
+                {
+                  "cost": {
+                    "source": "native",
+                    "usd": 9
+                  },
+                  "nowMs": 1792497602000
+                },
+                {
+                  "nowMs": 1792497603000,
+                  "sessionId": "s2"
+                }
+              ],
+              "timeZone": "UTC"
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              },
+              {
+                "files": [
+                  [
+                    "/srv/state/daily-cost/2026-10-20/s1.json",
+                    "{\"baselineUsd\":1,\"totalUsd\":1,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+                  ]
+                ],
+                "spend": 0
+              }
+            ]
+          },
+          "fn": "dailyLedgerScript"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/elements/header/cost.ts (dailyCostSegment draws today's spend)",
+      "id": "statusline-daily-ledger.segment",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-GB",
+                "timeZone": "UTC"
+              },
+              "colour": false,
+              "env": {},
+              "files": {},
+              "now": 1792497600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "dailyCostSegment"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-GB",
+                "timeZone": "UTC"
+              },
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":1,\"totalUsd\":4.5,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+              },
+              "now": 1792497600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Today $3.50"
+          },
+          "fn": "dailyCostSegment"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-GB",
+                "timeZone": "UTC"
+              },
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":0,\"totalUsd\":12.345,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+              },
+              "now": 1792497600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Today $12.35"
+          },
+          "fn": "dailyCostSegment"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-GB",
+                "timeZone": "Pacific/Auckland"
+              },
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":0,\"totalUsd\":12.345,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+              },
+              "now": 1792497600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "dailyCostSegment"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-GB",
+                "timeZone": "Pacific/Auckland"
+              },
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/state/daily-cost/2026-10-21/a.json": "{\"baselineUsd\":0,\"totalUsd\":3,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+              },
+              "now": 1792497600000,
+              "payload": {},
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Today $3.00"
+          },
+          "fn": "dailyCostSegment"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-GB",
+                "timeZone": "UTC"
+              },
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":0,\"totalUsd\":2,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+              },
+              "now": 1792497600000,
+              "payload": {
+                "cost": {
+                  "total_cost_usd": 7
+                },
+                "session_id": "s1"
+              },
+              "settings": null,
+              "summary": {},
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Today $2.00"
+          },
+          "fn": "dailyCostSegment"
+        },
+        {
+          "args": [
+            {
+              "clock": {
+                "locale": "en-GB",
+                "timeZone": "UTC"
+              },
+              "colour": false,
+              "env": {},
+              "files": {
+                "/srv/state/daily-cost/2026-10-20/a.json": "{\"baselineUsd\":0,\"totalUsd\":2,\"source\":\"native\",\"seenAtMs\":1792497600000}\n"
+              },
+              "now": 1792497600000,
+              "payload": {
+                "session_id": "s1"
+              },
+              "settings": null,
+              "summary": {
+                "doorCostUsd": 3
+              },
+              "transcriptIdentity": {}
+            }
+          ],
+          "expect": {
+            "value": "Today $2.00"
+          },
+          "fn": "dailyCostSegment"
+        }
+      ]
+    }
+  ]
+}
