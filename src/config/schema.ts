@@ -449,6 +449,10 @@ const HttpBaseUrlSchema = z.url().superRefine((value, ctx) => {
 export const SERVER_TOOLS_MODES = ["forward", "drop"] as const;
 export type ServerToolsMode = (typeof SERVER_TOOLS_MODES)[number];
 
+/** What the door does with `tool_reference` content items (the result of a ToolSearch, kept in a session's history) in a request it forwards to an `http` provider: `forward` sends them as they are, `text` replaces each with a text item naming the tool. */
+export const TOOL_REFERENCES_MODES = ["forward", "text"] as const;
+export type ToolReferencesMode = (typeof TOOL_REFERENCES_MODES)[number];
+
 const HttpProviderSchema = z.strictObject({
   $schema: z.string().optional(),
   kind: z.literal("http").optional(),
@@ -466,6 +470,8 @@ const HttpProviderSchema = z.strictObject({
   routes: z.array(ProviderRouteSchema).optional(),
   /** What happens to tools with no `input_schema` (a `type` and no schema, such as web search) in a request this provider serves. A property of the provider because only its server knows whether it can take them: a backend that implements the Messages API with client tools only (vLLM, SGLang) answers 400 `input_schema: Field required` and fails the whole request, while Anthropic itself and gateways that run them need them forwarded. `forward` (the default) changes nothing for any provider; `drop` removes every tool object with no `input_schema` member before the request is forwarded, which also takes any Anthropic-defined client tool that is given by `type` alone. */
   serverTools: z.enum(SERVER_TOOLS_MODES).optional(),
+  /** What happens to `tool_reference` content items in a request this provider serves. A property of the provider because only its server knows whether it implements the tool-search beta: a backend that implements the Messages API without it (vLLM, SGLang) answers 400 "Unexpected item type in content" to any request replaying a ToolSearch result, which a session resumed or forked from a login carries in its history. `forward` (the default) changes nothing for any provider; `text` replaces each item with a text item naming the tool, since the fetched tool's definition travels in the request's own `tools` array and the reference adds nothing a backend needs. */
+  toolReferences: z.enum(TOOL_REFERENCES_MODES).optional(),
 });
 export type HttpProvider = z.infer<typeof HttpProviderSchema>;
 

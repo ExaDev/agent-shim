@@ -104,6 +104,7 @@ agent-shim provider add|set <name> [--picker-model <model=tier>]...   # models /
 agent-shim provider add|set <name> [--connect-timeout <duration>]   # http providers: bound on opening a connection to the base URL (default: the first SYN and two retransmissions); set also takes [--unset-connect-timeout]
 agent-shim provider add|set <name> [--catalogue-tier <tier>] [--catalogue-include <glob>]... [--catalogue-exclude <glob>]... [--catalogue-url <url>]   # http providers: list the provider's own catalogue in /model; set also takes [--unset-catalogue]
 agent-shim provider add|set <name> [--server-tools forward|drop]   # http providers: drop the tools with a type and no input_schema (web search and kin) before forwarding, for a backend such as vLLM that rejects them; forward (the default) sends them
+agent-shim provider add|set <name> [--tool-references forward|text]   # http providers: replace each tool_reference item (a ToolSearch result kept in a session's history) with a text item naming the tool before forwarding, for a backend such as vLLM that rejects them; forward (the default) sends them
 agent-shim provider models <name> [--refresh] [--json]   # the catalogue last fetched, and which of its models /model lists
 agent-shim provider list [--json]
 agent-shim provider show <name> [--json]

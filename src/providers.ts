@@ -31,7 +31,9 @@ import {
   type PickerModel,
   type ProviderCatalogue,
   SERVER_TOOLS_MODES,
+  TOOL_REFERENCES_MODES,
   type ServerToolsMode,
+  type ToolReferencesMode,
   type Provider,
   isRouterProvider,
 } from "./config/schema";
@@ -67,7 +69,7 @@ function toProviderView(name: string, provider: Provider, formerNames: readonly 
       ? (provider.antigravity === undefined ? {} : { antigravity: provider.antigravity })
       : isRouterProvider(provider)
       ? {}
-      : { baseUrl: baseUrlOf(provider.baseUrl), ...(provider.connectTimeoutMs === undefined ? {} : { connectTimeoutMs: provider.connectTimeoutMs }), ...(provider.serverTools === undefined ? {} : { serverTools: provider.serverTools }) }),
+      : { baseUrl: baseUrlOf(provider.baseUrl), ...(provider.connectTimeoutMs === undefined ? {} : { connectTimeoutMs: provider.connectTimeoutMs }), ...(provider.serverTools === undefined ? {} : { serverTools: provider.serverTools }), ...(provider.toolReferences === undefined ? {} : { toolReferences: provider.toolReferences }) }),
     ...(isRouterProvider(provider) ? {} : { credential: summariseCredential(provider.credential) }),
     ...(!isRouterProvider(provider) && provider.env !== undefined ? { env: provider.env } : {}),
     ...(!isRouterProvider(provider) && provider.pickerModels !== undefined ? { pickerModels: provider.pickerModels } : {}),
@@ -199,6 +201,7 @@ function catalogueFromOptions(options: CatalogueOptions, existing: ProviderCatal
 interface ProviderAddOptions extends CodexOptions, AntigravityOptions, CatalogueOptions {
   readonly json?: boolean;
   readonly serverTools?: ServerToolsMode;
+  readonly toolReferences?: ToolReferencesMode;
   readonly kind?: ProviderKind;
   readonly displayName: string;
   readonly baseUrl?: string;
@@ -239,6 +242,7 @@ function codexConfigFromOptions(options: CodexOptions): CodexProviderConfig | un
 interface ProviderSetOptions extends CodexOptions, AntigravityOptions, CatalogueOptions, CredentialCacheOptions {
   readonly json?: boolean;
   readonly serverTools?: ServerToolsMode;
+  readonly toolReferences?: ToolReferencesMode;
   readonly displayName?: string;
   readonly baseUrl?: string;
   readonly connectTimeout?: number;
@@ -285,6 +289,7 @@ export function registerProviderCommand(program: Command, deps: CommandDeps): vo
       .option("--catalogue-exclude <glob>", "http providers: leave out catalogue models whose id matches this glob (repeatable; wins over --catalogue-include).", collectRepeated)
       .option("--catalogue-url <url>", "http providers: the catalogue endpoint, when it is not /v1/models under the base URL or under its host.")
       .addOption(new Option("--server-tools <mode>", "http providers: what the front door does with tools that have no input_schema (a type and no schema, such as web search) in a request it forwards: forward sends them as they are (the default), drop removes them, for a backend such as vLLM that rejects them.").choices(SERVER_TOOLS_MODES))
+      .addOption(new Option("--tool-references <mode>", "http providers: what the front door does with tool_reference items (the result of a ToolSearch, kept in a session's history) in a request it forwards: forward sends them as they are (the default), text replaces each with a text item naming the tool, for a backend such as vLLM that rejects them.").choices(TOOL_REFERENCES_MODES))
       .option("--codex-default-model <model>", "Codex providers: the codex model a request maps to when no tier matches.")
       .option("--codex-model <tier=model>", "Codex providers: the codex model one tier (fable, opus, sonnet or haiku) maps to (repeatable).", collectStringPair)
       .addOption(new Option("--codex-effort <effort>", "Codex providers: the reasoning effort when a request asks for none the backend accepts.").choices(CODEX_EFFORTS))
@@ -316,6 +321,7 @@ export function registerProviderCommand(program: Command, deps: CommandDeps): vo
           ...(options.pickerModel === undefined ? {} : { pickerModels: pickerModelsFromOption(options.pickerModel) }),
           ...(catalogue === undefined ? {} : { catalogue }),
           ...(options.serverTools === undefined ? {} : { serverTools: options.serverTools }),
+          ...(options.toolReferences === undefined ? {} : { toolReferences: options.toolReferences }),
           ...(codex === undefined ? {} : { codex }),
           ...(antigravity === undefined ? {} : { antigravity }),
         });
@@ -362,6 +368,7 @@ export function registerProviderCommand(program: Command, deps: CommandDeps): vo
       .option("--catalogue-url <url>", "http providers: the catalogue endpoint, when it is not /v1/models under the base URL or under its host.")
       .option("--unset-catalogue", "http providers: stop listing the provider's catalogue in /model.")
       .addOption(new Option("--server-tools <mode>", "http providers: what the front door does with tools that have no input_schema (a type and no schema, such as web search) in a request it forwards: forward sends them as they are (the default), drop removes them, for a backend such as vLLM that rejects them.").choices(SERVER_TOOLS_MODES))
+      .addOption(new Option("--tool-references <mode>", "http providers: what the front door does with tool_reference items (the result of a ToolSearch, kept in a session's history) in a request it forwards: forward sends them as they are (the default), text replaces each with a text item naming the tool, for a backend such as vLLM that rejects them.").choices(TOOL_REFERENCES_MODES))
       .option("--codex-default-model <model>", "Codex providers: replace the model a request maps to when no tier matches.")
       .option("--codex-model <tier=model>", "Codex providers: set the codex model one tier maps to (repeatable; other tiers are kept).", collectStringPair)
       .addOption(new Option("--codex-effort <effort>", "Codex providers: replace the default reasoning effort.").choices(CODEX_EFFORTS))
@@ -385,7 +392,7 @@ export function registerProviderCommand(program: Command, deps: CommandDeps): vo
         const { json, ...options } = allOptions;
         if (Object.entries(allOptions).every(([key, value]) => key === "json" || value === undefined)) {
           throw new UsageError(
-            "Nothing to change: pass --display-name, --base-url, --connect-timeout, --unset-connect-timeout, --credential, --credential-target, a --credential-cache option, --env, --unset-env, --picker-model, --unset-picker-model, a --catalogue option, --unset-catalogue, --server-tools, or codex/antigravity settings.",
+            "Nothing to change: pass --display-name, --base-url, --connect-timeout, --unset-connect-timeout, --credential, --credential-target, a --credential-cache option, --env, --unset-env, --picker-model, --unset-picker-model, a --catalogue option, --unset-catalogue, --server-tools, --tool-references, or codex/antigravity settings.",
           );
         }
         const codex = codexConfigFromOptions(options);
@@ -415,6 +422,7 @@ export function registerProviderCommand(program: Command, deps: CommandDeps): vo
           ...(options.unsetPickerModel === undefined ? {} : { unsetPickerModels: options.unsetPickerModel }),
           ...(catalogue === undefined ? {} : { catalogue }),
           ...(options.serverTools === undefined ? {} : { serverTools: options.serverTools }),
+          ...(options.toolReferences === undefined ? {} : { toolReferences: options.toolReferences }),
         });
         reportMutation(json, { action: "updated", kind: "provider", name, value: toProviderView(name, updated, aliasesOf(readProviderAliases(paths), name), displayBaseUrl) }, () => {
           console.log(`Updated provider "${name}" (${describeProviderEndpoint(updated)}${isRouterProvider(updated) ? "" : `, credential ${describeCredential(updated.credential)}`}).`);
@@ -507,6 +515,9 @@ export function registerProviderCommand(program: Command, deps: CommandDeps): vo
         }
         if (!isCodexProvider(found) && !isAntigravityProvider(found) && !isRouterProvider(found) && found.serverTools !== undefined) {
           console.log(`Server tools: ${found.serverTools}`);
+        }
+        if (!isCodexProvider(found) && !isAntigravityProvider(found) && !isRouterProvider(found) && found.toolReferences !== undefined) {
+          console.log(`Tool references: ${found.toolReferences}`);
         }
         if (!isCodexProvider(found) && !isAntigravityProvider(found) && !isRouterProvider(found) && found.catalogue !== undefined) {
           const { tier, include, exclude, url } = found.catalogue;

@@ -27,6 +27,8 @@ interface RawAllowance {
 const RAW_OK: readonly RawAllowance[] = [
   { file: "frontdoor/httpRequestEdits.ts", expression: "deps.provider", sites: 6, why: "the provider's name, from the person's own configuration" },
   { file: "frontdoor/httpRequestEdits.ts", expression: "removal.key", sites: 1, why: "one of two keys the door looks for" },
+  { file: "frontdoor/httpRequestEdits.ts", expression: "references.where", sites: 1, why: "the place the planner found a body ambiguous, built from the door's own member names and array indices, never from a value in the body" },
+  { file: "frontdoor/httpRequestEdits.ts", expression: "line", sites: 1, why: "the parameter of the log-once helper, whose every call builds its text from the provider's name and quotedForLog-cut tool names, and is itself scanned", declaredBy: /^line: string$/ },
   { file: "frontdoor/httpRequestEdits.ts", expression: "AUTO_MODEL", sites: 3, why: "the model name the door itself reserves" },
   { file: "frontdoor/httpRequestEdits.ts", expression: "tooLarge", sites: 2, why: "the limit message the door builds from its own limit and the provider's name", declaredBy: /bodyTooLargeMessage\(/ },
   { file: "frontdoor/httpRequestEdits.ts", expression: "served.message", sites: 1, why: "the message the served-model lookup built from its own texts (this module's own scan covers servedModel.ts)" },

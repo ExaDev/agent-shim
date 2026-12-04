@@ -13,6 +13,7 @@ import { declaredLength, withoutContentLength } from "./contentLength";
 import { encodedRequestMessage, isEncoded } from "./requestEncoding";
 import { abandonBody, readCappedBody } from "./cappedBody";
 import { editedSegments, planningToolRemoval } from "./serverToolSplice";
+import { planningReferenceRewrite } from "./toolReferenceSplice";
 import { modelFieldsOf, walkTopLevelMembers } from "./topLevelMembers";
 import { quotedForLog } from "./loggedText";
 import { topLevelModel } from "./topLevelModel";
@@ -163,7 +164,7 @@ function holdingModelRefusals(real: RoutedResponse): { readonly response: Routed
 /** What the edits of one `http` provider's route need. */
 export interface HttpRequestEditDeps {
   readonly provider: string;
-  readonly definition: Pick<HttpProvider, "baseUrl" | "catalogue" | "serverTools">;
+  readonly definition: Pick<HttpProvider, "baseUrl" | "catalogue" | "serverTools" | "toolReferences">;
   /** The served-model lookup, absent when the embedding offers no way to read a provider's model list: `auto` is then refused, naming that. */
   readonly served: ServedModels | undefined;
   readonly credential: () => Promise<CredentialResolution>;
@@ -179,10 +180,13 @@ export interface HttpRequestEditDeps {
 }
 
 /**
- * Wraps an `http` provider's route with the two edits a request to it may need before it is forwarded. With the provider's `serverTools` set to `drop`, tools that carry no `input_schema` are removed (the removal is logged once for each provider and session id, naming the tools). With the model `auto`, the model is rewritten to the one the provider's server serves; an answer saying that model is unknown refreshes the list once and serves the request once more under the model it now lists, logging both. A request that needs neither goes to the route byte for byte as it arrived, and an edit changes only the spans it removes or replaces.
+ * Wraps an `http` provider's route with the edits a request to it may need before it is forwarded. With the provider's `serverTools` set to `drop`, tools that carry no `input_schema` are removed, and with `toolReferences` set to `text`, each `tool_reference` item of the history becomes a text item naming the tool (each is logged once for each provider and session id, naming the tools). With the model `auto`, the model is rewritten to the one the provider's server serves; an answer saying that model is unknown refreshes the list once and serves the request once more under the model it now lists, logging both. A request that needs neither goes to the route byte for byte as it arrived, and an edit changes only the spans it removes or replaces.
  */
 export function editingHttpRequest(route: FrontDoorRoute, deps: Readonly<HttpRequestEditDeps>): FrontDoorRoute {
   const drop = deps.definition.serverTools === "drop";
+  const rewriteReferences = deps.definition.toolReferences === "text";
+  // Either edit needs the whole body, and neither is decided from a head that names another model.
+  const readsWhole = drop || rewriteReferences;
   return {
     name: route.name,
     headroomEligible: route.headroomEligible,
@@ -201,7 +205,7 @@ export function editingHttpRequest(route: FrontDoorRoute, deps: Readonly<HttpReq
       }
       let working = request;
       // Without `drop`, the head says whether the request names a model other than `auto`, in which case it is forwarded without reading the rest of it, whatever it holds. A head that found no model field at all leaves it open, since the resolver in front of this route decides on the whole body: such a request is read whole, under the same cap, so both decide on the same data.
-      if (!drop) {
+      if (!readsWhole) {
         const head = await scanRequestHead(request, false);
         if (head.model !== undefined && head.model !== AUTO_MODEL) {
           await route.serve(head.replayed, response);
@@ -243,19 +247,32 @@ export function editingHttpRequest(route: FrontDoorRoute, deps: Readonly<HttpReq
         await refuse(response, HTTP_STATUS.badRequest, `provider "${deps.provider}": the request has more than one top-level "${removal.key}" field, so which one the server reads is ambiguous`);
         return;
       }
-      const toolEdits = removal.kind === "planned" ? removal.edits : [];
-      if (removal.kind === "planned") {
-        const key = `${deps.provider}\u0000${request.session.sessionId ?? ""}`;
-        if (!deps.droppedLogged.has(key)) {
-          deps.droppedLogged.add(key);
-          for (const oldest of deps.droppedLogged) {
-            if (deps.droppedLogged.size <= deps.droppedLoggedLimit) {
-              break;
-            }
-            deps.droppedLogged.delete(oldest);
-          }
-          deps.log(`provider ${deps.provider} drops tools with no input_schema that its server cannot take (serverTools is drop): ${droppedRecord(removal.dropped)}`);
+      const references = !rewriteReferences || members === undefined ? ({ kind: "unchanged" } as const) : planningReferenceRewrite(text, members);
+      if (references.kind === "ambiguous") {
+        await refuse(response, HTTP_STATUS.badRequest, `provider "${deps.provider}": the request is ambiguous at ${references.where}, so which field the server reads differs between parsers`);
+        return;
+      }
+      const toolEdits = [...(removal.kind === "planned" ? removal.edits : []), ...(references.kind === "planned" ? references.edits : [])];
+      /** Logs `line` the first time `kind` edits a request of this provider and session: the record is shared with the tool removal, so each kind takes its own entry. */
+      const logOnce = (kind: string, line: string): void => {
+        const key = `${kind}\u0000${deps.provider}\u0000${request.session.sessionId ?? ""}`;
+        if (deps.droppedLogged.has(key)) {
+          return;
         }
+        deps.droppedLogged.add(key);
+        for (const oldest of deps.droppedLogged) {
+          if (deps.droppedLogged.size <= deps.droppedLoggedLimit) {
+            break;
+          }
+          deps.droppedLogged.delete(oldest);
+        }
+        deps.log(line);
+      };
+      if (removal.kind === "planned") {
+        logOnce("tools", `provider ${deps.provider} drops tools with no input_schema that its server cannot take (serverTools is drop): ${droppedRecord(removal.dropped)}`);
+      }
+      if (references.kind === "planned") {
+        logOnce("references", `provider ${deps.provider} rewrites tool_reference items its server cannot take (toolReferences is text): ${droppedRecord(references.named)}`);
       }
       const source = { name: deps.provider, provider: deps.definition, credential: deps.credential };
       const model = modelFields[0];

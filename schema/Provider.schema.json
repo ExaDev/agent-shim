@@ -341,6 +341,13 @@
             "forward",
             "drop"
           ]
+        },
+        "toolReferences": {
+          "type": "string",
+          "enum": [
+            "forward",
+            "text"
+          ]
         }
       },
       "required": [
