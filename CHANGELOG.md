@@ -1,3 +1,9 @@
+## [14.28.0](https://github.com/ExaDev/agent-shim/compare/v14.27.0...v14.28.0) (2026-12-04)
+
+### Features
+
+* **frontdoor:** mirror a real-login session to each login that granted remote-control ([4b8261d](https://github.com/ExaDev/agent-shim/commit/4b8261d7b9b7e8ba4dd4f403f8d20e5e0fa96245)), references [#930](https://github.com/ExaDev/agent-shim/issues/930)
+
 ## [14.27.0](https://github.com/ExaDev/agent-shim/compare/v14.26.0...v14.27.0) (2026-12-04)
 
 ### Features
