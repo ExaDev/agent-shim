@@ -322,6 +322,19 @@ Run through the real Claude Code binary against three personal and team logins (
 - **An unusable lender login is a silent refusal**: a lender whose stored access token has expired is skipped and the call goes out on the borrower's own login, with nothing logged. The grant and choice looked correct and the door logged no `lent` line, which is how the case showed.
 - **An event-loop bug the check found**: reading a lender's login from the macOS Keychain ran a synchronous command on the door's event loop and was refused there (a `502` on the first lent web search). The read is asynchronous from 14.25.1 on.
 
+## Live check: cross-login artifacts and Remote Control mirrors (2026-12-04)
+
+Run against the real services with a borrower B, a lender L and a controller C, each a real login, through the released front door. The calls were made with the lender's or controller's own bearer, so what they answered is the service's answer to that login, not the door's.
+
+- **Artifact calls need two MCP headers**: `POST /api/artifacts/mcp` answers `400` as `text/plain` unless `Accept` names both `application/json` and `text/event-stream`, and a `tools/call` without an `Mcp-Name` header carrying the tool name answers that the header is missing. A call made with no `Mcp-Session-Id` is accepted, so a lender's service never needs the borrower's session id.
+- **`list_artifacts` has no `structuredContent`**: the answer is `{jsonrpc, id, result: {content: [...]}}` where the first block is a text banner about authorship and the second is the list as JSON text, an object holding `artifacts[]` (each with a `slug`), a `note` and `shared_by_other_organizations[]`. A list read from `structuredContent` finds nothing on the real service.
+- **`publish_version` creates under the calling login**: a call with a `title` and `content` and no slug answered `200` and created an artifact owned by that login, which a borrower then sees only through the lender's own list.
+- **A door-originated Remote Control session is accepted**: `POST /v1/code/sessions` with `tags: ["remote-control-repl"]`, `bridge: {}` and `config: {}` under a login answers `200`. The record reads `status: active` and `connection_status: connected`, carries the given `title`, and gains `config:*` tags the service adds.
+- **The bridge answers the epoch as a string**: `POST /v1/code/sessions/{id}/bridge` answers `{api_base_url, expires_in, worker_epoch, worker_jwt}` with `expires_in` a number and `worker_epoch` a decimal string. A worker that carries the epoch back as a number was accepted: worker events posted under it advanced the session's `last_event_at`.
+- **Bridging is rate limited**: a worker that re-bridged one session every few seconds without end was answered `429` after a stretch of attempts. The form of any `Retry-After` header on that answer was not recorded.
+- **Archiving**: `POST /v1/code/sessions/{id}/archive` with `{}` answers `200`, and a later read of the session shows it archived.
+- **Not yet observed**: a turn, slash command, permission answer or interrupt sent from C's claude.ai view into a mirror, and what a web client turn carries (`client_platform` among it), because the controller side needs a signed-in browser.
+
 ## What stays unobserved
 
 These parts of the contracts have no capture and no client code that shows them, because the server decides them or they need a second party: the webhook and run calls of routines, the severity values other than `normal`, the browser page's own sync, database and presence frames, the connector sign-in callback, how customer-routed inference tokens are minted, the pairing server's behaviour, the server's authorisation of voice by plan, and the identity that the managed settings `uuid` names (one value was seen). Each needs the named counterpart (a Team or Enterprise organisation, a second client, a browser, a microphone, or the server's own source) to be read.
