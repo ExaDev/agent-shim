@@ -5,6 +5,7 @@
 #   fmt                         formatting
 #   clippy                      lints, warnings denied
 #   test                        the tests
+#   build [arguments]           a release build with the lockfile as it is, of the packages named in the arguments
 #   deny                        cargo-deny's bans, licences and sources, which change only with the change under review
 #   deny-boundaries             cargo-deny's per-crate confinement (rust/deny-boundaries.toml)
 #   advisories                  cargo-deny's advisories, which change with the advisory database
@@ -43,6 +44,7 @@ case "$check" in
   fmt) cargo fmt --check ;;
   clippy) cargo clippy --locked --all-targets --all-features -- -D warnings ;;
   test) cargo test --locked --all-targets --all-features ;;
+  build) cargo build --locked --release "$@" ;;
   deny) cargo deny --locked check bans licenses sources ;;
   deny-boundaries) cargo deny --locked --config deny-boundaries.toml check bans ;;
   advisories) cargo deny --locked check advisories ;;
@@ -57,7 +59,7 @@ case "$check" in
     ;;
   xtask) cargo run --locked --quiet --package xtask -- "$@" ;;
   *)
-    echo "usage: rust.sh fmt|clippy|test|deny|deny-boundaries|advisories|deny-bans|deny-bans-json|metadata|xtask [arguments]" >&2
+    echo "usage: rust.sh fmt|clippy|test|build|deny|deny-boundaries|advisories|deny-bans|deny-bans-json|metadata|xtask [arguments]" >&2
     exit 2
     ;;
 esac

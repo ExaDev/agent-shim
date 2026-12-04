@@ -21,7 +21,9 @@ fn main() -> ExitCode {
             let _ = std::io::stderr().write_all(stderr.as_bytes());
             ExitCode::from(u8::try_from(code).unwrap_or(1))
         }
-        Outcome::Command(parsed) if parsed.path == ["statusline"] && parsed.args.is_empty() => {
+        Outcome::Command(parsed)
+            if matches!(parsed.path.as_slice(), [_, "statusline"]) && parsed.args.is_empty() =>
+        {
             statusline::run(&args)
         }
         Outcome::Command(_) => statusline::delegate_command(&args),
