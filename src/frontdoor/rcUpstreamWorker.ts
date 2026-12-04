@@ -121,9 +121,11 @@ export function createRcUpstreamWorker(ports: RcUpstreamPorts, loginHeaders: Rea
     bridge: async (sessionId) => {
       const parsed = expectOk(await ports.request({ method: "POST", path: `${SESSIONS_PATH}/${sessionId}/bridge`, headers: { ...loginHeaders, "content-type": "application/json" }, body: "{}" }), "bridging a session");
       const jwt = isRecord(parsed) ? parsed.worker_jwt : undefined;
-      const epoch = isRecord(parsed) ? parsed.worker_epoch : undefined;
+      // The service sends the epoch as a decimal string; a worker carries it back as a number.
+      const rawEpoch = isRecord(parsed) ? parsed.worker_epoch : undefined;
+      const epoch = typeof rawEpoch === "string" && rawEpoch.trim() !== "" ? Number(rawEpoch) : rawEpoch;
       const expires = isRecord(parsed) ? parsed.expires_in : undefined;
-      if (typeof jwt !== "string" || typeof epoch !== "number" || typeof expires !== "number") {
+      if (typeof jwt !== "string" || typeof epoch !== "number" || !Number.isFinite(epoch) || typeof expires !== "number") {
         throw new Error("the upstream answered a bridge without a worker JWT, epoch and expiry");
       }
       return { workerJwt: jwt, workerEpoch: epoch, expiresInSeconds: expires };

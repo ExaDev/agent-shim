@@ -44,6 +44,14 @@ const LOGIN = { authorization: "Bearer login-token", "anthropic-version": "2023-
 const CLIENT = { "anthropic-version": "2023-06-01" };
 
 describe("createRcUpstreamWorker", () => {
+  it("reads the worker epoch the service sends as a decimal string into a number", async () => {
+    const { ports } = fakePorts({
+      "POST /v1/code/sessions/cse_1/bridge": { status: OK, body: JSON.stringify({ worker_jwt: "jwt-1", worker_epoch: String(WORKER_EPOCH), expires_in: EXPIRES_IN_SECONDS }) },
+    });
+    const worker = createRcUpstreamWorker(ports, { authorization: "Bearer login" }, {});
+    expect(await worker.bridge("cse_1")).toEqual({ workerJwt: "jwt-1", workerEpoch: WORKER_EPOCH, expiresInSeconds: EXPIRES_IN_SECONDS });
+  });
+
   it("creates and bridges a session under the login, then speaks as the worker under the JWT", async () => {
     const { ports, seen } = fakePorts({
       "POST /v1/code/sessions": { status: OK, body: JSON.stringify({ session: { id: "cse_1" } }) },
