@@ -61,6 +61,12 @@ describe("mcpCallOf", () => {
     expect(mcpCallOf(call("unpin_artifact", { slug: "abc" }))).toEqual({ kind: "slug", slug: "abc" });
   });
 
+  it("reads the slug of any tool that carries one, whatever its name", () => {
+    for (const tool of ["read_artifact", "get_artifact", "edit_version", "list_files", "db_write", "read_comments", "delete_artifact", "watch", "create_from_type"]) {
+      expect(mcpCallOf(call(tool, { slug: "abc" })), tool).toEqual({ kind: "slug", slug: "abc" });
+    }
+  });
+
   it("leaves a publish with no slug, other tools and other methods on the session's own login", () => {
     expect(mcpCallOf(call("publish_version", { content: "x" }))).toEqual({ kind: "other" });
     expect(mcpCallOf(call("list_types", {}))).toEqual({ kind: "other" });

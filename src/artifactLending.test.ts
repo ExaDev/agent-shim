@@ -11,7 +11,9 @@ const HOST = "api.anthropic.com";
 const TOKEN = "work-token";
 const OWN_AUTH = "Bearer own-tok";
 const HOME_AUTH = "Bearer home-tok";
+const AWAY_AUTH = "Bearer away-tok";
 const HOME: ArtifactLender = { id: "home", name: "home" };
+const AWAY: ArtifactLender = { id: "away", name: "away" };
 
 /** A request as the connect surface hands it to the hook: a body stream carrying the headers, method and target. */
 class FakeRequest extends Readable {
@@ -55,7 +57,7 @@ function build(options: { readonly lenders?: readonly ArtifactLender[]; readonly
   const rewrite = artifactAuthorizationRewriter({
     identityOfToken: (token) => (token === TOKEN ? "work" : undefined),
     lenders: (borrowerId) => (borrowerId === "work" ? (options.lenders ?? [HOME]) : []),
-    bearerOf: async (id) => await Promise.resolve(options.unreadable?.includes(id) === true ? undefined : id === "home" ? "home-tok" : undefined),
+    bearerOf: async (id) => await Promise.resolve(options.unreadable?.includes(id) === true ? undefined : id === "home" ? "home-tok" : id === "away" ? "away-tok" : undefined),
     http: fake.http,
     nameOf: (id) => id,
     onLent: (event) => {
@@ -65,7 +67,6 @@ function build(options: { readonly lenders?: readonly ArtifactLender[]; readonly
   return { rewrite, calls: fake.calls };
 }
 
-const owned = (owner: boolean): { status: number; text: string } => ({ status: 200, text: JSON.stringify({ owned: owner }) });
 const mcpCall = (name: string, args: unknown): string => JSON.stringify({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } });
 /** A `list_artifacts` answer as the service sends it: a banner block, then one text block holding the list as JSON under `artifacts`, and no `structuredContent`. */
 const liveListResult = (frames: readonly unknown[]): { readonly content: readonly { readonly type: string; readonly text: string }[] } => ({
@@ -75,6 +76,9 @@ const liveListResult = (frames: readonly unknown[]): { readonly content: readonl
   ],
 });
 const listBody = (frames: readonly unknown[]): string => JSON.stringify({ jsonrpc: "2.0", id: 7, result: liveListResult(frames) });
+/** What a login answers when the door asks it for its whole artifact list. */
+const served = (frames: readonly unknown[]): { status: number; text: string } => ({ status: 200, text: listBody(frames) });
+const MCP_LIST = "POST /api/artifacts/mcp";
 /** The slugs a list answer's list block names, in order. */
 const listedSlugs = (answerBody: unknown): unknown => {
   const content: unknown = typeof answerBody === "object" && answerBody !== null && "result" in answerBody && typeof answerBody.result === "object" && answerBody.result !== null && "content" in answerBody.result ? answerBody.result.content : undefined;
@@ -99,14 +103,14 @@ describe("artifactAuthorizationRewriter", () => {
 
   it("sends a path-named artifact the lender owns on the lender's bearer, and tells the lend log by names", async () => {
     const events: LentRequest[] = [];
-    const { rewrite } = build({ events, answers: { [`GET /api/frame/read/abc ${HOME_AUTH}`]: owned(true), [`GET /api/frame/read/abc ${OWN_AUTH}`]: owned(false) } });
+    const { rewrite } = build({ events, answers: { [`${MCP_LIST} ${OWN_AUTH}`]: served([]), [`${MCP_LIST} ${HOME_AUTH}`]: served([{ slug: "abc", rel: "mine" }]) } });
     expect(await rewrite(HOST, request("GET", "/api/frame/abc?via=cli"), TOKEN)).toEqual({ authorization: HOME_AUTH, url: "/api/frame/abc?via=cli" });
     expect(events).toEqual([{ surface: "artifacts", borrower: "work", lender: "home" }]);
     expect(JSON.stringify(events)).not.toContain("home-tok");
   });
 
   it("leaves the session's own artifact untouched and asks no lender twice about a slug it has decided", async () => {
-    const { rewrite, calls } = build({ answers: { [`GET /api/frame/read/mine ${OWN_AUTH}`]: owned(true) } });
+    const { rewrite, calls } = build({ answers: { [`${MCP_LIST} ${OWN_AUTH}`]: served([{ slug: "mine", rel: "mine" }]), [`${MCP_LIST} ${HOME_AUTH}`]: served([]) } });
     expect(await rewrite(HOST, request("GET", "/api/frame/mine"), TOKEN)).toBeUndefined();
     const asked = calls.length;
     expect(await rewrite(HOST, request("GET", "/api/frame/mine"), TOKEN)).toBeUndefined();
@@ -114,13 +118,13 @@ describe("artifactAuthorizationRewriter", () => {
   });
 
   it("keeps a slug nobody owns on the session's own login", async () => {
-    const { rewrite } = build({});
+    const { rewrite } = build({ answers: { [`${MCP_LIST} ${OWN_AUTH}`]: served([]), [`${MCP_LIST} ${HOME_AUTH}`]: served([]) } });
     expect(await rewrite(HOST, request("GET", "/api/frame/unknown"), TOKEN)).toBeUndefined();
   });
 
   it("stops lending once the grant is gone, even for a slug it had decided", async () => {
     let granted = true;
-    const fake = fakeHttp({ [`GET /api/frame/read/abc ${HOME_AUTH}`]: owned(true) });
+    const fake = fakeHttp({ [`${MCP_LIST} ${OWN_AUTH}`]: served([]), [`${MCP_LIST} ${HOME_AUTH}`]: served([{ slug: "abc", rel: "mine" }]) });
     const rewrite = artifactAuthorizationRewriter({ identityOfToken: () => "work", lenders: () => (granted ? [HOME] : []), bearerOf: async () => await Promise.resolve("home-tok"), http: fake.http, nameOf: (id) => id });
     expect(await rewrite(HOST, request("GET", "/api/frame/abc"), TOKEN)).toEqual({ authorization: HOME_AUTH, url: "/api/frame/abc" });
     granted = false;
@@ -129,7 +133,7 @@ describe("artifactAuthorizationRewriter", () => {
 
   it("refuses a request for a lender's artifact when the lender's login cannot be read, naming it", async () => {
     const lines: string[] = [];
-    const fake = fakeHttp({ [`GET /api/frame/read/abc ${HOME_AUTH}`]: owned(true) });
+    const fake = fakeHttp({ [`${MCP_LIST} ${OWN_AUTH}`]: served([]), [`${MCP_LIST} ${HOME_AUTH}`]: served([{ slug: "abc", rel: "mine" }]) });
     let usable = true;
     const rewrite = artifactAuthorizationRewriter({ identityOfToken: () => "work", lenders: () => [HOME], bearerOf: async () => await Promise.resolve(usable ? "home-tok" : undefined), http: fake.http, nameOf: (id) => id, log: (line) => {
         lines.push(line);
@@ -143,7 +147,7 @@ describe("artifactAuthorizationRewriter", () => {
   });
 
   it("reads a JSON body for the slug and hands the body back with the owner's bearer", async () => {
-    const { rewrite } = build({ answers: { [`GET /api/frame/read/abc ${HOME_AUTH}`]: owned(true) } });
+    const { rewrite } = build({ answers: { [`${MCP_LIST} ${OWN_AUTH}`]: served([]), [`${MCP_LIST} ${HOME_AUTH}`]: served([{ slug: "abc", rel: "mine" }]) } });
     const body = JSON.stringify({ slug: "abc", verb: "write", args: { path: "x" } });
     const rewritten = await rewrite(HOST, request("POST", "/api/frame/db/agent", body), TOKEN);
     expect(rewritten).toMatchObject({ authorization: HOME_AUTH, url: "/api/frame/db/agent" });
@@ -159,7 +163,7 @@ describe("artifactAuthorizationRewriter", () => {
   });
 
   it("routes an MCP tool that names a lender's artifact to the lender, and the others to the session", async () => {
-    const { rewrite } = build({ answers: { [`GET /api/frame/read/abc ${HOME_AUTH}`]: owned(true) } });
+    const { rewrite } = build({ answers: { [`${MCP_LIST} ${OWN_AUTH}`]: served([]), [`${MCP_LIST} ${HOME_AUTH}`]: served([{ slug: "abc", rel: "mine" }]) } });
     expect(await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("publish_version", { slug: "abc", content: "c" })), TOKEN)).toMatchObject({ authorization: HOME_AUTH });
     expect(await rewrite(HOST, request("POST", "/api/artifacts/mcp", JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" })), TOKEN)).toMatchObject({ authorization: OWN_AUTH });
   });
@@ -178,7 +182,6 @@ describe("artifactAuthorizationRewriter", () => {
       answers: {
         [`POST /api/artifacts/mcp ${OWN_AUTH}`]: { status: 200, text: listBody([own]) },
         [`POST /api/artifacts/mcp ${HOME_AUTH}`]: { status: 200, text: listBody([theirs]) },
-        [`GET /api/frame/read/abc ${HOME_AUTH}`]: owned(true),
       },
     });
     const answered = await rewrite(HOST, request("POST", "/api/artifacts/mcp", body), TOKEN);
@@ -221,6 +224,69 @@ describe("artifactAuthorizationRewriter", () => {
     const answered = await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("list_artifacts", {})), TOKEN);
     expect(answered).toMatchObject({ answer: { status: 200 } });
     expect(answered !== undefined && "answer" in answered ? answered.answer.body.toString("utf8") : undefined).toBe("event: message\n");
+  });
+
+  const lendersLists = (home: readonly unknown[], own: readonly unknown[] = [], away?: readonly unknown[]): Record<string, { status: number; text: string }> => ({
+    [`${MCP_LIST} ${OWN_AUTH}`]: served(own),
+    [`${MCP_LIST} ${HOME_AUTH}`]: served(home),
+    ...(away === undefined ? {} : { [`${MCP_LIST} ${AWAY_AUTH}`]: served(away) }),
+  });
+
+  it("routes every artifact MCP tool that carries a slug to the artifact's owner, whatever the tool is called", async () => {
+    const { rewrite } = build({ answers: lendersLists([{ slug: "abc", rel: "mine" }]) });
+    for (const tool of ["read_artifact", "get_artifact", "edit_version", "list_files", "read_file", "db_write", "db_query", "read_comments", "delete_artifact", "watch"]) {
+      expect(await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall(tool, { slug: "abc" })), TOKEN), tool).toMatchObject({ authorization: HOME_AUTH });
+    }
+  });
+
+  it("finds a lender's artifact from the logins' own lists and never asks the frame routes", async () => {
+    const { rewrite, calls } = build({ answers: lendersLists([{ slug: "abc", rel: "mine" }]) });
+    await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("read_artifact", { slug: "abc" }), { "mcp-name": "read_artifact", accept: "application/json" }), TOKEN);
+    expect(calls.some((call) => call.path.startsWith("/api/frame/"))).toBe(false);
+    const listings = calls.filter((call) => call.path === "/api/artifacts/mcp");
+    expect(listings.map((call) => call.headers.authorization)).toEqual(expect.arrayContaining([HOME_AUTH, OWN_AUTH]));
+    expect(listings).toHaveLength(2);
+    for (const listing of listings) {
+      expect(listing.headers).toMatchObject({ "mcp-method": "tools/call", "mcp-name": "list_artifacts", accept: "application/json, text/event-stream" });
+      expect(JSON.parse(listing.body ?? "")).toMatchObject({ method: "tools/call", params: { name: "list_artifacts", arguments: { limit: 500 } } });
+    }
+  });
+
+  it("keeps an artifact the session lists on its own login even when a lender lists it as shared", async () => {
+    const { rewrite } = build({ answers: lendersLists([{ slug: "abc", rel: "shared" }], [{ slug: "abc", rel: "mine" }]) });
+    expect(await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("read_artifact", { slug: "abc" })), TOKEN)).toMatchObject({ authorization: OWN_AUTH });
+  });
+
+  it("prefers the lender that owns an artifact over a lender it was only shared with", async () => {
+    const { rewrite } = build({ lenders: [AWAY, HOME], answers: lendersLists([{ slug: "abc", rel: "mine" }], [], [{ slug: "abc", rel: "shared" }]) });
+    expect(await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("read_artifact", { slug: "abc" })), TOKEN)).toMatchObject({ authorization: HOME_AUTH });
+  });
+
+  it("falls back to a lender that lists an artifact only as shared when the session does not list it", async () => {
+    const { rewrite } = build({ answers: lendersLists([{ slug: "abc", rel: "shared" }]) });
+    expect(await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("read_artifact", { slug: "abc" })), TOKEN)).toMatchObject({ authorization: HOME_AUTH });
+  });
+
+  it("leaves a type's slug, which no list names, on the session's own login", async () => {
+    const { rewrite } = build({ answers: lendersLists([{ slug: "abc", rel: "mine" }]) });
+    expect(await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("create_from_type", { slug: "some-type", title: "t" })), TOKEN)).toMatchObject({ authorization: OWN_AUTH });
+  });
+
+  it("lists the logins once for several requests about unknown slugs at the same time", async () => {
+    const { rewrite, calls } = build({ answers: lendersLists([{ slug: "a", rel: "mine" }, { slug: "b", rel: "mine" }]) });
+    const answers = await Promise.all(["a", "b", "c"].map(async (slug) => await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("read_artifact", { slug })), TOKEN)));
+    expect(answers.map((answer) => (answer !== undefined && "authorization" in answer ? answer.authorization : undefined))).toEqual([HOME_AUTH, HOME_AUTH, OWN_AUTH]);
+    expect(calls.filter((call) => call.path === "/api/artifacts/mcp")).toHaveLength(2);
+  });
+
+  it("takes an artifact to be the session's own, and says so, when the session's own list cannot be read", async () => {
+    const lines: string[] = [];
+    const fake = fakeHttp({ [`${MCP_LIST} ${HOME_AUTH}`]: served([{ slug: "abc", rel: "mine" }]) });
+    const rewrite = artifactAuthorizationRewriter({ identityOfToken: () => "work", lenders: () => [HOME], bearerOf: async () => await Promise.resolve("home-tok"), http: fake.http, nameOf: (id) => id, log: (line) => {
+        lines.push(line);
+      } });
+    expect(await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("read_artifact", { slug: "abc" })), TOKEN)).toMatchObject({ authorization: OWN_AUTH });
+    expect(lines.join("\n")).toContain("could not be read");
   });
 });
 

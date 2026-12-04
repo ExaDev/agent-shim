@@ -1,6 +1,6 @@
 import type { IncomingMessage } from "node:http";
 
-import { artifactRouteOf, mcpCallOf, slugOfFrameBody } from "./artifactRoutes";
+import { ARTIFACTS_MCP_PATH, LIST_ARTIFACTS_TOOL, artifactRouteOf, mcpCallOf, slugOfFrameBody } from "./artifactRoutes";
 import type { ForwardedAnswer, ForwardedRewrite } from "./frontdoor/connect";
 import { HTTP_STATUS } from "./codex/http";
 import type { LentRequest } from "./toolSurfaceAuth";
@@ -20,6 +20,20 @@ const OWNER_CACHE_PER_BORROWER = 1024;
 
 /** How long the door waits on one lender's own answer before leaving that lender out of a merged list. */
 const LENDER_CALL_TIMEOUT_MS = 8000;
+
+/** The biggest unpaged page `list_artifacts` gives, and so the size of the unfiltered listing the door asks every login for to learn who owns what. An artifact past it is not found, so it stays with the session's own login. */
+const DISCOVERY_LIST_LIMIT = 500;
+
+/** What the door's own `list_artifacts` calls send when the client's request carries no such header (a REST request has no MCP headers at all). */
+const DISCOVERY_MCP_PROTOCOL = "2025-06-18";
+const DISCOVERY_ANTHROPIC_VERSION = "2023-06-01";
+const DISCOVERY_ANTHROPIC_BETA = "oauth-2025-04-20";
+
+/** The `Accept` the MCP route insists on: it answers 400 unless both types are named. */
+const DISCOVERY_ACCEPT = "application/json, text/event-stream";
+
+/** The call that asks one login for its whole artifact list. */
+const DISCOVERY_LIST_BODY = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: LIST_ARTIFACTS_TOOL, arguments: { limit: DISCOVERY_LIST_LIMIT } } });
 
 /** The request headers an artifact call is replayed with to a lender: the client's own descriptive headers, never its credential, its framing or its connection. */
 const REPLAYED_HEADERS: readonly string[] = ["accept", "anthropic-beta", "anthropic-version", "content-type", "user-agent"];
@@ -91,6 +105,20 @@ function replayedHeaders(request: IncomingMessage, authorization: string): Reado
   return headers;
 }
 
+/** The headers of a `list_artifacts` call the door makes for itself under `authorization`: the client's descriptive headers, but the MCP headers always describe this call, since the client's may name another tool or be absent. */
+function discoveryHeaders(request: IncomingMessage, authorization: string): Readonly<Record<string, string>> {
+  return {
+    "anthropic-version": DISCOVERY_ANTHROPIC_VERSION,
+    "anthropic-beta": DISCOVERY_ANTHROPIC_BETA,
+    "mcp-protocol-version": DISCOVERY_MCP_PROTOCOL,
+    ...replayedHeaders(request, authorization),
+    accept: DISCOVERY_ACCEPT,
+    "content-type": "application/json",
+    "mcp-method": "tools/call",
+    "mcp-name": LIST_ARTIFACTS_TOOL,
+  };
+}
+
 /** The body of `request` read whole, or "too-large" once it passes `capBytes`. */
 async function readBoundedBody(request: IncomingMessage, capBytes: number): Promise<Buffer | "too-large"> {
   const declared = Number(request.headers["content-length"]);
@@ -146,6 +174,11 @@ function framesOf(body: unknown): ListedFrames | undefined {
   return undefined;
 }
 
+/** Whether a listed frame is one its lister owns, as opposed to one shared with it. */
+function ownedByLister(frame: unknown): boolean {
+  return fieldOf(frame, "rel") === "mine";
+}
+
 /** The slug a listed frame carries, or undefined. */
 function slugOfFrame(frame: unknown): string | undefined {
   const slug = fieldOf(frame, "slug");
@@ -198,10 +231,11 @@ export type ArtifactRewriteResult = ForwardedRewrite | ForwardedAnswer | undefin
 /**
  * The hook `startConnectServer` calls for every non-routed request on an intercepted host, answering only for the artifact service on a launch whose identity holds an `artifacts` grant from at least one lender; undefined for everything else, with no body read, so a session with no lender is untouched.
  *
- * For a request that names one artifact (in its path, its JSON body or an MCP tool's arguments) the artifact's owner decides the bearer: the session's own login for its own artifacts, a lender's for the lender's, found by asking each login whether it owns the slug (`GET /api/frame/read/{slug}` answers `owned`) and remembered. A `list_artifacts` call is answered with the lenders' lists folded into the session's own, the borrower's entry winning a duplicated slug. Anything that creates an artifact (`deploy/prepare`, a publish of an unseen slug) stays on the session's own login. A lender whose login cannot be read refuses a request for that lender's artifact (naming it) and is left out of a list, each logged by name.
+ * For a request that names one artifact (in its path, its JSON body or any artifacts MCP tool's `slug` argument) the artifact's owner decides the bearer: the session's own login for its own artifacts, a lender's for the lender's, found from the logins' own artifact lists (the frame routes answer only the real client, so they cannot be asked) and remembered. A `list_artifacts` call is answered with the lenders' lists folded into the session's own, the borrower's entry winning a duplicated slug. Anything that creates an artifact (`deploy/prepare`, a publish of an unseen slug) stays on the session's own login. A lender whose login cannot be read refuses a request for that lender's artifact (naming it) and is left out of a list, each logged by name.
  */
 export function artifactAuthorizationRewriter(deps: ArtifactLendingDeps): (host: string, request: IncomingMessage, tunnelToken: string | undefined) => Promise<ArtifactRewriteResult> {
   const owners = new OwnerCache();
+  const discovering = new Map<string, Promise<void>>();
 
   const lend = (borrowerId: string, lender: ArtifactLender): void => {
     deps.onLent?.({ surface: "artifacts", borrower: deps.nameOf(borrowerId), lender: lender.name });
@@ -226,25 +260,72 @@ export function artifactAuthorizationRewriter(deps: ArtifactLendingDeps): (host:
     return bearer === undefined ? undefined : `Bearer ${bearer}`;
   };
 
-  /** The identity id that owns `slug`: the first login (the session's own, then each lender) that answers `owned`, else the session itself. */
-  const ownerOf = async (borrowerId: string, lenders: readonly ArtifactLender[], slug: string, request: IncomingMessage, ownAuthorization: string): Promise<string> => {
-    const cached = owners.get(borrowerId, slug);
-    if (cached !== undefined && (cached === borrowerId || lenders.some((lender) => lender.id === cached))) {
-      return cached;
+  /** The frames of one login's own unfiltered artifact list, or undefined when the call failed or answered another shape. */
+  const listedFrames = async (request: IncomingMessage, authorization: string): Promise<readonly unknown[] | undefined> => {
+    const answered = await call({ method: "POST", path: ARTIFACTS_MCP_PATH, headers: discoveryHeaders(request, authorization), body: DISCOVERY_LIST_BODY });
+    return framesOf(answered?.status === HTTP_STATUS.ok ? parsedJson(answered.text) : undefined)?.frames;
+  };
+
+  /**
+   * Learns who owns what from the logins' own lists, never from the frame routes (they answer only the real client): an artifact on the session's own list is its own; otherwise the lender that lists it as its own, else any lender that lists it (one it was shared with). Every slug found is remembered.
+   */
+  const discover = async (borrowerId: string, lenders: readonly ArtifactLender[], request: IncomingMessage, ownAuthorization: string): Promise<void> => {
+    const own = await listedFrames(request, ownAuthorization);
+    if (own === undefined) {
+      deps.log?.(`artifacts: ${deps.nameOf(borrowerId)}'s own artifact list could not be read, so an artifact it asked for is taken to be its own`);
+      return;
     }
-    const path = `/api/frame/read/${encodeURIComponent(slug)}`;
-    const candidates = [{ id: borrowerId, authorization: ownAuthorization }, ...(await Promise.all(lenders.map(async (lender) => ({ id: lender.id, authorization: await bearerHeader(lender.id) }))))];
-    const answers = await Promise.all(
-      candidates.map(async (candidate) => {
-        if (candidate.authorization === undefined) {
-          return false;
+    const claimed = new Map<string, string>();
+    for (const frame of own) {
+      const slug = slugOfFrame(frame);
+      if (slug !== undefined) {
+        claimed.set(slug, borrowerId);
+      }
+    }
+    const listings = await Promise.all(
+      lenders.map(async (lender) => {
+        const authorization = await bearerHeader(lender.id);
+        if (authorization === undefined) {
+          deps.log?.(`artifacts: ${lender.name}'s login cannot be read right now, so its artifacts are not looked for in ${deps.nameOf(borrowerId)}'s requests`);
+          return { lender, frames: [] };
         }
-        const answered = await call({ method: "GET", path, headers: replayedHeaders(request, candidate.authorization) });
-        return answered?.status === HTTP_STATUS.ok && fieldOf(parsedJson(answered.text), "owned") === true;
+        return { lender, frames: (await listedFrames(request, authorization)) ?? [] };
       }),
     );
-    const owned = candidates.find((_candidate, index) => answers[index] === true);
-    const owner = owned?.id ?? borrowerId;
+    for (const onlyOwned of [true, false]) {
+      for (const { lender, frames } of listings) {
+        for (const frame of frames) {
+          const slug = slugOfFrame(frame);
+          if (slug !== undefined && !claimed.has(slug) && (!onlyOwned || ownedByLister(frame))) {
+            claimed.set(slug, lender.id);
+          }
+        }
+      }
+    }
+    for (const [slug, owner] of claimed) {
+      owners.set(borrowerId, slug, owner);
+    }
+  };
+
+  /** The identity id that owns `slug`: the remembered owner while it is still the session or a lender, else whoever the logins' lists say owns it, else the session itself. One listing at a time per borrower serves every request waiting on an unknown slug. */
+  const ownerOf = async (borrowerId: string, lenders: readonly ArtifactLender[], slug: string, request: IncomingMessage, ownAuthorization: string): Promise<string> => {
+    const usable = (owner: string | undefined): owner is string => owner !== undefined && (owner === borrowerId || lenders.some((lender) => lender.id === owner));
+    const cached = owners.get(borrowerId, slug);
+    if (usable(cached)) {
+      return cached;
+    }
+    const running = discovering.get(borrowerId);
+    const listing =
+      running ??
+      discover(borrowerId, lenders, request, ownAuthorization).finally(() => {
+        discovering.delete(borrowerId);
+      });
+    if (running === undefined) {
+      discovering.set(borrowerId, listing);
+    }
+    await listing;
+    const found = owners.get(borrowerId, slug);
+    const owner = usable(found) ? found : borrowerId;
     owners.set(borrowerId, slug, owner);
     return owner;
   };
@@ -274,8 +355,17 @@ export function artifactAuthorizationRewriter(deps: ArtifactLendingDeps): (host:
     }
     const verbatim: ForwardedAnswer = { answer: { status: own.status, headers: { "content-type": own.headers["content-type"] ?? "application/json" }, body: Buffer.from(own.text, "utf8") } };
     const ownBody = own.status === HTTP_STATUS.ok ? parsedJson(own.text) : undefined;
-    if (framesOf(ownBody) === undefined) {
+    const ownListed = framesOf(ownBody);
+    if (ownListed === undefined) {
       return verbatim;
+    }
+    const ownSlugs = new Set<string>();
+    for (const frame of ownListed.frames) {
+      const slug = slugOfFrame(frame);
+      if (slug !== undefined) {
+        ownSlugs.add(slug);
+        owners.set(borrowerId, slug, borrowerId);
+      }
     }
     const lenderFrames: unknown[] = [];
     await Promise.all(
@@ -289,7 +379,8 @@ export function artifactAuthorizationRewriter(deps: ArtifactLendingDeps): (host:
         const frames = framesOf(answered?.status === HTTP_STATUS.ok ? parsedJson(answered.text) : undefined)?.frames ?? [];
         for (const frame of frames) {
           const slug = slugOfFrame(frame);
-          if (slug !== undefined) {
+          // Only a frame the lender owns fixes the owner: one shared with the lender may belong to anyone, the session included, and is settled by `discover`.
+          if (slug !== undefined && ownedByLister(frame) && !ownSlugs.has(slug)) {
             owners.set(borrowerId, slug, lender.id);
           }
         }

@@ -1,6 +1,7 @@
 /** The host and path prefixes of the artifact service, as `docs/claude-code-service-contracts.md` records them. */
 const FRAME_PREFIX = "/api/frame/";
-const ARTIFACTS_MCP_PATH = "/api/artifacts/mcp";
+/** The artifacts MCP server's path. */
+export const ARTIFACTS_MCP_PATH = "/api/artifacts/mcp";
 
 /**
  * The first path segments under `/api/frame/` that name an operation rather than an artifact, so `GET /api/frame/contract/latest` is never read as a slug. The segments `content` and `perm` are followed by the slug (the content route and the sharing route), and `read` likewise.
@@ -8,11 +9,8 @@ const ARTIFACTS_MCP_PATH = "/api/artifacts/mcp";
 const SLUG_AFTER_SEGMENTS: ReadonlySet<string> = new Set(["read", "content", "perm"]);
 const OPERATION_SEGMENTS: ReadonlySet<string> = new Set(["contract", "deploy", "track", "db", "sync", ...SLUG_AFTER_SEGMENTS]);
 
-/** The MCP tools that name one artifact by `slug` in their arguments. */
-const MCP_TOOLS_WITH_SLUG: ReadonlySet<string> = new Set(["pin_artifact", "unpin_artifact", "publish_version"]);
-
 /** The one MCP tool that lists artifacts, whose answer is merged across the borrower and its lenders. */
-const LIST_ARTIFACTS_TOOL = "list_artifacts";
+export const LIST_ARTIFACTS_TOOL = "list_artifacts";
 
 /** What an artifact-service request is, decided from its method and target alone. */
 export type ArtifactRoute =
@@ -96,9 +94,9 @@ export function slugOfFrameBody(text: string): string | undefined {
 export type McpCall =
   /** A `tools/call` of `list_artifacts`. */
   | { readonly kind: "list" }
-  /** A `tools/call` of a tool that names one artifact. */
+  /** A `tools/call` whose arguments carry a `slug`. Almost every tool the service has takes one (read, edit, files, database, comments, assets, pinning, watching), so the tool's name is never consulted; a slug that no login lists as an artifact (a type's slug, as `create_from_type` and `describe_type` take) simply stays with the session's own login. */
   | { readonly kind: "slug"; readonly slug: string }
-  /** Anything else (initialize, tools/list, a tool naming no artifact), left on the session's own login. */
+  /** Anything else (initialize, tools/list, a tool with no slug argument), left on the session's own login. */
   | { readonly kind: "other" };
 
 /** Reads a JSON-RPC body sent to the artifacts MCP server. */
@@ -113,5 +111,5 @@ export function mcpCallOf(text: string): McpCall {
     return { kind: "list" };
   }
   const slug = fieldOf(fieldOf(params, "arguments"), "slug");
-  return typeof name === "string" && MCP_TOOLS_WITH_SLUG.has(name) && typeof slug === "string" && slug !== "" ? { kind: "slug", slug } : { kind: "other" };
+  return typeof name === "string" && typeof slug === "string" && slug !== "" ? { kind: "slug", slug } : { kind: "other" };
 }
