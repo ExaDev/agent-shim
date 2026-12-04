@@ -29,6 +29,7 @@ pub mod project_path;
 pub mod reader;
 pub mod record;
 pub mod render;
+pub mod resolve;
 pub mod sanitise;
 pub mod session;
 pub mod session_format;

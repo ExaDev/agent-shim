@@ -45,6 +45,7 @@ use agent_shim_core::ports::{EntryKind, FileRange, Ports};
 use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_path};
 use agent_shim_core::reader::read_transcript;
 use agent_shim_core::render::{RenderInput, render_statusline_block};
+use agent_shim_core::resolve;
 use agent_shim_core::sanitise::{
     bounded_visible_words, sanitise_display_text, strip_escape_sequences, visible_display_text,
 };
@@ -144,6 +145,14 @@ fn registered(name: &str) -> bool {
             | "renderBlock"
             | "enrichPayload"
             | "widthsOf"
+            | "encodeProjectPath"
+            | "splitOnWildcards"
+            | "expandHome"
+            | "encodeProjectPattern"
+            | "detectEncodingAmbiguity"
+            | "detectEncodingAmbiguity.hasReason"
+            | "detectEncodingAmbiguity.byReason"
+            | "detectEncodingAmbiguity.firstDetailContains"
             | "contextFrameScript"
             | "customLine"
             | "readTranscriptScript"
@@ -596,6 +605,82 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 json!(layout_header(&texts, width, separator))
             } else {
                 json!(pack_lines(&texts, width, separator))
+            })
+        }
+        "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
+            args.first()?.as_str()?
+        ))),
+        "splitOnWildcards" => Some(Value::Array(
+            resolve::projects::split_on_wildcards(args.first()?.as_str()?)
+                .into_iter()
+                .map(|piece| match piece {
+                    resolve::projects::PatternFragment::Literal(text) => {
+                        json!({ "kind": "literal", "text": text })
+                    }
+                    resolve::projects::PatternFragment::Wildcard(token) => {
+                        json!({ "kind": "wildcard", "text": token })
+                    }
+                })
+                .collect(),
+        )),
+        "expandHome" => Some(json!(resolve::projects::expand_home(
+            args.first()?.as_str()?,
+            args.get(1)?.as_str()?
+        ))),
+        "encodeProjectPattern" => Some(
+            match resolve::projects::encode_project_pattern(
+                args.first()?.as_str()?,
+                args.get(1)?.as_str()?,
+            ) {
+                Ok(encoded) => json!(encoded),
+                Err(error) => {
+                    json!({ "$throws": { "name": "UnrootedProjectPathError", "message": error.message() } })
+                }
+            },
+        ),
+        "detectEncodingAmbiguity"
+        | "detectEncodingAmbiguity.hasReason"
+        | "detectEncodingAmbiguity.byReason"
+        | "detectEncodingAmbiguity.firstDetailContains" => {
+            let strings = |value: &Value| -> Option<Vec<String>> {
+                value
+                    .as_array()?
+                    .iter()
+                    .map(|item| item.as_str().map(str::to_owned))
+                    .collect()
+            };
+            let fragments = strings(args.first()?)?;
+            let home = args.get(1)?.as_str()?;
+            let (existing, wanted) = match name {
+                "detectEncodingAmbiguity.firstDetailContains" => {
+                    (Some(strings(args.get(2)?)?), args.get(3)?.as_str())
+                }
+                _ => (None, args.get(2).and_then(Value::as_str)),
+            };
+            let found =
+                resolve::projects::detect_encoding_ambiguity(&fragments, home, existing.as_deref());
+            let of_reason = |found: &[resolve::projects::EncodingAmbiguity]| {
+                found
+                    .iter()
+                    .filter(|item| item.to_json()["reason"].as_str() == wanted)
+                    .count()
+            };
+            Some(match name {
+                "detectEncodingAmbiguity" => Value::Array(
+                    found
+                        .iter()
+                        .map(resolve::projects::EncodingAmbiguity::to_json)
+                        .collect(),
+                ),
+                "detectEncodingAmbiguity.hasReason" => json!(of_reason(&found) > 0),
+                "detectEncodingAmbiguity.byReason" => Value::Array(
+                    found
+                        .iter()
+                        .map(resolve::projects::EncodingAmbiguity::to_json)
+                        .filter(|item| item["reason"].as_str() == wanted)
+                        .collect(),
+                ),
+                _ => json!(found.first()?.detail.contains(wanted?)),
             })
         }
         "widthsOf" => {
@@ -1089,6 +1174,30 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
     }
 }
 
+/// The part of a result a step's `select` follows into: each key is a field of an object or an index of an array, and a result that stands for a raised error is compared whole. None when a key leads nowhere.
+fn selected(result: &Value, select: &Value) -> Option<Value> {
+    let Some(keys) = select.as_array() else {
+        return Some(result.clone());
+    };
+    if result.get("$throws").is_some() {
+        return Some(result.clone());
+    }
+    let mut at = result.clone();
+    for key in keys {
+        at = match key {
+            Value::String(name) if name == "length" && at.is_array() => json!(at.as_array()?.len()),
+            Value::String(name) if name == "length" && at.is_string() => {
+                json!(at.as_str()?.encode_utf16().count())
+            }
+            Value::String(name) if at.is_array() => at.get(name.parse::<usize>().ok()?)?.clone(),
+            Value::String(name) => at.get(name)?.clone(),
+            Value::Number(index) => at.get(usize::try_from(index.as_u64()?).ok()?)?.clone(),
+            _ => return None,
+        };
+    }
+    Some(at)
+}
+
 /// What a settings function gives: the value, or an object that stands for the error it raised.
 fn settings_result(result: Result<Value, SettingsError>) -> Value {
     match result {
@@ -1191,7 +1300,8 @@ fn main() -> ExitCode {
             for step in steps {
                 let function = step["fn"].as_str().unwrap_or("");
                 let args = step["args"].as_array().cloned().unwrap_or_default();
-                let actual = call(function, &args);
+                let actual =
+                    call(function, &args).and_then(|result| selected(&result, &step["select"]));
                 if !actual
                     .as_ref()
                     .is_some_and(|result| satisfies(&step["expect"], result))
