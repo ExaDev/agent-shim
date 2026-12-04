@@ -1,5 +1,6 @@
 //! The agent-shim command line: the table of every command, the argument parser that follows commander's rules, and the help it prints.
 
+pub mod entry;
 pub mod help;
 pub mod model;
 pub mod parse;

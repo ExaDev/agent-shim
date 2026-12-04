@@ -96,3 +96,75 @@ fn hands_every_command_it_does_not_implement_to_the_typescript() {
     assert_eq!(code, 1);
     assert!(stderr.contains("not implemented in this build"), "{stderr}");
 }
+
+/// A script that prints what it is handed, to stand in for the TypeScript executable.
+fn delegate_script(name: &str) -> std::path::PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let script = std::env::temp_dir().join(format!("agent-shim-{name}-{}.sh", std::process::id()));
+    std::fs::write(
+        &script,
+        "#!/bin/sh\necho \"args: $*\"\necho \"identity: $AGENT_SHIM_IDENTITY\"\n",
+    )
+    .expect("a script to delegate to");
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))
+        .expect("an executable script");
+    script
+}
+
+#[test]
+fn hands_a_command_over_with_the_old_variable_names_aliased() {
+    let script = delegate_script("aliased");
+    let (code, stdout, _) = run(
+        &["identity", "list"],
+        "",
+        &[
+            ("CLAUDE_USE_IDENTITY", "work"),
+            ("AGENT_SHIM_TS_EXECUTABLE", script.to_str().expect("a path")),
+        ],
+    );
+    let _ = std::fs::remove_file(&script);
+    assert_eq!(code, 0);
+    assert_eq!(stdout, "args: identity list\nidentity: work\n");
+}
+
+#[test]
+fn a_current_variable_wins_over_its_old_name() {
+    let script = delegate_script("current");
+    let (_, stdout, _) = run(
+        &["identity", "list"],
+        "",
+        &[
+            ("CLAUDE_USE_IDENTITY", "old"),
+            ("AGENT_SHIM_IDENTITY", "new"),
+            ("AGENT_SHIM_TS_EXECUTABLE", script.to_str().expect("a path")),
+        ],
+    );
+    let _ = std::fs::remove_file(&script);
+    assert!(stdout.ends_with("identity: new\n"), "{stdout}");
+}
+
+#[test]
+fn the_clients_own_command_is_handed_over_whole_without_being_parsed() {
+    use std::os::unix::fs::symlink;
+    let directory =
+        std::env::temp_dir().join(format!("agent-shim-claude-name-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).expect("a directory for the link");
+    let named_claude = directory.join("claude");
+    let _ = std::fs::remove_file(&named_claude);
+    symlink(env!("CARGO_BIN_EXE_agent-shim"), &named_claude).expect("a link named for the client");
+    let script = delegate_script("claude");
+    let output = Command::new(&named_claude)
+        .args(["--print", "hello"])
+        .env_clear()
+        .env("AGENT_SHIM_TS_EXECUTABLE", &script)
+        .output()
+        .expect("the link runs");
+    let _ = std::fs::remove_file(&script);
+    let _ = std::fs::remove_dir_all(&directory);
+    assert_eq!(output.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&output.stdout).starts_with("args: --print hello\n"),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}

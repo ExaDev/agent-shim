@@ -1,10 +1,10 @@
 //! The `statusline` command on the real machine: it reads the client's payload from standard input, answers it natively when it can, and otherwise hands the whole call to the TypeScript build.
 
-use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::entry::{DELEGATE_VARIABLE, delegate_target, environment};
 use agent_shim_core::headroom::{HeadroomGet, SocketTrust};
 use agent_shim_core::paths::{LayoutPaths, resolve_agent_shim_home};
 use agent_shim_core::statusline_command::{Machine, Outcome, run_statusline};
@@ -13,19 +13,9 @@ use agent_shim_host::{
     local_day, locale_of, memory_use, time_zone_of,
 };
 
-/// The environment variable naming the TypeScript executable a call is handed to when it is not answered natively.
-const DELEGATE_VARIABLE: &str = "AGENT_SHIM_TS_EXECUTABLE";
-
-fn environment() -> BTreeMap<String, String> {
-    std::env::vars_os()
-        .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)))
-        .collect()
-}
-
 /// Hands the call to the TypeScript executable with the same arguments and the standard input already read, exiting as it does.
 pub fn delegate(args: &[String], stdin: &[u8], reason: &str) -> ExitCode {
-    let Some(executable) = std::env::var_os(DELEGATE_VARIABLE).filter(|path| !path.is_empty())
-    else {
+    let Some(executable) = delegate_target() else {
         eprintln!(
             "agent-shim: this call needs the TypeScript implementation ({reason}), and this build has none: set {DELEGATE_VARIABLE} to its executable"
         );
@@ -33,6 +23,8 @@ pub fn delegate(args: &[String], stdin: &[u8], reason: &str) -> ExitCode {
     };
     let spawned = Command::new(&executable)
         .args(args)
+        .env_clear()
+        .envs(environment())
         .stdin(Stdio::piped())
         .spawn();
     let Ok(mut child) = spawned else {
@@ -120,24 +112,5 @@ pub fn run(args: &[String]) -> ExitCode {
             ExitCode::SUCCESS
         }
         Outcome::Delegate(reason) => delegate(args, &input, reason),
-    }
-}
-
-/// Hands a command this build does not implement to the TypeScript executable, which reads the terminal itself.
-pub fn delegate_command(args: &[String]) -> ExitCode {
-    let Some(executable) = std::env::var_os(DELEGATE_VARIABLE).filter(|path| !path.is_empty())
-    else {
-        eprintln!(
-            "agent-shim: `{}` is not implemented in this build, and no TypeScript executable is set in {DELEGATE_VARIABLE}",
-            args.join(" ")
-        );
-        return ExitCode::from(1);
-    };
-    match Command::new(&executable).args(args).status() {
-        Ok(status) => ExitCode::from(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1)),
-        Err(_) => {
-            eprintln!("agent-shim: cannot run {}", executable.to_string_lossy());
-            ExitCode::from(1)
-        }
     }
 }

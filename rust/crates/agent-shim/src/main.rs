@@ -3,13 +3,22 @@
 use std::io::Write;
 use std::process::ExitCode;
 
+use agent_shim::entry::{environment, hand_over, invoked_as_claude};
 use agent_shim::parse::{Outcome, parse};
 use agent_shim::statusline;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // The client's own command is the TypeScript's whole: its arguments are the client's, not this tool's.
+    if invoked_as_claude() {
+        return hand_over(
+            &args,
+            "launching the client is not implemented in this build",
+        );
+    }
+    let env = environment();
     match parse(&args, env!("CARGO_PKG_VERSION"), &|name| {
-        std::env::var(name).ok()
+        env.get(name).cloned()
     }) {
         Outcome::Stopped {
             stdout,
@@ -26,6 +35,12 @@ fn main() -> ExitCode {
         {
             statusline::run(&args)
         }
-        Outcome::Command(_) => statusline::delegate_command(&args),
+        Outcome::Command(parsed) => hand_over(
+            &args,
+            &format!(
+                "`{}` is not implemented in this build",
+                parsed.path.last().copied().unwrap_or("")
+            ),
+        ),
     }
 }

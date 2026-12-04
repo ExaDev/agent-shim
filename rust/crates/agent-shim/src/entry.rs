@@ -1,0 +1,90 @@
+//! How the binary is entered: the name it was invoked under, the environment with the old variable names aliased, and handing a call it does not implement to the TypeScript executable.
+
+use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::process::ExitCode;
+
+use agent_shim_core::legacy::{alias_legacy_env, is_invoked_as_claude};
+
+/// The environment variable naming the TypeScript executable a call is handed to when it is not answered natively.
+pub const DELEGATE_VARIABLE: &str = "AGENT_SHIM_TS_EXECUTABLE";
+
+/// The process's environment with each `CLAUDE_USE_*` variable also under its `AGENT_SHIM_*` name, unless that is set.
+pub fn environment() -> BTreeMap<String, String> {
+    let mut env: BTreeMap<String, String> = std::env::vars_os()
+        .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)))
+        .collect();
+    alias_legacy_env(&mut env);
+    env
+}
+
+/// The name the binary was invoked under: the last component of its first argument.
+pub fn invoked_name() -> String {
+    std::env::args_os()
+        .next()
+        .and_then(|path| {
+            std::path::Path::new(&path)
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        })
+        .unwrap_or_else(|| "agent-shim".to_owned())
+}
+
+/// Whether the binary was invoked as the client's own command, which launches the client under an identity.
+pub fn invoked_as_claude() -> bool {
+    is_invoked_as_claude(&invoked_name())
+}
+
+/// The TypeScript executable calls are handed to, when one is named.
+pub fn delegate_target() -> Option<OsString> {
+    std::env::var_os(DELEGATE_VARIABLE).filter(|path| !path.is_empty())
+}
+
+/// Replaces this process with the TypeScript executable: the same arguments, the aliased environment, and the name the binary was invoked under as its own, so what dispatches on the name sees the one it would have seen. The process id, the open descriptors and the signals are the TypeScript process's own. Returns only when that cannot be done.
+#[cfg(unix)]
+pub fn hand_over(args: &[String], explain: &str) -> ExitCode {
+    use std::os::unix::process::CommandExt;
+    let Some(executable) = delegate_target() else {
+        eprintln!(
+            "agent-shim: {explain}, and no TypeScript executable is named in {DELEGATE_VARIABLE}"
+        );
+        return ExitCode::from(1);
+    };
+    let error = std::process::Command::new(&executable)
+        .arg0(invoked_name())
+        .args(args)
+        .env_clear()
+        .envs(environment())
+        .exec();
+    eprintln!(
+        "agent-shim: cannot run {}: {error}",
+        executable.to_string_lossy()
+    );
+    ExitCode::from(1)
+}
+
+/// Runs the TypeScript executable with the same arguments and the aliased environment and exits as it does; the process cannot be replaced here.
+#[cfg(not(unix))]
+pub fn hand_over(args: &[String], explain: &str) -> ExitCode {
+    let Some(executable) = delegate_target() else {
+        eprintln!(
+            "agent-shim: {explain}, and no TypeScript executable is named in {DELEGATE_VARIABLE}"
+        );
+        return ExitCode::from(1);
+    };
+    match std::process::Command::new(&executable)
+        .args(args)
+        .env_clear()
+        .envs(environment())
+        .status()
+    {
+        Ok(status) => ExitCode::from(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1)),
+        Err(error) => {
+            eprintln!(
+                "agent-shim: cannot run {}: {error}",
+                executable.to_string_lossy()
+            );
+            ExitCode::from(1)
+        }
+    }
+}
