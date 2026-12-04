@@ -1,3 +1,16 @@
+## [14.28.5](https://github.com/ExaDev/agent-shim/compare/v14.28.4...v14.28.5) (2026-12-04)
+
+### Bug Fixes
+
+* **artifacts:** merge a lender's artifacts into the list the service really sends ([42e683c](https://github.com/ExaDev/agent-shim/commit/42e683c25c34d993827fba3bd2855e27ec3267de))
+* **frontdoor:** merge a lender's connectors using the identity the admission names ([40aefed](https://github.com/ExaDev/agent-shim/commit/40aefed84a4c92add72c0dbf34d92ffd109050e8))
+* **frontdoor:** stop the Remote Control mirror retrying a failing upstream forever ([612be89](https://github.com/ExaDev/agent-shim/commit/612be89e760be1e740a1cce3301031fd77372eae)), references [#930](https://github.com/ExaDev/agent-shim/issues/930)
+
+### Tests
+
+* **artifacts:** keep the duplicated-slug merge test under its original name ([591e005](https://github.com/ExaDev/agent-shim/commit/591e00522e3c79531bc07160a1b3d4fb1b8e2307))
+* **rust:** name one source file for the legacy cases ([83f343f](https://github.com/ExaDev/agent-shim/commit/83f343ff0e283494a2d67cd1c38219f82675e2dd)), references [#860](https://github.com/ExaDev/agent-shim/issues/860)
+
 ## [14.28.4](https://github.com/ExaDev/agent-shim/compare/v14.28.3...v14.28.4) (2026-12-04)
 
 ### Documentation
