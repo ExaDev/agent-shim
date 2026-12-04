@@ -249,6 +249,7 @@ fn registered(name: &str) -> bool {
             | "shellQuoted"
             | "sameDirectory"
             | "ignoresCase"
+            | "extraSegment"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
