@@ -21,7 +21,7 @@ use agent_shim_core::elements::{
     environment_row, extra_segment, git_files_row, headroom_segment, identity_segment, mcp_row,
     memory_row, model_segment, output_style_segment, project_segment, prompt_cache_row,
     provider_segment, quota_row, route_segment, session_name_segment, session_time_row, skills_row,
-    todos_row, tokens_row, tools_row, vcs_segment, version_segment,
+    speed_segment, todos_row, tokens_row, tools_row, vcs_segment, version_segment,
 };
 use agent_shim_core::graphemes::graphemes_of;
 use agent_shim_core::iso_time::parse_iso_ms;
@@ -137,6 +137,8 @@ fn registered(name: &str) -> bool {
             | "dailyLedgerScript"
             | "dailyCostSegment"
             | "environmentRow"
+            | "speedSegment"
+            | "speedScript"
             | "contextFrameScript"
             | "customLine"
             | "readTranscriptScript"
@@ -625,11 +627,11 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "durationSegment" | "sessionNameSegment" | "addedDirsRow" | "compactionsRow"
         | "memoryRow" | "tokensRow" | "todosRow" | "skillsRow" | "mcpRow" | "toolsRow"
         | "contextRow" | "quotaRow" | "extraSegment" | "dailyCostSegment"
-        | "outputStyleSegment" | "environmentRow" | "customLine" | "vcsSegment" | "gitFilesRow"
-        | "sessionTimeRow" | "promptCacheRow" | "agentsRow" | "accountSegment"
-        | "headroomSegment" | "advisorSegment" | "modelSegment" | "routeSegment"
-        | "versionSegment" | "effortSegment" | "providerSegment" | "identitySegment"
-        | "projectSegment" | "costSegment" => {
+        | "outputStyleSegment" | "speedSegment" | "environmentRow" | "customLine"
+        | "vcsSegment" | "gitFilesRow" | "sessionTimeRow" | "promptCacheRow" | "agentsRow"
+        | "accountSegment" | "headroomSegment" | "advisorSegment" | "modelSegment"
+        | "routeSegment" | "versionSegment" | "effortSegment" | "providerSegment"
+        | "identitySegment" | "projectSegment" | "costSegment" => {
             let spec = args.first()?;
             let payload = parse_client_payload(&spec["payload"]);
             let layer = if spec["settings"].is_null() {
@@ -689,6 +691,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                     .unwrap_or(80),
                 ports: &ports,
                 vcs: Default::default(),
+                frame: Default::default(),
                 width: spec["width"]
                     .as_u64()
                     .and_then(|width| usize::try_from(width).ok())
@@ -735,6 +738,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 "vcsSegment" => vcs_segment(&context),
                 "extraSegment" => extra_segment(&context),
                 "outputStyleSegment" => output_style_segment(&context),
+                "speedSegment" => speed_segment(&context),
                 "dailyCostSegment" => daily_cost_segment(&context),
                 "customLine" => custom_line(&context),
                 "advisorSegment" => advisor_segment(&context),
@@ -784,6 +788,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             Some(parse_iso_ms(args.first()?.as_str()?).map_or(Value::Null, |ms| json!(ms)))
         }
         "contextFrameScript" => Some(context_frame_script(args.first()?)),
+        "speedScript" => Some(speed_script(args.first()?)),
         "dailyLedgerScript" => Some(daily_ledger_script(args.first()?)),
         "readIdentityScript" => {
             let spec = args.first()?;
@@ -1893,4 +1898,77 @@ impl Ports for ZonedPorts {
     fn modified_at_ms(&self, path: &str) -> Option<f64> {
         self.memory.modified_at_ms(path)
     }
+}
+
+/// Runs the steps a case describes against an in-memory state directory: each step may rewrite the transcript, and gives the speed drawn and the files kept.
+fn speed_script(script: &Value) -> Value {
+    let ports = MemoryPorts {
+        files: Default::default(),
+        modified: Default::default(),
+        clock: Default::default(),
+        reads: Default::default(),
+    };
+    for (file, contents) in script["transcripts"].as_object().into_iter().flatten() {
+        ports.files.borrow_mut().insert(
+            file.clone(),
+            contents.as_str().unwrap_or("").as_bytes().to_vec(),
+        );
+    }
+    let settings = resolve_statusline(None).expect("the defaults resolve");
+    let env = std::collections::BTreeMap::new();
+    let no_clock = |_: f64, _: f64, _: bool, _: &str| String::new();
+    let mut results = Vec::new();
+    for step in script["steps"].as_array().into_iter().flatten() {
+        let now = step["nowMs"].as_f64().unwrap_or(0.0);
+        ports.clock.set(now);
+        if let (Some(path), Some(contents)) =
+            (step["transcriptPath"].as_str(), step["transcript"].as_str())
+        {
+            ports
+                .files
+                .borrow_mut()
+                .insert(path.to_owned(), contents.as_bytes().to_vec());
+        }
+        let mut raw = serde_json::Map::new();
+        if let Some(path) = step["transcriptPath"].as_str() {
+            raw.insert("transcript_path".to_owned(), json!(path));
+        }
+        raw.insert("context_window".to_owned(), step["frame"].clone());
+        let payload = parse_client_payload(&Value::Object(raw));
+        let summary = Value::Null;
+        let context = Context {
+            summary: &summary,
+            payload: &payload,
+            settings: &settings,
+            colour_enabled: false,
+            env: &env,
+            served_model: None,
+            advisor_model: None,
+            now_ms: now,
+            wall_clock: &no_clock,
+            terminal_width: 120,
+            ports: &ports,
+            vcs: Default::default(),
+            frame: Default::default(),
+            width: 120,
+            transcript: None,
+            memory_use: None,
+        };
+        let segment = speed_segment(&context);
+        let files: Vec<Value> = ports
+            .files
+            .borrow()
+            .iter()
+            .filter(|(file, _)| file.starts_with("/state/test/"))
+            .map(|(file, bytes)| {
+                json!([
+                    short_digest_name(file),
+                    serde_json::from_slice::<Value>(bytes).unwrap_or(Value::Null)
+                ])
+            })
+            .collect();
+        results
+            .push(json!({ "segment": segment.map_or(Value::Null, Value::String), "files": files }));
+    }
+    Value::Array(results)
 }

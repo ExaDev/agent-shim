@@ -1,0 +1,3207 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/statusline/elements/header/speed.ts (speedSegment measures the output speed between refreshes)",
+      "id": "statusline-speed.script",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "   "
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": ""
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 180
+                    }
+                  ]
+                ],
+                "segment": "out: 80.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 300
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 320
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000003000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 180
+                    }
+                  ]
+                ],
+                "segment": "out: 80.0 tok/s"
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002000,
+                      "outputTokens": 300
+                    }
+                  ]
+                ],
+                "segment": "out: 120.0 tok/s"
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 320
+                      },
+                      "observedAtMs": 1800000003000,
+                      "savedAtMs": 1800000003000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000003000,
+                      "outputTokens": 320
+                    }
+                  ]
+                ],
+                "segment": "out: 20.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000499,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000500,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000500,
+                      "outputTokens": 180
+                    }
+                  ]
+                ],
+                "segment": "out: 160.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002000,
+                      "outputTokens": 180
+                    }
+                  ]
+                ],
+                "segment": "out: 40.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002001,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002001,
+                      "outputTokens": 180
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 50
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 50
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 150
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 140
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 200
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000003000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 150
+                    }
+                  ]
+                ],
+                "segment": "out: 50.0 tok/s"
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002000,
+                      "outputTokens": 140
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 200
+                      },
+                      "observedAtMs": 1800000003000,
+                      "savedAtMs": 1800000003000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000003000,
+                      "outputTokens": 200
+                    }
+                  ]
+                ],
+                "segment": "out: 60.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 123.456
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 123.456
+                    }
+                  ]
+                ],
+                "segment": "out: 23.5 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 1000000
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 2000000
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 1000000
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 1000000
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 1000000
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 2000000
+                    }
+                  ]
+                ],
+                "segment": "out: 1000000.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcript": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcript": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {
+                "/work/test/transcript.jsonl": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "transcriptBytes": 400
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "transcriptBytes": 1200
+                    }
+                  ]
+                ],
+                "segment": "out: 200.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcript": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {
+                "/work/test/transcript.jsonl": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "transcriptBytes": 400
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "transcriptBytes": 2000
+                    }
+                  ]
+                ],
+                "segment": "out: 400.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {
+                "/work/test/transcript.jsonl": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "transcriptBytes": 400
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "transcriptBytes": 400
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcript": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 500
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002000,
+                  "transcript": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {
+                "/work/test/transcript.jsonl": "x"
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "transcriptBytes": 4000
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 500
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002000,
+                      "transcriptBytes": 8000
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "  /work/test/transcript.jsonl  "
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcript": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {
+                "/work/test/transcript.jsonl": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "transcriptBytes": 400
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "transcriptBytes": 800
+                    }
+                  ]
+                ],
+                "segment": "out: 100.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 260
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002000,
+                  "transcriptPath": "/work/test/./sub/../transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 180
+                    }
+                  ]
+                ],
+                "segment": "out: 80.0 tok/s"
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002000,
+                      "outputTokens": 260
+                    }
+                  ]
+                ],
+                "segment": "out: 80.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/other.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 260
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-654ed55a.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 180
+                      },
+                      "observedAtMs": 1800000001000,
+                      "savedAtMs": 1800000001000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-654ed55a.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 180
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-654ed55a.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 180
+                      },
+                      "observedAtMs": 1800000001000,
+                      "savedAtMs": 1800000001000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-654ed55a.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 180
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002000,
+                      "outputTokens": 260
+                    }
+                  ]
+                ],
+                "segment": "out: 80.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 0
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 260
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002000,
+                      "outputTokens": 260
+                    }
+                  ]
+                ],
+                "segment": "out: 160.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": null,
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 260
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002000,
+                      "outputTokens": 260
+                    }
+                  ]
+                ],
+                "segment": "out: 80.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 260
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000002000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000002000,
+                      "outputTokens": 260
+                    }
+                  ]
+                ],
+                "segment": "out: 80.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 7
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 0,
+                      "input_tokens": 0,
+                      "output_tokens": 87
+                    },
+                    "used_percentage": 0
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 7
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 87
+                    }
+                  ]
+                ],
+                "segment": "out: 80.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 1000000000000000
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 1000000000000000
+                    }
+                  ]
+                ],
+                "segment": "out: 999999999999900.0 tok/s"
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 260
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000001000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000000000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 180
+                    }
+                  ]
+                ],
+                "segment": "out: 80.0 tok/s"
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000000000,
+                      "savedAtMs": 1800000000000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000001000,
+                      "outputTokens": 180
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        },
+        {
+          "args": [
+            {
+              "steps": [
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 100
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000005000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                },
+                {
+                  "frame": {
+                    "context_window_size": 200000,
+                    "current_usage": {
+                      "cache_creation_input_tokens": 0,
+                      "cache_read_input_tokens": 100,
+                      "input_tokens": 10,
+                      "output_tokens": 180
+                    },
+                    "total_input_tokens": 50000,
+                    "used_percentage": 30
+                  },
+                  "nowMs": 1800000000000,
+                  "transcriptPath": "/work/test/transcript.jsonl"
+                }
+              ],
+              "transcripts": {}
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000005000,
+                      "savedAtMs": 1800000005000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000005000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              },
+              {
+                "files": [
+                  [
+                    "/state/test/session/context-ee54645c.json",
+                    {
+                      "currentUsage": {
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 100,
+                        "input_tokens": 10,
+                        "output_tokens": 100
+                      },
+                      "observedAtMs": 1800000005000,
+                      "savedAtMs": 1800000005000,
+                      "totalInputTokens": 50000,
+                      "usedPercentage": 30,
+                      "windowTokens": 200000
+                    }
+                  ],
+                  [
+                    "/state/test/session/speed-ee54645c.json",
+                    {
+                      "at": 1800000005000,
+                      "outputTokens": 100
+                    }
+                  ]
+                ],
+                "segment": null
+              }
+            ]
+          },
+          "fn": "speedScript"
+        }
+      ]
+    }
+  ]
+}

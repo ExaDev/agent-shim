@@ -65,6 +65,8 @@ pub struct Context<'a> {
     pub ports: &'a dyn Ports,
     /// The version control status read for this render, kept so the elements that need it cost one read between them.
     pub vcs: RefCell<Option<Option<VcsStatus>>>,
+    /// The context window frame drawn for this render, kept so the elements that need it share one reading of the transcript's cache.
+    pub frame: RefCell<Option<Option<Value>>>,
     /// Writes an instant as a wall-clock time in the machine's locale and zone (`at_ms`, `now_ms`, seconds, hour cycle). The locale and the zone are checked where the closure is made, so it cannot fail for the instants a statusline holds.
     pub wall_clock: &'a dyn Fn(f64, f64, bool, &str) -> String,
     /// What the session's transcript says, or `None` when the client names none or it cannot be read.
@@ -1413,12 +1415,12 @@ fn breakdown_text(context: &Context<'_>, frame: Option<&Value>) -> Option<String
     Some(format!(" ({text})"))
 }
 
-/// The context window's bar, or its figures alone, written as the settings ask: the tokens held and the percentage in use, the prompt cache's hit share, and from the breakdown threshold the breakdown of the last request.
-pub fn context_row(context: &Context<'_>) -> RowOutput {
+/// The context window frame the elements draw from in this render: the payload's own, or one drawn in its place (the transcript's last good frame, or the percentage its newest compaction left), judged by whether the payload's own frame gives a percentage the context row would draw. Worked out once for a render.
+pub fn drawn_context_frame(context: &Context<'_>) -> Option<Value> {
+    if let Some(drawn) = context.frame.borrow().as_ref() {
+        return drawn.clone();
+    }
     let payload_view = view_of(context.payload);
-    let settings = &context.settings["context"];
-    let shown = settings["bar"].as_str() == Some("shown");
-    // The frame the row draws is the payload's own, or one drawn in its place (the transcript's last good frame, or the percentage its newest compaction left), judged by whether the payload's own frame gives a percentage the row would draw.
     let own_percent = context_used_percent(context, &payload_view);
     let draws_percent = own_percent.is_some_and(|percent| {
         written_percent(percent)
@@ -1440,6 +1442,16 @@ pub fn context_row(context: &Context<'_>) -> RowOutput {
         context.now_ms,
         compaction,
     );
+    *context.frame.borrow_mut() = Some(frame.clone());
+    frame
+}
+
+/// The context window's bar, or its figures alone, written as the settings ask: the tokens held and the percentage in use, the prompt cache's hit share, and from the breakdown threshold the breakdown of the last request.
+pub fn context_row(context: &Context<'_>) -> RowOutput {
+    let payload_view = view_of(context.payload);
+    let settings = &context.settings["context"];
+    let shown = settings["bar"].as_str() == Some("shown");
+    let frame = drawn_context_frame(context);
     let view = if frame.as_ref() == context.payload.get("context_window") {
         payload_view
     } else {
@@ -2376,4 +2388,31 @@ pub fn daily_cost_segment(context: &Context<'_>) -> Option<String> {
         cost,
     )?;
     Some(context.t("cost.today", &[("amount", format_usd(spend))]))
+}
+
+/// How fast the model is writing, in output tokens a second, measured between this refresh and the previous one of the session (the previous sample is kept through the ports), so it shows only while a response is streaming. The count of the latest request's output tokens comes from the context window frame drawn, and a client that reports none has the transcript's growth stand in for it.
+pub fn speed_segment(context: &Context<'_>) -> Option<String> {
+    let transcript_path = context.payload["transcript_path"].as_str()?;
+    let key = crate::context_frame::transcript_key_of(context.ports, transcript_path)?;
+    let output_tokens = drawn_context_frame(context)
+        .and_then(|frame| frame.get("current_usage")?.get("output_tokens")?.as_f64());
+    // The size is read at the trimmed path as sent and not at the key, which is cleaned as text.
+    let transcript_bytes = if output_tokens.is_none() {
+        context
+            .ports
+            .file_size(transcript_path.trim_matches(is_js_space))
+            .map(|bytes| bytes as f64)
+    } else {
+        None
+    };
+    let rate = crate::speed::track_speed(
+        context.ports,
+        &key,
+        crate::speed::SpeedSample {
+            at: context.now_ms,
+            output_tokens,
+            transcript_bytes,
+        },
+    )?;
+    Some(context.t("speed.rate", &[("rate", to_fixed(rate, 1))]))
 }

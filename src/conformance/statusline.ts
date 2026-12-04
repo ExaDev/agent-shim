@@ -27,6 +27,7 @@ import { formatAgo, formatElapsed, formatSpan } from "../statusline/elements/ses
 import { CALL_DIGEST_CHARS, EMPTY_ACTIVITY_LATEST, EMPTY_ACTIVITY_STATE, MAX_COUNTED_NAMES, MAX_REMEMBERED_CALLS, MAX_SKIPPED_CALLS, activityFactsOf, bashLiveLimitMs, foldActivity, foldActivityLatest, replayMemoryOf } from "../statusline/transcript/activity";
 import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
+import { speedSegment } from "../statusline/elements/header/speed";
 import { dailyCostSegment } from "../statusline/elements/header/cost";
 import { recordDailySpend } from "../statusline/dailyLedger";
 import { outputStyleSegment } from "../statusline/elements/header/outputStyle";
@@ -36,7 +37,7 @@ import { contextFrameOf } from "../statusline/contextFrame";
 import { readTranscriptIdentity } from "../statusline/identityTranscript";
 import { customLineOf } from "../statusline/elements/customLine";
 import { readTranscript } from "../statusline/transcript/reader";
-import { fakeStatuslineFilesystem, fakeStatuslinePorts } from "../statusline/testing";
+import { fakeRenderContext, fakeStatuslineFilesystem, fakeStatuslinePorts } from "../statusline/testing";
 import { vcsSegment } from "../statusline/elements/header/vcs";
 import { gitFilesRow } from "../statusline/elements/rows/gitFiles";
 import { quotaRow } from "../statusline/elements/rows/quota";
@@ -591,6 +592,39 @@ export const statuslineTable: CaseTable = {
         process.env.TZ = previousZone;
       }
     }
+  },
+  speedScript: (script) => {
+    const parsed = z
+      .strictObject({
+        transcripts: z.record(z.string(), z.string()).default({}),
+        steps: z.array(z.strictObject({ nowMs: z.number(), transcriptPath: z.string().optional(), transcript: z.string().optional(), frame: z.unknown() })),
+      })
+      .parse(script);
+    const filesystem = fakeStatuslineFilesystem(parsed.transcripts);
+    const modified = new Map<string, number>();
+    let clock = 0;
+    const ports = fakeStatuslinePorts({
+      ...filesystem.ports,
+      modifiedAtMs: (file) => modified.get(file),
+      writeText: (file, contents) => {
+        filesystem.ports.writeText(file, contents);
+        modified.set(file, clock);
+      },
+      removePath: (file) => {
+        filesystem.ports.removePath(file);
+        modified.delete(file);
+      },
+    });
+    return parsed.steps.map((step) => {
+      clock = step.nowMs;
+      if (step.transcriptPath !== undefined && step.transcript !== undefined) {
+        filesystem.files.set(step.transcriptPath, step.transcript);
+      }
+      const context = fakeRenderContext({ nowMs: step.nowMs, ports, payload: { ...(step.transcriptPath === undefined ? {} : { transcript_path: step.transcriptPath }), context_window: step.frame } });
+      const segment = speedSegment(context) ?? null;
+      const files = [...filesystem.files.entries()].filter(([file]) => file.startsWith("/state/test/")).sort(([left], [right]) => (left < right ? -1 : 1)).map(([file, contents]) => [shortDigestName(file), z.unknown().parse(JSON.parse(contents))]);
+      return plain({ segment, files });
+    });
   },
   outputStyleSegment: (spec) => outputStyleSegment(renderContext(spec)) ?? null,
   environmentRow: (spec) => drawnRow(environmentRow(renderContext(spec))),

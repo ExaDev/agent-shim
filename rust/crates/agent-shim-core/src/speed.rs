@@ -1,5 +1,11 @@
 //! The output speed of a session, measured between two refreshes of the statusline.
 
+use serde_json::{Value, json};
+
+use crate::cache_file::{cache_file_for, load_cache, save_cache};
+use crate::json_read::{number, optional, required, strict};
+use crate::ports::Ports;
+
 /// How long apart two samples can be and still give a speed; further apart, the earlier one is stale.
 pub const SPEED_WINDOW_MS: f64 = 2_000.0;
 
@@ -86,4 +92,38 @@ pub fn speed_between(previous: Option<SpeedSample>, current: SpeedSample) -> Spe
         tokens_per_second: Some((now - before) / (gap_ms / MS_PER_SECOND)),
         remember: true,
     }
+}
+
+/// The kind of cache file the sample kept between refreshes is in.
+const CACHE_KIND: &str = "speed";
+
+fn read_sample(value: &Value) -> Option<SpeedSample> {
+    let map = strict(value, &["at", "outputTokens", "transcriptBytes"])?;
+    Some(SpeedSample {
+        at: required(map, "at", number)?,
+        output_tokens: optional(map, "outputTokens", number)?,
+        transcript_bytes: optional(map, "transcriptBytes", number)?,
+    })
+}
+
+fn sample_json(sample: SpeedSample) -> Value {
+    let mut map = serde_json::Map::new();
+    map.insert("at".to_owned(), json!(sample.at));
+    if let Some(tokens) = sample.output_tokens {
+        map.insert("outputTokens".to_owned(), json!(tokens));
+    }
+    if let Some(bytes) = sample.transcript_bytes {
+        map.insert("transcriptBytes".to_owned(), json!(bytes));
+    }
+    Value::Object(map)
+}
+
+/// The output speed now, measured against the sample the previous refresh of this transcript's session kept, which this refresh replaces when the measure says to.
+pub fn track_speed(ports: &dyn Ports, transcript_key: &str, current: SpeedSample) -> Option<f64> {
+    let file = cache_file_for(ports, CACHE_KIND, transcript_key);
+    let speed = speed_between(load_cache(ports, &file, read_sample), current);
+    if speed.remember {
+        save_cache(ports, &file, &sample_json(current), current.at);
+    }
+    speed.tokens_per_second
 }
