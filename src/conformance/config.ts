@@ -5,7 +5,9 @@ import os from "node:os";
 import path from "node:path";
 
 import { captureEntryOrder, captureRuleEntryOrders, ConfigFileNotJsonError, cosmiconfigReader } from "../config/load";
-import { optionalText, text } from "./args";
+import { aliasLegacyEnv, aliasLegacyWireHeaders } from "../legacy";
+import { isInvokedAsClaude } from "../claudeShim";
+import { environment, optionalText, text } from "./args";
 
 /** What the configuration reader makes of the exact text of a file: nothing, the reason it is not JSON, or the value it holds with the order its entries were written in. */
 function readConfigText(contents: string): unknown {
@@ -50,6 +52,23 @@ export const configTable: CaseTable = {
   "GlobalConfigSchema.accepts": (value) => GlobalConfigSchema.safeParse(value).success,
   "IdentitySchema.accepts": (value) => IdentitySchema.safeParse(value).success,
   "PortableConfigSchema.accepts": (value) => PortableConfigSchema.safeParse(value).success,
+  aliasLegacyEnv: (env) => {
+    const held = environment(env);
+    const aliased = aliasLegacyEnv(held);
+    const result: unknown = JSON.parse(JSON.stringify({ aliased, env: held }));
+    return result;
+  },
+  aliasLegacyWireHeaders: (headers) => {
+    const held: Record<string, string | string[]> = {};
+    if (typeof headers === "object" && headers !== null && !Array.isArray(headers)) {
+      for (const [name, value] of Object.entries(headers)) {
+        held[name] = Array.isArray(value) ? value.map(text) : text(value);
+      }
+    }
+    const result: unknown = JSON.parse(JSON.stringify(aliasLegacyWireHeaders(held)));
+    return result;
+  },
+  isInvokedAsClaude: (name) => isInvokedAsClaude(text(name)),
   readConfigText: (contents) => readConfigText(text(contents)),
   profileFilePath: (directory, name, from) => profileFilePath(text(directory), text(name), optionalText(from)),
   providerFilePath: (directory, name, from) => providerFilePath(text(directory), text(name), optionalText(from)),

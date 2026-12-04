@@ -258,6 +258,9 @@ fn registered(name: &str) -> bool {
             | "readConfigText"
             | "GlobalConfigSchema.accepts"
             | "IdentitySchema.accepts"
+            | "aliasLegacyEnv"
+            | "aliasLegacyWireHeaders"
+            | "isInvokedAsClaude"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -1648,6 +1651,17 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "IdentitySchema.accepts" => Some(json!(agent_shim_core::config_schema::identity_accepted(
             args.first()?,
             &agent_shim_host::is_time_zone
+        ))),
+        "aliasLegacyEnv" => {
+            let mut env = text_files(args.first()?)?;
+            let aliased = agent_shim_core::legacy::alias_legacy_env(&mut env);
+            Some(json!({ "aliased": aliased, "env": env }))
+        }
+        "aliasLegacyWireHeaders" => Some(Value::Object(
+            agent_shim_core::legacy::alias_legacy_wire_headers(args.first()?.as_object()?),
+        )),
+        "isInvokedAsClaude" => Some(json!(agent_shim_core::legacy::is_invoked_as_claude(
+            args.first()?.as_str()?
         ))),
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?

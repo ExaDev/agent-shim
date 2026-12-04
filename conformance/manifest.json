@@ -51,6 +51,13 @@
         "ts": []
       }
     },
+    "function/legacy.json": {
+      "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/names-length.json": {
       "cases": 1,
       "skip": {

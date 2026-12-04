@@ -24,6 +24,7 @@ pub mod iso_time;
 pub(crate) mod json_read;
 pub mod keys;
 pub mod layout;
+pub mod legacy;
 pub mod memory;
 pub mod messages;
 pub mod model_id;

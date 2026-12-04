@@ -1,0 +1,508 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/legacy.ts and src/claudeShim.ts (the old names a call may still arrive under)",
+      "id": "legacy.aliases-and-invoked-name",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {
+              "aliased": [],
+              "env": {}
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "PATH": "/bin"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [],
+              "env": {
+                "PATH": "/bin"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_USE_DEBUG": "1",
+              "CLAUDE_USE_IDENTITY": "work"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [
+                "CLAUDE_USE_DEBUG",
+                "CLAUDE_USE_IDENTITY"
+              ],
+              "env": {
+                "AGENT_SHIM_DEBUG": "1",
+                "AGENT_SHIM_IDENTITY": "work",
+                "CLAUDE_USE_DEBUG": "1",
+                "CLAUDE_USE_IDENTITY": "work"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "AGENT_SHIM_HOME": "",
+              "AGENT_SHIM_IDENTITY": "new",
+              "CLAUDE_USE_HOME": "/old",
+              "CLAUDE_USE_IDENTITY": "old"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [],
+              "env": {
+                "AGENT_SHIM_HOME": "",
+                "AGENT_SHIM_IDENTITY": "new",
+                "CLAUDE_USE_HOME": "/old",
+                "CLAUDE_USE_IDENTITY": "old"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_USE_": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [
+                "CLAUDE_USE_"
+              ],
+              "env": {
+                "AGENT_SHIM_": "x",
+                "CLAUDE_USE_": "x"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_USE": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [],
+              "env": {
+                "CLAUDE_USE": "x"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "claude_use_x": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [],
+              "env": {
+                "claude_use_x": "x"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_USE_A": "a",
+              "CLAUDE_USE_B": "b",
+              "CLAUDE_USE_C": ""
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [
+                "CLAUDE_USE_A",
+                "CLAUDE_USE_B",
+                "CLAUDE_USE_C"
+              ],
+              "env": {
+                "AGENT_SHIM_A": "a",
+                "AGENT_SHIM_B": "b",
+                "AGENT_SHIM_C": "",
+                "CLAUDE_USE_A": "a",
+                "CLAUDE_USE_B": "b",
+                "CLAUDE_USE_C": ""
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_USE_X": "1",
+              "CLAUDE_USE_X_Y": "2"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [
+                "CLAUDE_USE_X",
+                "CLAUDE_USE_X_Y"
+              ],
+              "env": {
+                "AGENT_SHIM_X": "1",
+                "AGENT_SHIM_X_Y": "2",
+                "CLAUDE_USE_X": "1",
+                "CLAUDE_USE_X_Y": "2"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "XCLAUDE_USE_X": "1"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [],
+              "env": {
+                "XCLAUDE_USE_X": "1"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "CLAUDE_USE_10": "4",
+              "CLAUDE_USE_9": "5",
+              "CLAUDE_USE_Z": "3",
+              "CLAUDE_USE_a": "2",
+              "CLAUDE_USE_É": "1"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [
+                "CLAUDE_USE_10",
+                "CLAUDE_USE_9",
+                "CLAUDE_USE_Z",
+                "CLAUDE_USE_a",
+                "CLAUDE_USE_É"
+              ],
+              "env": {
+                "AGENT_SHIM_10": "4",
+                "AGENT_SHIM_9": "5",
+                "AGENT_SHIM_Z": "3",
+                "AGENT_SHIM_a": "2",
+                "AGENT_SHIM_É": "1",
+                "CLAUDE_USE_10": "4",
+                "CLAUDE_USE_9": "5",
+                "CLAUDE_USE_Z": "3",
+                "CLAUDE_USE_a": "2",
+                "CLAUDE_USE_É": "1"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {
+              "AGENT_SHIM_HOME": "/n",
+              "CLAUDE_USE_DEBUG": "1",
+              "CLAUDE_USE_HOME": "/h"
+            }
+          ],
+          "expect": {
+            "value": {
+              "aliased": [
+                "CLAUDE_USE_DEBUG"
+              ],
+              "env": {
+                "AGENT_SHIM_DEBUG": "1",
+                "AGENT_SHIM_HOME": "/n",
+                "CLAUDE_USE_DEBUG": "1",
+                "CLAUDE_USE_HOME": "/h"
+              }
+            }
+          },
+          "fn": "aliasLegacyEnv"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            {
+              "authorization": "Bearer t"
+            }
+          ],
+          "expect": {
+            "value": {
+              "authorization": "Bearer t"
+            }
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            {
+              "authorization": "Bearer t",
+              "x-claude-use-auth": "tok",
+              "x-claude-use-session": "s1"
+            }
+          ],
+          "expect": {
+            "value": {
+              "authorization": "Bearer t",
+              "x-agent-shim-auth": "tok",
+              "x-agent-shim-session": "s1"
+            }
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            {
+              "x-agent-shim-auth": "new",
+              "x-claude-use-auth": "old"
+            }
+          ],
+          "expect": {
+            "value": {
+              "x-agent-shim-auth": "new"
+            }
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            {
+              "x-agent-shim-auth": "new",
+              "x-claude-use-auth": "old"
+            }
+          ],
+          "expect": {
+            "value": {
+              "x-agent-shim-auth": "new"
+            }
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            {
+              "x-claude-use-auth": [
+                "a",
+                "b"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "x-agent-shim-auth": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            {
+              "x-claude-use-": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "x-agent-shim-": "x"
+            }
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            {
+              "X-Claude-Use-Auth": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "X-Claude-Use-Auth": "x"
+            }
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            {
+              "x-agent-shim-b": "3",
+              "x-claude-use-a": "1",
+              "x-claude-use-b": "2"
+            }
+          ],
+          "expect": {
+            "value": {
+              "x-agent-shim-a": "1",
+              "x-agent-shim-b": "3"
+            }
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            {
+              "x-claude-usage": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "x-claude-usage": "x"
+            }
+          },
+          "fn": "aliasLegacyWireHeaders"
+        },
+        {
+          "args": [
+            "claude"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "claude.exe"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "Claude.EXE"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "CLAUDE.exe"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "Claude"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "CLAUDE"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "agent-shim"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "claude-use"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "claude.exe "
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "claude.cmd"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isInvokedAsClaude"
+        },
+        {
+          "args": [
+            "xclaude"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isInvokedAsClaude"
+        }
+      ]
+    }
+  ]
+}
