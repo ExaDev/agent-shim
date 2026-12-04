@@ -35,7 +35,7 @@ allow = [
     { crate = "serde_json", reason = "Reads the JSON that cargo metadata, the corpus exceptions and the corpus are written in." },
     { crate = "serde_core", reason = "The serialisation traits serde_json is written against." },
     { crate = "itoa", reason = "serde_json formats integers with it." },
-    { crate = "memchr", reason = "serde_json scans strings with it." },
+    { crate = "memchr", reason = "serde_json scans strings with it, and the usage log reader finds the lines of a session in a large file with it." },
     { crate = "zmij", reason = "serde_json formats floating point numbers with it." },
     { crate = "calendrical_calculations", reason = "ICU4X calendar arithmetic, so a date is written in the locale's own calendar." },
     { crate = "core_maths", reason = "ICU4X floating point helpers for no-std targets." },

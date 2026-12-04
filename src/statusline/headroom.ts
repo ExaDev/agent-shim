@@ -57,13 +57,13 @@ export function headroomTargetOf(env: Readonly<Record<string, string | undefined
 /**
  * Looks up one session's savings. Undefined whenever there is nothing to show: the proxy is unreachable or slow, does not know the session (one not routed through it), or answers something that is not a savings row. A statusline degrades by dropping the segment, so none of those is an error worth stopping the line for.
  */
-export async function fetchHeadroomSessionStats(get: HeadroomGet, target: HeadroomTarget, sessionId: string): Promise<HeadroomStats | undefined> {
-  let response;
-  try {
-    response = await get(target, `/stats/sessions/${encodeURIComponent(sessionId)}`, HEADROOM_TIMEOUT_MS);
-  } catch {
-    return undefined;
-  }
+/** The path the proxy answers a session's stats on. */
+export function headroomSessionPath(sessionId: string): string {
+  return `/stats/sessions/${encodeURIComponent(sessionId)}`;
+}
+
+/** What the proxy saved the session, from the answer it gave: undefined for anything but a 200 with a session row that reports at least one figure. */
+export function headroomStatsOf(response: { readonly status: number; readonly text: string }): HeadroomStats | undefined {
   if (response.status !== HTTP_OK) {
     return undefined;
   }
@@ -79,6 +79,16 @@ export async function fetchHeadroomSessionStats(get: HeadroomGet, target: Headro
   }
   const stats = { tokensSaved: row.data.tokens_saved, savingsPercent: row.data.savings_percent, savingsUsd: row.data.compression_savings_usd };
   return stats.tokensSaved === undefined && stats.savingsPercent === undefined && stats.savingsUsd === undefined ? undefined : stats;
+}
+
+export async function fetchHeadroomSessionStats(get: HeadroomGet, target: HeadroomTarget, sessionId: string): Promise<HeadroomStats | undefined> {
+  let response;
+  try {
+    response = await get(target, headroomSessionPath(sessionId), HEADROOM_TIMEOUT_MS);
+  } catch {
+    return undefined;
+  }
+  return headroomStatsOf(response);
 }
 
 

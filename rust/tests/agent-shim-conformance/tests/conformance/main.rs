@@ -187,6 +187,24 @@ fn registered(name: &str) -> bool {
             | "matchingRules"
             | "resolveAgentShimHome"
             | "buildLayoutPaths"
+            | "isFileName"
+            | "FileNameSchema.accepts"
+            | "isStoredName"
+            | "StoredNameSchema.accepts"
+            | "profileFilePath"
+            | "providerFilePath"
+            | "requireNewProviderName"
+            | "readUsageSnapshot"
+            | "readAccountMetadata"
+            | "sessionRecordsSince"
+            | "lastMainLoopRecord"
+            | "identityNameAndLabel"
+            | "headroomSessionIdOf"
+            | "headroomTargetOf"
+            | "headroomSessionPath"
+            | "headroomStatsOf"
+            | "verifyHeadroomSocket"
+            | "headroomSocketTarget"
             | "encodeProjectPath"
             | "splitOnWildcards"
             | "expandHome"
@@ -967,6 +985,164 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 &exists
             )))
         }
+        "isFileName" | "FileNameSchema.accepts" => Some(json!(
+            agent_shim_core::names::is_file_name(args.first()?.as_str()?)
+        )),
+        "isStoredName" | "StoredNameSchema.accepts" => Some(json!(
+            agent_shim_core::names::is_stored_name(args.first()?.as_str()?)
+        )),
+        "profileFilePath" | "providerFilePath" => {
+            let made = if name == "profileFilePath" {
+                agent_shim_core::names::profile_file_path(
+                    args.first()?.as_str()?,
+                    args.get(1)?.as_str()?,
+                    args.get(2).and_then(Value::as_str),
+                )
+            } else {
+                agent_shim_core::names::provider_file_path(
+                    args.first()?.as_str()?,
+                    args.get(1)?.as_str()?,
+                    args.get(2).and_then(Value::as_str),
+                )
+            };
+            Some(match made {
+                Ok(path) => json!(path),
+                Err(error) => {
+                    json!({ "$throws": { "name": error.name, "message": error.message } })
+                }
+            })
+        }
+        "requireNewProviderName" => Some(
+            match agent_shim_core::names::require_new_provider_name(args.first()?.as_str()?) {
+                Ok(()) => json!({ "$undefined": true }),
+                Err(error) => {
+                    json!({ "$throws": { "name": error.name, "message": error.message } })
+                }
+            },
+        ),
+        "readUsageSnapshot"
+        | "readAccountMetadata"
+        | "sessionRecordsSince"
+        | "lastMainLoopRecord" => {
+            let files: std::collections::BTreeMap<String, String> = args
+                .first()?
+                .as_object()?
+                .iter()
+                .filter_map(|(path, text)| Some((path.clone(), text.as_str()?.to_owned())))
+                .collect();
+            let ports = memory_ports(files);
+            let (directory, rest) = (args.get(1)?.as_str()?, &args[2..]);
+            let undefined = || json!({ "$undefined": true });
+            Some(match name {
+                "readUsageSnapshot" => agent_shim_core::usage_store::read_usage_snapshot(
+                    &ports,
+                    directory,
+                    rest.first()?.as_str()?,
+                )
+                .unwrap_or_else(undefined),
+                "readAccountMetadata" => agent_shim_core::usage_store::read_account_metadata(
+                    &ports,
+                    directory,
+                    rest.first()?.as_str()?,
+                )
+                .unwrap_or_else(undefined),
+                "sessionRecordsSince" => {
+                    Value::Array(agent_shim_core::usage_store::session_records_since(
+                        &ports,
+                        directory,
+                        rest.first()?.as_f64()?,
+                        rest.get(1)?.as_str()?,
+                    ))
+                }
+                _ => agent_shim_core::usage_store::last_main_loop_record(
+                    &ports,
+                    directory,
+                    rest.first()?.as_f64()?,
+                    rest.get(1)?.as_str()?,
+                )
+                .unwrap_or_else(undefined),
+            })
+        }
+        "identityNameAndLabel" => {
+            let files = text_files(args.first()?)?;
+            let ports = memory_ports(files);
+            Some(
+                match agent_shim_core::identity_store::read_identity_name_and_label(
+                    &ports,
+                    args.get(1)?.as_str()?,
+                    args.get(2)?.as_str()?,
+                ) {
+                    agent_shim_core::identity_store::IdentityRead::Found { name, label } => {
+                        match label {
+                            Some(label) => json!({ "name": name, "label": label }),
+                            None => json!({ "name": name }),
+                        }
+                    }
+                    agent_shim_core::identity_store::IdentityRead::Absent => {
+                        json!({ "$undefined": true })
+                    }
+                    agent_shim_core::identity_store::IdentityRead::Unchecked => {
+                        json!({ "$unchecked": true })
+                    }
+                },
+            )
+        }
+        "headroomSessionIdOf" => {
+            let env = text_files(args.get(1)?)?;
+            Some(
+                agent_shim_core::headroom::headroom_session_id_of(args.first()?, &env)
+                    .map_or_else(|| json!({ "$undefined": true }), |id| json!(id)),
+            )
+        }
+        "headroomTargetOf" => {
+            let env = text_files(args.first()?)?;
+            Some(
+                match agent_shim_core::headroom::headroom_target_of(&env, args.get(1)?.as_str()) {
+                    Some(agent_shim_core::headroom::HeadroomTarget::Socket(path)) => {
+                        json!({ "kind": "socket", "socketPath": path })
+                    }
+                    Some(agent_shim_core::headroom::HeadroomTarget::Http(url)) => {
+                        json!({ "kind": "http", "baseUrl": url })
+                    }
+                    None => json!({ "$undefined": true }),
+                },
+            )
+        }
+        "headroomSessionPath" => Some(json!(agent_shim_core::headroom::headroom_session_path(
+            args.first()?.as_str()?
+        ))),
+        "headroomStatsOf" => Some(
+            agent_shim_core::headroom::headroom_stats_of(
+                u16::try_from(args.first()?.as_u64()?).ok()?,
+                args.get(1)?.as_str()?,
+            )
+            .map_or(Value::Null, |stats| stats.to_json()),
+        ),
+        "verifyHeadroomSocket" => {
+            let trust = FakeSocketTrust::of(
+                args.get(1)?,
+                args.get(2)?.as_u64()?,
+                args.get(3)?.as_str()? != "win32",
+            );
+            Some(
+                match agent_shim_core::headroom::verified_headroom_socket(
+                    args.first()?.as_str()?,
+                    &trust,
+                ) {
+                    Some(path) => json!({ "socketPath": path }),
+                    None => json!({ "refused": true }),
+                },
+            )
+        }
+        "headroomSocketTarget" => {
+            let ports = memory_ports(text_files(args.first()?)?);
+            let trust = FakeSocketTrust::of(args.get(2)?, args.get(3)?.as_u64()?, true);
+            let paths = agent_shim_core::paths::LayoutPaths::build(args.get(1)?.as_str()?);
+            Some(
+                agent_shim_core::headroom::headroom_socket_target(&ports, &trust, &paths)
+                    .map_or_else(|| json!({ "$undefined": true }), |path| json!(path)),
+            )
+        }
         "encodeProjectPath" => Some(json!(resolve::projects::encode_project_path(
             args.first()?.as_str()?
         ))),
@@ -1632,6 +1808,86 @@ fn cascade_input<'a>(
                     }),
                 launch: overrides.get("launch").cloned(),
             }),
+    }
+}
+
+/// The members of a case's object whose values are text, by name: the files a case holds, or the environment it gives.
+fn text_files(value: &Value) -> Option<std::collections::BTreeMap<String, String>> {
+    Some(
+        value
+            .as_object()?
+            .iter()
+            .filter_map(|(name, text)| Some((name.clone(), text.as_str()?.to_owned())))
+            .collect(),
+    )
+}
+
+/// Ports over the files a case holds.
+fn memory_ports(files: std::collections::BTreeMap<String, String>) -> MemoryPorts {
+    MemoryPorts {
+        files: std::cell::RefCell::new(
+            files
+                .into_iter()
+                .map(|(path, text)| (path, text.into_bytes()))
+                .collect(),
+        ),
+        modified: Default::default(),
+        clock: Default::default(),
+        reads: Default::default(),
+    }
+}
+
+/// The owner checks a case gives: what lies at each path, the user's id, and whether the platform has unix sockets.
+struct FakeSocketTrust {
+    stats: std::collections::BTreeMap<String, agent_shim_core::headroom::SocketPathStat>,
+    uid: u32,
+    unix_sockets: bool,
+}
+
+impl FakeSocketTrust {
+    fn of(stats: &Value, uid: u64, unix_sockets: bool) -> Self {
+        use agent_shim_core::headroom::{SocketPathKind, SocketPathStat};
+        let stats = stats
+            .as_object()
+            .map(|held| {
+                held.iter()
+                    .filter_map(|(path, stat)| {
+                        let kind = match stat["kind"].as_str()? {
+                            "dir" => SocketPathKind::Directory,
+                            "file" => SocketPathKind::File,
+                            "socket" => SocketPathKind::Socket,
+                            "symlink" => SocketPathKind::Symlink,
+                            _ => SocketPathKind::Other,
+                        };
+                        Some((
+                            path.clone(),
+                            SocketPathStat {
+                                kind,
+                                uid: u32::try_from(stat["uid"].as_u64()?).ok()?,
+                                mode: u32::try_from(stat["mode"].as_u64()?).ok()?,
+                            },
+                        ))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Self {
+            stats,
+            uid: u32::try_from(uid).unwrap_or(u32::MAX),
+            unix_sockets,
+        }
+    }
+}
+
+impl agent_shim_core::headroom::SocketTrust for FakeSocketTrust {
+    fn has_unix_sockets(&self) -> bool {
+        self.unix_sockets
+    }
+    fn current_uid(&self) -> u32 {
+        self.uid
+    }
+    fn lstat(&self, path: &str) -> Option<agent_shim_core::headroom::SocketPathStat> {
+        self.stats.get(path).copied()
     }
 }
 

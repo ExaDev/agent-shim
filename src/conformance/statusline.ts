@@ -29,7 +29,17 @@ import type { RowOutput } from "../statusline/elements/context";
 import { advisorSegment } from "../statusline/elements/header/advisor";
 import { renderStatuslineBlock } from "../statusline/render";
 import { widthsOf } from "../statusline/width";
-import { enrichStatuslinePayload } from "../statusline/enrich";
+import { enrichStatuslinePayload, lastMainLoopRecord } from "../statusline/enrich";
+import { readAccountMetadata } from "../usage/account";
+import { headroomSessionIdOf, headroomSessionPath, headroomStatsOf, headroomTargetOf } from "../statusline/headroom";
+import { IdentitySchema } from "../config/schema";
+import { readJson } from "../config/store";
+import { isStoredName } from "../config/names";
+import { buildLayoutPaths } from "../paths";
+import { verifyHeadroomSocket, type SocketPathStat } from "../headroom/socket";
+import { headroomSocketTarget } from "../frontdoor/status";
+import type { HeadroomFs } from "../headroom/state";
+import { readUsageLog, readUsageSnapshot } from "../usage/read";
 import { AccountMetadataSchema, UsageSnapshotSchema } from "../usage/schema";
 import { speedSegment } from "../statusline/elements/header/speed";
 import { dailyCostSegment } from "../statusline/elements/header/cost";
@@ -288,6 +298,20 @@ const CASE_BAR_CELLS = 10;
 /** A run of generated transcript lines, so a case that needs thousands of calls holds a few words: `repeat` assistant records, each making one call whose id is `idPrefix` and its number (counting from `from`), of the kind `tool` (`read`, `skill` or `mcp`), each `stepMs` after the one before from `startMs` (or with no time when `timed` is false), and each followed by a block of `padBytes` letters, so a few lines fill the bytes of a window. */
 const DEFAULT_STEP_MS = 1000;
 const DEFAULT_RENDER_COLUMNS = 80;
+
+/** What a port a case does not give is: a call to it is a mistake in the case. */
+function neverCalled(): never {
+  throw new Error("a port the case does not provide was called");
+}
+
+/** A usage-store filesystem over the files a case holds: each is read whole, and a directory lists the names directly beneath it. */
+function usageFs(files: unknown): { readonly readFileUtf8: (file: string) => string | undefined; readonly readdir: (directory: string) => readonly string[] } {
+  const held = z.record(z.string(), z.string()).parse(files);
+  return {
+    readFileUtf8: (file) => ownEntry(held, file),
+    readdir: (directory) => [...new Set(Object.keys(held).filter((file) => file.startsWith(`${directory}/`)).map((file) => file.slice(directory.length + 1).split("/")[0] ?? ""))],
+  };
+}
 const generatedRun = z.strictObject({ repeat: z.number().int().nonnegative(), idPrefix: z.string(), tool: z.enum(["read", "skill", "mcp"]), from: z.number().int().default(0), startMs: z.number().default(0), stepMs: z.number().default(DEFAULT_STEP_MS), timed: z.boolean().default(true), padBytes: z.number().int().nonnegative().default(0) });
 
 /** The lines a case gives for the activity facts: each is a line of text, or a run of generated ones. */
@@ -600,6 +624,54 @@ export const statuslineTable: CaseTable = {
       }
     }
   },
+  identityNameAndLabel: (files, identitiesDir, id) => {
+    try {
+      const held = z.record(z.string(), z.string()).parse(files);
+      if (!isStoredName(text(id))) {
+        return undefined;
+      }
+      const stored = readJson(`${text(identitiesDir)}/${text(id)}/identity.json`, IdentitySchema, { readFileUtf8: (file) => ownEntry(held, file), writeFileUtf8: neverCalled, renameSync: neverCalled, mkdirSync: neverCalled, unlinkSync: neverCalled });
+      const found: unknown = stored === undefined ? undefined : JSON.parse(JSON.stringify({ name: stored.name, label: stored.label }));
+      return found;
+    } catch {
+      return undefined;
+    }
+  },
+  headroomSessionIdOf: (payload, env) => headroomSessionIdOf(payload, environment(env)),
+  headroomTargetOf: (env, socketPath) => headroomTargetOf(environment(env), socketPath === null ? undefined : text(socketPath)),
+  headroomSessionPath: (sessionId) => headroomSessionPath(text(sessionId)),
+  headroomStatsOf: (status, body) => {
+    const stats: unknown = JSON.parse(JSON.stringify(headroomStatsOf({ status: numeric(status), text: text(body) }) ?? null));
+    return stats;
+  },
+  verifyHeadroomSocket: (socketPath, stats, uid, platform) => {
+    const held = z.record(z.string(), z.strictObject({ kind: z.enum(["dir", "file", "socket", "symlink", "other"]), uid: z.number(), mode: z.number() })).parse(stats);
+    const verdict = verifyHeadroomSocket(text(socketPath), { platform: text(platform), currentUid: () => numeric(uid), lstat: (target: string): SocketPathStat | undefined => ownEntry(held, target), readlink: neverCalled });
+    return verdict.refused === undefined ? { socketPath: verdict.socketPath } : { refused: true };
+  },
+  headroomSocketTarget: (files, root, stats, uid) => {
+    const held = z.record(z.string(), z.string()).parse(files);
+    const statsHeld = z.record(z.string(), z.strictObject({ kind: z.enum(["dir", "file", "socket", "symlink", "other"]), uid: z.number(), mode: z.number() })).parse(stats);
+    const fsPort: HeadroomFs = { readFileUtf8: (file: string) => ownEntry(held, file), lstat: neverCalled, mkdirp: neverCalled, mkdirPrivate: neverCalled, writeFileUtf8: neverCalled, writeFilePrivate: neverCalled, writeFileExclusive: neverCalled, readdir: neverCalled, removeRecursive: neverCalled };
+    const verdict = headroomSocketTarget(fsPort, { platform: "darwin", currentUid: () => numeric(uid), lstat: (target: string): SocketPathStat | undefined => ownEntry(statsHeld, target), readlink: neverCalled }, buildLayoutPaths(text(root)));
+    return verdict === undefined || verdict.refused !== undefined ? undefined : verdict.socketPath;
+  },
+  readUsageSnapshot: (files, snapshotsDir, identity) => {
+    try {
+      return readUsageSnapshot(usageFs(files), text(snapshotsDir), text(identity));
+    } catch {
+      return undefined;
+    }
+  },
+  readAccountMetadata: (files, identitiesDir, identity) => {
+    try {
+      return readAccountMetadata(usageFs(files), text(identitiesDir), text(identity));
+    } catch {
+      return undefined;
+    }
+  },
+  sessionRecordsSince: (files, logDir, sinceMs, sessionId) => readUsageLog(usageFs(files), text(logDir), { sinceMs: numeric(sinceMs) }).records.filter((record) => record.sessionId === text(sessionId)),
+  lastMainLoopRecord: (files, logDir, sinceMs, sessionId) => lastMainLoopRecord(readUsageLog(usageFs(files), text(logDir), { sinceMs: numeric(sinceMs) }).records, text(sessionId)),
   widthsOf: (payload, env, maxWidth, forceMaxWidth) => {
     const parsed = z.object({ env: z.record(z.string(), z.string()), maxWidth: z.number(), forceMaxWidth: z.boolean() }).parse({ env, maxWidth, forceMaxWidth });
     return widthsOf(payload, parsed.env, { maxWidth: parsed.maxWidth, forceMaxWidth: parsed.forceMaxWidth });

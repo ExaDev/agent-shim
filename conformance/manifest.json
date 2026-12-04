@@ -256,6 +256,13 @@
         "ts": []
       }
     },
+    "function/statusline-machine.json": {
+      "cases": 4,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/statusline-messages.json": {
       "cases": 7,
       "skip": {
@@ -391,6 +398,13 @@
     },
     "function/statusline-widths.json": {
       "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
+    "function/usage-store.json": {
+      "cases": 3,
       "skip": {
         "rust": [],
         "ts": []

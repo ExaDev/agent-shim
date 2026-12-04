@@ -1,0 +1,2503 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/identityStore.ts (readIdentityById reads the identity file of an id)",
+      "id": "identity-store.name-and-label",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"Work (main)\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "label": "Work (main)",
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"defaultConfigProfile\":\"strict\",\"provider\":\"z.ai\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"agent\":\"codex\",\"$schema\":\"https://example.com/s.json\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"agent\":\"other\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "not json"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": ""
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "[]"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "null"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "﻿{\"name\":\"work\",\"allowAmbientCredential\":false}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"allowAmbientCredential\":true}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\".hidden\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"a b\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"x@y.z_1-2\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "x@y.z_1-2"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":5}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":null}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\" padded\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"padded \"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"tab\\there\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"new\\nline\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"sep x\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"para x\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"nbsp x\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "label": "nbsp x",
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\" lead\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"delx\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"c1x\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "label": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "label": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂",
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "label": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂",
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":5}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":null}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"﻿x\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"x﻿\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"defaultConfigProfile\":\"\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"defaultConfigProfile\":\"../x\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"provider\":\"a/b\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"provider\":5}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":\"no\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":null}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"unknownKey\":1}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"label\":\"ok\",\"unknownKey\":{\"deep\":true}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "label": "ok",
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false,\"unknownKey\":1,\"label\":5}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/../x/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false}"
+            },
+            "/state/identities",
+            "../x"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/.hidden/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false}"
+            },
+            "/state/identities",
+            ".hidden"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/a/b/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false}"
+            },
+            "/state/identities",
+            "a/b"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities//identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false}"
+            },
+            "/state/identities",
+            ""
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/a\\b/identity.json": "{\"name\":\"work\",\"allowAmbientCredential\":false}"
+            },
+            "/state/identities",
+            "a\\b"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "identityNameAndLabel"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/statusline/headroom.ts (headroomSessionIdOf, headroomTargetOf and the session path)",
+      "id": "headroom.session-and-target",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "session_id": "abc"
+            },
+            {}
+          ],
+          "expect": {
+            "value": "abc"
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            {
+              "session_id": "  abc  "
+            },
+            {}
+          ],
+          "expect": {
+            "value": "abc"
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            {
+              "session_id": "   "
+            },
+            {}
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            {
+              "session_id": ""
+            },
+            {
+              "ANTHROPIC_CUSTOM_HEADERS": "x-agent-shim-session: fromheader"
+            }
+          ],
+          "expect": {
+            "value": "fromheader"
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            {
+              "session_id": 5
+            },
+            {
+              "ANTHROPIC_CUSTOM_HEADERS": "X-Agent-Shim-Session:   spaced  "
+            }
+          ],
+          "expect": {
+            "value": "spaced"
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            null,
+            {
+              "ANTHROPIC_CUSTOM_HEADERS": "a: b\nx-agent-shim-session: second\nx-agent-shim-session: third"
+            }
+          ],
+          "expect": {
+            "value": "second"
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            "text",
+            {}
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            [],
+            {
+              "ANTHROPIC_CUSTOM_HEADERS": "x-agent-shim-session:"
+            }
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "ANTHROPIC_CUSTOM_HEADERS": "x-agent-shim-session:\nx-agent-shim-session: later"
+            }
+          ],
+          "expect": {
+            "value": "later"
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "ANTHROPIC_CUSTOM_HEADERS": " x-agent-shim-session : padded name"
+            }
+          ],
+          "expect": {
+            "value": "padded name"
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "ANTHROPIC_CUSTOM_HEADERS": "x-agent-shim-session-other: no"
+            }
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            {},
+            {
+              "ANTHROPIC_CUSTOM_HEADERS": "x-agent-shim-session: a:b"
+            }
+          ],
+          "expect": {
+            "value": "a:b"
+          },
+          "fn": "headroomSessionIdOf"
+        },
+        {
+          "args": [
+            {},
+            null
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomTargetOf"
+        },
+        {
+          "args": [
+            {},
+            "/run/h.sock"
+          ],
+          "expect": {
+            "value": {
+              "kind": "socket",
+              "socketPath": "/run/h.sock"
+            }
+          },
+          "fn": "headroomTargetOf"
+        },
+        {
+          "args": [
+            {
+              "HEADROOM_PROXY_URL": "http://127.0.0.1:8787/"
+            },
+            "/run/h.sock"
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "http://127.0.0.1:8787",
+              "kind": "http"
+            }
+          },
+          "fn": "headroomTargetOf"
+        },
+        {
+          "args": [
+            {
+              "HEADROOM_PROXY_URL": "  http://h:1///  "
+            },
+            null
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "http://h:1",
+              "kind": "http"
+            }
+          },
+          "fn": "headroomTargetOf"
+        },
+        {
+          "args": [
+            {
+              "HEADROOM_PROXY_URL": "   "
+            },
+            "/run/h.sock"
+          ],
+          "expect": {
+            "value": {
+              "kind": "socket",
+              "socketPath": "/run/h.sock"
+            }
+          },
+          "fn": "headroomTargetOf"
+        },
+        {
+          "args": [
+            {
+              "HEADROOM_PROXY_URL": ""
+            },
+            null
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomTargetOf"
+        },
+        {
+          "args": [
+            "abc"
+          ],
+          "expect": {
+            "value": "/stats/sessions/abc"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            "a b"
+          ],
+          "expect": {
+            "value": "/stats/sessions/a%20b"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            "a/b"
+          ],
+          "expect": {
+            "value": "/stats/sessions/a%2Fb"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            "é"
+          ],
+          "expect": {
+            "value": "/stats/sessions/%C3%A9"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            "🙂"
+          ],
+          "expect": {
+            "value": "/stats/sessions/%F0%9F%99%82"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            "a+b"
+          ],
+          "expect": {
+            "value": "/stats/sessions/a%2Bb"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            "x'()*!~._-"
+          ],
+          "expect": {
+            "value": "/stats/sessions/x'()*!~._-"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            "%"
+          ],
+          "expect": {
+            "value": "/stats/sessions/%25"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            "a?b#c&d=e"
+          ],
+          "expect": {
+            "value": "/stats/sessions/a%3Fb%23c%26d%3De"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": "/stats/sessions/"
+          },
+          "fn": "headroomSessionPath"
+        },
+        {
+          "args": [
+            200,
+            "{\"tokens_saved\": 12, \"savings_percent\": 3.5, \"compression_savings_usd\": 0.25}"
+          ],
+          "expect": {
+            "value": {
+              "savingsPercent": 3.5,
+              "savingsUsd": 0.25,
+              "tokensSaved": 12
+            }
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "{\"tokens_saved\": 12}"
+          ],
+          "expect": {
+            "value": {
+              "tokensSaved": 12
+            }
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "{\"savings_percent\": 0}"
+          ],
+          "expect": {
+            "value": {
+              "savingsPercent": 0
+            }
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "{\"other\": 1}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "{}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "{\"tokens_saved\": 12, \"extra\": \"ignored\"}"
+          ],
+          "expect": {
+            "value": {
+              "tokensSaved": 12
+            }
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "{\"tokens_saved\": -1}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "{\"tokens_saved\": \"12\"}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "{\"tokens_saved\": null}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "{\"savings_percent\": 1, \"tokens_saved\": \"x\"}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "[]"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "null"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "7"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            "not json"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            200,
+            ""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            404,
+            "{\"tokens_saved\": 12}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            500,
+            "{}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            201,
+            "{\"tokens_saved\": 12}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        },
+        {
+          "args": [
+            0,
+            ""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "headroomStatsOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/headroom/socket.ts (verifyHeadroomSocket authenticates the daemon's socket)",
+      "id": "headroom.socket-trust",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "socketPath": "/state/headroom/run/123.sock"
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "win32"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "linux"
+          ],
+          "expect": {
+            "value": {
+              "socketPath": "/state/headroom/run/123.sock"
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {},
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "symlink",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "file",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 0
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 488,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 449,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 320,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "socketPath": "/state/headroom/run/123.sock"
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "symlink",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "file",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 502
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 432,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 390,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "refused": true
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 448,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "socketPath": "/state/headroom/run/123.sock"
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 256,
+                "uid": 501
+              }
+            },
+            501,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "socketPath": "/state/headroom/run/123.sock"
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        },
+        {
+          "args": [
+            "/state/headroom/run/123.sock",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 0
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 0
+              }
+            },
+            0,
+            "darwin"
+          ],
+          "expect": {
+            "value": {
+              "socketPath": "/state/headroom/run/123.sock"
+            }
+          },
+          "fn": "verifyHeadroomSocket"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/frontdoor/status.ts (headroomSocketTarget reads the daemon's state)",
+      "id": "headroom.socket-target",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\"}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": "/state/headroom/run/123.sock"
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\",\"supervisorPid\":123,\"headroomPid\":124,\"version\":\"1\",\"allowlistHash\":\"h\",\"settingsHash\":\"s\",\"installedSource\":\"i\",\"installing\":\"x\",\"lastError\":\"e\"}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": "/state/headroom/run/123.sock"
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {},
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"supervisorPid\":1}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"supervisorPid\":1}",
+              "/state/headroom/state.v2.json": "{\"socketPath\":\"/state/headroom/run/456.sock\"}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              },
+              "/state/headroom/run/456.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": "/state/headroom/run/456.sock"
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\"}",
+              "/state/headroom/state.v2.json": "{\"socketPath\":\"/state/headroom/run/456.sock\"}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              },
+              "/state/headroom/run/456.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": "/state/headroom/run/123.sock"
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"\"}",
+              "/state/headroom/state.v2.json": "{\"socketPath\":\"/state/headroom/run/456.sock\"}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              },
+              "/state/headroom/run/456.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": "/state/headroom/run/456.sock"
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "not json"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": ""
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "   \n"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "[]"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "null"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\",\"extra\":1}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\",\"extra\":1}",
+              "/state/headroom/state.v2.json": "{\"socketPath\":\"/state/headroom/run/456.sock\"}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              },
+              "/state/headroom/run/456.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": "/state/headroom/run/456.sock"
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":5}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\",\"supervisorPid\":0}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\",\"supervisorPid\":1.5}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\",\"supervisorPid\":-1}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\",\"headroomPid\":7}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": "/state/headroom/run/123.sock"
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "not json",
+              "/state/headroom/state.v2.json": "{\"socketPath\":\"/state/headroom/run/456.sock\"}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              },
+              "/state/headroom/run/456.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": "/state/headroom/run/456.sock"
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\"}"
+            },
+            "/state",
+            {},
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\"}",
+              "/state/headroom/state.v2.json": "{\"socketPath\":\"/state/headroom/run/456.sock\"}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/456.sock": {
+                "kind": "socket",
+                "mode": 384,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        },
+        {
+          "args": [
+            {
+              "/state/headroom/state.json": "{\"socketPath\":\"/state/headroom/run/123.sock\"}"
+            },
+            "/state",
+            {
+              "/state/headroom/run": {
+                "kind": "dir",
+                "mode": 448,
+                "uid": 501
+              },
+              "/state/headroom/run/123.sock": {
+                "kind": "socket",
+                "mode": 438,
+                "uid": 501
+              }
+            },
+            501
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroomSocketTarget"
+        }
+      ]
+    }
+  ]
+}

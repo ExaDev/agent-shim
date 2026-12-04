@@ -21,6 +21,7 @@ name = "agent-shim-core"
 version = "0.0.0"
 dependencies = [
  "globset",
+ "memchr",
  "serde_json",
  "unicode-segmentation",
 ]

@@ -1,0 +1,2557 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/usage/read.ts (readUsageSnapshot reads and validates the snapshot of an identity)",
+      "id": "usage-store.snapshot",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {},
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"account\":{\"emailAddress\":\"dev@example.com\",\"hasExtraUsageEnabled\":true,\"seatTier\":\"premium\"},\"providers\":{\"anthropic\":{\"lastRequestAt\":\"2026-10-20T14:30:00.000Z\",\"lastStatus\":200,\"lastModel\":\"claude-opus-4-8\",\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"headers\":{\"retry-after\":\"5\"},\"unified\":{\"status\":\"allowed\",\"fiveHour\":{\"utilization\":0.42,\"resetsAt\":\"2026-10-20T14:30:00.000Z\",\"status\":\"allowed\",\"graceUtilization\":0.1},\"sevenDay\":{\"utilization\":0.42,\"resetsAt\":\"2026-10-20T14:30:00.000Z\",\"status\":\"allowed\"},\"sevenDayOverageIncluded\":{\"utilization\":0.42,\"resetsAt\":\"2026-10-20T14:30:00.000Z\",\"status\":\"allowed\"},\"representativeClaim\":\"five_hour\",\"resetAt\":\"2026-10-20T14:30:00.000Z\",\"overageStatus\":\"rejected\",\"overageUtilization\":1.2,\"overageResetsAt\":\"2026-10-20T14:30:00.000Z\",\"overageDisabledReason\":\"x\",\"overageInUse\":false,\"extraUsageSpend\":{\"usedMinor\":12,\"limitMinor\":100,\"currency\":\"GBP\"},\"fallbackAvailable\":true},\"planWindowsUnavailableAt\":\"2026-10-20T14:30:00.000Z\"},\"lastLimit\":{\"kind\":\"rate-limited\",\"retryAfterSeconds\":3.5,\"resetAt\":\"2026-10-20T14:30:00.000Z\",\"window\":\"5h\",\"evidence\":[\"a\"],\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"status\":429}},\"z.ai\":{\"quota\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"source\":\"z.ai\",\"level\":\"pro\",\"account\":{\"email\":\"z@example.com\",\"accountId\":\"a1\"},\"windows\":[{\"measures\":\"tokens\",\"periodMs\":18000000,\"period\":\"5h\",\"utilization\":0.5,\"resetsAt\":\"2026-10-20T14:30:00.000Z\",\"limit\":100,\"used\":50,\"remaining\":50}]}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "account": {
+                "emailAddress": "dev@example.com",
+                "hasExtraUsageEnabled": true,
+                "seatTier": "premium"
+              },
+              "identity": "work",
+              "providers": {
+                "anthropic": {
+                  "lastLimit": {
+                    "evidence": [
+                      "a"
+                    ],
+                    "kind": "rate-limited",
+                    "observedAt": "2026-10-20T14:30:00.000Z",
+                    "resetAt": "2026-10-20T14:30:00.000Z",
+                    "retryAfterSeconds": 3.5,
+                    "status": 429,
+                    "window": "5h"
+                  },
+                  "lastModel": "claude-opus-4-8",
+                  "lastRequestAt": "2026-10-20T14:30:00.000Z",
+                  "lastStatus": 200,
+                  "rateLimit": {
+                    "headers": {
+                      "retry-after": "5"
+                    },
+                    "observedAt": "2026-10-20T14:30:00.000Z",
+                    "planWindowsUnavailableAt": "2026-10-20T14:30:00.000Z",
+                    "unified": {
+                      "extraUsageSpend": {
+                        "currency": "GBP",
+                        "limitMinor": 100,
+                        "usedMinor": 12
+                      },
+                      "fallbackAvailable": true,
+                      "fiveHour": {
+                        "graceUtilization": 0.1,
+                        "resetsAt": "2026-10-20T14:30:00.000Z",
+                        "status": "allowed",
+                        "utilization": 0.42
+                      },
+                      "overageDisabledReason": "x",
+                      "overageInUse": false,
+                      "overageResetsAt": "2026-10-20T14:30:00.000Z",
+                      "overageStatus": "rejected",
+                      "overageUtilization": 1.2,
+                      "representativeClaim": "five_hour",
+                      "resetAt": "2026-10-20T14:30:00.000Z",
+                      "sevenDay": {
+                        "resetsAt": "2026-10-20T14:30:00.000Z",
+                        "status": "allowed",
+                        "utilization": 0.42
+                      },
+                      "sevenDayOverageIncluded": {
+                        "resetsAt": "2026-10-20T14:30:00.000Z",
+                        "status": "allowed",
+                        "utilization": 0.42
+                      },
+                      "status": "allowed"
+                    }
+                  }
+                },
+                "z.ai": {
+                  "quota": {
+                    "account": {
+                      "accountId": "a1",
+                      "email": "z@example.com"
+                    },
+                    "level": "pro",
+                    "observedAt": "2026-10-20T14:30:00.000Z",
+                    "source": "z.ai",
+                    "windows": [
+                      {
+                        "limit": 100,
+                        "measures": "tokens",
+                        "period": "5h",
+                        "periodMs": 18000000,
+                        "remaining": 50,
+                        "resetsAt": "2026-10-20T14:30:00.000Z",
+                        "used": 50,
+                        "utilization": 0.5
+                      }
+                    ]
+                  }
+                }
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "not json"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": ""
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "[]"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "null"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": " {\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "﻿{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":2,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":\"1\",\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}},\"extra\":1}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":3,\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"providers\":{}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\"}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00+00:00\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.5Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.5Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20t14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20 14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-13-20T14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-02-29T14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2028-02-29T14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2028-02-29T14:30:00Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2100-02-29T14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2000-02-29T14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2000-02-29T14:30:00Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-04-31T14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-12-31T23:59:59Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-12-31T23:59:59Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-12-31T24:00:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-12-31T23:59:60Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-12-31T23:60:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"٢٠٢٦-10-20T14:30:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"0000-01-01T00:00:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "0000-01-01T00:00:00Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"10000-01-01T00:00:00Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"extra\":1}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastStatus\":1.5}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastStatus\":200}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {
+                  "lastStatus": 200
+                }
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastStatus\":-5}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {
+                  "lastStatus": -5
+                }
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastStatus\":9007199254740991}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {
+                  "lastStatus": 9007199254740991
+                }
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastStatus\":9007199254740992}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastModel\":null}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":null}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":[]}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"headers\":{}}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {
+                  "rateLimit": {
+                    "headers": {},
+                    "observedAt": "2026-10-20T14:30:00.000Z"
+                  }
+                }
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\"}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"headers\":{\"a\":1}}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"headers\":{},\"unified\":{\"fiveHour\":{\"utilization\":-0.1}}}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"headers\":{},\"unified\":{\"fiveHour\":{\"utilization\":0}}}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {
+                  "rateLimit": {
+                    "headers": {},
+                    "observedAt": "2026-10-20T14:30:00.000Z",
+                    "unified": {
+                      "fiveHour": {
+                        "utilization": 0
+                      }
+                    }
+                  }
+                }
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"headers\":{},\"unified\":{\"fiveHour\":{\"utilization\":3}}}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {
+                  "rateLimit": {
+                    "headers": {},
+                    "observedAt": "2026-10-20T14:30:00.000Z",
+                    "unified": {
+                      "fiveHour": {
+                        "utilization": 3
+                      }
+                    }
+                  }
+                }
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"headers\":{},\"unified\":{\"fiveHour\":{\"unknown\":1}}}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"headers\":{},\"unified\":{\"extraUsageSpend\":{\"usedMinor\":1}}}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"rateLimit\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"headers\":{},\"unified\":{\"overageInUse\":\"no\"}}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastLimit\":{\"kind\":\"other\",\"evidence\":[],\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"status\":429}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastLimit\":{\"kind\":\"quota-exhausted\",\"evidence\":[1],\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"status\":429}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastLimit\":{\"kind\":\"quota-exhausted\",\"evidence\":[],\"status\":429}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"lastLimit\":{\"kind\":\"quota-exhausted\",\"evidence\":[],\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"status\":429,\"window\":\"w\",\"retryAfterSeconds\":0}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {
+                  "lastLimit": {
+                    "evidence": [],
+                    "kind": "quota-exhausted",
+                    "observedAt": "2026-10-20T14:30:00.000Z",
+                    "retryAfterSeconds": 0,
+                    "status": 429,
+                    "window": "w"
+                  }
+                }
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"quota\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"source\":\"z.ai\",\"windows\":[]}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {
+                  "quota": {
+                    "observedAt": "2026-10-20T14:30:00.000Z",
+                    "source": "z.ai",
+                    "windows": []
+                  }
+                }
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"quota\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"source\":\"z.ai\"}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"quota\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"source\":\"z.ai\",\"windows\":[{\"measures\":\"t\",\"utilization\":0.1,\"periodMs\":0}]}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"quota\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"source\":\"z.ai\",\"windows\":[{\"measures\":\"t\",\"utilization\":0.1,\"periodMs\":1.5}]}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"quota\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"source\":\"z.ai\",\"windows\":[{\"measures\":\"t\"}]}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{\"quota\":{\"observedAt\":\"2026-10-20T14:30:00.000Z\",\"source\":\"z.ai\",\"windows\":[],\"account\":{\"email\":\"e\",\"other\":1}}}}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}},\"account\":{\"emailAddress\":\"e\",\"hasExtraUsageEnabled\":\"yes\"}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}},\"account\":{\"unknownKey\":\"x\"}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}},\"account\":{}}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "account": {},
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}},\"account\":null}"
+            },
+            "/state/usage/snapshots",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/../x.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "../x"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/.hidden.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            ".hidden"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            ""
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/a/b.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "a/b"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/a\\b.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "a\\b"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/work@x.y_z.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "work@x.y_z"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+          ],
+          "expect": {
+            "value": {
+              "identity": "work",
+              "providers": {
+                "anthropic": {}
+              },
+              "schemaVersion": 1,
+              "updatedAt": "2026-10-20T14:30:00.000Z"
+            }
+          },
+          "fn": "readUsageSnapshot"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/snapshots/ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.json": "{\"schemaVersion\":1,\"identity\":\"work\",\"updatedAt\":\"2026-10-20T14:30:00.000Z\",\"providers\":{\"anthropic\":{}}}"
+            },
+            "/state/usage/snapshots",
+            "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readUsageSnapshot"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/usage/account.ts (readAccountMetadata reads the account of a stored login)",
+      "id": "usage-store.account",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "displayName": "Dev",
+              "emailAddress": "dev@example.com",
+              "hasExtraUsageEnabled": false,
+              "organizationName": "Org",
+              "organizationType": "team",
+              "seatTier": "premium",
+              "userRateLimitTier": "max_5x"
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":null,\"organizationName\":null,\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "emailAddress": "dev@example.com",
+              "hasExtraUsageEnabled": false,
+              "organizationType": "team",
+              "seatTier": "premium",
+              "userRateLimitTier": "max_5x"
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":{\"emailAddress\":5,\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":\"true\",\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\",\"unrelated\":{\"deep\":1}}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "displayName": "Dev",
+              "emailAddress": "dev@example.com",
+              "hasExtraUsageEnabled": false,
+              "organizationName": "Org",
+              "organizationType": "team",
+              "seatTier": "premium",
+              "userRateLimitTier": "max_5x"
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":{}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":{\"emailAddress\":null}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":null}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":[]}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":\"x\"}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "[]"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "null"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "not json"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": ""
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "﻿{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":{\"accountUuid\":\"u\",\"emailAddress\":\"e\",\"displayName\":\"d\",\"organizationUuid\":\"o\",\"organizationName\":\"n\",\"organizationType\":\"t\",\"organizationRole\":\"r\",\"workspaceRole\":\"w\",\"billingType\":\"b\",\"seatTier\":\"s\",\"organizationRateLimitTier\":\"o1\",\"userRateLimitTier\":\"u1\",\"hasExtraUsageEnabled\":true,\"subscriptionCreatedAt\":\"s\",\"accountCreatedAt\":\"a\"}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "accountCreatedAt": "a",
+              "accountUuid": "u",
+              "billingType": "b",
+              "displayName": "d",
+              "emailAddress": "e",
+              "hasExtraUsageEnabled": true,
+              "organizationName": "n",
+              "organizationRateLimitTier": "o1",
+              "organizationRole": "r",
+              "organizationType": "t",
+              "organizationUuid": "o",
+              "seatTier": "s",
+              "subscriptionCreatedAt": "s",
+              "userRateLimitTier": "u1",
+              "workspaceRole": "w"
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/../x/.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            "../x"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/.hidden/.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            ".hidden"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities//.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            ""
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/a/b/.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            "a/b"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work@x/.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"dev@example.com\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            "work@x"
+          ],
+          "expect": {
+            "value": {
+              "displayName": "Dev",
+              "emailAddress": "dev@example.com",
+              "hasExtraUsageEnabled": false,
+              "organizationName": "Org",
+              "organizationType": "team",
+              "seatTier": "premium",
+              "userRateLimitTier": "max_5x"
+            }
+          },
+          "fn": "readAccountMetadata"
+        },
+        {
+          "args": [
+            {
+              "/state/identities/work/.claude.json": "{\"oauthAccount\":{\"emailAddress\":\"\",\"displayName\":\"Dev\",\"organizationName\":\"Org\",\"organizationType\":\"team\",\"seatTier\":\"premium\",\"hasExtraUsageEnabled\":false,\"userRateLimitTier\":\"max_5x\"}}"
+            },
+            "/state/identities",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "displayName": "Dev",
+              "emailAddress": "",
+              "hasExtraUsageEnabled": false,
+              "organizationName": "Org",
+              "organizationType": "team",
+              "seatTier": "premium",
+              "userRateLimitTier": "max_5x"
+            }
+          },
+          "fn": "readAccountMetadata"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/usage/read.ts (readUsageLog reads the request records of the log)",
+      "id": "usage-store.log",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": {
+              "at": "2026-10-20T14:00:01.000Z",
+              "durationMs": 20,
+              "endpoint": "messages",
+              "latencyMs": 10,
+              "method": "POST",
+              "outcome": "completed",
+              "provider": "anthropic",
+              "route": "/v1/messages",
+              "schemaVersion": 1,
+              "sessionId": "sess-1",
+              "status": 200
+            }
+          },
+          "fn": "lastMainLoopRecord"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:02.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"other\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:03.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:04.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"model\":\"m\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              },
+              {
+                "at": "2026-10-20T14:00:04.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "model": "m",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:04.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"model\":\"later-in-file\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              },
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "model": "later-in-file",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              },
+              {
+                "at": "2026-10-20T14:00:04.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-19.5.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T13:59:55.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"model\":\"c\"}\n",
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"model\":\"a\"}\n",
+              "/state/usage/log/2026-10-20.99.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"model\":\"b\"}\n"
+            },
+            "/state/usage/log",
+            1792504790000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "model": "a",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              },
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "model": "b",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T13:59:59.999Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:00.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:00.001Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:00.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              },
+              {
+                "at": "2026-10-20T14:00:00.001Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-19.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T13:59:59.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-19.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-19T23:59:59.999Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792454399000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-19T23:59:59.999Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-19.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-19T23:59:59.999Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792454400000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:02.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "garbage\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"unknownKey\":1}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:02.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n\n{}\n{\"sessionId\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:02.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"requestClass\":\"subagent\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:02.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"requestClass\":\"main\",\"model\":\"main-one\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:03.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"requestClass\":\"compaction\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": {
+              "at": "2026-10-20T14:00:02.000Z",
+              "durationMs": 20,
+              "endpoint": "messages",
+              "latencyMs": 10,
+              "method": "POST",
+              "model": "main-one",
+              "outcome": "completed",
+              "provider": "anthropic",
+              "requestClass": "main",
+              "route": "/v1/messages",
+              "schemaVersion": 1,
+              "sessionId": "sess-1",
+              "status": 200
+            }
+          },
+          "fn": "lastMainLoopRecord"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"requestClass\":\"subagent\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "lastMainLoopRecord"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"requestClass\":\"bogus\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "lastMainLoopRecord"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"clientSessionId\":\"abc.DEF_1-2\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:02.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"clientSessionId\":\"-bad\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:03.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"clientSessionId\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:04.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"clientSessionId\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:05.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"clientSessionId\":\"\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "clientSessionId": "abc.DEF_1-2",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              },
+              {
+                "at": "2026-10-20T14:00:03.000Z",
+                "clientSessionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"usage\":{\"inputTokens\":1,\"outputTokens\":2,\"cacheCreationInputTokens\":3,\"cacheReadInputTokens\":4}}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:02.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"usage\":{\"inputTokens\":-1}}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:03.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"usage\":{\"inputTokens\":1.5}}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:04.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"usage\":{\"unknown\":1}}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:05.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200.5,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:06.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":-1,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:07.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"aborted\",\"sessionId\":\"sess-1\",\"viaHeadroom\":true,\"candidateProviders\":[\"a\"],\"rateLimitHeaders\":{\"x\":\"y\"},\"limit\":{\"kind\":\"rate-limited\",\"evidence\":[]},\"requestId\":\"r\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:08.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"failed\",\"sessionId\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200,
+                "usage": {
+                  "cacheCreationInputTokens": 3,
+                  "cacheReadInputTokens": 4,
+                  "inputTokens": 1,
+                  "outputTokens": 2
+                }
+              },
+              {
+                "at": "2026-10-20T14:00:07.000Z",
+                "candidateProviders": [
+                  "a"
+                ],
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "limit": {
+                  "evidence": [],
+                  "kind": "rate-limited"
+                },
+                "method": "POST",
+                "outcome": "aborted",
+                "provider": "anthropic",
+                "rateLimitHeaders": {
+                  "x": "y"
+                },
+                "requestId": "r",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200,
+                "viaHeadroom": true
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:30:00Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:30:00.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:30:00.5Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:30:00.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              },
+              {
+                "at": "2026-10-20T14:30:00.5Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              },
+              {
+                "at": "2026-10-20T14:30:00Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n",
+              "/state/usage/log/2026-10-20.7.jsonl.bak": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:05.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n",
+              "/state/usage/log/2026-10-20.abc.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:03.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n",
+              "/state/usage/log/2026-10-20.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:02.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n",
+              "/state/usage/log/20261020.1.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:04.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\"}\n",
+              "/state/usage/log/notes.txt": "x"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1x\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:02.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"xsess-1\"}\n{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:03.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"sess-1\",\"project\":\"sess-1\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "sess-1"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:03.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "project": "sess-1",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "sess-1",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        },
+        {
+          "args": [
+            {
+              "/state/usage/log/2026-10-20.100.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-10-20T14:00:01.000Z\",\"provider\":\"anthropic\",\"route\":\"/v1/messages\",\"method\":\"POST\",\"endpoint\":\"messages\",\"status\":200,\"latencyMs\":10,\"durationMs\":20,\"outcome\":\"completed\",\"sessionId\":\"a@b._c-d\"}\n"
+            },
+            "/state/usage/log",
+            1792504800000,
+            "a@b._c-d"
+          ],
+          "expect": {
+            "value": [
+              {
+                "at": "2026-10-20T14:00:01.000Z",
+                "durationMs": 20,
+                "endpoint": "messages",
+                "latencyMs": 10,
+                "method": "POST",
+                "outcome": "completed",
+                "provider": "anthropic",
+                "route": "/v1/messages",
+                "schemaVersion": 1,
+                "sessionId": "a@b._c-d",
+                "status": 200
+              }
+            ]
+          },
+          "fn": "sessionRecordsSince"
+        }
+      ]
+    }
+  ]
+}
