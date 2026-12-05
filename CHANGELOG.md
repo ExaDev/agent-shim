@@ -1,3 +1,9 @@
+## [14.29.1](https://github.com/ExaDev/agent-shim/compare/v14.29.0...v14.29.1) (2026-12-05)
+
+### Bug Fixes
+
+* **connectors:** keep a lender's real connector ids so Claude Code lists them ([f32e961](https://github.com/ExaDev/agent-shim/commit/f32e961eb38d4c02801bd0e6a2bd0fa6a7bd8b7d))
+
 ## [14.29.0](https://github.com/ExaDev/agent-shim/compare/v14.28.5...v14.29.0) (2026-12-04)
 
 ### Features
