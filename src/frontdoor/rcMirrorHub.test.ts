@@ -24,6 +24,7 @@ interface Controller {
   readonly created: string[];
   readonly posted: Record<string, unknown>[];
   readonly archived: string[];
+  readonly retitled: string[];
 }
 
 /** What the fake upstream does instead of succeeding: the error each call throws, when set. */
@@ -31,6 +32,7 @@ interface Failures {
   readonly create?: Error;
   readonly bridge?: Error;
   readonly read?: Error;
+  readonly retitle?: Error;
 }
 
 /** A fake upstream per controller: records what the hub did under that login, and keeps its read stream open until aborted. */
@@ -74,11 +76,22 @@ function fakeWorker(record: Controller, mirrorId: string, failures: Failures = {
       record.archived.push(id);
       await Promise.resolve();
     },
+    retitle: async (id, title) => {
+      record.retitled.push(`${id}=${title}`);
+      if (failures.retitle !== undefined) {
+        throw failures.retitle;
+      }
+      await Promise.resolve();
+    },
   };
 }
 
-function setup(initial: readonly RcHubIdentity[], failures: Failures = {}): { readonly identities: { current: readonly RcHubIdentity[] }; readonly byLogin: Map<string, Controller>; readonly hub: ReturnType<typeof createRcMirrorHub> } {
+const TITLE_CHECK_STEP_MS = 10_000;
+
+function setup(initial: readonly RcHubIdentity[], failures: Failures = {}): { readonly identities: { current: readonly RcHubIdentity[] }; readonly byLogin: Map<string, Controller>; readonly hub: ReturnType<typeof createRcMirrorHub>; readonly names: { current: string | undefined | Error }; readonly clock: { now: number } } {
   const identities = { current: initial };
+  const names: { current: string | undefined | Error } = { current: undefined };
+  const clock = { now: 0 };
   const byLogin = new Map<string, Controller>();
   const hub = createRcMirrorHub({
     identities: () => identities.current,
@@ -89,19 +102,133 @@ function setup(initial: readonly RcHubIdentity[], failures: Failures = {}): { re
     },
     sleep: async () => { await Promise.resolve(); },
     retryMs: RETRY_MS,
+    now: () => clock.now,
+    titleOf: () => {
+      if (names.current instanceof Error) {
+        throw names.current;
+      }
+      return names.current;
+    },
     workerFor: (headers) => {
       const id = headers.login.authorization ?? "";
-      const record = byLogin.get(id) ?? { created: [], posted: [], archived: [] };
+      const record = byLogin.get(id) ?? { created: [], posted: [], archived: [], retitled: [] };
       byLogin.set(id, record);
       return fakeWorker(record, `mirror-of-${id}`, failures);
     },
   });
-  return { identities, byLogin, hub };
+  return { identities, byLogin, hub, names, clock };
 }
 
 const grantTo = (to: string, sessions: "all" | readonly string[] = "all"): { to: string; features: readonly ["remote-control"]; sessions: "all" | readonly string[] } => ({ to, features: ["remote-control"], sessions });
 
 describe("createRcMirrorHub", () => {
+  describe("mirror titles", () => {
+    it("titles a mirror with the name the session registry gives its session, over the title the caller passed", async () => {
+      const { byLogin, hub, names } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }]);
+      names.current = "fix the build";
+      hub.sessionStarted("cse_1", "work", "caller title");
+      await settle();
+      expect(byLogin.get("Bearer home")?.created).toEqual(["fix the build"]);
+    });
+
+    it("keeps the fallback title for a session the registry does not name", async () => {
+      const { byLogin, hub } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }]);
+      hub.sessionStarted("cse_1", "work", undefined);
+      await settle();
+      expect(byLogin.get("Bearer home")?.created).toEqual(["agent-shim mirror"]);
+    });
+
+    it("still opens the mirror when reading the registry throws", async () => {
+      const { byLogin, hub, names } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }]);
+      names.current = new Error("registry unreadable");
+      hub.sessionStarted("cse_1", "work", undefined);
+      await settle();
+      expect(byLogin.get("Bearer home")?.created).toEqual(["agent-shim mirror"]);
+    });
+
+    it("resolves the name when the mirror opens, so a registry entry written after the session was announced is used", async () => {
+      const { identities, byLogin, hub, names } = setup([{ id: "work", name: "work" }, { id: "home", name: "home" }]);
+      hub.sessionStarted("cse_1", "work", undefined);
+      await settle();
+      names.current = "late name";
+      identities.current = [{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }];
+      hub.workerEvent("cse_1", { type: "assistant" });
+      await settle();
+      expect(byLogin.get("Bearer home")?.created).toEqual(["late name"]);
+    });
+
+    it("retitles a mirror opened under the fallback once the registry names the session", async () => {
+      const { byLogin, hub, names, clock } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }]);
+      hub.sessionStarted("cse_1", "work", undefined);
+      await settle();
+      names.current = "named later";
+      clock.now += TITLE_CHECK_STEP_MS;
+      hub.workerEvent("cse_1", { type: "assistant" });
+      await settle();
+      expect(byLogin.get("Bearer home")?.retitled).toEqual(["mirror-of-Bearer home=named later"]);
+    });
+
+    it("follows a rename of the source session once, not on every event", async () => {
+      const { byLogin, hub, names, clock } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }]);
+      names.current = "first";
+      hub.sessionStarted("cse_1", "work", undefined);
+      await settle();
+      names.current = "second";
+      clock.now += TITLE_CHECK_STEP_MS;
+      hub.workerEvent("cse_1", { type: "assistant" });
+      await settle();
+      clock.now += TITLE_CHECK_STEP_MS;
+      hub.workerEvent("cse_1", { type: "assistant" });
+      await settle();
+      expect(byLogin.get("Bearer home")?.retitled).toEqual(["mirror-of-Bearer home=second"]);
+    });
+
+    it("does not read the registry again within the check interval", async () => {
+      const { byLogin, hub, names, clock } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }]);
+      names.current = "first";
+      hub.sessionStarted("cse_1", "work", undefined);
+      await settle();
+      names.current = "second";
+      clock.now += TITLE_CHECK_STEP_MS - 1;
+      hub.workerEvent("cse_1", { type: "assistant" });
+      await settle();
+      expect(byLogin.get("Bearer home")?.retitled).toEqual([]);
+    });
+
+    it("retries a retitle the upstream refused on the next check, and keeps relaying", async () => {
+      const { byLogin, hub, names, clock } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }], { retitle: new Error("upstream down") });
+      names.current = "first";
+      hub.sessionStarted("cse_1", "work", undefined);
+      await settle();
+      names.current = "second";
+      clock.now += TITLE_CHECK_STEP_MS;
+      hub.workerEvent("cse_1", { type: "assistant", uuid: "u1" });
+      await settle();
+      clock.now += TITLE_CHECK_STEP_MS;
+      hub.workerEvent("cse_1", { type: "assistant", uuid: "u2" });
+      await settle();
+      expect(byLogin.get("Bearer home")?.retitled).toHaveLength(2);
+      expect(byLogin.get("Bearer home")?.posted).toHaveLength(2);
+    });
+
+    it("leaves a mirror the person renamed alone until the source session is renamed again", async () => {
+      const { byLogin, hub, names, clock } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }]);
+      names.current = "source name";
+      hub.sessionStarted("cse_1", "work", undefined);
+      await settle();
+      // The person renames the mirror in claude.ai: the door sees nothing, and the source name has not changed, so it writes nothing.
+      clock.now += TITLE_CHECK_STEP_MS;
+      hub.workerEvent("cse_1", { type: "assistant" });
+      await settle();
+      expect(byLogin.get("Bearer home")?.retitled).toEqual([]);
+      names.current = "renamed source";
+      clock.now += TITLE_CHECK_STEP_MS;
+      hub.workerEvent("cse_1", { type: "assistant" });
+      await settle();
+      expect(byLogin.get("Bearer home")?.retitled).toEqual(["mirror-of-Bearer home=renamed source"]);
+    });
+  });
+
   it("mirrors a session to each identity that granted its identity remote-control, and relays its worker events", async () => {
     const { byLogin, hub } = setup([
       { id: "work", name: "work" },

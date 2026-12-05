@@ -6,6 +6,12 @@ import { RcUpstreamMalformed, createRcUpstreamWorker, type RcUpstreamPorts, type
 /** The identities the hub reads grants from: the same shape `rcControllersOf` takes. */
 export type RcHubIdentity = Readonly<{ id: string; name: string; grants?: readonly IdentityGrant[] }>;
 
+/** The title of a mirror whose session the registry does not name and the caller gave none. */
+const MIRROR_FALLBACK_TITLE = "agent-shim mirror";
+
+/** The least time between two reads of the session's name for retitling: the name is read from a directory of files on every check, so it is not read on every worker event. */
+const MIRROR_TITLE_CHECK_INTERVAL_MS = 10_000;
+
 /** What a login's bearer and the client headers the upstream expects look like for one controller. Undefined when the controller's login cannot be read right now, so no mirror is made under it. */
 interface RcControllerHeaders {
   readonly login: Readonly<Record<string, string>>;
@@ -22,6 +28,10 @@ export interface RcMirrorHubDeps {
   readonly injectClientEvent: (sessionId: string, payload: Readonly<Record<string, unknown>>) => void;
   readonly sleep: (ms: number) => Promise<void>;
   readonly retryMs: number;
+  /** The clock the title check interval is measured on. */
+  readonly now: () => number;
+  /** The name the Claude Code session registry gives the session, read fresh on every call; undefined when the registry does not name it. */
+  readonly titleOf: (sessionId: string) => string | undefined;
   readonly log?: (line: string) => void;
   /** Builds the worker client for one controller; defaults to the real one over `ports`. */
   readonly workerFor?: (headers: RcControllerHeaders) => RcUpstreamWorker;
@@ -42,6 +52,8 @@ interface LiveMirror {
   readonly mirrorSessionId: string;
   readonly worker: RcUpstreamWorker;
   readonly relay: RcMirror;
+  /** The title the mirror carries as far as the hub knows: what it was created or last retitled with. A rename made in claude.ai is invisible to the hub, so it is never compared with the mirror's real title. */
+  title: string;
 }
 
 interface HubSession {
@@ -55,16 +67,28 @@ interface HubSession {
   readonly failed: Set<string>;
   /** Consecutive failed attempts to open a mirror, per controller; cleared by a success. */
   readonly openFailures: Map<string, number>;
+  /** When the session's name was last read for retitling. */
+  titleCheckedAt: number;
   ended: boolean;
 }
 
 /**
- * Mirrors each self-hosted session to a session of its own under every login that granted its identity `remote-control`, so a person signed in as that login drives the session from claude.ai. A mirror is a session created under the controller's login, relayed by `startRcMirror`; the first answer to a pending permission wins across every view because they share one claim set. A revoked grant ends and archives that controller's mirror on the session's next event, and the session ending archives them all. A mirror the relay gives up on is archived and, like one its web client ended or one that failed to open too many times in a row, is not reopened for that session unless the grant is revoked and made afresh.
+ * Mirrors each self-hosted session to a session of its own under every login that granted its identity `remote-control`, so a person signed in as that login drives the session from claude.ai. A mirror is a session created under the controller's login, relayed by `startRcMirror`; the first answer to a pending permission wins across every view because they share one claim set. A revoked grant ends and archives that controller's mirror on the session's next event, and the session ending archives them all. The mirror's title is the session's name in the Claude Code session registry, read when the mirror opens (the entry can be written after the session's first event) and again at most once per `MIRROR_TITLE_CHECK_INTERVAL_MS` on a worker event, which retitles each live mirror whose title differs. A mirror is retitled only when the source name differs from the title the hub last gave it, so a rename a person made on the mirror in claude.ai stands until the source session is renamed again, and a retitle the upstream refuses is retried at the next check. A mirror the relay gives up on is archived and, like one its web client ended or one that failed to open too many times in a row, is not reopened for that session unless the grant is revoked and made afresh.
  */
 export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
   const sessions = new Map<string, HubSession>();
   // Read through a call: the flag changes across the awaits below, which narrowing on the property would not see.
   const isEnded = (session: HubSession): boolean => session.ended;
+
+  /** The session's registry name, or undefined when it has none or the registry cannot be read: a mirror then keeps its fallback title rather than not opening. */
+  const registryName = (sessionId: string): string | undefined => {
+    try {
+      return deps.titleOf(sessionId);
+    } catch (error) {
+      deps.log?.(`rc mirror for session ${sessionId}: the session registry could not be read: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
+  };
 
   const stopMirror = async (mirror: LiveMirror): Promise<void> => {
     mirror.relay.stop();
@@ -81,7 +105,8 @@ export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
         return;
       }
       const worker = deps.workerFor === undefined ? createRcUpstreamWorker(deps.ports, headers.login, headers.client) : deps.workerFor(headers);
-      const mirrorSessionId = await worker.create(title ?? "agent-shim mirror");
+      const mirrorTitle = registryName(sessionId) ?? title ?? MIRROR_FALLBACK_TITLE;
+      const mirrorSessionId = await worker.create(mirrorTitle);
       const relay = startRcMirror({
         worker,
         mirrorSessionId,
@@ -101,7 +126,7 @@ export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
           },
         },
       });
-      const mirror: LiveMirror = { controllerId, mirrorSessionId, worker, relay };
+      const mirror: LiveMirror = { controllerId, mirrorSessionId, worker, relay, title: mirrorTitle };
       if (isEnded(session)) {
         await stopMirror(mirror);
         return;
@@ -156,9 +181,36 @@ export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
     }
   };
 
+  /** Retitles every live mirror whose title differs from the session's registry name, at most once per check interval. */
+  const syncTitles = (sessionId: string, session: HubSession): void => {
+    const at = deps.now();
+    if (at - session.titleCheckedAt < MIRROR_TITLE_CHECK_INTERVAL_MS) {
+      return;
+    }
+    session.titleCheckedAt = at;
+    const name = registryName(sessionId);
+    if (name === undefined) {
+      return;
+    }
+    for (const mirror of session.mirrors.values()) {
+      if (mirror.title === name) {
+        continue;
+      }
+      const previous = mirror.title;
+      mirror.title = name;
+      mirror.worker.retitle(mirror.mirrorSessionId, name).catch((error: unknown) => {
+        // Put the old title back so the next check tries again.
+        if (mirror.title === name) {
+          mirror.title = previous;
+        }
+        deps.log?.(`rc mirror ${mirror.mirrorSessionId}: retitling failed: ${error instanceof Error ? error.message : String(error)}`);
+      });
+    }
+  };
+
   return {
     sessionStarted: (sessionId, identityId, title) => {
-      const session: HubSession = { identityId, claims: createRcPendingClaims(), listeners: new Set(), mirrors: new Map(), pending: new Set(), failed: new Set(), openFailures: new Map(), ended: false };
+      const session: HubSession = { identityId, claims: createRcPendingClaims(), listeners: new Set(), mirrors: new Map(), pending: new Set(), failed: new Set(), openFailures: new Map(), titleCheckedAt: deps.now(), ended: false };
       sessions.set(sessionId, session);
       reconcile(sessionId, session, title);
     },
@@ -171,6 +223,7 @@ export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
         listener(payload);
       }
       reconcile(sessionId, session, undefined);
+      syncTitles(sessionId, session);
     },
     sessionEnded: (sessionId) => {
       const session = sessions.get(sessionId);

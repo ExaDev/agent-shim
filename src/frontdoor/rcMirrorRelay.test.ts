@@ -61,6 +61,7 @@ function harness(script: readonly (readonly RcWorkerClientEvent[] | RcUpstreamRe
       return Promise.resolve();
     },
     archive: async () => Promise.resolve(),
+    retitle: async () => Promise.resolve(),
   };
   const local: RcMirrorLocal = {
     subscribeWorkerEvents: (listener) => {
@@ -175,6 +176,7 @@ describe("startRcMirror", () => {
           return Promise.resolve();
         },
         archive: async () => Promise.resolve(),
+        retitle: async () => Promise.resolve(),
       };
       const local: RcMirrorLocal = { subscribeWorkerEvents: () => () => undefined, injectClientEvent: () => undefined };
       return { worker, local, sleeps, logs, bridgeCalls: () => bridgeCalls };

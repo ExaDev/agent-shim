@@ -94,6 +94,14 @@ describe("createRcUpstreamWorker", () => {
     expect(JSON.parse(seen[4]?.body ?? "")).toEqual({ worker_epoch: WORKER_EPOCH, updates: [{ event_id: "e1", status: "received" }, { event_id: "e2", status: "received" }] });
   });
 
+  it("retitles a session with a PUT of the title under the login, the call Claude Code's own title writer makes", async () => {
+    const { ports, seen } = fakePorts({ "PUT /v1/code/sessions/cse_1": { status: OK, body: "{}" } });
+    await createRcUpstreamWorker(ports, LOGIN, CLIENT).retitle("cse_1", "a new title");
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.headers.authorization).toBe("Bearer login-token");
+    expect(JSON.parse(seen[0]?.body ?? "")).toEqual({ title: "a new title" });
+  });
+
   it("reads client events from the stream across chunk splits and ignores everything else", async () => {
     const frame = `event: client_event\nid: 7\ndata: ${JSON.stringify({ event_id: "e7", sequence_num: NEXT_EVENT, event_type: "user", source: "client", payload: { type: "user" } })}\n\n`;
     const { ports, streams } = fakePorts({}, OK, [":keepalive\n\n", frame.slice(0, SPLIT_AT), frame.slice(SPLIT_AT), "event: other\ndata: {}\n\n"]);

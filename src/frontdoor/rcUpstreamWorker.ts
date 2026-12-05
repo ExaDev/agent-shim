@@ -123,6 +123,8 @@ export interface RcUpstreamWorker {
   /** Reads the client events of the session until the stream ends or `signal` aborts, resuming after `fromSequenceNum` when given. Resolves once the stream has ended; a non-success status throws. */
   readonly readClientEvents: (sessionId: string, bridge: RcWorkerBridge, fromSequenceNum: number | undefined, onEvent: (event: RcWorkerClientEvent) => void, signal: AbortSignal) => Promise<void>;
   readonly archive: (sessionId: string) => Promise<void>;
+  /** Renames a session owned by the login: the `PUT` of `{title}` to the session's path that Claude Code's own title writer makes. */
+  readonly retitle: (sessionId: string, title: string) => Promise<void>;
 }
 
 export function createRcUpstreamWorker(ports: RcUpstreamPorts, loginHeaders: Readonly<Record<string, string>>, clientHeaders: Readonly<Record<string, string>>): RcUpstreamWorker {
@@ -203,6 +205,9 @@ export function createRcUpstreamWorker(ports: RcUpstreamPorts, loginHeaders: Rea
           onEvent({ eventId: data.event_id, sequenceNum: data.sequence_num, eventType: typeof data.event_type === "string" ? data.event_type : "", payload: data.payload });
         }
       }
+    },
+    retitle: async (sessionId, title) => {
+      expectOk(await ports.request({ method: "PUT", path: `${SESSIONS_PATH}/${sessionId}`, headers: { ...loginHeaders, "content-type": "application/json" }, body: json({ title }) }), "retitling a session");
     },
     archive: async (sessionId) => {
       expectOk(await ports.request({ method: "POST", path: `${SESSIONS_PATH}/${sessionId}/archive`, headers: { ...loginHeaders, "content-type": "application/json" }, body: "{}" }), "archiving a session");
