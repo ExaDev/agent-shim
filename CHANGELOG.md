@@ -1,3 +1,9 @@
+## [14.29.5](https://github.com/ExaDev/agent-shim/compare/v14.29.4...v14.29.5) (2026-12-05)
+
+### Documentation
+
+* **contracts:** record the cross-login artifact and connector results observed through the door ([0f089a2](https://github.com/ExaDev/agent-shim/commit/0f089a2d6403ace597446d64ff974e6e84483a77))
+
 ## [14.29.4](https://github.com/ExaDev/agent-shim/compare/v14.29.3...v14.29.4) (2026-12-05)
 
 ### Bug Fixes
