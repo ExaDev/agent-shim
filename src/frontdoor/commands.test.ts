@@ -146,6 +146,24 @@ describe("frontdoor rc", () => {
     ]);
   });
 
+  it("ends a session's list line with the owning process's pid, agent name and liveness where a record names one", () => {
+    const createdAt = 1_000;
+    const base = { createdAt, lastSeenAt: createdAt + ONE_HEARTBEAT_MS };
+    const lines = formatRcSessionList([
+      { id: "cse_1", ...base, pid: 5001, agentName: "gate-views", alive: true },
+      { id: "cse_2", ...base, pid: 5002, alive: false },
+      { id: "cse_3", ...base },
+    ]);
+    expect(lines[0]).toMatch(/last seen \S+ {2}pid 5001 {2}agent "gate-views" {2}owner running$/u);
+    expect(lines[1]).toMatch(/last seen \S+ {2}pid 5002 {2}owner exited$/u);
+    expect(lines[2]).toMatch(/last seen \S+$/u);
+  });
+
+  it("names a status row's owner beside its session facts", () => {
+    const status = { id: "cse_1", createdAt: 1_000, lastSeenAt: 1_000, workerState: undefined, workerIdleSeconds: undefined, pending: [], serverState: { kind: "unknown", reason: "unread" }, route: { route: null, refused: "no channel" }, pid: 5001, agentName: "gate-views", alive: true } as const;
+    expect(formatRcSessionStatus([status])).toContain('  session: pid 5001  agent "gate-views"  owner running');
+  });
+
   it("formats the session status, the worker facts, and the pending requests, with plain lines for what was never observed", () => {
     const createdAt = 1_000;
     expect(formatRcSessionStatus([])).toEqual(["no Remote Control sessions observed"]);
