@@ -279,6 +279,18 @@ describe("artifactAuthorizationRewriter", () => {
     expect(calls.filter((call) => call.path === "/api/artifacts/mcp")).toHaveLength(2);
   });
 
+  it("says so when a lender's list answers something the door cannot read, in a merged list and in owner discovery", async () => {
+    const lines: string[] = [];
+    const fake = fakeHttp({ [`${MCP_LIST} ${OWN_AUTH}`]: served([{ slug: "mine", rel: "mine" }]), [`${MCP_LIST} ${HOME_AUTH}`]: { status: 404, text: "not found: the artifact tools on this server aren't available to this session" } });
+    const rewrite = artifactAuthorizationRewriter({ identityOfToken: () => "work", lenders: () => [HOME], bearerOf: async () => await Promise.resolve("home-tok"), http: fake.http, nameOf: (id) => id, log: (line) => {
+        lines.push(line);
+      } });
+    await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("list_artifacts", {})), TOKEN);
+    await rewrite(HOST, request("POST", "/api/artifacts/mcp", mcpCall("read_artifact", { slug: "abc" })), TOKEN);
+    expect(lines.filter((line) => line.includes("home's artifact list"))).toHaveLength(2);
+    expect(lines.join("\n")).toContain("answered 404");
+  });
+
   it("takes an artifact to be the session's own, and says so, when the session's own list cannot be read", async () => {
     const lines: string[] = [];
     const fake = fakeHttp({ [`${MCP_LIST} ${HOME_AUTH}`]: served([{ slug: "abc", rel: "mine" }]) });

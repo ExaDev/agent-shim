@@ -289,7 +289,11 @@ export function artifactAuthorizationRewriter(deps: ArtifactLendingDeps): (host:
           deps.log?.(`artifacts: ${lender.name}'s login cannot be read right now, so its artifacts are not looked for in ${deps.nameOf(borrowerId)}'s requests`);
           return { lender, frames: [] };
         }
-        return { lender, frames: (await listedFrames(request, authorization)) ?? [] };
+        const frames = await listedFrames(request, authorization);
+        if (frames === undefined) {
+          deps.log?.(`artifacts: ${lender.name}'s artifact list could not be read, so its artifacts are not looked for in ${deps.nameOf(borrowerId)}'s requests`);
+        }
+        return { lender, frames: frames ?? [] };
       }),
     );
     for (const onlyOwned of [true, false]) {
@@ -376,7 +380,11 @@ export function artifactAuthorizationRewriter(deps: ArtifactLendingDeps): (host:
           return;
         }
         const answered = await call({ method: "POST", path: request.url ?? "/", headers: replayedHeaders(request, authorization), body: text });
-        const frames = framesOf(answered?.status === HTTP_STATUS.ok ? parsedJson(answered.text) : undefined)?.frames ?? [];
+        const listed = framesOf(answered?.status === HTTP_STATUS.ok ? parsedJson(answered.text) : undefined)?.frames;
+        if (listed === undefined) {
+          deps.log?.(`artifacts: ${lender.name}'s artifact list ${answered === undefined ? "got no answer" : `answered ${String(answered.status)} in a shape the door cannot read`}, so its artifacts are left out of ${deps.nameOf(borrowerId)}'s list`);
+        }
+        const frames = listed ?? [];
         for (const frame of frames) {
           const slug = slugOfFrame(frame);
           // Only a frame the lender owns fixes the owner: one shared with the lender may belong to anyone, the session included, and is settled by `discover`.
