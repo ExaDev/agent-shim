@@ -1,3 +1,14 @@
+## [14.29.4](https://github.com/ExaDev/agent-shim/compare/v14.29.3...v14.29.4) (2026-12-05)
+
+### Bug Fixes
+
+* **artifacts:** route every slug-carrying MCP tool to the artifact's owner ([1d62d87](https://github.com/ExaDev/agent-shim/commit/1d62d87057e4a90767b38bc616646985c60d1efb))
+* **artifacts:** say so when a lender's artifact list cannot be read ([8e2f558](https://github.com/ExaDev/agent-shim/commit/8e2f558804bc6e984af003d8d12e7254024b4795))
+
+### Documentation
+
+* **contracts:** record the user-agent gate on the artifact MCP route and the live owner routing ([6a97bb1](https://github.com/ExaDev/agent-shim/commit/6a97bb144707e9417df584d0551711aaf2437900))
+
 ## [14.29.3](https://github.com/ExaDev/agent-shim/compare/v14.29.2...v14.29.3) (2026-12-05)
 
 ### Bug Fixes
