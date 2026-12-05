@@ -1,3 +1,9 @@
+## [14.29.3](https://github.com/ExaDev/agent-shim/compare/v14.29.2...v14.29.3) (2026-12-05)
+
+### Bug Fixes
+
+* **frontdoor:** keep a mirror across a session's quiet spells and archive mirrors on door stop ([5d34ee2](https://github.com/ExaDev/agent-shim/commit/5d34ee2ec839ba958e0769ecbb48883a5eb42c19))
+
 ## [14.29.2](https://github.com/ExaDev/agent-shim/compare/v14.29.1...v14.29.2) (2026-12-05)
 
 ### Bug Fixes
