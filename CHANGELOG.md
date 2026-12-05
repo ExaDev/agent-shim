@@ -1,3 +1,9 @@
+## [14.29.2](https://github.com/ExaDev/agent-shim/compare/v14.29.1...v14.29.2) (2026-12-05)
+
+### Bug Fixes
+
+* **frontdoor:** title each Remote Control mirror with its source session's name ([2864ebd](https://github.com/ExaDev/agent-shim/commit/2864ebde958612b7255a8a9e63908be9048afd6b))
+
 ## [14.29.1](https://github.com/ExaDev/agent-shim/compare/v14.29.0...v14.29.1) (2026-12-05)
 
 ### Bug Fixes
