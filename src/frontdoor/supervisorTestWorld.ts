@@ -202,10 +202,11 @@ export function makeWorld(options: { readonly ownPid?: number; readonly fs?: Hea
         },
       };
     },
-    closeRcStreamHub: () => {
+    closeRcStreamHub: async () => {
       hubCloses += 1;
       stopOrder.push("hub");
       timeline.push("hub");
+      await Promise.resolve();
     },
     startWatchdog: () => {
       timeline.push("watchdog-start");

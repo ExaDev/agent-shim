@@ -281,6 +281,18 @@ describe("createRcMirrorHub", () => {
     expect(byLogin.get("Bearer home")?.posted).toEqual([]);
   });
 
+  it("archives every mirror of every session on stopAll, which resolves once the upstream has answered, and relays nothing afterwards", async () => {
+    const { byLogin, hub } = setup([{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }]);
+    hub.sessionStarted("cse_1", "work", undefined);
+    hub.sessionStarted("cse_2", "work", undefined);
+    await settle();
+    await hub.stopAll();
+    hub.workerEvent("cse_1", { type: "assistant" });
+    await settle();
+    expect(byLogin.get("Bearer home")?.archived).toEqual(["mirror-of-Bearer home", "mirror-of-Bearer home"]);
+    expect(byLogin.get("Bearer home")?.posted).toEqual([]);
+  });
+
   describe("when the upstream refuses", () => {
     const granted: readonly RcHubIdentity[] = [{ id: "work", name: "work" }, { id: "home", name: "home", grants: [grantTo("work")] }];
     const events = async (hub: ReturnType<typeof createRcMirrorHub>, count: number): Promise<void> => {

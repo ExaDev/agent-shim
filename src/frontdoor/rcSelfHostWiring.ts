@@ -6,6 +6,7 @@ import { parentTable, peerProcessOf } from "./peerProcess";
 import { MINTED_TOKEN_RANDOM_BYTES } from "./rcCommands";
 import type { LenderLoginPorts } from "../lenderLogin";
 import { createRealRcMirrorHub } from "./rcMirrorWiring";
+import { RC_MIRROR_SHUTDOWN_BUDGET_MS, stopMirrorsWithin } from "./rcMirrorShutdown";
 import { createRcTapMirror, type RcTapMirror } from "./rcTapMirror";
 import type { RcSessionTrackerDeps } from "./rcSessions";
 import { injectRcClientPayload, type RcControlRequestDeps } from "./rcWrites";
@@ -37,7 +38,7 @@ export function attributeRcSelfHostMint(paths: LayoutPaths, log: (line: string) 
 /**
  * The served self-hosted Remote Control surface of one door process, in memory only, with the real launch check its ownership decisions rest on. Its route rides the route resolver (so its exchanges are observed by the tracker exactly as the real host's are), and its local answers ride the connect surface's config.
  */
-export function createRealRcSelfHostSurface(paths: LayoutPaths, doorPid: number, env: Readonly<Record<string, string | undefined>>, launchVersionOf: (launch: Readonly<FrontDoorLaunch>) => string | undefined, log: (line: string) => void, loginPorts: LenderLoginPorts): ReturnType<typeof createRcSelfHostSurface> {
+export function createRealRcSelfHostSurface(paths: LayoutPaths, doorPid: number, env: Readonly<Record<string, string | undefined>>, launchVersionOf: (launch: Readonly<FrontDoorLaunch>) => string | undefined, log: (line: string) => void, loginPorts: LenderLoginPorts): ReturnType<typeof createRcSelfHostSurface> & Readonly<{ stopMirrors: () => Promise<void> }> {
   const ownership = realRcSelfHostLaunchCheck(paths, doorPid);
   // The hub's delivery target is the surface it observes, so the surface is reached through a late binding.
   const deliver: { current: ((sessionId: string, payload: Readonly<Record<string, unknown>>) => void) | undefined } = { current: undefined };
@@ -59,7 +60,7 @@ export function createRealRcSelfHostSurface(paths: LayoutPaths, doorPid: number,
   deliver.current = (sessionId, payload) => {
     surface.injectClientEvent(sessionId, payload);
   };
-  return surface;
+  return { ...surface, stopMirrors: observer.stopAll };
 }
 
 /** The tap mirror, plus the late binding of the door's client-half writer: the tracker that feeds the mirror is built before the dial that writes back, so the writer is supplied once the dial exists. */
@@ -121,4 +122,9 @@ export function createRealRcTapMirror(paths: LayoutPaths, loginPorts: LenderLogi
       return next;
     },
   };
+}
+
+/** Stops the door's mirrors (each stop undefined where the door has none of that kind) within `RC_MIRROR_SHUTDOWN_BUDGET_MS`. */
+export async function stopRcMirrors(stops: readonly (Promise<void> | undefined)[]): Promise<void> {
+  await stopMirrorsWithin(stops.filter((stop) => stop !== undefined), RC_MIRROR_SHUTDOWN_BUDGET_MS);
 }
