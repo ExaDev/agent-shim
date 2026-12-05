@@ -45,6 +45,8 @@ export interface RcMirrorHub {
   readonly workerEvent: (sessionId: string, payload: Readonly<Record<string, unknown>>) => void;
   /** The session ended: stop and archive its mirrors. */
   readonly sessionEnded: (sessionId: string) => void;
+  /** The door is stopping: stop and archive every mirror of every session, resolving once each archive call has been answered or has failed, so none outlives the door that was relaying it. */
+  readonly stopAll: () => Promise<void>;
 }
 
 interface LiveMirror {
@@ -73,7 +75,7 @@ interface HubSession {
 }
 
 /**
- * Mirrors each self-hosted session to a session of its own under every login that granted its identity `remote-control`, so a person signed in as that login drives the session from claude.ai. A mirror is a session created under the controller's login, relayed by `startRcMirror`; the first answer to a pending permission wins across every view because they share one claim set. A revoked grant ends and archives that controller's mirror on the session's next event, and the session ending archives them all. The mirror's title is the session's name in the Claude Code session registry, read when the mirror opens (the entry can be written after the session's first event) and again at most once per `MIRROR_TITLE_CHECK_INTERVAL_MS` on a worker event, which retitles each live mirror whose title differs. A mirror is retitled only when the source name differs from the title the hub last gave it, so a rename a person made on the mirror in claude.ai stands until the source session is renamed again, and a retitle the upstream refuses is retried at the next check. A mirror the relay gives up on is archived and, like one its web client ended or one that failed to open too many times in a row, is not reopened for that session unless the grant is revoked and made afresh.
+ * Mirrors each self-hosted session to a session of its own under every login that granted its identity `remote-control`, so a person signed in as that login drives the session from claude.ai. A mirror is a session created under the controller's login, relayed by `startRcMirror`; the first answer to a pending permission wins across every view because they share one claim set. A revoked grant ends and archives that controller's mirror on the session's next event, and the session ending archives them all. The mirror's title is the session's name in the Claude Code session registry, read when the mirror opens (the entry can be written after the session's first event) and again at most once per `MIRROR_TITLE_CHECK_INTERVAL_MS` on a worker event, which retitles each live mirror whose title differs. A mirror is retitled only when the source name differs from the title the hub last gave it, so a rename a person made on the mirror in claude.ai stands until the source session is renamed again, and a retitle the upstream refuses is retried at the next check. A door that stops archives every mirror it holds (`stopAll`), since nothing else would: a mirror whose door has gone is relayed by no one, and the next door opens its own. A mirror the relay gives up on is archived and, like one its web client ended or one that failed to open too many times in a row, is not reopened for that session unless the grant is revoked and made afresh.
  */
 export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
   const sessions = new Map<string, HubSession>();
@@ -236,6 +238,18 @@ export function createRcMirrorHub(deps: RcMirrorHubDeps): RcMirrorHub {
         void stopMirror(mirror);
       }
       session.mirrors.clear();
+    },
+    stopAll: async () => {
+      const stopping: Promise<void>[] = [];
+      for (const [sessionId, session] of sessions) {
+        session.ended = true;
+        sessions.delete(sessionId);
+        for (const mirror of session.mirrors.values()) {
+          stopping.push(stopMirror(mirror));
+        }
+        session.mirrors.clear();
+      }
+      await Promise.all(stopping);
     },
   };
 }

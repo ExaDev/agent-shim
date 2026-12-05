@@ -81,7 +81,7 @@ import { RC_SESSION_EVENT_LOG_CAPACITY, createRcSessionEventLog } from "./rcEven
 import { createRcLiveUsage } from "./rcLiveUsage";
 import { createRcClientPage } from "./rcClientPage";
 import { rcSelfHostFromEnv } from "./rcSelfHost";
-import { attributeRcSelfHostMint, createRealRcSelfHostSurface, createRealRcTapMirror } from "./rcSelfHostWiring";
+import { attributeRcSelfHostMint, createRealRcSelfHostSurface, createRealRcTapMirror, stopRcMirrors } from "./rcSelfHostWiring";
 import { realRcSessionRegistryFs } from "./rcSessionRegistryFs";
 import { createRcSessionRegistryReader, rcRegistryIdentitiesOf, rcStatusWithRegistry } from "./rcSessionRegistry";
 import { RC_IDLE_EXPIRY_MS, createRcSessionTracker, isRcSessionExchange, observingRoutedRoute } from "./rcSessions";
@@ -750,9 +750,9 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
       return { port: handle.port, listening: server, close: handle.close, drain: handle.drain };
     },
     // The tracker closes with the hub: its close ends every session-events follower, so a supervisor's open stream ends with the door instead of holding a retiring door's drain open for as long as the subscriber stays connected.
-    closeRcStreamHub: () => {
-      rcHub.close();
-      rcTracker.close();
+    closeRcStreamHub: async () => {
+      rcHub.close(); rcTracker.close();
+      await stopRcMirrors([rcTapMirror.stopAll(), rcSelfHostSurface?.stopMirrors()]);
     },
     respawnChain: {
       generation: respawnGeneration,

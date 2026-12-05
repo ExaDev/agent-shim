@@ -81,9 +81,9 @@ export interface FrontDoorSupervisorPorts {
    */
   readonly startDirectListener: (source: ListenSource) => Promise<FrontDoorListenerHandle>;
   /**
-   * Stops the Remote Control stream hub: persists every live attachment's sequence cursor synchronously, then frees the dials. It also closes the session tracker, which ends every session-events follower: a drain waits for every connection it carries, so a supervisor's open event stream would otherwise keep a retiring door alive for as long as the subscriber stayed connected. Called exactly once on every exit the supervisor owns, after every listener has stopped accepting. A closing exit has every listener down by then; a drain still has responses settling, which is safe because the hub refuses to attach once it is closed (otherwise the reconcile after an observed exchange would re-attach a stream the close had just ended).
+   * Stops the Remote Control stream hub: persists every live attachment's sequence cursor synchronously, then frees the dials. It also closes the session tracker, which ends every session-events follower: a drain waits for every connection it carries, so a supervisor's open event stream would otherwise keep a retiring door alive for as long as the subscriber stayed connected. Called exactly once on every exit the supervisor owns, after every listener has stopped accepting. A closing exit has every listener down by then; a drain still has responses settling, which is safe because the hub refuses to attach once it is closed (otherwise the reconcile after an observed exchange would re-attach a stream the close had just ended). It also archives the mirrors the door holds, and resolves once that has been answered or given up on, so the exit does not cut an archive call short.
    */
-  readonly closeRcStreamHub: () => void;
+  readonly closeRcStreamHub: () => Promise<void>;
   /**
    * Starts the watchdog that ends this process when its main event loop stops running: it lives on its own thread, so a loop that is blocked cannot stall it. It beats from its own timer on the main loop rather than from the tick, so a tick waiting on a slow `ps` is never taken for a loop that stopped, and the supervisor stops it before it begins to retire, so it only ever judges a door that is meant to be serving. Optional because ending the process is only right when the process is the door: the CLI's `__frontdoor-supervisor` supplies it, and a library host that runs the door inside its own process does not get its application killed by default.
    */
@@ -192,7 +192,7 @@ async function serveFrontDoor(idleShutdownMinutes: number, ports: FrontDoorSuper
 
   const fail = async (message: string): Promise<number> => {
     // A startup failure exits this process exactly as the idle shutdown does, so the hub's final cursor save belongs here too: a session whose frozen base URL still names the sticky port could have delivered an observed exchange between the first listener's bind and this failure, and its attachment would otherwise lose the one save the exit could still make.
-    ports.closeRcStreamHub();
+    await ports.closeRcStreamHub();
     // A successor that fails leaves the state file and the start lock alone: the door it was replacing still owns the one and serves every address, and the other belongs to whichever launcher holds it.
     if (predecessor === undefined) {
       writeFrontDoorState(fs, paths.frontdoorStateFile, { lastError: message, ...sticky() });
@@ -317,7 +317,7 @@ async function serveFrontDoor(idleShutdownMinutes: number, ports: FrontDoorSuper
       writeFrontDoorState(fs, paths.frontdoorStateFile, sticky());
     }
     markFrontDoorDraining(fs, paths.frontdoorDrainingDir, ports.ownPid);
-    ports.closeRcStreamHub();
+    await ports.closeRcStreamHub();
     await Promise.all(drained);
     unmarkFrontDoorDraining(fs, paths.frontdoorDrainingDir, ports.ownPid);
     removeFrontDoorDirectRecord(fs, paths.frontdoorDirectRecordsDir, ports.ownPid);
@@ -345,7 +345,7 @@ async function serveFrontDoor(idleShutdownMinutes: number, ports: FrontDoorSuper
     await connect.close();
     await http.close();
     // Last of the serving machinery to stop, and deliberately last: with every listener down no observed exchange can settle and re-attach a stream, so the hub's synchronous cursor persistence is the final word on every attachment before the process exits.
-    ports.closeRcStreamHub();
+    await ports.closeRcStreamHub();
     // Nothing can route through this door's direct listener any more, so headroom may stop admitting its origin.
     removeFrontDoorDirectRecord(fs, paths.frontdoorDirectRecordsDir, ports.ownPid);
     removeFrontDoorCodexHome(fs, paths.frontdoorDir, ports.ownPid);
