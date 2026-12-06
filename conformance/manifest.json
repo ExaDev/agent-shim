@@ -44,6 +44,13 @@
         "ts": []
       }
     },
+    "function/config-store.json": {
+      "cases": 4,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/elapsed-window.json": {
       "cases": 13,
       "skip": {

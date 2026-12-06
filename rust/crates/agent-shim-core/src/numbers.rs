@@ -129,13 +129,75 @@ pub fn js_number(text: &str) -> Option<f64> {
     unsigned.parse::<f64>().ok().map(|value| sign * value)
 }
 
-/// JavaScript's `String(number)` for a whole number below 1e21, which is how task ids are written; any other number is written as Rust writes it.
+/// JavaScript's `String(number)`: the shortest digits that read back as the same double, written as plain digits for exponents from -7 up to 20 and as `d.ddde+x` beyond, with `NaN` and the infinities as words and either zero as `0`.
 pub fn js_number_string(value: f64) -> String {
-    if value.is_finite() && value.fract() == 0.0 && value.abs() < 1e21 {
-        if value == 0.0 {
-            return "0".to_owned();
-        }
-        return format!("{value:.0}");
+    if value.is_nan() {
+        return "NaN".to_owned();
     }
-    format!("{value}")
+    if value == 0.0 {
+        return "0".to_owned();
+    }
+    if value.is_infinite() {
+        return if value < 0.0 { "-Infinity" } else { "Infinity" }.to_owned();
+    }
+    let scientific = format!("{:e}", value.abs());
+    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
+    let digits: String = mantissa
+        .chars()
+        .filter(|character| *character != '.')
+        .collect();
+    let point: i32 = exponent.parse::<i32>().unwrap_or(0) + 1;
+    let count = i32::try_from(digits.len()).unwrap_or(i32::MAX);
+    let body = if count <= point && point <= 21 {
+        format!(
+            "{digits}{}",
+            "0".repeat(usize::try_from(point - count).unwrap_or(0))
+        )
+    } else if 0 < point && point <= 21 {
+        let (whole, fraction) = digits.split_at(usize::try_from(point).unwrap_or(0));
+        format!("{whole}.{fraction}")
+    } else if -6 < point && point <= 0 {
+        format!(
+            "0.{}{digits}",
+            "0".repeat(usize::try_from(-point).unwrap_or(0))
+        )
+    } else {
+        let sign = if point - 1 < 0 { '-' } else { '+' };
+        let exponent_text = format!("{sign}{}", (point - 1).abs());
+        match digits.split_at(1) {
+            (first, "") => format!("{first}e{exponent_text}"),
+            (first, rest) => format!("{first}.{rest}e{exponent_text}"),
+        }
+    };
+    if value < 0.0 {
+        format!("-{body}")
+    } else {
+        body
+    }
+}
+
+#[cfg(test)]
+mod js_number_string_tests {
+    use super::js_number_string;
+
+    #[test]
+    fn writes_numbers_as_javascript_does() {
+        for (value, text) in [
+            (0.0, "0"),
+            (-0.0, "0"),
+            (1.0, "1"),
+            (-12.5, "-12.5"),
+            (100.0, "100"),
+            (0.1, "0.1"),
+            (1e21, "1e+21"),
+            (1.5e300, "1.5e+300"),
+            (1e-7, "1e-7"),
+            (0.000001, "0.000001"),
+            (123456789012345680000.0, "123456789012345680000"),
+            (f64::NAN, "NaN"),
+            (f64::NEG_INFINITY, "-Infinity"),
+        ] {
+            assert_eq!(js_number_string(value), text);
+        }
+    }
 }

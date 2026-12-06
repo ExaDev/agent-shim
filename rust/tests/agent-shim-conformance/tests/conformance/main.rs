@@ -259,6 +259,10 @@ fn registered(name: &str) -> bool {
             | "GlobalConfigSchema.accepts"
             | "IdentitySchema.accepts"
             | "aliasLegacyEnv"
+            | "rewritePretty"
+            | "mergePatchText"
+            | "restoreIgnoredText"
+            | "describeIgnoredKeys"
             | "aliasLegacyWireHeaders"
             | "isInvokedAsClaude"
             | "encodeProjectPath"
@@ -1652,6 +1656,28 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             args.first()?,
             &agent_shim_host::is_time_zone
         ))),
+        "rewritePretty" => Some(
+            agent_shim_core::config_store::rewrite_pretty(args.first()?.as_str()?)
+                .map_or(Value::Null, Value::String),
+        ),
+        "mergePatchText" => Some(
+            agent_shim_core::config_store::merge_patch_text(
+                args.first()?.as_str()?,
+                args.get(1)?.as_str()?,
+            )
+            .map_or(Value::Null, Value::String),
+        ),
+        "restoreIgnoredText" => Some(
+            agent_shim_core::config_store::restore_ignored_text(
+                args.first()?.as_str()?,
+                &ignored_keys(args.get(1)?),
+            )
+            .map_or(Value::Null, Value::String),
+        ),
+        "describeIgnoredKeys" => Some(json!(agent_shim_core::config_store::describe_ignored_keys(
+            args.first()?.as_str()?,
+            &ignored_keys(args.get(1)?)
+        ))),
         "aliasLegacyEnv" => {
             let mut env = text_files(args.first()?)?;
             let aliased = agent_shim_core::legacy::alias_legacy_env(&mut env);
@@ -2329,6 +2355,35 @@ fn cascade_input<'a>(
                 launch: overrides.get("launch").cloned(),
             }),
     }
+}
+
+/// The ignored keys a case lists as `{ path, keys, values }` objects.
+fn ignored_keys(value: &Value) -> Vec<agent_shim_core::config_store::IgnoredKeys> {
+    let strings = |entry: &Value, name: &str| -> Vec<String> {
+        entry
+            .get(name)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|item| item.as_str().map(str::to_owned))
+            .collect()
+    };
+    value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|entry| agent_shim_core::config_store::IgnoredKeys {
+            path: strings(entry, "path"),
+            keys: strings(entry, "keys"),
+            values: entry
+                .get("values")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+                .map(|(name, held)| (name.clone(), held.clone()))
+                .collect(),
+        })
+        .collect()
 }
 
 /// A case's argument with the corpus encodings read back: `$TMP` at the start of a text becomes the case's directory, `{ "$object": [[name, value], ...] }` becomes an object without the members that are `$undefined`.

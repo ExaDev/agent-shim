@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::numbers::js_number_string;
 
-fn write_string(text: &str, out: &mut String) {
+pub(crate) fn write_string(text: &str, out: &mut String) {
     out.push('"');
     for character in text.chars() {
         match character {

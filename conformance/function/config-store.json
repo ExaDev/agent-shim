@@ -1,0 +1,325 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/config/store.ts (writeJsonAtomic's text)",
+      "id": "config-store.pretty-text",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"b\":1,\"a\":[1,2,{\"c\":null}],\"s\":\"x\"}"
+          ],
+          "expect": {
+            "value": "{\n  \"b\": 1,\n  \"a\": [\n    1,\n    2,\n    {\n      \"c\": null\n    }\n  ],\n  \"s\": \"x\"\n}\n"
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "{}"
+          ],
+          "expect": {
+            "value": "{}\n"
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "[]"
+          ],
+          "expect": {
+            "value": "[]\n"
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "{\"a\":{},\"b\":[]}"
+          ],
+          "expect": {
+            "value": "{\n  \"a\": {},\n  \"b\": []\n}\n"
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "{\"b\":1,\"2\":\"x\",\"1\":\"y\",\"a\":2}"
+          ],
+          "expect": {
+            "value": "{\n  \"1\": \"y\",\n  \"2\": \"x\",\n  \"b\": 1,\n  \"a\": 2\n}\n"
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "{\"a\":1,\"b\":2,\"a\":3}"
+          ],
+          "expect": {
+            "value": "{\n  \"a\": 3,\n  \"b\": 2\n}\n"
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "{\"n\":[1.5,-0,1e21,0.1,100,1E-7,1e400]}"
+          ],
+          "expect": {
+            "value": "{\n  \"n\": [\n    1.5,\n    0,\n    1e+21,\n    0.1,\n    100,\n    1e-7,\n    null\n  ]\n}\n"
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "{\"s\":\"a\\\"b\\\\c\\n\\t\\u0001\\u00e9\\u2028/\"}"
+          ],
+          "expect": {
+            "value": "{\n  \"s\": \"a\\\"b\\\\c\\n\\t\\u0001é /\"\n}\n"
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "\"text\""
+          ],
+          "expect": {
+            "value": "\"text\"\n"
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "{\"a\":1,}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "rewritePretty"
+        },
+        {
+          "args": [
+            "{\"a\":1} x"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "rewritePretty"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/store.ts (applyPatch's merge)",
+      "id": "config-store.shallow-patch",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"a\":1,\"b\":2}",
+            "{\"b\":3,\"c\":4}"
+          ],
+          "expect": {
+            "value": "{\n  \"a\": 1,\n  \"b\": 3,\n  \"c\": 4\n}\n"
+          },
+          "fn": "mergePatchText"
+        },
+        {
+          "args": [
+            "{\"a\":{\"x\":1}}",
+            "{\"a\":{\"y\":2}}"
+          ],
+          "expect": {
+            "value": "{\n  \"a\": {\n    \"y\": 2\n  }\n}\n"
+          },
+          "fn": "mergePatchText"
+        },
+        {
+          "args": [
+            "{}",
+            "{}"
+          ],
+          "expect": {
+            "value": "{}\n"
+          },
+          "fn": "mergePatchText"
+        },
+        {
+          "args": [
+            "[]",
+            "{\"a\":1}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "mergePatchText"
+        },
+        {
+          "args": [
+            "{\"a\":1}",
+            "null"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "mergePatchText"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/unrecognisedKeys.ts (restoreIgnoredKeys)",
+      "id": "config-store.restore-ignored",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"a\":1}",
+            [
+              {
+                "keys": [
+                  "z"
+                ],
+                "path": [],
+                "values": {
+                  "z": {
+                    "deep": [
+                      1
+                    ]
+                  }
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": "{\n  \"a\": 1,\n  \"z\": {\n    \"deep\": [\n      1\n    ]\n  }\n}\n"
+          },
+          "fn": "restoreIgnoredText"
+        },
+        {
+          "args": [
+            "{\"a\":{\"b\":1}}",
+            [
+              {
+                "keys": [
+                  "q"
+                ],
+                "path": [
+                  "a"
+                ],
+                "values": {
+                  "q": "v"
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": "{\n  \"a\": {\n    \"b\": 1,\n    \"q\": \"v\"\n  }\n}\n"
+          },
+          "fn": "restoreIgnoredText"
+        },
+        {
+          "args": [
+            "{\"a\":1}",
+            [
+              {
+                "keys": [
+                  "q"
+                ],
+                "path": [
+                  "gone"
+                ],
+                "values": {
+                  "q": "v"
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": "{\n  \"a\": 1\n}\n"
+          },
+          "fn": "restoreIgnoredText"
+        },
+        {
+          "args": [
+            "{\"a\":1,\"z\":0}",
+            [
+              {
+                "keys": [
+                  "z"
+                ],
+                "path": [],
+                "values": {
+                  "z": 9
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": "{\n  \"a\": 1,\n  \"z\": 9\n}\n"
+          },
+          "fn": "restoreIgnoredText"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/unrecognisedKeys.ts (describeIgnoredKeys)",
+      "id": "config-store.describe-ignored",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/c/x.json",
+            [
+              {
+                "keys": [
+                  "a",
+                  "b"
+                ],
+                "path": [],
+                "values": {}
+              }
+            ]
+          ],
+          "expect": {
+            "value": "/c/x.json has settings this version of agent-shim does not know and ignores: a, b. A newer release may read them."
+          },
+          "fn": "describeIgnoredKeys"
+        },
+        {
+          "args": [
+            "/c/x.json",
+            [
+              {
+                "keys": [
+                  "z"
+                ],
+                "path": [
+                  "entries",
+                  "k"
+                ],
+                "values": {}
+              },
+              {
+                "keys": [
+                  "y"
+                ],
+                "path": [],
+                "values": {}
+              }
+            ]
+          ],
+          "expect": {
+            "value": "/c/x.json has settings this version of agent-shim does not know and ignores: entries.k.z; y. A newer release may read them."
+          },
+          "fn": "describeIgnoredKeys"
+        }
+      ]
+    }
+  ]
+}

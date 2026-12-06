@@ -20,7 +20,7 @@ pub enum ConfigRead {
 }
 
 /// A JSON value with its objects as the member lists JavaScript would hold: a repeated name keeps the place of its first appearance and the value of its last.
-enum Ordered {
+pub(crate) enum Ordered {
     Plain(Value),
     /// A number, which may be past the range of a double, where JavaScript has infinity and JSON text writes null.
     Number(f64),
@@ -219,7 +219,7 @@ fn array_index(name: &str) -> Option<u64> {
 }
 
 /// The names of an object in the order `Object.keys` lists them.
-fn enumerated(members: &[(String, Ordered)]) -> Vec<String> {
+pub(crate) fn enumerated(members: &[(String, Ordered)]) -> Vec<String> {
     let mut indexed: Vec<(u64, &String)> = members
         .iter()
         .filter_map(|(name, _)| array_index(name).map(|index| (index, name)))
@@ -259,6 +259,18 @@ fn entries_order(value: &Ordered) -> Vec<String> {
         Some((_, Ordered::Object(entries))) => enumerated(entries),
         _ => Vec::new(),
     }
+}
+
+/// The text of a file as ordered JSON, or nothing when it is not exactly JSON as `JSON.parse` reads it.
+pub(crate) fn parse_ordered(contents: &str) -> Option<Ordered> {
+    let mut parser = Parser {
+        source: contents,
+        text: contents.as_bytes(),
+        at: 0,
+    };
+    let parsed = parser.value(0)?;
+    parser.skip_space();
+    (parser.at == contents.len()).then_some(parsed)
 }
 
 /// Reads the text of a configuration file. Blank text, or text whose value is `null`, holds nothing; text that is not exactly JSON as `JSON.parse` reads it is refused, a byte order mark and comments and trailing commas included.

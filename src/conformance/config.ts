@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { captureEntryOrder, captureRuleEntryOrders, ConfigFileNotJsonError, cosmiconfigReader } from "../config/load";
+import { describeIgnoredKeys, noteIgnoredKeys, restoreIgnoredKeys, type IgnoredKeys } from "../config/unrecognisedKeys";
 import { aliasLegacyEnv, aliasLegacyWireHeaders } from "../legacy";
 import { isInvokedAsClaude } from "../claudeShim";
 import { environment, optionalText, text } from "./args";
@@ -36,6 +37,38 @@ function readConfigText(contents: string): unknown {
 import type { CaseTable } from "../../conformance/runner/run.mjs";
 
 /** The functions of the configuration names (what a name may hold, and the file a name stands for), by the name a `function` case gives. */
+function parseText(source: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(source);
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function pretty(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+function prettyOf(source: string): string | null {
+  const parsed = parseText(source);
+  return parsed === undefined ? null : pretty(parsed);
+}
+
+function ignoredOf(value: unknown): IgnoredKeys[] {
+  return Array.isArray(value)
+    ? value.filter(isPlainObject).map((entry) => ({
+        path: Array.isArray(entry.path) ? entry.path.map(String) : [],
+        keys: Array.isArray(entry.keys) ? entry.keys.map(String) : [],
+        values: isPlainObject(entry.values) ? entry.values : {},
+      }))
+    : [];
+}
+
 export const configTable: CaseTable = {
   isFileName: (name) => isFileName(text(name)),
   isStoredName: (name) => isStoredName(text(name)),
@@ -68,6 +101,21 @@ export const configTable: CaseTable = {
     const result: unknown = JSON.parse(JSON.stringify(aliasLegacyWireHeaders(held)));
     return result;
   },
+  rewritePretty: (source) => prettyOf(text(source)),
+  mergePatchText: (existing, patch) => {
+    const base = parseText(text(existing));
+    const over = parseText(text(patch));
+    return isPlainObject(base) && isPlainObject(over) ? pretty({ ...base, ...over }) : null;
+  },
+  restoreIgnoredText: (value, ignored) => {
+    const file = "/corpus/restore-ignored.json";
+    noteIgnoredKeys(file, ignoredOf(ignored));
+    const parsed = parseText(text(value));
+    const restored = parsed === undefined ? null : pretty(restoreIgnoredKeys(file, parsed));
+    noteIgnoredKeys(file, []);
+    return restored;
+  },
+  describeIgnoredKeys: (file, ignored) => describeIgnoredKeys(text(file), ignoredOf(ignored)),
   isInvokedAsClaude: (name) => isInvokedAsClaude(text(name)),
   readConfigText: (contents) => readConfigText(text(contents)),
   profileFilePath: (directory, name, from) => profileFilePath(text(directory), text(name), optionalText(from)),
