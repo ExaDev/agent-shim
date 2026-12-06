@@ -1,0 +1,26 @@
+name: Native binary
+description: Build the Rust agent-shim binary with the TypeScript executable embedded in it, and put it at the path a release asset is taken from. Requires checkout, and the TypeScript executable built by `pnpm build`.
+
+inputs:
+  delegate:
+    description: Path of the TypeScript executable to embed, relative to the repository root.
+    required: true
+  output:
+    description: Path to copy the native binary to, relative to the repository root.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Build the native binary
+      shell: bash
+      env:
+        DELEGATE: ${{ inputs.delegate }}
+        OUTPUT: ${{ inputs.output }}
+      run: |
+        set -eu
+        test -s "$DELEGATE"
+        AGENT_SHIM_EMBED_DELEGATE="$PWD/$DELEGATE" sh scripts/rust.sh build -p agent-shim
+        suffix=""
+        if [ "$RUNNER_OS" = "Windows" ]; then suffix=".exe"; fi
+        cp "rust/target/release/agent-shim$suffix" "$OUTPUT"

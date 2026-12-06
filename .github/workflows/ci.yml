@@ -194,7 +194,10 @@ jobs:
           command: pnpm build
           cache-turbo: false
 
-      - run: mv dist/agent-shim-sea dist/agent-shim-macos-arm64
+      - uses: ./.github/actions/native-binary
+        with:
+          delegate: dist/agent-shim-sea
+          output: dist/agent-shim-macos-arm64
       - run: shasum -a 256 dist/agent-shim-macos-arm64 | awk '{print $1}' > dist/agent-shim-macos-arm64.sha256
       - uses: ./.github/actions/upload-artifact-retry
         with:
@@ -252,7 +255,10 @@ jobs:
           command: pnpm build
           cache-turbo: false
 
-      - run: mv dist/agent-shim-sea dist/agent-shim-linux-x64
+      - uses: ./.github/actions/native-binary
+        with:
+          delegate: dist/agent-shim-sea
+          output: dist/agent-shim-linux-x64
       - run: shasum -a 256 dist/agent-shim-linux-x64 | awk '{print $1}' > dist/agent-shim-linux-x64.sha256
       - uses: ./.github/actions/upload-artifact-retry
         with:
@@ -278,7 +284,10 @@ jobs:
           command: pnpm build
           cache-turbo: false
 
-      - run: mv dist/agent-shim-sea dist/agent-shim-linux-arm64
+      - uses: ./.github/actions/native-binary
+        with:
+          delegate: dist/agent-shim-sea
+          output: dist/agent-shim-linux-arm64
       - run: shasum -a 256 dist/agent-shim-linux-arm64 | awk '{print $1}' > dist/agent-shim-linux-arm64.sha256
       - uses: ./.github/actions/upload-artifact-retry
         with:
@@ -305,10 +314,14 @@ jobs:
           command: pnpm build
           cache-turbo: false
 
+      - uses: ./.github/actions/native-binary
+        with:
+          delegate: dist/agent-shim-sea.exe
+          output: dist/agent-shim.exe
+
       - name: Package archive
         shell: pwsh
         run: |
-          Copy-Item dist/agent-shim-sea.exe dist/agent-shim.exe
           Compress-Archive -Path dist/agent-shim.exe -DestinationPath dist/agent-shim-windows-x64.zip
           $hash = (Get-FileHash -Algorithm SHA256 dist/agent-shim-windows-x64.zip).Hash.ToLower()
           $hash | Out-File -Encoding ascii -NoNewline dist/agent-shim-windows-x64.zip.sha256
@@ -338,10 +351,14 @@ jobs:
           command: pnpm build
           cache-turbo: false
 
+      - uses: ./.github/actions/native-binary
+        with:
+          delegate: dist/agent-shim-sea.exe
+          output: dist/agent-shim.exe
+
       - name: Package archive
         shell: pwsh
         run: |
-          Copy-Item dist/agent-shim-sea.exe dist/agent-shim.exe
           Compress-Archive -Path dist/agent-shim.exe -DestinationPath dist/agent-shim-windows-arm64.zip
           $hash = (Get-FileHash -Algorithm SHA256 dist/agent-shim-windows-arm64.zip).Hash.ToLower()
           $hash | Out-File -Encoding ascii -NoNewline dist/agent-shim-windows-arm64.zip.sha256
@@ -369,6 +386,8 @@ jobs:
       - run: |
           artifacts/agent-shim-macos-arm64 --version
           artifacts/agent-shim-macos-arm64 --help >/dev/null
+          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
+          AGENT_SHIM_HOME="$(mktemp -d)" artifacts/agent-shim-macos-arm64 identity list --json | grep -qx '\[\]'
 
   smoke-test-macos-x64-best-effort:
     name: Smoke test (macOS x64, best-effort)
@@ -399,6 +418,8 @@ jobs:
       - run: |
           artifacts/agent-shim-linux-x64 --version
           artifacts/agent-shim-linux-x64 --help >/dev/null
+          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
+          AGENT_SHIM_HOME="$(mktemp -d)" artifacts/agent-shim-linux-x64 identity list --json | grep -qx '\[\]'
 
   smoke-test-linux-arm64:
     name: Smoke test (Linux arm64)
@@ -414,6 +435,8 @@ jobs:
       - run: |
           artifacts/agent-shim-linux-arm64 --version
           artifacts/agent-shim-linux-arm64 --help >/dev/null
+          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
+          AGENT_SHIM_HOME="$(mktemp -d)" artifacts/agent-shim-linux-arm64 identity list --json | grep -qx '\[\]'
 
   smoke-test-windows-x64:
     name: Smoke test (Windows x64)
@@ -434,6 +457,9 @@ jobs:
           Expand-Archive -Path artifacts/agent-shim-windows-x64.zip -DestinationPath extracted
           & .\extracted\agent-shim.exe --version
           & .\extracted\agent-shim.exe --help | Out-Null
+          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
+          $env:AGENT_SHIM_HOME = Join-Path $env:RUNNER_TEMP 'smoke-home'
+          if ((& .\extracted\agent-shim.exe identity list --json) -ne '[]') { throw 'the delegated command did not run' }
       # The door's own dial, from a reserved source port, against a loopback listener: Windows refuses a bind inside an excluded port range, which no other platform's run can show.
       - uses: ./.github/actions/dial-smoke
         with:
@@ -458,6 +484,9 @@ jobs:
           Expand-Archive -Path artifacts/agent-shim-windows-arm64.zip -DestinationPath extracted
           & .\extracted\agent-shim.exe --version
           & .\extracted\agent-shim.exe --help | Out-Null
+          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
+          $env:AGENT_SHIM_HOME = Join-Path $env:RUNNER_TEMP 'smoke-home'
+          if ((& .\extracted\agent-shim.exe identity list --json) -ne '[]') { throw 'the delegated command did not run' }
       # The door's own dial, from a reserved source port, against a loopback listener: Windows refuses a bind inside an excluded port range, which no other platform's run can show.
       - uses: ./.github/actions/dial-smoke
         with:
