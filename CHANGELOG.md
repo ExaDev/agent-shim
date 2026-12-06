@@ -1,3 +1,13 @@
+## [14.31.0](https://github.com/ExaDev/agent-shim/compare/v14.30.5...v14.31.0) (2026-12-06)
+
+### Features
+
+* read configuration files as JSON without cosmiconfig ([c48cb56](https://github.com/ExaDev/agent-shim/commit/c48cb56f5ffe39d7be82b587e2aa8a0b29607647)), references [#852](https://github.com/ExaDev/agent-shim/issues/852)
+
+### Bug Fixes
+
+* list the base of a pull request against its own dependencies ([42b3bbe](https://github.com/ExaDev/agent-shim/commit/42b3bbe50edbf3ce14f6192a91787b4a394fdd04))
+
 ## [14.30.5](https://github.com/ExaDev/agent-shim/compare/v14.30.4...v14.30.5) (2026-12-06)
 
 ### Bug Fixes
