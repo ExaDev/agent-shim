@@ -1,3 +1,9 @@
+## [14.30.5](https://github.com/ExaDev/agent-shim/compare/v14.30.4...v14.30.5) (2026-12-06)
+
+### Bug Fixes
+
+* **rust:** accept the sessions a remote-control grant covers ([0b4ad20](https://github.com/ExaDev/agent-shim/commit/0b4ad205a4806afc68a6da93641ba74d51961a70))
+
 ## [14.30.4](https://github.com/ExaDev/agent-shim/compare/v14.30.3...v14.30.4) (2026-12-06)
 
 ### Bug Fixes
