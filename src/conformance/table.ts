@@ -3,6 +3,7 @@ import { cliTable } from "./cli";
 import { configTable } from "./config";
 import { identityRecordsTable } from "./identityRecords";
 import { modelsTable } from "./models";
+import { poolsTable } from "./pools";
 import { resolveTable } from "./resolve";
 import { rootTable } from "./root";
 import { selectionTable } from "./selection";
@@ -15,6 +16,7 @@ const AREAS: readonly (readonly [string, CaseTable])[] = [
   ["config", configTable],
   ["identityRecords", identityRecordsTable],
   ["models", modelsTable],
+  ["pools", poolsTable],
   ["resolve", resolveTable],
   ["selection", selectionTable],
   ["statusline", statuslineTable],

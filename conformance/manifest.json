@@ -121,6 +121,13 @@
         "ts": []
       }
     },
+    "function/pools.json": {
+      "cases": 5,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/resolve-conditions.json": {
       "cases": 29,
       "skip": {

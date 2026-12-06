@@ -260,6 +260,12 @@ fn registered(name: &str) -> bool {
             | "IdentitySchema.accepts"
             | "aliasLegacyEnv"
             | "modelIdentity"
+            | "poolCycleOf"
+            | "validatePoolMembers"
+            | "poolPolicyOf"
+            | "isPoolChange"
+            | "renameIdentityInPools"
+            | "isPoolName"
             | "readIdentityRecords"
             | "duplicateIdentityNames"
             | "identityIdIn"
@@ -1970,6 +1976,48 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             args.get(1)?.as_str()?,
             args.get(2)?.as_str()?
         ))),
+        "poolCycleOf" => {
+            let pools = pool_entries(args.first()?);
+            Some(
+                agent_shim_core::pools::pool_cycle_of(&pools, args.get(1)?.as_str()?)
+                    .map_or(Value::Null, |cycle| json!(cycle)),
+            )
+        }
+        "validatePoolMembers" => {
+            let pools = pool_entries(args.first()?);
+            let members = args.get(2)?.as_array()?;
+            Some(
+                match agent_shim_core::pools::validate_members(
+                    &pools,
+                    args.get(1)?.as_str()?,
+                    members,
+                ) {
+                    Ok(()) => json!({ "ok": true }),
+                    Err(refusal) => json!({ "refused": refusal }),
+                },
+            )
+        }
+        "poolPolicyOf" => Some(agent_shim_core::pools::pool_policy_of(args.first()?)),
+        "isPoolChange" => Some(json!(agent_shim_core::pools::is_pool_change(args.first()?))),
+        "renameIdentityInPools" => {
+            let pools = pool_entries(args.first()?);
+            Some(
+                agent_shim_core::pools::rename_identity_in_pools(
+                    &pools,
+                    args.get(1)?.as_str()?,
+                    args.get(2)?.as_str()?,
+                )
+                .map_or(Value::Null, |(renamed, names)| {
+                    json!({
+                        "pools": Value::Object(renamed.into_iter().collect()),
+                        "renamedIn": names,
+                    })
+                }),
+            )
+        }
+        "isPoolName" => Some(json!(agent_shim_core::config_schema::is_pool_name(
+            args.first()?.as_str()?
+        ))),
         "modelIdentity" => {
             let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
             Some(json!({
@@ -2995,6 +3043,16 @@ impl agent_shim_core::identity_records::RecordsPort for RecordsWorld {
             .and_then(|world| world.get("symlinks")?.as_array())
             .is_some_and(|links| links.iter().any(|link| link.as_str() == Some(entry)))
     }
+}
+
+/// The pools a case gives, as name and pool pairs.
+fn pool_entries(value: &Value) -> Vec<(String, Value)> {
+    value
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, pool)| (name.clone(), pool.clone()))
+        .collect()
 }
 
 /// A list of text a case gives.

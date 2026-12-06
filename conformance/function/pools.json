@@ -1,0 +1,1596 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/poolStore.ts (poolCycleOf as the tests pin it, with the edges they leave out)",
+      "id": "pools.cycle",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "a"
+          ],
+          "expect": {
+            "value": [
+              "a",
+              "b",
+              "c",
+              "a"
+            ]
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "b"
+          ],
+          "expect": {
+            "value": [
+              "b",
+              "c",
+              "a",
+              "b"
+            ]
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "c"
+          ],
+          "expect": {
+            "value": [
+              "c",
+              "a",
+              "b",
+              "c"
+            ]
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "d"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "e"
+          ],
+          "expect": {
+            "value": [
+              "e",
+              "e"
+            ]
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "f"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "solo"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "missing"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {},
+            "x"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "x": {
+                "identities": [
+                  "pool:y"
+                ]
+              },
+              "y": {
+                "identities": [
+                  "pool:x"
+                ]
+              }
+            },
+            "x"
+          ],
+          "expect": {
+            "value": [
+              "x",
+              "y",
+              "x"
+            ]
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "x": {
+                "identities": [
+                  "pool:y"
+                ]
+              },
+              "y": {
+                "identities": [
+                  "pool:y"
+                ]
+              }
+            },
+            "x"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "poolCycleOf"
+        },
+        {
+          "args": [
+            {
+              "x": {
+                "identities": [
+                  "pool:y",
+                  "pool:z"
+                ]
+              },
+              "y": {
+                "identities": [
+                  "pool:y"
+                ]
+              },
+              "z": {
+                "identities": [
+                  "pool:x"
+                ]
+              }
+            },
+            "x"
+          ],
+          "expect": {
+            "value": [
+              "x",
+              "z",
+              "x"
+            ]
+          },
+          "fn": "poolCycleOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/poolStore.ts (validateMembers as the tests pin it, with the edges they leave out)",
+      "id": "pools.validate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            "new",
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "ok": true
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {},
+            "new",
+            [
+              "pool:ghost"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "refused": "Member \"pool:ghost\" of pool \"new\" names a pool that is not defined. Run `agent-shim pool add ghost --identity <name>...` first."
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {
+              "other": {
+                "identities": [
+                  "x"
+                ]
+              }
+            },
+            "new",
+            [
+              "pool:other"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "ok": true
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {},
+            "new",
+            [
+              "pool:new"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "refused": "Member \"pool:new\" would make pool \"new\" reach itself: new -> new. A pool cannot nest itself, directly or through another pool."
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "x"
+                ]
+              }
+            },
+            "b",
+            [
+              "pool:a",
+              "pool:b"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "refused": "Member \"pool:b\" would make pool \"b\" reach itself: b -> b. A pool cannot nest itself, directly or through another pool."
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "x"
+                ]
+              }
+            },
+            "b",
+            [
+              "pool:a"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "refused": "Member \"pool:a\" would make pool \"b\" reach itself: b -> a -> b. A pool cannot nest itself, directly or through another pool."
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "x"
+                ]
+              }
+            },
+            "c",
+            [
+              "pool:a"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "refused": "Member \"pool:a\" would make pool \"c\" reach itself: c -> a -> b -> c. A pool cannot nest itself, directly or through another pool."
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "x"
+                ]
+              }
+            },
+            "a",
+            [
+              "pool:b",
+              "w"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "ok": true
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "pool:a"
+                ]
+              }
+            },
+            "a",
+            [
+              "pool:b"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "refused": "Member \"pool:b\" would make pool \"a\" reach itself: a -> b -> a. A pool cannot nest itself, directly or through another pool."
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "x"
+                ]
+              }
+            },
+            "a",
+            [
+              {
+                "identity": "pool:a",
+                "when": {
+                  "branch": "main"
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "refused": "Member \"pool:a\" would make pool \"a\" reach itself: a -> a. A pool cannot nest itself, directly or through another pool."
+            }
+          },
+          "fn": "validatePoolMembers"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "x"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "y"
+                ]
+              }
+            },
+            "a",
+            [
+              {
+                "identity": "pool:b",
+                "when": {
+                  "branch": "main"
+                }
+              },
+              "z"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "ok": true
+            }
+          },
+          "fn": "validatePoolMembers"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/poolStore.ts (poolPolicyOf and isPoolChange as the tests pin it, with the edges they leave out)",
+      "id": "pools.policy",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "poolPolicyOf"
+        },
+        {
+          "args": [
+            {
+              "preference": "score"
+            }
+          ],
+          "expect": {
+            "value": {
+              "preference": "score"
+            }
+          },
+          "fn": "poolPolicyOf"
+        },
+        {
+          "args": [
+            {
+              "preference": "listed",
+              "resumeOnLimit": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "preference": "listed",
+              "resumeOnLimit": true
+            }
+          },
+          "fn": "poolPolicyOf"
+        },
+        {
+          "args": [
+            {
+              "resumeOnLimit": false
+            }
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "poolPolicyOf"
+        },
+        {
+          "args": [
+            {
+              "compactAtUtilisation": 80,
+              "compactBeforeLimit": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "compactAtUtilisation": 80,
+              "compactBeforeLimit": true
+            }
+          },
+          "fn": "poolPolicyOf"
+        },
+        {
+          "args": [
+            {
+              "compactAtUtilisation": 50,
+              "compactBeforeLimit": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "compactAtUtilisation": 50
+            }
+          },
+          "fn": "poolPolicyOf"
+        },
+        {
+          "args": [
+            {
+              "identities": [
+                "x"
+              ],
+              "other": 1
+            }
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "poolPolicyOf"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolChange"
+        },
+        {
+          "args": [
+            {
+              "identities": [
+                "x"
+              ]
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolChange"
+        },
+        {
+          "args": [
+            {
+              "preference": false
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolChange"
+        },
+        {
+          "args": [
+            {
+              "resumeOnLimit": false
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolChange"
+        },
+        {
+          "args": [
+            {
+              "compactBeforeLimit": true
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolChange"
+        },
+        {
+          "args": [
+            {
+              "compactAtUtilisation": false
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolChange"
+        },
+        {
+          "args": [
+            {
+              "compactAtUtilisation": 1
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolChange"
+        },
+        {
+          "args": [
+            {
+              "other": 1
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolChange"
+        },
+        {
+          "args": [
+            {
+              "preference": "score"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolChange"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/poolStore.ts (renameIdentityInPools as the tests pin it, with the edges they leave out)",
+      "id": "pools.rename",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "work",
+            "job"
+          ],
+          "expect": {
+            "value": {
+              "pools": {
+                "a": {
+                  "identities": [
+                    "job",
+                    "pool:b"
+                  ]
+                },
+                "b": {
+                  "identities": [
+                    "home",
+                    "pool:c"
+                  ]
+                },
+                "c": {
+                  "identities": [
+                    "pool:a"
+                  ]
+                },
+                "d": {
+                  "identities": [
+                    "job",
+                    {
+                      "identity": "home",
+                      "when": {
+                        "branch": "main"
+                      }
+                    }
+                  ]
+                },
+                "e": {
+                  "identities": [
+                    "pool:e"
+                  ]
+                },
+                "f": {
+                  "identities": [
+                    "pool:d",
+                    "pool:solo"
+                  ]
+                },
+                "solo": {
+                  "identities": [
+                    "one"
+                  ]
+                }
+              },
+              "renamedIn": [
+                "a",
+                "d"
+              ]
+            }
+          },
+          "fn": "renameIdentityInPools"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "home",
+            "house"
+          ],
+          "expect": {
+            "value": {
+              "pools": {
+                "a": {
+                  "identities": [
+                    "work",
+                    "pool:b"
+                  ]
+                },
+                "b": {
+                  "identities": [
+                    "house",
+                    "pool:c"
+                  ]
+                },
+                "c": {
+                  "identities": [
+                    "pool:a"
+                  ]
+                },
+                "d": {
+                  "identities": [
+                    "work",
+                    {
+                      "identity": "house",
+                      "when": {
+                        "branch": "main"
+                      }
+                    }
+                  ]
+                },
+                "e": {
+                  "identities": [
+                    "pool:e"
+                  ]
+                },
+                "f": {
+                  "identities": [
+                    "pool:d",
+                    "pool:solo"
+                  ]
+                },
+                "solo": {
+                  "identities": [
+                    "one"
+                  ]
+                }
+              },
+              "renamedIn": [
+                "b",
+                "d"
+              ]
+            }
+          },
+          "fn": "renameIdentityInPools"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "nobody",
+            "x"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "renameIdentityInPools"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "work",
+                  "pool:b"
+                ]
+              },
+              "b": {
+                "identities": [
+                  "home",
+                  "pool:c"
+                ]
+              },
+              "c": {
+                "identities": [
+                  "pool:a"
+                ]
+              },
+              "d": {
+                "identities": [
+                  "work",
+                  {
+                    "identity": "home",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ]
+              },
+              "e": {
+                "identities": [
+                  "pool:e"
+                ]
+              },
+              "f": {
+                "identities": [
+                  "pool:d",
+                  "pool:solo"
+                ]
+              },
+              "solo": {
+                "identities": [
+                  "one"
+                ]
+              }
+            },
+            "pool:b",
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "pools": {
+                "a": {
+                  "identities": [
+                    "work",
+                    "x"
+                  ]
+                },
+                "b": {
+                  "identities": [
+                    "home",
+                    "pool:c"
+                  ]
+                },
+                "c": {
+                  "identities": [
+                    "pool:a"
+                  ]
+                },
+                "d": {
+                  "identities": [
+                    "work",
+                    {
+                      "identity": "home",
+                      "when": {
+                        "branch": "main"
+                      }
+                    }
+                  ]
+                },
+                "e": {
+                  "identities": [
+                    "pool:e"
+                  ]
+                },
+                "f": {
+                  "identities": [
+                    "pool:d",
+                    "pool:solo"
+                  ]
+                },
+                "solo": {
+                  "identities": [
+                    "one"
+                  ]
+                }
+              },
+              "renamedIn": [
+                "a"
+              ]
+            }
+          },
+          "fn": "renameIdentityInPools"
+        },
+        {
+          "args": [
+            {},
+            "a",
+            "b"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "renameIdentityInPools"
+        },
+        {
+          "args": [
+            {
+              "a": {
+                "identities": [
+                  "x",
+                  "y"
+                ],
+                "preference": "listed",
+                "resumeOnLimit": true
+              }
+            },
+            "x",
+            "z"
+          ],
+          "expect": {
+            "value": {
+              "pools": {
+                "a": {
+                  "identities": [
+                    "z",
+                    "y"
+                  ],
+                  "preference": "listed",
+                  "resumeOnLimit": true
+                }
+              },
+              "renamedIn": [
+                "a"
+              ]
+            }
+          },
+          "fn": "renameIdentityInPools"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/poolStore.ts (PoolNameSchema as the tests pin it, with the edges they leave out)",
+      "id": "pools.names",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "work"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "a1"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "1a"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "a.b"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "a_b"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "a-b"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "_a"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "-a"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            ".a"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "a b"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "a/b"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "a:b"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "é"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "A"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolName"
+        },
+        {
+          "args": [
+            "0"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isPoolName"
+        }
+      ]
+    }
+  ]
+}

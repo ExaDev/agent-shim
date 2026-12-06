@@ -84,7 +84,7 @@ export function poolCycleOf(pools: Readonly<Record<string, Pool>>, name: string)
 /**
  * Refuses member entries only the store can see the problems with: a `pool:<name>` entry naming a pool that is not defined, and any nesting that would make the pool reach itself. Identity entries are the command's concern (`requireIdentities`); a nested entry's own identities are checked the same way when that pool was written.
  */
-function validateMembers(pools: Readonly<Record<string, Pool>>, name: string, members: readonly PoolMemberEntry[]): void {
+export function validateMembers(pools: Readonly<Record<string, Pool>>, name: string, members: readonly PoolMemberEntry[]): void {
   for (const entry of members) {
     const identity = poolMemberIdentity(entry);
     const nested = poolNameOf(identity);

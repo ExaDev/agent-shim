@@ -40,6 +40,7 @@ pub mod path_norm;
 pub mod paths;
 pub mod payload;
 pub mod platform;
+pub mod pools;
 pub mod ports;
 pub mod project_path;
 pub mod proxy_bypass;

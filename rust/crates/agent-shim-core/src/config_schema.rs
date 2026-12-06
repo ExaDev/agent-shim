@@ -60,7 +60,8 @@ fn file_name(value: &Value) -> bool {
         .is_some_and(|name| !name.is_empty() && is_file_name(name))
 }
 
-fn is_pool_name(name: &str) -> bool {
+/// Whether `name` is a pool name: it starts with a letter or number and then holds letters, numbers, dots, hyphens and underscores.
+pub fn is_pool_name(name: &str) -> bool {
     let mut characters = name.chars();
     characters
         .next()
