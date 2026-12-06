@@ -102,13 +102,23 @@ jobs:
           task: knip
           command: pnpm knip
 
+  # The published package's types must resolve for every consumer: bundles the library, packs the tarball exactly as npm would and runs Are The Types Wrong over it, so a declaration file a CommonJS or ESM consumer cannot read (or reads as the wrong module kind) fails here instead of after release. The checker is pinned and fetched by npx because nothing else in the repository uses it.
+  package-types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-and-run
+        with:
+          task: package-types
+          command: node scripts/build.mts --bundle-only && npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" && npx --yes @arethetypeswrong/cli@0.18.5 "$RUNNER_TEMP"/agent-shim-*.tgz --profile node16
+
   # Runs on every push to main, after the checks above pass. Determines whether the commits since the last tag warrant a new release by Conventional Commits type (see release.config.ts: feat -> minor, fix/perf/revert/refactor/docs/build -> patch, a BREAKING CHANGE footer -> major), and if so, creates and pushes the next vX.Y.Z tag itself -- exactly what used to be a manual `git tag`/`git push` step earlier in this project's life. Deliberately configured to do ONLY version-decision + tagging + changelog generation: @semantic-release/npm runs with npmPublish: false (so it still bumps package.json's version and commits it, but never touches the npm registry), and @semantic-release/github is not loaded at all -- actual npm publishing (OIDC trusted publishing), GitHub Release creation, and the Homebrew/Scoop tap updates all remain this project's own jobs below. Stays bespoke rather than using the setup-and-run composite action: it needs fetch-depth: 0, a GH_TOKEN env var (not the composite action's GITHUB_TOKEN name), and permissions: contents: write, none of which fit the generic single-command shape.
   #
   # The build/publish/verify pipeline below is deliberately NOT a separate tag-triggered workflow run -- a GITHUB_TOKEN-authenticated push never triggers a new run (GitHub's anti-recursion restriction), and that held even for an SSH deploy key registered on this repo, so a tag pushed from here would never have fired a second run anyway. Instead, every downstream job runs later in this SAME run (like this org's other semantic-release repos, e.g. graphle, already do) and gates on `needs.semantic-release.outputs.published`. Unlike graphle's own downstream job, which just redeploys unconditionally on every push to main (an idempotent rebuild, so it never needs to ask "did a release happen"), building five platform binaries, publishing to npm, and updating two external tap repos are NOT safe to run unconditionally -- a no-release push would waste the builds at best and fail the npm publish/tap updates outright at worst (no new tag for them to reference). That "was anything actually tagged" check needs no plugin: after semantic-release runs, `git describe --exact-match --tags HEAD` succeeds only when the just-run HEAD commit is itself tagged.
   semantic-release:
     name: Semantic Release
     if: github.ref == 'refs/heads/main'
-    needs: [lint, typecheck, test, test-macos, audit, knip]
+    needs: [lint, typecheck, test, test-macos, audit, knip, package-types]
     runs-on: ubuntu-latest
     # The deploy key lives in this environment, whose deployment branches are limited to main, so no other branch's workflow can read it.
     environment: release
@@ -1422,7 +1432,7 @@ jobs:
   required-checks:
     name: Required checks
     if: always()
-    needs: [lint, typecheck, test, test-macos, audit, knip, rust, cargo-deny, conformance-scrub, deleted-tests, semantic-release, build-arm64, build-x64-best-effort, build-linux-x64, build-linux-arm64, build-windows-x64, build-windows-arm64, smoke-test-macos-arm64, smoke-test-macos-x64-best-effort, smoke-test-linux-x64, smoke-test-linux-arm64, smoke-test-windows-x64, smoke-test-windows-arm64, publish-npm, publish-npm-alias, publish-github-packages, release, update-tap, update-scoop, verify-tap-macos, verify-tap-macos-x64, verify-tap-linux, verify-scoop, verify-npm, verify-install-script, verify-install-script-macos-x64]
+    needs: [lint, typecheck, test, test-macos, audit, knip, package-types, rust, cargo-deny, conformance-scrub, deleted-tests, semantic-release, build-arm64, build-x64-best-effort, build-linux-x64, build-linux-arm64, build-windows-x64, build-windows-arm64, smoke-test-macos-arm64, smoke-test-macos-x64-best-effort, smoke-test-linux-x64, smoke-test-linux-arm64, smoke-test-windows-x64, smoke-test-windows-arm64, publish-npm, publish-npm-alias, publish-github-packages, release, update-tap, update-scoop, verify-tap-macos, verify-tap-macos-x64, verify-tap-linux, verify-scoop, verify-npm, verify-install-script, verify-install-script-macos-x64]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded or was skipped
