@@ -260,6 +260,13 @@ fn registered(name: &str) -> bool {
             | "IdentitySchema.accepts"
             | "aliasLegacyEnv"
             | "modelIdentity"
+            | "readIdentityRecords"
+            | "duplicateIdentityNames"
+            | "identityIdIn"
+            | "identityNameIn"
+            | "freeIdentityId"
+            | "nameOfParsed"
+            | "isResyncFarmOf"
             | "parseSelectorName"
             | "expandSelectorName"
             | "familyKeyOf"
@@ -1903,6 +1910,66 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 },
             )
         }
+        "readIdentityRecords" => {
+            let port = RecordsWorld(Some(args.first()?.clone()));
+            Some(records_json(
+                &agent_shim_core::identity_records::read_identity_records(
+                    &port,
+                    args.get(1)?.as_str()?,
+                ),
+            ))
+        }
+        "duplicateIdentityNames" => {
+            let records = records_of(args.first()?)?;
+            Some(Value::Array(
+                agent_shim_core::identity_records::duplicate_identity_names(&records)
+                    .into_iter()
+                    .map(|(name, ids)| json!({ "name": name, "ids": ids }))
+                    .collect(),
+            ))
+        }
+        "identityIdIn" => {
+            let records = records_of(args.first()?)?;
+            Some(
+                match agent_shim_core::identity_records::identity_id_in(
+                    &records,
+                    args.get(1)?.as_str()?,
+                ) {
+                    Ok(id) => id.map_or(Value::Null, Value::String),
+                    Err(duplicate) => {
+                        json!({ "duplicate": duplicate.ids, "message": duplicate.message() })
+                    }
+                },
+            )
+        }
+        "identityNameIn" => {
+            let records = records_of(args.first()?)?;
+            Some(
+                agent_shim_core::identity_records::identity_name_in(
+                    &records,
+                    args.get(1)?.as_str()?,
+                )
+                .map_or(Value::Null, Value::String),
+            )
+        }
+        "freeIdentityId" => {
+            let taken = string_list(args.get(1)?)?;
+            Some(json!(agent_shim_core::identity_records::free_identity_id(
+                args.first()?.as_str()?,
+                &|id| taken.iter().any(|known| known == id)
+            )))
+        }
+        "nameOfParsed" => Some(
+            match agent_shim_core::identity_records::name_of_parsed(args.first()?) {
+                agent_shim_core::identity_records::NameRead::Name(name) => json!(name),
+                _ => json!("unreadable"),
+            },
+        ),
+        "isResyncFarmOf" => Some(json!(agent_shim_core::identity_records::is_resync_farm_of(
+            args.first()?.as_str()?,
+            args.get(1)?.as_str()?,
+            args.get(2)?.as_str()?
+        ))),
         "modelIdentity" => {
             let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
             Some(json!({
@@ -2851,6 +2918,82 @@ impl agent_shim_core::selectors::SelectorPorts for SelectorWorld {
             .get("routeProvider")
             .and_then(Value::as_str)
             .map(str::to_owned)
+    }
+}
+
+/// Identity records as a case gives them: `{ id, name? }` objects.
+fn records_of(value: &Value) -> Option<Vec<agent_shim_core::identity_records::IdentityRecord>> {
+    value
+        .as_array()?
+        .iter()
+        .map(|record| {
+            Some(agent_shim_core::identity_records::IdentityRecord {
+                id: record.get("id")?.as_str()?.to_owned(),
+                name: record
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+            })
+        })
+        .collect()
+}
+
+/// Identity records as JSON: an unnamed record has no `name`.
+fn records_json(records: &[agent_shim_core::identity_records::IdentityRecord]) -> Value {
+    Value::Array(
+        records
+            .iter()
+            .map(|record| match &record.name {
+                Some(name) => json!({ "id": record.id, "name": name }),
+                None => json!({ "id": record.id }),
+            })
+            .collect(),
+    )
+}
+
+/// A filesystem a case describes as plain data: `dirs`, `names`, `same` and `symlinks`.
+struct RecordsWorld(Option<Value>);
+
+impl agent_shim_core::identity_records::RecordsPort for RecordsWorld {
+    fn readdir(&self, directory: &str) -> Vec<String> {
+        self.0
+            .as_ref()
+            .and_then(|world| world.get("dirs")?.get(directory))
+            .and_then(string_list)
+            .unwrap_or_default()
+    }
+    fn read_name(&self, identity_json: &str) -> agent_shim_core::identity_records::NameRead {
+        use agent_shim_core::identity_records::NameRead;
+        match self
+            .0
+            .as_ref()
+            .and_then(|world| world.get("names")?.get(identity_json))
+        {
+            None | Some(Value::Null) => NameRead::Absent,
+            Some(Value::String(name)) => NameRead::Name(name.clone()),
+            Some(_) => NameRead::Unreadable,
+        }
+    }
+    fn same_directory(&self, first: &str, second: &str) -> bool {
+        first == second
+            || self
+                .0
+                .as_ref()
+                .and_then(|world| world.get("same")?.as_array())
+                .is_some_and(|pairs| {
+                    pairs.iter().any(|pair| {
+                        let a = pair.get(0).and_then(Value::as_str);
+                        let b = pair.get(1).and_then(Value::as_str);
+                        (a == Some(first) && b == Some(second))
+                            || (a == Some(second) && b == Some(first))
+                    })
+                })
+    }
+    fn is_symlink(&self, entry: &str) -> bool {
+        self.0
+            .as_ref()
+            .and_then(|world| world.get("symlinks")?.as_array())
+            .is_some_and(|links| links.iter().any(|link| link.as_str() == Some(entry)))
     }
 }
 

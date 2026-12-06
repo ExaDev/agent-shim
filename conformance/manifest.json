@@ -58,6 +58,13 @@
         "ts": []
       }
     },
+    "function/identity-records.json": {
+      "cases": 6,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/legacy.json": {
       "cases": 1,
       "skip": {

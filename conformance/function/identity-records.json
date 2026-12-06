@@ -1,0 +1,1241 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/identityRecords.ts (readIdentityRecords as the tests pin it, with the edges they leave out)",
+      "id": "identity-records.read",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": []
+              },
+              "names": {}
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "a",
+                  "b"
+                ]
+              },
+              "names": {
+                "/ids/a/identity.json": "alpha",
+                "/ids/b/identity.json": "beta"
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "alpha"
+              },
+              {
+                "id": "b",
+                "name": "beta"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "b",
+                  "a",
+                  "a"
+                ]
+              },
+              "names": {
+                "/ids/a/identity.json": "alpha",
+                "/ids/b/identity.json": "beta"
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "alpha"
+              },
+              {
+                "id": "b",
+                "name": "beta"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              },
+              "names": {
+                "/ids/a/identity.json": "alpha",
+                "/ids/b/identity.json": false,
+                "/ids/c/identity.json": null
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "alpha"
+              },
+              {
+                "id": "b"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  ".hidden",
+                  "a"
+                ]
+              },
+              "names": {
+                "/ids/.hidden/identity.json": "h",
+                "/ids/a/identity.json": "alpha"
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "alpha"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "a",
+                  "b"
+                ]
+              },
+              "names": {
+                "/ids/a/identity.json": "same",
+                "/ids/b/identity.json": "same"
+              },
+              "same": [
+                [
+                  "/ids/a",
+                  "/ids/b"
+                ]
+              ],
+              "symlinks": [
+                "/ids/a"
+              ]
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "b",
+                "name": "same"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "a",
+                  "b"
+                ]
+              },
+              "names": {
+                "/ids/a/identity.json": "same",
+                "/ids/b/identity.json": "same"
+              },
+              "same": [
+                [
+                  "/ids/a",
+                  "/ids/b"
+                ]
+              ],
+              "symlinks": [
+                "/ids/b"
+              ]
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "same"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "a",
+                  "b"
+                ]
+              },
+              "names": {
+                "/ids/a/identity.json": "same",
+                "/ids/b/identity.json": "same"
+              },
+              "same": [
+                [
+                  "/ids/a",
+                  "/ids/b"
+                ]
+              ],
+              "symlinks": [
+                "/ids/a",
+                "/ids/b"
+              ]
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "same"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "a",
+                  "b"
+                ]
+              },
+              "names": {
+                "/ids/a/identity.json": "one",
+                "/ids/b/identity.json": "two"
+              },
+              "same": [
+                [
+                  "/ids/a",
+                  "/ids/b"
+                ]
+              ]
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "one"
+              },
+              {
+                "id": "b",
+                "name": "two"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "a",
+                  "b"
+                ]
+              },
+              "names": {
+                "/ids/a/identity.json": false,
+                "/ids/b/identity.json": false
+              },
+              "same": [
+                [
+                  "/ids/a",
+                  "/ids/b"
+                ]
+              ],
+              "symlinks": [
+                "/ids/b"
+              ]
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  ".a.previous.12.00000000-0000-4000-8000-00000000000a"
+                ]
+              },
+              "names": {
+                "/ids/.a.previous.12.00000000-0000-4000-8000-00000000000a/identity.json": "alpha"
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "alpha"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "a",
+                  ".a.previous.12.00000000-0000-4000-8000-00000000000a"
+                ]
+              },
+              "names": {
+                "/ids/.a.previous.12.00000000-0000-4000-8000-00000000000a/identity.json": "recovered",
+                "/ids/a/identity.json": null
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "recovered"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "a",
+                  ".a.previous.12.00000000-0000-4000-8000-00000000000a"
+                ]
+              },
+              "names": {
+                "/ids/.a.previous.12.00000000-0000-4000-8000-00000000000a/identity.json": "recovered",
+                "/ids/a/identity.json": "own"
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "own"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  ".a.previous.2.00000000-0000-4000-8000-00000000000a",
+                  ".a.previous.10.00000000-0000-4000-8000-00000000000a"
+                ]
+              },
+              "names": {
+                "/ids/.a.previous.10.00000000-0000-4000-8000-00000000000a/identity.json": "second",
+                "/ids/.a.previous.2.00000000-0000-4000-8000-00000000000a/identity.json": null
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a",
+                "name": "second"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  ".a.b.previous.3.00000000-0000-4000-8000-00000000000a"
+                ]
+              },
+              "names": {
+                "/ids/.a.b.previous.3.00000000-0000-4000-8000-00000000000a/identity.json": "dotted"
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "a.b",
+                "name": "dotted"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  ".a.scratch.3.00000000-0000-4000-8000-00000000000a"
+                ]
+              },
+              "names": {
+                "/ids/.a.scratch.3.00000000-0000-4000-8000-00000000000a/identity.json": "scratch"
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  ".a.previous.x.00000000-0000-4000-8000-00000000000a",
+                  ".a.previous.3.00000000-0000-4000-8000-00000000000A",
+                  "..previous.3.00000000-0000-4000-8000-00000000000a"
+                ]
+              },
+              "names": {
+                "/ids/..previous.3.00000000-0000-4000-8000-00000000000a/identity.json": "z",
+                "/ids/.a.previous.3.00000000-0000-4000-8000-00000000000A/identity.json": "y",
+                "/ids/.a.previous.x.00000000-0000-4000-8000-00000000000a/identity.json": "x"
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "readIdentityRecords"
+        },
+        {
+          "args": [
+            {
+              "dirs": {
+                "/ids": [
+                  "é",
+                  "z",
+                  "Z",
+                  "10",
+                  "9"
+                ]
+              },
+              "names": {
+                "/ids/10/identity.json": "ten",
+                "/ids/9/identity.json": "nine",
+                "/ids/Z/identity.json": "Z",
+                "/ids/z/identity.json": "z",
+                "/ids/é/identity.json": "e"
+              }
+            },
+            "/ids"
+          ],
+          "expect": {
+            "value": [
+              {
+                "id": "10",
+                "name": "ten"
+              },
+              {
+                "id": "9",
+                "name": "nine"
+              },
+              {
+                "id": "Z",
+                "name": "Z"
+              },
+              {
+                "id": "z",
+                "name": "z"
+              },
+              {
+                "id": "é",
+                "name": "e"
+              }
+            ]
+          },
+          "fn": "readIdentityRecords"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/identityRecords.ts (duplicateIdentityNames as the tests pin it, with the edges they leave out)",
+      "id": "identity-records.duplicates",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "duplicateIdentityNames"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "name": "x"
+              },
+              {
+                "id": "b",
+                "name": "y"
+              }
+            ]
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "duplicateIdentityNames"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "name": "x"
+              },
+              {
+                "id": "b",
+                "name": "x"
+              },
+              {
+                "id": "c",
+                "name": "y"
+              },
+              {
+                "id": "d",
+                "name": "y"
+              },
+              {
+                "id": "e",
+                "name": "x"
+              }
+            ]
+          ],
+          "expect": {
+            "value": [
+              {
+                "ids": [
+                  "a",
+                  "b",
+                  "e"
+                ],
+                "name": "x"
+              },
+              {
+                "ids": [
+                  "c",
+                  "d"
+                ],
+                "name": "y"
+              }
+            ]
+          },
+          "fn": "duplicateIdentityNames"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a"
+              },
+              {
+                "id": "b"
+              }
+            ]
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "duplicateIdentityNames"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/identityRecords.ts (identityIdIn, identityNameIn as the tests pin it, with the edges they leave out)",
+      "id": "identity-records.id-in",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "name": "x"
+              },
+              {
+                "id": "b",
+                "name": "y"
+              }
+            ],
+            "y"
+          ],
+          "expect": {
+            "value": "b"
+          },
+          "fn": "identityIdIn"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "name": "x"
+              },
+              {
+                "id": "b",
+                "name": "y"
+              }
+            ],
+            "nobody"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identityIdIn"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "name": "x"
+              },
+              {
+                "id": "b",
+                "name": "x"
+              }
+            ],
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "duplicate": [
+                "a",
+                "b"
+              ],
+              "message": "Identity name \"x\" is claimed by more than one identity (the directories identities/a, identities/b), so nothing that names it can be resolved. Rename all but one by its id: agent-shim identity rename a <new name> --id"
+            }
+          },
+          "fn": "identityIdIn"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a"
+              },
+              {
+                "id": "b",
+                "name": "y"
+              }
+            ],
+            "a"
+          ],
+          "expect": {
+            "value": "a"
+          },
+          "fn": "identityIdIn"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a"
+              },
+              {
+                "id": "b",
+                "name": "a"
+              }
+            ],
+            "a"
+          ],
+          "expect": {
+            "value": "b"
+          },
+          "fn": "identityIdIn"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "name": "x"
+              }
+            ],
+            "a"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identityIdIn"
+        },
+        {
+          "args": [
+            [],
+            "a"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identityIdIn"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "name": "x"
+              },
+              {
+                "id": "b"
+              }
+            ],
+            "a"
+          ],
+          "expect": {
+            "value": "x"
+          },
+          "fn": "identityNameIn"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "name": "x"
+              },
+              {
+                "id": "b"
+              }
+            ],
+            "b"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identityNameIn"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "name": "x"
+              }
+            ],
+            "nope"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "identityNameIn"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/identityRecords.ts (freeIdentityId as the tests pin it, with the edges they leave out)",
+      "id": "identity-records.free-id",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "work",
+            []
+          ],
+          "expect": {
+            "value": "work"
+          },
+          "fn": "freeIdentityId"
+        },
+        {
+          "args": [
+            "work",
+            [
+              "work"
+            ]
+          ],
+          "expect": {
+            "value": "work-2"
+          },
+          "fn": "freeIdentityId"
+        },
+        {
+          "args": [
+            "work",
+            [
+              "work",
+              "work-2"
+            ]
+          ],
+          "expect": {
+            "value": "work-3"
+          },
+          "fn": "freeIdentityId"
+        },
+        {
+          "args": [
+            "work",
+            [
+              "work",
+              "work-3"
+            ]
+          ],
+          "expect": {
+            "value": "work-2"
+          },
+          "fn": "freeIdentityId"
+        },
+        {
+          "args": [
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            [
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ]
+          ],
+          "expect": {
+            "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-2"
+          },
+          "fn": "freeIdentityId"
+        },
+        {
+          "args": [
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            [
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-2"
+            ]
+          ],
+          "expect": {
+            "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-2"
+          },
+          "fn": "freeIdentityId"
+        },
+        {
+          "args": [
+            "x",
+            [
+              "x",
+              "x-2",
+              "x-3",
+              "x-4",
+              "x-5",
+              "x-6",
+              "x-7",
+              "x-8",
+              "x-9",
+              "x-10",
+              "x-11"
+            ]
+          ],
+          "expect": {
+            "value": "x-12"
+          },
+          "fn": "freeIdentityId"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/identityRecords.ts (nameOfParsed as the tests pin it, with the edges they leave out)",
+      "id": "identity-records.name-of-parsed",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": "work"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": ""
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": "a/b"
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": "a\\b"
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": "."
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": ".."
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": "a\u0000"
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": 5
+            }
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            "work"
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "nameOfParsed"
+        },
+        {
+          "args": [
+            {
+              "name": "with space"
+            }
+          ],
+          "expect": {
+            "value": "with space"
+          },
+          "fn": "nameOfParsed"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/identityRecords.ts (isResyncFarmOf as the tests pin it, with the edges they leave out)",
+      "id": "identity-records.farm-names",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            ".a.scratch.12.00000000-0000-4000-8000-00000000000a",
+            "a",
+            "scratch"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.scratch.12.00000000-0000-4000-8000-00000000000a",
+            "a",
+            "previous"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.previous.12.00000000-0000-4000-8000-00000000000a",
+            "a",
+            "previous"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.scratch.x.scratch.12.00000000-0000-4000-8000-00000000000a",
+            "a",
+            "scratch"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.scratch.x.scratch.12.00000000-0000-4000-8000-00000000000a",
+            "a.scratch.x",
+            "scratch"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.scratch.12.00000000-0000-4000-8000-00000000000a",
+            "b",
+            "scratch"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            "a.scratch.12.00000000-0000-4000-8000-00000000000a",
+            "a",
+            "scratch"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.scratch..00000000-0000-4000-8000-00000000000a",
+            "a",
+            "scratch"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.scratch.12.00000000-0000-4000-8000-00000000000A",
+            "a",
+            "scratch"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.scratch.12.00000000-0000-4000-8000-00000000000ax",
+            "a",
+            "scratch"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a+b.scratch.12.00000000-0000-4000-8000-00000000000a",
+            "a+b",
+            "scratch"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.b.scratch.12.00000000-0000-4000-8000-00000000000a",
+            "a",
+            "scratch"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isResyncFarmOf"
+        },
+        {
+          "args": [
+            ".a.b.scratch.12.00000000-0000-4000-8000-00000000000a",
+            "a.b",
+            "scratch"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isResyncFarmOf"
+        }
+      ]
+    }
+  ]
+}

@@ -21,6 +21,7 @@ pub mod enrich;
 pub mod families;
 pub mod graphemes;
 pub mod headroom;
+pub mod identity_records;
 pub mod identity_store;
 pub mod iso_time;
 pub(crate) mod json_read;
