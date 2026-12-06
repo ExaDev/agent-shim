@@ -1,3 +1,13 @@
+## [14.30.3](https://github.com/ExaDev/agent-shim/compare/v14.30.2...v14.30.3) (2026-12-06)
+
+### Bug Fixes
+
+* install the claude shim beside the native binary a call entered through ([c276071](https://github.com/ExaDev/agent-shim/commit/c2760716f8747d297715910c3fb5d395b50d119c))
+
+### Continuous Integration
+
+* check the claude shim lands beside the binary in the Windows smoke tests ([3f50a6c](https://github.com/ExaDev/agent-shim/commit/3f50a6c2cc8948020313ad0bd6f88af2a4c9c8c7))
+
 ## [14.30.2](https://github.com/ExaDev/agent-shim/compare/v14.30.1...v14.30.2) (2026-12-06)
 
 ### Bug Fixes
