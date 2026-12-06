@@ -42,8 +42,11 @@ export function observeRecord(observations: ReadonlyMap<string, readonly UsageRe
   return new Map(observations).set(target, kept);
 }
 
+/** What an observation reads of a record: how it ended, how long it took and the tokens it carried. */
+export type ObservedRecord = Readonly<Pick<UsageRecord, "outcome" | "latencyMs" | "usage">>;
+
 /** The observation a target's recent records give: its median latency, its success rate and the tokens it has served. */
-export function observationOf(records: readonly UsageRecord[]): TargetObservation {
+export function observationOf(records: readonly ObservedRecord[]): TargetObservation {
   const completed = records.filter((record) => record.outcome === "completed");
   const latencies = completed.map((record) => record.latencyMs);
   const usage = records.flatMap((record) => (record.usage === undefined ? [] : [record.usage]));

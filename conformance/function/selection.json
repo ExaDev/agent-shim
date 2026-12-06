@@ -1,0 +1,3203 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/selection/engine.ts (ordered as the tests pin it, with the edges they leave out)",
+      "id": "selection.ordered",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "ordered",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "ordered",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "b is the model this session is already on and still has quota"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "ordered",
+            [
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "pressure": 0.5,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "pressure": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "aquota spent",
+                "b",
+                "c",
+                "c carries the most allowance its reset would waste"
+              ],
+              "ref": "c"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "ordered",
+            [
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "pressure": 0.1,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "aquota spent",
+                "b",
+                "c",
+                "c carries the most allowance its reset would waste"
+              ],
+              "ref": "c"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "ordered",
+            [
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "hoursToReset": 8,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "hoursToReset": 2,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "hoursToReset": 5,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "aquota spent",
+                "bquota spent",
+                "cquota spent",
+                "every member is spent; serving from the one whose window lifts soonest"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "ordered",
+            []
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "every member is spent; serving from the one whose window lifts soonest"
+              ]
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "ordered",
+            [
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "aquota spent",
+                "bquota spent",
+                "cquota spent",
+                "every member is spent; serving from the one whose window lifts soonest"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "ordered",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 5,
+                  "ref": "z"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 5,
+                  "ref": "y"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "z",
+                "y",
+                "y is the first member with quota"
+              ],
+              "ref": "y"
+            }
+          },
+          "fn": "selectMember"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/selection/engine.ts (the ranked modes as the tests pin it, with the edges they leave out)",
+      "id": "selection.ranked",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "most-allowance",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a",
+                  "remainingAllowance": 0.2
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b",
+                  "remainingAllowance": 0.8
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "b holds the most remaining allowance"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "soonest-reset",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "hoursToReset": 20,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "hoursToReset": 3,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "b resets soonest, so its allowance is the most use-it-or-lose-it"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "lowest-latency",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "latencyMs": 900,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "latencyMs": 300,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "c has answered fastest of late"
+              ],
+              "ref": "c"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "highest-success",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a",
+                  "successRate": 0.9
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b",
+                  "successRate": 0.99
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "b has succeeded most reliably of late"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "cheapest",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "pricePerMTok": 5,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "pricePerMTok": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "b is the cheapest for the tokens this session sends"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "most-allowance",
+            [
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "hoursToReset": 9,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "hoursToReset": 1,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "aquota spent",
+                "bquota spent",
+                "cquota spent",
+                "every member is spent; serving from the one whose window lifts soonest"
+              ],
+              "ref": "c"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "cheapest",
+            [
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "aquota spent",
+                "b",
+                "c",
+                "b carries the most allowance its reset would waste",
+                "b is the cheapest for the tokens this session sends"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "cheapest",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "pricePerMTok": 1,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 1,
+                  "pricePerMTok": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "b is the model this session is already on and still has quota",
+                "b is the cheapest for the tokens this session sends"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "cheapest",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 0,
+                  "pricePerMTok": 5,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "pricePerMTok": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the model this session is already on and still has quota",
+                "b is the cheapest for the tokens this session sends; the switch from the current member is worth re-sending the conversation because its blended price is the lowest"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "cheapest",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 0,
+                  "pricePerMTok": 1,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "pricePerMTok": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the model this session is already on and still has quota",
+                "a is the cheapest for the tokens this session sends"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "most-allowance",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "a holds the most remaining allowance"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/selection/engine.ts (spread as the tests pin it, with the edges they leave out)",
+      "id": "selection.spread",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "spread",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "rotation": 0
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "a is turn 1 of the spread across the members with quota"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "spread",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "rotation": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "b is turn 2 of the spread across the members with quota"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "spread",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "rotation": 2
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "c is turn 3 of the spread across the members with quota"
+              ],
+              "ref": "c"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "spread",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "rotation": 3
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "a is turn 1 of the spread across the members with quota"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "spread",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "rotation": 7
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "b is turn 2 of the spread across the members with quota"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "spread",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "rotation": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "bquota spent",
+                "c",
+                "a is the first member with quota",
+                "c is turn 2 of the spread across the members with quota"
+              ],
+              "ref": "c"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "spread",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a",
+                "b",
+                "c",
+                "a is the first member with quota",
+                "a is turn 1 of the spread across the members with quota"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "spread",
+            [
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "rotation": 2
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "aquota spent",
+                "bquota spent",
+                "cquota spent",
+                "every member is spent; serving from the one whose window lifts soonest"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/selection/engine.ts (adaptive as the tests pin it, with the edges they leave out)",
+      "id": "selection.adaptive",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "blind"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": false
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "needs": {
+                "contextTokens": 1000,
+                "hasImage": true,
+                "hasTools": false,
+                "thinking": false
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "blind does not accept images",
+                "a stands and carries the most allowance its reset would waste"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": false,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "needs": {
+                "contextTokens": 1000,
+                "hasImage": false,
+                "hasTools": true,
+                "thinking": false
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a does not accept tools",
+                "b stands and carries the most allowance its reset would waste"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": false,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "needs": {
+                "contextTokens": 1000,
+                "hasImage": false,
+                "hasTools": false,
+                "thinking": true
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a does not think",
+                "b stands and carries the most allowance its reset would waste"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": false,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b",
+                  "successRate": 0.3
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a would run dry before its window resets",
+                "b has been failing",
+                "c stands and carries the most allowance its reset would waste"
+              ],
+              "ref": "c"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "pressure": 2,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 1,
+                  "pressure": 0.1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "b stands and is the model this session is already on, and nothing says a move would pay for re-sending the conversation"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "pressure": 1.5,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 1,
+                  "pressure": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "needs": {
+                "contextTokens": 10000,
+                "hasImage": false,
+                "hasTools": false,
+                "thinking": false
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a carries 0.50 more of the allowance its reset would waste, more than the 0.01 of a full context that re-sending the conversation costs"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "pressure": 1.5,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 1,
+                  "pressure": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "needs": {
+                "contextTokens": 500000,
+                "hasImage": false,
+                "hasTools": false,
+                "thinking": false
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "b stands and is the model this session is already on, and a's gain of 0.50 does not beat the 0.50 of a full context that re-sending the conversation costs"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "pressure": 9,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 1,
+                  "pressure": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "b stands and is the model this session is already on, and nothing says a move would pay for re-sending the conversation"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "pressure": 9,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "needs": {
+                "contextTokens": 1000,
+                "hasImage": false,
+                "hasTools": false,
+                "thinking": false
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "b stands and is the model this session is already on, and nothing says a move would pay for re-sending the conversation"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "pressure": 9,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": true,
+                  "order": 1,
+                  "pressure": 0,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ],
+            {
+              "needs": {
+                "contextTokens": 1000,
+                "hasImage": false,
+                "hasTools": false,
+                "thinking": false
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "b stands and is the model this session is already on, and nothing says a move would pay for re-sending the conversation"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": false,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": false,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": false,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "a would run dry before its window resets",
+                "b would run dry before its window resets",
+                "c would run dry before its window resets",
+                "nothing stands: serving by order"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": false,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "hoursToReset": 3,
+                  "isCurrent": false,
+                  "order": 1,
+                  "pressure": 2,
+                  "ref": "b",
+                  "successRate": 0.8
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "hoursToReset": 1,
+                  "isCurrent": false,
+                  "order": 2,
+                  "pressure": 2,
+                  "ref": "c",
+                  "successRate": 0.7
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "c stands and carries the most allowance its reset would waste"
+              ],
+              "ref": "c"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "hoursToReset": 4,
+                  "isCurrent": false,
+                  "order": 0,
+                  "pressure": 1,
+                  "ref": "a",
+                  "successRate": 0.9
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "hoursToReset": 4,
+                  "isCurrent": false,
+                  "order": 1,
+                  "pressure": 1,
+                  "ref": "b",
+                  "successRate": 0.95
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "b stands and carries the most allowance its reset would waste"
+              ],
+              "ref": "b"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            [
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 0,
+                  "ref": "a",
+                  "successRate": 0.5
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 1,
+                  "ref": "b",
+                  "successRate": 0.49
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              },
+              {
+                "candidate": {
+                  "available": true,
+                  "feasible": true,
+                  "isCurrent": false,
+                  "order": 2,
+                  "ref": "c"
+                },
+                "capabilities": {
+                  "thinking": true,
+                  "tools": true,
+                  "vision": true
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "b has been failing",
+                "a stands and carries the most allowance its reset would waste"
+              ],
+              "ref": "a"
+            }
+          },
+          "fn": "selectMember"
+        },
+        {
+          "args": [
+            "adaptive",
+            []
+          ],
+          "expect": {
+            "value": {
+              "reasons": [
+                "nothing stands: serving by order"
+              ]
+            }
+          },
+          "fn": "selectMember"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/selection/candidates.ts (candidateOf as the tests pin it, with the edges they leave out)",
+      "id": "selection.candidate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "z/glm-5.3",
+            0,
+            {},
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "isCurrent": false,
+              "order": 0,
+              "ref": "z/glm-5.3"
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/glm-5.3",
+            1,
+            {
+              "quota": {
+                "fiveHour": {
+                  "hoursUntilReset": 1,
+                  "remaining": 0.5
+                },
+                "sevenDay": {
+                  "hoursUntilReset": 40,
+                  "remaining": 0.2
+                }
+              }
+            },
+            true
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": false,
+              "hoursToReset": 1,
+              "isCurrent": true,
+              "order": 1,
+              "pressure": 2.5,
+              "ref": "z/glm-5.3",
+              "remainingAllowance": 0.2
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "quota": {
+                "sevenDay": {
+                  "hoursUntilReset": 12,
+                  "remaining": 0
+                }
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": false,
+              "feasible": false,
+              "hoursToReset": 12,
+              "isCurrent": false,
+              "order": 0,
+              "pressure": 0,
+              "ref": "z/1",
+              "remainingAllowance": 0
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "quota": {
+                "fiveHour": {
+                  "hoursUntilReset": 1,
+                  "remaining": 0.5
+                }
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "hoursToReset": 1,
+              "isCurrent": false,
+              "order": 0,
+              "pressure": 2.5,
+              "ref": "z/1",
+              "remainingAllowance": 0.5
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "quota": {
+                "sevenDay": {
+                  "hoursUntilReset": 84,
+                  "remaining": 0.5
+                }
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "hoursToReset": 84,
+              "isCurrent": false,
+              "order": 0,
+              "pressure": 1,
+              "ref": "z/1",
+              "remainingAllowance": 0.5
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "quota": {
+                "fiveHour": {
+                  "hoursUntilReset": 3,
+                  "remaining": 0.1
+                }
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": false,
+              "hoursToReset": 3,
+              "isCurrent": false,
+              "order": 0,
+              "pressure": 0.16666666666666669,
+              "ref": "z/1",
+              "remainingAllowance": 0.1
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "quota": {
+                "fiveHour": {
+                  "hoursUntilReset": 1,
+                  "remaining": 0.6
+                }
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "hoursToReset": 1,
+              "isCurrent": false,
+              "order": 0,
+              "pressure": 2.9999999999999996,
+              "ref": "z/1",
+              "remainingAllowance": 0.6
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "quota": {
+                "fiveHour": {
+                  "hoursUntilReset": 4.9,
+                  "remaining": 0.1
+                }
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "hoursToReset": 4.9,
+              "isCurrent": false,
+              "order": 0,
+              "pressure": 0.10204081632653061,
+              "ref": "z/1",
+              "remainingAllowance": 0.1
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "observation": {
+                "latencyMs": 800,
+                "successRate": 0.9,
+                "tokenMix": {
+                  "cacheRead": 0,
+                  "input": 3,
+                  "output": 1
+                }
+              },
+              "price": {
+                "input": 1,
+                "output": 3
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "isCurrent": false,
+              "latencyMs": 800,
+              "order": 0,
+              "pricePerMTok": 1.5,
+              "ref": "z/1",
+              "successRate": 0.9
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "observation": {
+                "latencyMs": 800
+              },
+              "price": {
+                "input": 1,
+                "output": 3
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "isCurrent": false,
+              "latencyMs": 800,
+              "order": 0,
+              "ref": "z/1"
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "observation": {
+                "tokenMix": {
+                  "cacheRead": 0,
+                  "input": 0,
+                  "output": 0
+                }
+              },
+              "price": {
+                "input": 1,
+                "output": 3
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "isCurrent": false,
+              "order": 0,
+              "ref": "z/1"
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "quota": {
+                "extraUsage": {
+                  "hoursUntilReset": 100,
+                  "remaining": 0.3
+                }
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": false,
+              "hoursToReset": 100,
+              "isCurrent": false,
+              "order": 0,
+              "pressure": 0.504,
+              "ref": "z/1",
+              "remainingAllowance": 0.3
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "quota": {
+                "fiveHour": {
+                  "hoursUntilReset": 0,
+                  "remaining": 0.3
+                }
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "hoursToReset": 0,
+              "isCurrent": false,
+              "order": 0,
+              "ref": "z/1",
+              "remainingAllowance": 0.3
+            }
+          },
+          "fn": "candidateOf"
+        },
+        {
+          "args": [
+            "z/1",
+            0,
+            {
+              "quota": {
+                "fiveHour": {
+                  "hoursUntilReset": 5,
+                  "remaining": 0.3
+                }
+              }
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "available": true,
+              "feasible": true,
+              "hoursToReset": 5,
+              "isCurrent": false,
+              "order": 0,
+              "pressure": 0.3,
+              "ref": "z/1",
+              "remainingAllowance": 0.3
+            }
+          },
+          "fn": "candidateOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/selection/signals.ts (observationOf as the tests pin it, with the edges they leave out)",
+      "id": "selection.observation",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              {
+                "latencyMs": 100,
+                "outcome": "completed"
+              },
+              {
+                "latencyMs": 300,
+                "outcome": "completed"
+              },
+              {
+                "latencyMs": 200,
+                "outcome": "completed"
+              },
+              {
+                "latencyMs": 999,
+                "outcome": "aborted"
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "latencyMs": 200,
+              "successRate": 0.75
+            }
+          },
+          "fn": "observationOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "latencyMs": 100,
+                "outcome": "completed",
+                "usage": {
+                  "cacheCreationInputTokens": 0,
+                  "cacheReadInputTokens": 60,
+                  "inputTokens": 100,
+                  "outputTokens": 40
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "latencyMs": 100,
+              "successRate": 1,
+              "tokenMix": {
+                "cacheRead": 60,
+                "input": 100,
+                "output": 40
+              }
+            }
+          },
+          "fn": "observationOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "latencyMs": 100,
+                "outcome": "completed"
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "latencyMs": 100,
+              "successRate": 1
+            }
+          },
+          "fn": "observationOf"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "observationOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "latencyMs": 10,
+                "outcome": "completed"
+              },
+              {
+                "latencyMs": 20,
+                "outcome": "completed"
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "latencyMs": 15,
+              "successRate": 1
+            }
+          },
+          "fn": "observationOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "latencyMs": 100,
+                "outcome": "aborted"
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "successRate": 0
+            }
+          },
+          "fn": "observationOf"
+        },
+        {
+          "args": [
+            [
+              {
+                "latencyMs": 100,
+                "outcome": "completed",
+                "usage": {
+                  "inputTokens": 1
+                }
+              },
+              {
+                "latencyMs": 100,
+                "outcome": "completed",
+                "usage": {
+                  "cacheReadInputTokens": 3,
+                  "outputTokens": 2
+                }
+              }
+            ]
+          ],
+          "expect": {
+            "value": {
+              "latencyMs": 100,
+              "successRate": 1,
+              "tokenMix": {
+                "cacheRead": 3,
+                "input": 1,
+                "output": 2
+              }
+            }
+          },
+          "fn": "observationOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/selection/signals.ts (blendedPricePerMTok as the tests pin it, with the edges they leave out)",
+      "id": "selection.blend",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "input": 3,
+              "output": 9
+            },
+            {
+              "cacheRead": 0,
+              "input": 300,
+              "output": 100
+            }
+          ],
+          "expect": {
+            "value": 4.5
+          },
+          "fn": "blendedPricePerMTok"
+        },
+        {
+          "args": [
+            {
+              "input": 3,
+              "output": 9
+            },
+            {
+              "cacheRead": 600,
+              "input": 300,
+              "output": 100
+            }
+          ],
+          "expect": {
+            "value": 1.8
+          },
+          "fn": "blendedPricePerMTok"
+        },
+        {
+          "args": [
+            {
+              "input": 3,
+              "output": 9
+            },
+            {
+              "cacheRead": 0,
+              "input": 0,
+              "output": 0
+            }
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "blendedPricePerMTok"
+        },
+        {
+          "args": [
+            {
+              "input": 0.1,
+              "output": 0.2
+            },
+            {
+              "cacheRead": 0,
+              "input": 1,
+              "output": 1
+            }
+          ],
+          "expect": {
+            "value": 0.15000000000000002
+          },
+          "fn": "blendedPricePerMTok"
+        }
+      ]
+    }
+  ]
+}
