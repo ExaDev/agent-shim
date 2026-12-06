@@ -1,3 +1,13 @@
+## [14.30.0](https://github.com/ExaDev/agent-shim/compare/v14.29.6...v14.30.0) (2026-12-06)
+
+### Features
+
+* **release:** ship the native binary as the release asset ([d717887](https://github.com/ExaDev/agent-shim/commit/d717887ac87183d10be494a7e7eb3ffc944e5f24)), references [#860](https://github.com/ExaDev/agent-shim/issues/860)
+
+### Bug Fixes
+
+* **rust:** compile the native binary on Windows ([8f3bd56](https://github.com/ExaDev/agent-shim/commit/8f3bd56c1e981500ff5204d4e2a7d0bc7ec0146c))
+
 ## [14.29.6](https://github.com/ExaDev/agent-shim/compare/v14.29.5...v14.29.6) (2026-12-06)
 
 ### Bug Fixes
