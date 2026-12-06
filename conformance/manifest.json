@@ -72,6 +72,13 @@
         "ts": []
       }
     },
+    "function/models-selectors.json": {
+      "cases": 8,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/models.json": {
       "cases": 5,
       "skip": {

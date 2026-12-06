@@ -260,6 +260,8 @@ fn registered(name: &str) -> bool {
             | "IdentitySchema.accepts"
             | "aliasLegacyEnv"
             | "modelIdentity"
+            | "parseSelectorName"
+            | "expandSelectorName"
             | "familyKeyOf"
             | "buildFamilies"
             | "familyRefsNamed"
@@ -1867,6 +1869,40 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 &settings
             )))
         }
+        "parseSelectorName" => Some(parsed_selector_json(
+            &agent_shim_core::selectors::parse_selector_name(args.first()?.as_str()?),
+        )),
+        "expandSelectorName" => {
+            let world = SelectorWorld(args.get(1)?.clone());
+            let session = args.get(2)?.get("identityId").and_then(Value::as_str);
+            Some(
+                match agent_shim_core::selectors::expand_selector_name(
+                    args.first()?.as_str()?,
+                    &world,
+                    session,
+                ) {
+                    agent_shim_core::selectors::Expansion::NotSelector => Value::Null,
+                    agent_shim_core::selectors::Expansion::Refusal(text) => {
+                        json!({ "refusal": text })
+                    }
+                    agent_shim_core::selectors::Expansion::Expanded {
+                        name,
+                        kind,
+                        selector,
+                        on_anthropic,
+                    } => {
+                        let mut members = serde_json::Map::new();
+                        members.insert("name".to_owned(), json!(name));
+                        members.insert("kind".to_owned(), json!(kind));
+                        members.insert("selector".to_owned(), selector_json(&selector));
+                        if on_anthropic {
+                            members.insert("onAnthropic".to_owned(), json!(true));
+                        }
+                        Value::Object(members)
+                    }
+                },
+            )
+        }
         "modelIdentity" => {
             let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
             Some(json!({
@@ -2672,6 +2708,150 @@ fn evaluated_candidate(value: &Value) -> Option<agent_shim_core::selection::Eval
             thinking: capabilities.get("thinking")?.as_bool()?,
         },
     })
+}
+
+/// A parsed selector as JSON: an absent kind is absent.
+fn selector_json(selector: &agent_shim_core::selectors::Selector) -> Value {
+    use agent_shim_core::selectors::Target;
+    let mut members = serde_json::Map::new();
+    if let Some(kind) = selector.kind {
+        members.insert("kind".to_owned(), json!(kind.word()));
+    }
+    members.insert("name".to_owned(), json!(selector.name));
+    members.insert(
+        "target".to_owned(),
+        match &selector.target {
+            Target::None => json!({ "kind": "none" }),
+            Target::Class(tier) => json!({ "kind": "class", "tier": tier }),
+            Target::Model(model) => json!({ "kind": "model", "model": model }),
+        },
+    );
+    Value::Object(members)
+}
+
+/// A parse of a model name as JSON.
+fn parsed_selector_json(parsed: &agent_shim_core::selectors::Parsed) -> Value {
+    use agent_shim_core::selectors::Parsed;
+    match parsed {
+        Parsed::NotSelector => Value::Null,
+        Parsed::Refusal(text) => json!({ "refusal": text }),
+        Parsed::Selector(selector) => json!({ "selector": selector_json(selector) }),
+    }
+}
+
+/// The live state a selector case describes as plain data, answering every port from the case's tables.
+struct SelectorWorld(Value);
+
+impl SelectorWorld {
+    fn table(&self, name: &str, key: &str) -> Option<&Value> {
+        self.0.get(name)?.get(key)
+    }
+
+    fn lookup<T>(
+        &self,
+        name: &str,
+        key: &str,
+        found: impl Fn(&Value) -> T,
+    ) -> agent_shim_core::selectors::Lookup<T> {
+        use agent_shim_core::selectors::Lookup;
+        match self.table(name, key) {
+            None => Lookup::Absent,
+            Some(entry) => match entry.get("invalid").and_then(Value::as_str) {
+                Some(reason) => Lookup::Invalid(reason.to_owned()),
+                None => Lookup::Found(found(entry)),
+            },
+        }
+    }
+}
+
+impl agent_shim_core::selectors::SelectorPorts for SelectorWorld {
+    fn profile(&self, name: &str) -> agent_shim_core::selectors::Lookup<Option<String>> {
+        self.lookup("profiles", name, |entry| {
+            entry
+                .get("provider")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+    }
+    fn identity(&self, name: &str) -> agent_shim_core::selectors::Lookup<Option<String>> {
+        self.lookup("identities", name, |entry| {
+            entry
+                .get("provider")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+    }
+    fn pool(&self, name: &str) -> agent_shim_core::selectors::Lookup<()> {
+        self.lookup("pools", name, |_| ())
+    }
+    fn pool_pick(&self, name: &str) -> Result<String, String> {
+        let pick = self.table("poolPicks", name);
+        match pick
+            .and_then(|pick| pick.get("identity"))
+            .and_then(Value::as_str)
+        {
+            Some(identity) => Ok(identity.to_owned()),
+            None => Err(pick
+                .and_then(|pick| pick.get("refusal"))
+                .and_then(Value::as_str)
+                .unwrap_or("no pick")
+                .to_owned()),
+        }
+    }
+    fn provider(&self, name: &str) -> agent_shim_core::selectors::Lookup<()> {
+        self.lookup("providers", name, |_| ())
+    }
+    fn provider_target(
+        &self,
+        provider: &str,
+        target: &agent_shim_core::selectors::Target,
+    ) -> Result<String, String> {
+        use agent_shim_core::selectors::Target;
+        let (key, rest) = match target {
+            Target::None => (format!("{provider}|none"), "default".to_owned()),
+            Target::Class(tier) => (format!("{provider}|class:{tier}"), (*tier).to_owned()),
+            Target::Model(model) => (format!("{provider}|model:{model}"), model.clone()),
+        };
+        let set = self.table("providerTargets", &key);
+        if let Some(refusal) = set
+            .and_then(|set| set.get("refusal"))
+            .and_then(Value::as_str)
+        {
+            return Err(refusal.to_owned());
+        }
+        if let Some(name) = set.and_then(|set| set.get("name")).and_then(Value::as_str) {
+            return Ok(name.to_owned());
+        }
+        Ok(format!("{provider}/{rest}"))
+    }
+    fn family(&self, key: &str) -> bool {
+        self.0
+            .get("families")
+            .and_then(Value::as_array)
+            .is_some_and(|keys| keys.iter().any(|known| known.as_str() == Some(key)))
+    }
+    fn same_login(&self, identity: &str, session_identity_id: &str) -> Result<bool, String> {
+        match self.table("sameLogin", &format!("{identity}|{session_identity_id}")) {
+            None => Ok(false),
+            Some(Value::Bool(same)) => Ok(*same),
+            Some(other) => Err(other
+                .get("refusal")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned()),
+        }
+    }
+    fn claude_name_of(&self, tier: &str) -> Option<String> {
+        self.table("claudeNames", tier)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    }
+    fn route_provider(&self) -> Option<String> {
+        self.0
+            .get("routeProvider")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    }
 }
 
 /// A list of text a case gives.
