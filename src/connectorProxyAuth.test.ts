@@ -11,7 +11,7 @@ const UNSEEN = "mcpsrv_01UnseenConnector";
 
 describe("connectorProxyAuthorizationRewriter", () => {
   const identities = [{ id: "home", name: "home", grants: [{ to: "work", features: ["connectors"] as const }] }, { id: "work", name: "work" }];
-  const loginPorts: LenderLoginPorts = { fs: { readFileUtf8: (p) => (p === "/identities/home/.credentials.json" ? JSON.stringify({ claudeAiOauth: { accessToken: "home-tok", expiresAt: null } }) : undefined) }, platform: "linux" };
+  const loginPorts: LenderLoginPorts = { fs: { readFileUtf8: (p) => (p === "/identities/home/.credentials.json" ? JSON.stringify({ claudeAiOauth: { accessToken: "home-tok", expiresAt: null } }) : undefined) }, platform: "linux", account: "me" };
 
   function build(options: { readonly lenderIds?: ReadonlySet<string> | undefined } = {}): { readonly rewrite: ReturnType<typeof connectorProxyAuthorizationRewriter>; readonly owners: ReturnType<typeof createConnectorOwners>; readonly listed: ReturnType<typeof vi.fn> } {
     const owners = createConnectorOwners();
