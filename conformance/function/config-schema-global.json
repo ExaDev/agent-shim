@@ -4103,6 +4103,205 @@
             "value": true
           },
           "fn": "IdentitySchema.accepts"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": "all",
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "IdentitySchema.accepts"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": [
+                    "s1",
+                    "s2"
+                  ],
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "IdentitySchema.accepts"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": [],
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "IdentitySchema.accepts"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": "some",
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "IdentitySchema.accepts"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": [
+                    ""
+                  ],
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "IdentitySchema.accepts"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": [
+                    5
+                  ],
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "IdentitySchema.accepts"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": null,
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "IdentitySchema.accepts"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "extra": true,
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": [
+                    "s1"
+                  ],
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "IdentitySchema.accepts"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control",
+                    "artifacts"
+                  ],
+                  "sessions": [
+                    "a"
+                  ],
+                  "to": "p"
+                },
+                {
+                  "features": [
+                    "connectors"
+                  ],
+                  "to": "q"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "IdentitySchema.accepts"
         }
       ]
     }

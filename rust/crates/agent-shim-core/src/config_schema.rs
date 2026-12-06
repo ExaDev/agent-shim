@@ -797,6 +797,16 @@ pub fn identity_accepted(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> bool
                             })
                     })
                 }),
+                // The sessions a `remote-control` grant covers: every one, or the listed session ids.
+                ("sessions", &|sessions| {
+                    in_set(sessions, &["all"])
+                        || sessions.as_array().is_some_and(|ids| {
+                            !ids.is_empty()
+                                && ids
+                                    .iter()
+                                    .all(|id| id.as_str().is_some_and(|id| !id.is_empty()))
+                        })
+                }),
             ],
             &["to", "features"],
         )
