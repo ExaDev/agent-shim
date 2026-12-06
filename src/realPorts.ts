@@ -963,13 +963,20 @@ export function realOwnExecutablePath(): string {
   if (processPathFacts !== undefined) {
     return processPathFacts.ownExecutablePath;
   }
+  const entry = enteredThrough();
   return resolveOwnExecutablePath({
-    argv1: process.argv[1],
-    execPath: process.execPath,
+    argv1: entry === undefined ? process.argv[1] : undefined,
+    execPath: entry ?? process.execPath,
     cwd: process.cwd(),
     pathDirs: (process.env.PATH ?? "").split(path.delimiter).filter((dir) => dir !== ""),
     findExecutableInDir,
   });
+}
+
+/** The native binary that handed this call over, which it names in `AGENT_SHIM_ENTRY`: the executable a person installed and runs, as against the TypeScript executable it extracted under the state root to run this call. Undefined when the call was not handed over. */
+function enteredThrough(): string | undefined {
+  const entry = process.env.AGENT_SHIM_ENTRY;
+  return entry === undefined || entry === "" ? undefined : entry;
 }
 
 /**
@@ -986,7 +993,7 @@ export function realContentSourcePath(): string {
   if (processPathFacts !== undefined) {
     return processPathFacts.contentSourcePath;
   }
-  return resolveContentSourcePath({ isSea: isSea(), execPath: process.execPath, argv1: process.argv[1] });
+  return enteredThrough() ?? resolveContentSourcePath({ isSea: isSea(), execPath: process.execPath, argv1: process.argv[1] });
 }
 
 /** Builds the real `resolveClaudeBinary` callback `runLauncher` needs: scans the real versions directory, then falls back to a real PATH search, never returning this tool's own binary (see `resolveOwnBinaryCheck`, which builds that check from the shim marker and the running executable's own content). */

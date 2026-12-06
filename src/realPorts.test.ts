@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { realAsyncCredentialPort, realCredentialPort, realFarmFs, realFileSize, realReadFileTail, realRunAsyncWithin, realRunningAmong, resolveContentSourcePath, resolveExecutableCandidate, resolveOwnExecutablePath, selfInvocation } from "./realPorts";
+import { realAsyncCredentialPort, realCredentialPort, realFarmFs, realFileSize, realReadFileTail, realRunAsyncWithin, realRunningAmong, resolveContentSourcePath, resolveExecutableCandidate, realContentSourcePath, realOwnExecutablePath, resolveOwnExecutablePath, selfInvocation } from "./realPorts";
 
 /** Owner read and write only: the mode a secret file is written with here. */
 const OWNER_ONLY_PERMISSIONS = 0o600;
@@ -139,6 +139,28 @@ describe("realFarmFs.resolves", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("the executable a call entered through", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("is the content source when AGENT_SHIM_ENTRY names the native binary that handed the call over", () => {
+    vi.stubEnv("AGENT_SHIM_ENTRY", "/opt/agent-shim/bin/agent-shim");
+    expect(realContentSourcePath()).toBe("/opt/agent-shim/bin/agent-shim");
+  });
+
+  it("is placed where it is on PATH when AGENT_SHIM_ENTRY names it, the way a binary run directly is", () => {
+    vi.stubEnv("AGENT_SHIM_ENTRY", "/opt/agent-shim/bin/agent-shim");
+    vi.stubEnv("PATH", "/opt/agent-shim/bin:/usr/bin");
+    expect(realOwnExecutablePath()).toBe("/opt/agent-shim/bin/agent-shim");
+  });
+
+  it("is not read from an empty AGENT_SHIM_ENTRY", () => {
+    vi.stubEnv("AGENT_SHIM_ENTRY", "");
+    expect(realContentSourcePath()).not.toBe("");
   });
 });
 
