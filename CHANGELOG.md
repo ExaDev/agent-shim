@@ -1,3 +1,9 @@
+## [14.30.1](https://github.com/ExaDev/agent-shim/compare/v14.30.0...v14.30.1) (2026-12-06)
+
+### Bug Fixes
+
+* **rust:** answer the statusline natively for an identity with a credential ([f30caa1](https://github.com/ExaDev/agent-shim/commit/f30caa1544f2a57878c4ccf4c862ab422697d37c))
+
 ## [14.30.0](https://github.com/ExaDev/agent-shim/compare/v14.29.6...v14.30.0) (2026-12-06)
 
 ### Features
