@@ -1,3 +1,9 @@
+## [14.30.4](https://github.com/ExaDev/agent-shim/compare/v14.30.3...v14.30.4) (2026-12-06)
+
+### Bug Fixes
+
+* run as the claude launcher when the native binary was invoked as claude ([788d037](https://github.com/ExaDev/agent-shim/commit/788d03738c8c02081d72f3e7a3b606c2156a2236))
+
 ## [14.30.3](https://github.com/ExaDev/agent-shim/compare/v14.30.2...v14.30.3) (2026-12-06)
 
 ### Bug Fixes
