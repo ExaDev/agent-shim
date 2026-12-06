@@ -1,3 +1,9 @@
+## [14.30.2](https://github.com/ExaDev/agent-shim/compare/v14.30.1...v14.30.2) (2026-12-06)
+
+### Bug Fixes
+
+* **rust:** report the version the package is published under ([5821bdb](https://github.com/ExaDev/agent-shim/commit/5821bdb953ed4efc5e30ffc2614280792db99455))
+
 ## [14.30.1](https://github.com/ExaDev/agent-shim/compare/v14.30.0...v14.30.1) (2026-12-06)
 
 ### Bug Fixes
