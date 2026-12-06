@@ -4,7 +4,7 @@ import { UsageError } from "./cliError";
 import { CODEX_CATEGORIES } from "./codex/categories";
 import { canonicalCodexHome, codexCredentialGuard, type CodexCredentialGuardResult } from "./codex/identity";
 import { loadClassification } from "./config/classify";
-import { cosmiconfigReader } from "./config/load";
+import { jsonFileReader } from "./config/load";
 import { selectLaunch } from "./launchSelection";
 import { loadCascadeInput } from "./launcher/cascade";
 import { resolveClaudeHome } from "./paths";
@@ -642,7 +642,7 @@ export interface CollectCheckReportParams {
 export function collectCheckReport(params: CollectCheckReportParams): CheckReport {
   const { paths, cwd } = params;
   const home = os.homedir();
-  const read = cosmiconfigReader();
+  const read = jsonFileReader();
 
   const loaded = loadCascadeInput({ paths, home, cwd, read });
   const git = resolveGitBranch(realRunPort, cwd);

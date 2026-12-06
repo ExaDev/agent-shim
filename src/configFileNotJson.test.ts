@@ -5,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CliError } from "./cliError";
 import { collectCheckReport } from "./checkReport";
-import { ConfigFileNotJsonError, cosmiconfigReader } from "./config/load";
+import { ConfigFileNotJsonError, jsonFileReader } from "./config/load";
 import { loadIdentity } from "./launcher/identity";
 import { addIdentity } from "./identityStore";
 import { buildLayoutPaths, type LayoutPaths } from "./paths";
 import { realFsPort } from "./realPorts";
 
-/** Text standing in for a secret beside the syntax error, which cosmiconfig's rethrown parser message would quote. */
+/** Text standing in for a secret beside the syntax error, which the parser's own message would quote. */
 const SECRET = "sk-FAKESECRET";
 
 /** A file whose value is not quoted, so the parser stops at it and its message quotes the text around the failure. */
@@ -38,7 +38,7 @@ function expectNamesFileOnly(failure: unknown, file: string): void {
   expect(message).not.toContain("FAKE");
 }
 
-describe("a config file that is not JSON, read through cosmiconfig", () => {
+describe("a config file that is not JSON, read by the configuration reader", () => {
   let root: string;
   let claudeHome: string;
   let paths: LayoutPaths;
@@ -59,23 +59,14 @@ describe("a config file that is not JSON, read through cosmiconfig", () => {
   it("is reported by the reader as ConfigFileNotJsonError, naming the file and repeating none of its text", () => {
     const file = path.join(root, "garbled.json");
     fs.writeFileSync(file, UNQUOTED);
-    expectNamesFileOnly(thrownBy(() => cosmiconfigReader()(file)), file);
-  });
-
-  it("is reported the same way for a YAML file the parser rejects, whose own message quotes a snippet", () => {
-    const file = path.join(root, "garbled.yaml");
-    fs.writeFileSync(file, `credential:\n  env: [${SECRET}\n  other: : :\n`);
-    const failure = thrownBy(() => cosmiconfigReader()(file));
-    expect(failure).toBeInstanceOf(ConfigFileNotJsonError);
-    expect(failure instanceof Error ? failure.message : "").toBe(`${file} is not valid YAML.`);
-    expect(failure instanceof Error ? failure.message : "").not.toContain(SECRET);
+    expectNamesFileOnly(thrownBy(() => jsonFileReader()(file)), file);
   });
 
   it("still reports a file that does not exist as absent, and a file that is empty as absent", () => {
-    expect(cosmiconfigReader()(path.join(root, "missing.json"))).toBeUndefined();
+    expect(jsonFileReader()(path.join(root, "missing.json"))).toBeUndefined();
     const empty = path.join(root, "empty.json");
     fs.writeFileSync(empty, "");
-    expect(cosmiconfigReader()(empty)).toBeUndefined();
+    expect(jsonFileReader()(empty)).toBeUndefined();
   });
 
   it("is reported by loadIdentity, which a launch, check and the statusline read an identity through", () => {

@@ -1,4 +1,5 @@
-import { cosmiconfigSync, type PublicExplorerSync } from "cosmiconfig";
+import fs from "node:fs";
+
 import type { z } from "zod";
 
 import { CliError } from "../cliError";
@@ -16,16 +17,6 @@ export interface LoadedFile<T> {
   readonly entryOrder: readonly string[];
   /** For a directory-rules file: the key insertion order of each rule's `entries` object, indexed the same as `rules[]`. Empty for every other file shape. */
   readonly ruleEntryOrders: readonly (readonly string[])[];
-}
-
-/**
- * Builds the cosmiconfig explorer used for every read.
- *
- * It reads without a cache, and only `load(filepath)` is ever called on it, never `search()`. `search()` stops at the first config file found while walking upward, and this design needs the exact opposite: every ancestor collected, shallowest-first. `src/resolve/walk.ts` does its own directory walk and this module loads each level it visits, so cosmiconfig contributes its format flexibility (JSON, YAML, JS) without its traversal semantics.
- */
-export function createExplorer(moduleName = "agent-shim"): PublicExplorerSync {
-  // Uncached: every load reads the file as it is now. A long-lived process (a supervising launcher, the front door) shares one reader, and a cached one would keep serving a file as it was when first read, so an identity renamed or a configuration changed since would not be seen.
-  return cosmiconfigSync(moduleName, { searchPlaces: [], cache: false });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -68,42 +59,44 @@ export class ConfigValidationError extends CliError {
   }
 }
 
-/** Raised when a config file exists but its syntax is not valid: JSON, which every file this project reads is, or YAML, for a file cosmiconfig would parse as that. It names the file and says nothing of its text, which the parser's own message would quote either side of the failure, and which may be a secret. */
+/** Raised when a config file exists but is not JSON, which every file this project reads is. It names the file and says nothing of its text, which the parser's own message would quote either side of the failure, and which may be a secret. */
 export class ConfigFileNotJsonError extends CliError {
-  constructor(readonly filepath: string, readonly format: "JSON" | "YAML" = "JSON") {
-    super(`${filepath} is not valid ${format}.`);
+  constructor(readonly filepath: string) {
+    super(`${filepath} is not valid JSON.`);
     this.name = "ConfigFileNotJsonError";
   }
-}
-
-/** The error for a file cosmiconfig could not parse, if `error` is one: a `SyntaxError` from its JSON loader, or the `YAMLException` its YAML loader throws (named, since the YAML parser is cosmiconfig's own dependency and not this project's). Both carry a quote of the text around the failure. */
-function unparseableFile(error: unknown, filepath: string): ConfigFileNotJsonError | undefined {
-  if (error instanceof SyntaxError) {
-    return new ConfigFileNotJsonError(filepath);
-  }
-  return error instanceof Error && error.name === "YAMLException" ? new ConfigFileNotJsonError(filepath, "YAML") : undefined;
 }
 
 /** Injected reader for a single config file, so tests never touch a real filesystem. Returns undefined when the file does not exist. */
 export type ConfigFileReader = (filepath: string) => unknown;
 
-/** A cosmiconfig-backed reader: loads and parses one file by path, returning undefined when it is missing or empty. Throws `ConfigFileNotJsonError` for a file it cannot parse, in place of cosmiconfig's own error, which quotes the file's text. */
-export function cosmiconfigReader(explorer: Readonly<PublicExplorerSync> = createExplorer()): ConfigFileReader {
+/**
+ * Reads and parses one config file by exact path, returning undefined when it is missing, blank or holds `null`. A file that is not JSON, a byte-order mark included, throws `ConfigFileNotJsonError`; any other read failure propagates, so a transient one is never taken for absence.
+ *
+ * Blank is judged as `String.prototype.trim` judges it, the whitespace JavaScript knows, which is wider than JSON's own four characters.
+ */
+export function jsonFileReader(): ConfigFileReader {
   return (filepath: string): unknown => {
-    let result;
+    let text: string;
     try {
-      result = explorer.load(filepath);
+      text = fs.readFileSync(filepath, "utf8");
     } catch (error) {
       const code = isRecord(error) ? error.code : undefined;
       if (code === "ENOENT") {
         return undefined;
       }
-      throw unparseableFile(error, filepath) ?? error;
+      throw error;
     }
-    if (result === null || result.isEmpty === true) {
+    if (text.trim() === "") {
       return undefined;
     }
-    return result.config;
+    let value: unknown;
+    try {
+      value = JSON.parse(text);
+    } catch (error) {
+      throw error instanceof SyntaxError ? new ConfigFileNotJsonError(filepath) : error;
+    }
+    return value === null ? undefined : value;
   };
 }
 
@@ -115,7 +108,7 @@ export function cosmiconfigReader(explorer: Readonly<PublicExplorerSync> = creat
 export function loadConfigFile<S extends z.ZodType>(
   filepath: string,
   schema: S,
-  read: ConfigFileReader = cosmiconfigReader(),
+  read: ConfigFileReader = jsonFileReader(),
 ): LoadedFile<z.infer<S>> | undefined {
   const raw = read(filepath);
   if (raw === undefined) {
@@ -142,7 +135,7 @@ export function configFaultOf(error: unknown): string {
     return error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`).join("; ");
   }
   if (error instanceof ConfigFileNotJsonError) {
-    return `not valid ${error.format}`;
+    return "not valid JSON";
   }
   const code: unknown = error instanceof Error && "code" in error ? error.code : undefined;
   return typeof code === "string" && /^[A-Z0-9_]{1,32}$/u.test(code) ? code : error instanceof Error ? error.name : "an error";

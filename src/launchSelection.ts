@@ -1,6 +1,6 @@
 import os from "node:os";
 
-import { cosmiconfigReader } from "./config/load";
+import { jsonFileReader } from "./config/load";
 import type { Identity } from "./config/schema";
 import { loadCascadeInput, readDirectorySelections, type LoadedCascade } from "./launcher/cascade";
 import { decideConfigProfile, decideIdentity, loadIdentity, type ConfigProfileDecision, type IdentityDecision } from "./launcher/identity";
@@ -96,6 +96,6 @@ export function selectLaunch(params: ResolveLaunchSelectionParams, loaded: Loade
  * Throws `PoolNotFoundError` when the launch selects a pool that is not defined.
  */
 export function resolveLaunchSelection(params: ResolveLaunchSelectionParams): LaunchSelection {
-  const loaded = loadCascadeInput({ paths: params.paths, home: os.homedir(), cwd: params.cwd, read: cosmiconfigReader() });
+  const loaded = loadCascadeInput({ paths: params.paths, home: os.homedir(), cwd: params.cwd, read: jsonFileReader() });
   return selectLaunch(params, loaded).selection;
 }

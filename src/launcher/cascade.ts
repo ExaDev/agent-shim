@@ -44,7 +44,7 @@ export interface LoadedCascade {
  *
  * This is the only place file reading and cascade composition meet. Everything it produces is already-loaded data: `src/resolve/` never opens a file, and this module never decides what any of it means.
  *
- * Files are read with `loadConfigFile`, which wraps cosmiconfig's `load(filepath)` — never its `search()`, which stops at the first config found while walking upward. This design needs the exact opposite: every ancestor collected, shallowest-first, each one composing on top of the last.
+ * Files are read with `loadConfigFile`, which reads one exact path and never searches upward for a file. The walk needs the exact opposite of a search that stops at the first config found: every ancestor collected, shallowest-first, each one composing on top of the last.
  */
 export function loadCascadeInput(params: LoadCascadeInputParams): LoadedCascade {
   const globalConfig = loadConfigFile(params.paths.globalConfigFile, GlobalConfigSchema, params.read);

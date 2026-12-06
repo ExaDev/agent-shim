@@ -4,7 +4,6 @@ import {
   captureEntryOrder,
   captureRuleEntryOrders,
   ConfigValidationError,
-  createExplorer,
   loadConfigFile,
   type ConfigFileReader,
 } from "./load";
@@ -81,15 +80,5 @@ describe("captureEntryOrder", () => {
 describe("captureRuleEntryOrders", () => {
   it("returns an empty list when there is no rules array", () => {
     expect(captureRuleEntryOrders({ entries: { "knowledge/a": true } })).toEqual([]);
-  });
-});
-
-describe("createExplorer", () => {
-  it("is only ever used through load(), never search() — search stops at the first ancestor config, which is the opposite of what this design needs", () => {
-    const explorer = createExplorer();
-    const searchSpy = vi.spyOn(explorer, "search");
-    // The module's own reader path calls load() exclusively; this asserts nothing in this file's own exercise of the explorer reaches for search(), which would silently collapse the shallowest-to-deepest walk to one file.
-    expect(typeof explorer.load).toBe("function");
-    expect(searchSpy).not.toHaveBeenCalled();
   });
 });

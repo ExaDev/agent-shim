@@ -6,12 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "../codex/http";
 import { fakeAuth, recordingFetch, sameUpstreamForEveryLogin } from "../codex/testing";
-import { cosmiconfigReader } from "../config/load";
+import { jsonFileReader } from "../config/load";
 import { fakeAsyncCredentials, fakeFs, mainLoopRoutesOfLiveSessions } from "../test-helpers";
 import { createProviderRouteResolver } from "./providerRoute";
 import type { RoutedRequest } from "./route";
 
-/** Text standing in for a secret beside the syntax error, which cosmiconfig's own message would quote. */
+/** Text standing in for a secret beside the syntax error, which the parser's own message would quote. */
 const SECRET = "sk-FAKESECRET";
 
 const OWN_PORT = 4100;
@@ -37,7 +37,7 @@ describe("createProviderRouteResolver and a provider file that is not JSON", () 
       throw new Error("a refused request must not reach an upstream");
     });
     const resolve = createProviderRouteResolver({ log: () => undefined, now: () => 0, mainLoopRoutes: mainLoopRoutesOfLiveSessions(),
-      fs: { ...fakeFs({}), readdir: (dirPath) => fs.readdirSync(dirPath), readConfigFile: cosmiconfigReader() },
+      fs: { ...fakeFs({}), readdir: (dirPath) => fs.readdirSync(dirPath), readConfigFile: jsonFileReader() },
       providersDir,
       codexPorts: { upstreams: sameUpstreamForEveryLogin({ fetch: upstream.fetch, auth: fakeAuth(), timers: { after: () => () => undefined }, randomId: () => "random" }), writeUsageSnapshot: () => undefined, now: () => 0, log: () => undefined },
       directPort: () => OWN_PORT,

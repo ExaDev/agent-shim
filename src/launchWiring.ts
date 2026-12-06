@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { CliError } from "./cliError";
 import { resolveOwnBinaryCheck } from "./claudeShim";
 import { loadClassification } from "./config/classify";
-import { cosmiconfigReader } from "./config/load";
+import { jsonFileReader } from "./config/load";
 import type { Pool, UpdateMode } from "./config/schema";
 import { agentShimCliPath } from "./ownCli";
 import { realCredentialCacheEnv } from "./realCredentialCache";
@@ -49,7 +49,7 @@ export function buildFarmRuntime(paths: LayoutPaths, cwd: string, run: RunPort =
   updateMode?: UpdateMode;
 } {
   const home = os.homedir();
-  const read = cosmiconfigReader();
+  const read = jsonFileReader();
   const classification = loadClassification(paths);
   const loaded = loadCascadeInput({ paths, home, cwd, read });
   const selections = readDirectorySelections(loaded);

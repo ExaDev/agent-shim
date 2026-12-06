@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Command } from "commander";
 
 import { printJson, withExamples } from "../cli/commandDeps";
-import { cosmiconfigReader } from "../config/load";
+import { jsonFileReader } from "../config/load";
 import { resolveStatusline } from "../config/statusline";
 import type { LayoutPaths } from "../paths";
 import { readIdentityById } from "../identityStore";
@@ -137,7 +137,7 @@ export function registerStatuslineCommand(program: Command, deps: { readonly pat
         return;
       }
       // The config is read afresh on every render (a new reader, since the shared one caches every file it loads), so an edit shows on the next message. A config that cannot be used draws with the defaults, and the reason goes to standard error, which the client does not draw.
-      const live = statuslineSettingsForRender({ env: process.env, cwd: process.cwd(), home: os.homedir(), paths: deps.paths, fs: { ...realFsPort, readConfigFile: cosmiconfigReader() } });
+      const live = statuslineSettingsForRender({ env: process.env, cwd: process.cwd(), home: os.homedir(), paths: deps.paths, fs: { ...realFsPort, readConfigFile: jsonFileReader() } });
       if (live.problem !== undefined) {
         process.stderr.write(`agent-shim: statusline: ${live.problem}. Drawing with the defaults.\n`);
       }

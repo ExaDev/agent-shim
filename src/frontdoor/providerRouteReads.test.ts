@@ -4,7 +4,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeAuth, recordingFetch, sameUpstreamForEveryLogin } from "../codex/testing";
-import { cosmiconfigReader, type ConfigFileReader } from "../config/load";
+import { jsonFileReader, type ConfigFileReader } from "../config/load";
 import { realFsPort } from "../realPorts";
 import { fakeAsyncCredentials, fakeFs, mainLoopRoutesOfLiveSessions } from "../test-helpers";
 import { createProviderRouteResolver } from "./providerRoute";
@@ -43,7 +43,7 @@ describe("how many configuration files the door reads to resolve one request", (
   /** The reads of each of `models`, asked in turn of one resolver over `fs`, as the count each request added. */
   async function readsPerModel(models: readonly string[], withRevisions: boolean, onListing: () => void = () => undefined, revisionOf: (file: string) => string | undefined = (file) => realFsPort.fileRevision?.(file)): Promise<readonly number[]> {
     let reads = 0;
-    const real = cosmiconfigReader();
+    const real = jsonFileReader();
     const counting: ConfigFileReader = (file) => {
       reads += 1;
       return real(file);
@@ -72,7 +72,7 @@ describe("how many configuration files the door reads to resolve one request", (
   /** Resolves `url` once with a reader that counts its loads, and returns the count. */
   async function readsFor(url: string, provider: string | undefined): Promise<number> {
     let reads = 0;
-    const real = cosmiconfigReader();
+    const real = jsonFileReader();
     const counting: ConfigFileReader = (file) => {
       reads += 1;
       return real(file);
@@ -153,7 +153,7 @@ describe("how many configuration files the door reads to resolve one request", (
     const file = path.join(providersDir, "late.json");
     const upstream = recordingFetch(() => new Response("{}", { status: 200 }));
     const resolve = createProviderRouteResolver({ log: () => undefined, now: () => 0, mainLoopRoutes: mainLoopRoutesOfLiveSessions(),
-      fs: { ...fakeFs({}), readConfigFile: cosmiconfigReader(), readdir: realFsPort.readdir, fileRevision: realFsPort.fileRevision },
+      fs: { ...fakeFs({}), readConfigFile: jsonFileReader(), readdir: realFsPort.readdir, fileRevision: realFsPort.fileRevision },
       providersDir,
       codexPorts: { upstreams: sameUpstreamForEveryLogin({ fetch: upstream.fetch, auth: fakeAuth(), timers: { after: () => () => undefined }, randomId: () => "random" }), writeUsageSnapshot: () => undefined, now: () => 0, log: () => undefined },
       directPort: () => OWN_PORT,
@@ -182,7 +182,7 @@ describe("how many configuration files the door reads to resolve one request", (
       log: () => undefined,
       now: () => 0,
       mainLoopRoutes: mainLoopRoutesOfLiveSessions(),
-      fs: { ...fakeFs({}), readConfigFile: cosmiconfigReader(), readdir: realFsPort.readdir, fileRevision: realFsPort.fileRevision },
+      fs: { ...fakeFs({}), readConfigFile: jsonFileReader(), readdir: realFsPort.readdir, fileRevision: realFsPort.fileRevision },
       providersDir,
       codexPorts: { upstreams: sameUpstreamForEveryLogin({ fetch: upstream.fetch, auth: fakeAuth(), timers: { after: () => () => undefined }, randomId: () => "random" }), writeUsageSnapshot: () => undefined, now: () => 0, log: () => undefined },
       directPort: () => OWN_PORT,

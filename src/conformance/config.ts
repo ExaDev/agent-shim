@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { captureEntryOrder, captureRuleEntryOrders, ConfigFileNotJsonError, cosmiconfigReader } from "../config/load";
+import { captureEntryOrder, captureRuleEntryOrders, ConfigFileNotJsonError, jsonFileReader } from "../config/load";
 import { describeIgnoredKeys, noteIgnoredKeys, restoreIgnoredKeys, type IgnoredKeys } from "../config/unrecognisedKeys";
 import { aliasLegacyEnv, aliasLegacyWireHeaders } from "../legacy";
 import { isInvokedAsClaude } from "../claudeShim";
@@ -18,7 +18,7 @@ function readConfigText(contents: string): unknown {
     fs.writeFileSync(file, contents);
     let value: unknown;
     try {
-      value = cosmiconfigReader()(file);
+      value = jsonFileReader()(file);
     } catch (error) {
       if (error instanceof ConfigFileNotJsonError) {
         return { notJson: true };

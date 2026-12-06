@@ -9,7 +9,7 @@ export interface FsPort {
   readonly fileRevision?: (filePath: string) => string | undefined;
   /** Reads a file's contents as UTF-8 text, or returns undefined when it does not exist. Used for plain-text files like the persisted active-identity file. */
   readonly readFileUtf8: (filePath: string) => string | undefined;
-  /** Reads and parses a config file (JSON/YAML/JS via cosmiconfig in the real implementation), returning undefined when it does not exist. Mirrors `src/config/load.ts`'s own injected reader shape so `loadIdentity` can compose directly with `loadConfigFile`. */
+  /** Reads and parses a config file (JSON in the real implementation), returning undefined when it does not exist. Mirrors `src/config/load.ts`'s own injected reader shape so `loadIdentity` can compose directly with `loadConfigFile`. */
   readonly readConfigFile: ConfigFileReader;
   /** Lists one directory's immediate child names, or an empty list when it does not exist. Used to name the known providers in an unknown-provider refusal. */
   readonly readdir: (dir: string) => readonly string[];

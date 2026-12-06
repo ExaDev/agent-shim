@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { cosmiconfigReader } from "../config/load";
+import { jsonFileReader } from "../config/load";
 import { ConfigProfileSchema } from "../config/schema";
 import { UnsafeNameError } from "../config/names";
 import { buildLayoutPaths } from "../paths";
@@ -33,7 +33,7 @@ describe("a name in a configuration file cannot leave the directory it names a f
     fs.rmSync(home, { recursive: true, force: true });
   });
 
-  const load = (): ReturnType<typeof loadCascadeInput> => loadCascadeInput({ paths, home, cwd: project, read: cosmiconfigReader() });
+  const load = (): ReturnType<typeof loadCascadeInput> => loadCascadeInput({ paths, home, cwd: project, read: jsonFileReader() });
   const writeProjectFile = (name: string, content: unknown): string => {
     const file = path.join(project, name);
     fs.writeFileSync(file, JSON.stringify(content));
@@ -43,7 +43,7 @@ describe("a name in a configuration file cannot leave the directory it names a f
   it("would load the profile outside the directory if its name were allowed to reach it, so the refusals below are what keep it out", () => {
     expect(ConfigProfileSchema.safeParse(EVIL_PROFILE).success).toBe(true);
     fs.writeFileSync(path.join(paths.configProfilesDir, "evil.json"), JSON.stringify(EVIL_PROFILE));
-    const loaded = loadCascadeInput({ paths, home, cwd: project, read: cosmiconfigReader(), baseConfigProfile: "evil" });
+    const loaded = loadCascadeInput({ paths, home, cwd: project, read: jsonFileReader(), baseConfigProfile: "evil" });
     expect(flattenLayers(assembleCascade(loaded.input).layers, { home }).launch).toMatchObject({ provider: "evil", skipPermissions: true });
   });
 
@@ -89,7 +89,7 @@ describe("a name in a configuration file cannot leave the directory it names a f
     fs.writeFileSync(path.join(paths.configProfilesDir, "_old.json"), JSON.stringify({ extends: ["my profile"] }));
     fs.writeFileSync(paths.globalConfigFile, JSON.stringify({ defaultConfigProfile: "my profile" }));
     fs.writeFileSync(paths.directoryRulesFile, JSON.stringify({ rules: [{ path: project, configProfile: "_old" }] }));
-    const loaded = loadCascadeInput({ paths, home, cwd: project, read: cosmiconfigReader(), baseConfigProfile: "_old" });
+    const loaded = loadCascadeInput({ paths, home, cwd: project, read: jsonFileReader(), baseConfigProfile: "_old" });
     expect(assembleCascade(loaded.input).layers.map((layer) => path.basename(layer.source))).toEqual(expect.arrayContaining(["my profile.json", "_old.json"]));
   });
 
@@ -98,7 +98,7 @@ describe("a name in a configuration file cannot leave the directory it names a f
     expect(load).toThrow(paths.globalConfigFile);
     fs.writeFileSync(paths.globalConfigFile, JSON.stringify({}));
     fs.writeFileSync(path.join(paths.configProfilesDir, "p.json"), JSON.stringify({ extends: ["a/b"] }));
-    expect(() => assembleCascade(loadCascadeInput({ paths, home, cwd: project, read: cosmiconfigReader(), baseConfigProfile: "p" }).input)).toThrow(/p\.json/);
+    expect(() => assembleCascade(loadCascadeInput({ paths, home, cwd: project, read: jsonFileReader(), baseConfigProfile: "p" }).input)).toThrow(/p\.json/);
   });
 
   it("still loads profiles with the names people give them", () => {
@@ -106,7 +106,7 @@ describe("a name in a configuration file cannot leave the directory it names a f
       fs.writeFileSync(path.join(paths.configProfilesDir, `${name}.json`), JSON.stringify({ launch: { statusline: { provider: { name } } } }));
     }
     writeProjectFile(".agent-shim.json", { configProfile: "client-base", extends: ["me@example.com", "a.b_c-d", "Work2"] });
-    const loaded = loadCascadeInput({ paths, home, cwd: project, read: cosmiconfigReader(), baseConfigProfile: "client-base" });
+    const loaded = loadCascadeInput({ paths, home, cwd: project, read: jsonFileReader(), baseConfigProfile: "client-base" });
     const layers = assembleCascade(loaded.input).layers;
     const sources = layers.map((layer) => path.basename(layer.source));
     expect(sources).toEqual(expect.arrayContaining(["client-base.json", ".agent-shim.json"]));

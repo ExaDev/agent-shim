@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { collectCheckReport, checkReportToJson } from "../checkReport";
 import { CheckReportJsonSchema } from "../checkReportSchema";
-import { cosmiconfigReader } from "../config/load";
+import { jsonFileReader } from "../config/load";
 import { addIdentity } from "../identityStore";
 import { buildLayoutPaths } from "../paths";
 import { realFarmFs } from "../realPorts";
@@ -25,7 +25,7 @@ describe("Codex native identities", () => {
     const home = path.join(root, "home");
     fs.mkdirSync(path.join(home, ".codex"), { recursive: true });
     fs.mkdirSync(path.join(home, "project"));
-    options = { paths: buildLayoutPaths(path.join(root, "shim")), argv: ["@one"], env: {}, home, cwd: path.join(home, "project"), fs: realFarmFs, read: cosmiconfigReader(), resolveBinary: () => process.execPath, now: Date.now, pid: process.pid, isRunning: () => false, sleep: () => undefined, uniqueSuffix: "test", warn: () => undefined };
+    options = { paths: buildLayoutPaths(path.join(root, "shim")), argv: ["@one"], env: {}, home, cwd: path.join(home, "project"), fs: realFarmFs, read: jsonFileReader(), resolveBinary: () => process.execPath, now: Date.now, pid: process.pid, isRunning: () => false, sleep: () => undefined, uniqueSuffix: "test", warn: () => undefined };
     addIdentity(options.paths, "one", { agent: "codex" });
     addIdentity(options.paths, "two", { agent: "codex" });
   });

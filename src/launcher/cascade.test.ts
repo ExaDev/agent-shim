@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { cosmiconfigReader } from "../config/load";
+import { jsonFileReader } from "../config/load";
 import { buildLayoutPaths } from "../paths";
 import { flattenLayers } from "../resolve/flatten";
 import { assembleCascade } from "../resolve/walk";
@@ -68,7 +68,7 @@ describe("loadCascadeInput", () => {
         fs.rmSync(home, { recursive: true, force: true });
       });
 
-      const load = (baseConfigProfile?: string): ReturnType<typeof loadCascadeInput> => loadCascadeInput({ paths: real, home, cwd: project, read: cosmiconfigReader(), ...(baseConfigProfile === undefined ? {} : { baseConfigProfile }) });
+      const load = (baseConfigProfile?: string): ReturnType<typeof loadCascadeInput> => loadCascadeInput({ paths: real, home, cwd: project, read: jsonFileReader(), ...(baseConfigProfile === undefined ? {} : { baseConfigProfile }) });
       const realStatuslineOf = (loaded: ReturnType<typeof loadCascadeInput>): unknown => flattenLayers(assembleCascade(loaded.input).layers, { home }).launch.statusline;
 
       it.each(PROJECT_FILES)("refuses the extra command in %s, naming the file, so a cloned repository cannot choose the program", (name) => {

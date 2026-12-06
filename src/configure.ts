@@ -5,7 +5,7 @@ import type { Command } from "commander";
 import * as clack from "@clack/prompts";
 
 import { classifyEntries, literalClassificationPattern, loadClassification } from "./config/classify";
-import { cosmiconfigReader } from "./config/load";
+import { jsonFileReader } from "./config/load";
 import {
   OVERRIDABLE_CATEGORIES,
   CategoryClassificationOverlaySchema,
@@ -440,7 +440,7 @@ function buildConfigureContext(deps: RunConfigureDeps, params: RunConfigureParam
     throw identityNotFound(deps.paths, params.identityName);
   }
 
-  const read = cosmiconfigReader();
+  const read = jsonFileReader();
   const classification = loadClassification(deps.paths);
 
   const globalConfig = readGlobalConfig(deps.paths);
@@ -837,7 +837,7 @@ export function registerConfigureCommand(program: Command, deps: CommandDeps): v
  * A pool selection has no single identity: which member a launch runs as depends on the quota at launch time, so what to configure is ambiguous. That throws a `UsageError` asking for `--identity`, rather than configuring whichever member happens to rank first today.
  */
 function resolveLaunchIdentity(paths: LayoutPaths, cwd: string): string | undefined {
-  const loaded = loadCascadeInput({ paths, home: os.homedir(), cwd, read: cosmiconfigReader() });
+  const loaded = loadCascadeInput({ paths, home: os.homedir(), cwd, read: jsonFileReader() });
   const decision = decideIdentity({
     env: process.env,
     directoryPinnedIdentity: readDirectorySelections(loaded).identity,

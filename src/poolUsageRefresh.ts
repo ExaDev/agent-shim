@@ -1,6 +1,6 @@
 import os from "node:os";
 
-import { cosmiconfigReader } from "./config/load";
+import { jsonFileReader } from "./config/load";
 import { daemonSpawnerFor, type PrepareClaudeLaunchOptions } from "./launchWiring";
 import { parseLauncherArgv } from "./launcher/argv";
 import { loadCascadeInput, readDirectorySelections } from "./launcher/cascade";
@@ -110,7 +110,7 @@ export interface RefreshLaunchPoolUsageOptions extends PrepareClaudeLaunchOption
  */
 export function poolSelectedByLaunch(options: Pick<PrepareClaudeLaunchOptions, "argv" | "env" | "cwd" | "paths">): string | undefined {
   const paths = options.paths ?? resolveLayoutPaths();
-  const loaded = loadCascadeInput({ paths, home: os.homedir(), cwd: options.cwd, read: cosmiconfigReader() });
+  const loaded = loadCascadeInput({ paths, home: os.homedir(), cwd: options.cwd, read: jsonFileReader() });
   return decideIdentity({
     env: options.env,
     argv0Identity: parseLauncherArgv(options.argv).identity,

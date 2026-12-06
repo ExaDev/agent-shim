@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { cosmiconfigReader } from "../config/load";
+import { jsonFileReader } from "../config/load";
 import { buildLayoutPaths, type LayoutPaths } from "../paths";
 import { realFsPort } from "../realPorts";
 import { statuslineSettingsForRender } from "./liveSettings";
@@ -31,7 +31,7 @@ function writeJson(file: string, value: unknown): void {
 
 /** One render's settings: the session's environment and working directory are the only inputs that vary. */
 function render(env: Readonly<Record<string, string | undefined>> = {}, cwd: string = project): ReturnType<typeof statuslineSettingsForRender> {
-  return statuslineSettingsForRender({ env, cwd, home, paths, fs: { ...realFsPort, readConfigFile: cosmiconfigReader() } });
+  return statuslineSettingsForRender({ env, cwd, home, paths, fs: { ...realFsPort, readConfigFile: jsonFileReader() } });
 }
 
 function addIdentity(name: string, defaultConfigProfile?: string): string {

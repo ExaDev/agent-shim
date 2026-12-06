@@ -1,6 +1,6 @@
 import os from "node:os";
 
-import { cosmiconfigReader } from "./config/load";
+import { jsonFileReader } from "./config/load";
 import { loadCascadeInput, readDirectorySelections, type LoadedCascade } from "./launcher/cascade";
 import { memberProviderResolver } from "./launcher/memberProvider";
 import type { LayoutPaths } from "./paths";
@@ -29,7 +29,7 @@ export interface RealMemberProviderParams {
  */
 export function realMemberProviderResolver(params: Readonly<RealMemberProviderParams>): ProviderOf {
   const home = params.home ?? os.homedir();
-  const read = cosmiconfigReader();
+  const read = jsonFileReader();
   const loaded = params.loaded ?? loadCascadeInput({ paths: params.paths, home, cwd: params.cwd, read });
   const selections = readDirectorySelections(loaded);
   return memberProviderResolver({

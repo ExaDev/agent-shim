@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { UsageError } from "../cliError";
 import { resolveOwnBinaryCheck } from "../claudeShim";
-import { cosmiconfigReader, type ConfigFileReader } from "../config/load";
+import { jsonFileReader, type ConfigFileReader } from "../config/load";
 import { profileFilePath } from "../config/names";
 import { readIdentityById, requireIdentityId } from "../identityStore";
 import { withIdentityNamesLock } from "../identityNamesLock";
@@ -160,7 +160,7 @@ export async function runCodex(paths: LayoutPaths, argv: readonly string[]): Pro
     }
     throw new UsageError("No real Codex CLI found on PATH. Install Codex or set AGENT_SHIM_CODEX_BIN to its executable.");
   };
-  const plan = prepareCodexLaunch({ paths, argv, env: process.env, cwd: fs.realpathSync(process.cwd()), home: os.homedir(), fs: realFarmFs, read: cosmiconfigReader(), resolveBinary, now: Date.now, pid: process.pid, isRunning: realIsProcessRunning, sleep: realSleepSync, uniqueSuffix: `${String(process.pid)}.${randomUUID()}`, warn: (message) => { console.error(`agent-shim: ${message}`); }, ...resolveGitBranch(realRunPort, process.cwd()) });
+  const plan = prepareCodexLaunch({ paths, argv, env: process.env, cwd: fs.realpathSync(process.cwd()), home: os.homedir(), fs: realFarmFs, read: jsonFileReader(), resolveBinary, now: Date.now, pid: process.pid, isRunning: realIsProcessRunning, sleep: realSleepSync, uniqueSuffix: `${String(process.pid)}.${randomUUID()}`, warn: (message) => { console.error(`agent-shim: ${message}`); }, ...resolveGitBranch(realRunPort, process.cwd()) });
   fs.chmodSync(plan.env.CODEX_HOME ?? "", PRIVATE_DIRECTORY_MODE);
   process.exitCode = await runCodexChild(plan, realSupervisedSpawnPort, realSignalPort);
 }

@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { isSea } from "node:sea";
 
-import { cosmiconfigReader } from "./config/load";
+import { jsonFileReader } from "./config/load";
 import type { AsyncCredentialPort, CredentialCommandResult, CredentialPort } from "./credential";
 import { defaultVersionsDir, discoverClaudeBinary, installedVersions, type ClaudeBinaryResolver, type VersionsDirEntry } from "./versionDiscovery";
 import { frontDoorLivenessOf, parseFrontDoorSupervisorPids } from "./frontdoor/supervisorProcesses";
@@ -56,7 +56,7 @@ export const realFsPort: FsPort = {
       throw error;
     }
   },
-  readConfigFile: cosmiconfigReader(),
+  readConfigFile: jsonFileReader(),
   readdir(dirPath) {
     try {
       return fs.readdirSync(dirPath);

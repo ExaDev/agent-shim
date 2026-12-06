@@ -17,7 +17,6 @@ const ALLOWED: Readonly<Record<string, string>> = {
   "frontdoor/providerReads.ts revisionOf": "a stat that fails names no revision, so the file is read and nothing is kept",
   "storedCatalogue.ts read": "hands the error itself to onUnreadable, and raiseUnreadableCatalogue, the one that answers for the file, keeps a failure of the moment's code",
   "storedCatalogue.ts attempt": "hands the error itself to onUnreadable, as read does",
-  "config/load.ts cosmiconfigReader": "rethrows every error but ENOENT, which is absence, and a parse failure, which it names",
   "frontdoor/state.ts identity": "a stat whose failure keeps nothing: an identity that cannot be told is no reason to read, and the next lookup stats again",
   "frontdoor/state.ts readDirectRecordEntry": "a door's direct-listener record, read by the headroom supervisor's allowlist, not on a request's path",
   "frontdoor/mainLoopRoute.ts persist": "a write of the route context's copy, logged and tried again at the next request",
