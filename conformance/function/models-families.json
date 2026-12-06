@@ -1,0 +1,993 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/models/families.ts (familyKeyOf as the tests pin them, with the edges they leave out)",
+      "id": "models.family-key",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "glm-5.1"
+          ],
+          "expect": {
+            "value": "glm-5-1"
+          },
+          "fn": "familyKeyOf"
+        },
+        {
+          "args": [
+            "hf:zai-org/GLM-5.1"
+          ],
+          "expect": {
+            "value": "glm-5-1"
+          },
+          "fn": "familyKeyOf"
+        },
+        {
+          "args": [
+            "claude-opus-5-5"
+          ],
+          "expect": {
+            "value": "claude-opus-5-5"
+          },
+          "fn": "familyKeyOf"
+        },
+        {
+          "args": [
+            "claude-opus-5-5[1m]"
+          ],
+          "expect": {
+            "value": "claude-opus-5-5"
+          },
+          "fn": "familyKeyOf"
+        },
+        {
+          "args": [
+            "claude-opus-5-5-high"
+          ],
+          "expect": {
+            "value": "claude-opus-5-5+high"
+          },
+          "fn": "familyKeyOf"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "familyKeyOf"
+        },
+        {
+          "args": [
+            "x"
+          ],
+          "expect": {
+            "value": "x"
+          },
+          "fn": "familyKeyOf"
+        },
+        {
+          "args": [
+            "gpt-5.6-sol"
+          ],
+          "expect": {
+            "value": "gpt-5-6+sol"
+          },
+          "fn": "familyKeyOf"
+        },
+        {
+          "args": [
+            "a/b"
+          ],
+          "expect": {
+            "value": "b"
+          },
+          "fn": "familyKeyOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/models/families.ts (buildFamilies as the tests pin them, with the edges they leave out)",
+      "id": "models.families-build",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "z/glm-5.3[1m]",
+              "antigravity/claude-opus-5-5-high",
+              "m/MiniMax-M3"
+            ],
+            null
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1",
+                  "s/hf:zai-org/GLM-5.1"
+                ],
+                "settings": {}
+              },
+              {
+                "key": "glm-5-3",
+                "refs": [
+                  "z/glm-5.3[1m]"
+                ],
+                "settings": {}
+              },
+              {
+                "key": "claude-opus-5-5+high",
+                "refs": [
+                  "antigravity/claude-opus-5-5-high"
+                ],
+                "settings": {}
+              },
+              {
+                "key": "minimax-m3",
+                "refs": [
+                  "m/MiniMax-M3"
+                ],
+                "settings": {}
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "a/claude-opus-5-5-high",
+              "b/claude-opus-5-5-low",
+              "c/claude-opus-5-5-high"
+            ],
+            null
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "claude-opus-5-5+high",
+                "refs": [
+                  "a/claude-opus-5-5-high",
+                  "c/claude-opus-5-5-high"
+                ],
+                "settings": {}
+              },
+              {
+                "key": "claude-opus-5-5+low",
+                "refs": [
+                  "b/claude-opus-5-5-low"
+                ],
+                "settings": {}
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "o/some-other-name"
+            ],
+            {
+              "same": [
+                [
+                  "z/glm-5.1",
+                  "o/some-other-name"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1",
+                  "o/some-other-name"
+                ],
+                "settings": {}
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1"
+            ],
+            {
+              "distinct": [
+                [
+                  "z/glm-5.1",
+                  "s/hf:zai-org/GLM-5.1"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1"
+                ],
+                "settings": {}
+              },
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "s/hf:zai-org/GLM-5.1"
+                ],
+                "settings": {}
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "o/oddly-named"
+            ],
+            {
+              "families": {
+                "glm-5-1": {
+                  "names": [
+                    "o/oddly-named"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1",
+                  "o/oddly-named"
+                ],
+                "settings": {
+                  "names": [
+                    "o/oddly-named"
+                  ]
+                }
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "o/oddly-named"
+            ],
+            {
+              "families": {
+                "glm-5-1": {
+                  "names": [
+                    "oddly-named"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1",
+                  "o/oddly-named"
+                ],
+                "settings": {
+                  "names": [
+                    "oddly-named"
+                  ]
+                }
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "acct:work/opus"
+            ],
+            {
+              "same": [
+                [
+                  "z/glm-5.1",
+                  "acct:work/opus"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1",
+                  "acct:work/opus"
+                ],
+                "settings": {}
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "acct:work/opus"
+            ],
+            null
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1"
+                ],
+                "settings": {}
+              },
+              {
+                "key": "opus",
+                "refs": [
+                  "acct:work/opus"
+                ],
+                "settings": {}
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1"
+            ],
+            {
+              "same": [
+                [
+                  "z/glm-5.1",
+                  "other/x"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1"
+                ],
+                "settings": {}
+              },
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "s/hf:zai-org/GLM-5.1"
+                ],
+                "settings": {}
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            {
+              "families": {
+                "glm-5-1": {
+                  "mode": "cheapest",
+                  "vision": false
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1",
+                  "s/hf:zai-org/GLM-5.1"
+                ],
+                "settings": {
+                  "mode": "cheapest",
+                  "vision": false
+                }
+              },
+              {
+                "key": "minimax-m3",
+                "refs": [
+                  "m/MiniMax-M3"
+                ],
+                "settings": {}
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [],
+            null
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "buildFamilies"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/glm-5.1"
+            ],
+            {
+              "families": {
+                "glm-5-1": {
+                  "names": [
+                    "z/glm-5.1"
+                  ]
+                },
+                "other": {
+                  "names": [
+                    "s/glm-5.1"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              {
+                "key": "glm-5-1",
+                "refs": [
+                  "z/glm-5.1"
+                ],
+                "settings": {
+                  "names": [
+                    "z/glm-5.1"
+                  ]
+                }
+              },
+              {
+                "key": "other",
+                "refs": [
+                  "s/glm-5.1"
+                ],
+                "settings": {
+                  "names": [
+                    "s/glm-5.1"
+                  ]
+                }
+              }
+            ]
+          },
+          "fn": "buildFamilies"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/models/families.ts (familyNamed, sharedFamilies and familyOfRef as the tests pin them, with the edges they leave out)",
+      "id": "models.families-named",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            {
+              "families": {
+                "glm-5-1": {
+                  "mode": "cheapest",
+                  "vision": false
+                }
+              }
+            },
+            "family:glm-5-1"
+          ],
+          "expect": {
+            "value": [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1"
+            ]
+          },
+          "fn": "familyRefsNamed"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            {
+              "families": {
+                "glm-5-1": {
+                  "mode": "cheapest",
+                  "vision": false
+                }
+              }
+            },
+            "family:nope"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "familyRefsNamed"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            {
+              "families": {
+                "glm-5-1": {
+                  "mode": "cheapest",
+                  "vision": false
+                }
+              }
+            },
+            "z/glm-5.1"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "familyRefsNamed"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            {
+              "families": {
+                "glm-5-1": {
+                  "mode": "cheapest",
+                  "vision": false
+                }
+              }
+            },
+            "family:"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "familyRefsNamed"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            {
+              "families": {
+                "glm-5-1": {
+                  "mode": "cheapest",
+                  "vision": false
+                }
+              }
+            },
+            "family:MiniMax-m3"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "familyRefsNamed"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            null
+          ],
+          "expect": {
+            "value": [
+              "glm-5-1"
+            ]
+          },
+          "fn": "sharedFamilyKeys"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "z/glm-5.3[1m]",
+              "antigravity/claude-opus-5-5-high",
+              "m/MiniMax-M3"
+            ],
+            null
+          ],
+          "expect": {
+            "value": [
+              "glm-5-1"
+            ]
+          },
+          "fn": "sharedFamilyKeys"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            null,
+            "s/hf:zai-org/GLM-5.1"
+          ],
+          "expect": {
+            "value": "glm-5-1"
+          },
+          "fn": "familyKeyOfRef"
+        },
+        {
+          "args": [
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            null,
+            "nowhere/x"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "familyKeyOfRef"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/models/families.ts (familyCapabilities and familyMode as the tests pin them, with the edges they leave out)",
+      "id": "models.families-settings",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {
+              "thinking": true,
+              "tools": true,
+              "vision": true
+            }
+          },
+          "fn": "familyCapabilities"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": "ordered"
+          },
+          "fn": "familyMode"
+        },
+        {
+          "args": [
+            {
+              "vision": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "thinking": true,
+              "tools": true,
+              "vision": false
+            }
+          },
+          "fn": "familyCapabilities"
+        },
+        {
+          "args": [
+            {
+              "vision": false
+            }
+          ],
+          "expect": {
+            "value": "ordered"
+          },
+          "fn": "familyMode"
+        },
+        {
+          "args": [
+            {
+              "thinking": false,
+              "tools": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "thinking": false,
+              "tools": false,
+              "vision": true
+            }
+          },
+          "fn": "familyCapabilities"
+        },
+        {
+          "args": [
+            {
+              "thinking": false,
+              "tools": false
+            }
+          ],
+          "expect": {
+            "value": "ordered"
+          },
+          "fn": "familyMode"
+        },
+        {
+          "args": [
+            {
+              "vision": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "thinking": true,
+              "tools": true,
+              "vision": true
+            }
+          },
+          "fn": "familyCapabilities"
+        },
+        {
+          "args": [
+            {
+              "vision": true
+            }
+          ],
+          "expect": {
+            "value": "ordered"
+          },
+          "fn": "familyMode"
+        },
+        {
+          "args": [
+            {
+              "mode": "cheapest"
+            }
+          ],
+          "expect": {
+            "value": {
+              "thinking": true,
+              "tools": true,
+              "vision": true
+            }
+          },
+          "fn": "familyCapabilities"
+        },
+        {
+          "args": [
+            {
+              "mode": "cheapest"
+            }
+          ],
+          "expect": {
+            "value": "cheapest"
+          },
+          "fn": "familyMode"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/models/families.ts (expandFamilyMembers as the tests pin them, with the edges they leave out)",
+      "id": "models.families-expand",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "m/MiniMax-M3",
+              "family:glm-5-1",
+              "z/glm-5.1"
+            ],
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            null
+          ],
+          "expect": {
+            "value": [
+              "m/MiniMax-M3",
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1"
+            ]
+          },
+          "fn": "expandFamilyMembers"
+        },
+        {
+          "args": [
+            [
+              "family:ghost-9",
+              "m/MiniMax-M3"
+            ],
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            null
+          ],
+          "expect": {
+            "value": [
+              "m/MiniMax-M3"
+            ]
+          },
+          "fn": "expandFamilyMembers"
+        },
+        {
+          "args": [
+            [],
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            null
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "expandFamilyMembers"
+        },
+        {
+          "args": [
+            [
+              "family:glm-5-1",
+              "family:glm-5-1"
+            ],
+            [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1",
+              "m/MiniMax-M3"
+            ],
+            null
+          ],
+          "expect": {
+            "value": [
+              "z/glm-5.1",
+              "s/hf:zai-org/GLM-5.1"
+            ]
+          },
+          "fn": "expandFamilyMembers"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/models/families.ts (accountRefsOf as the tests pin them, with the edges they leave out)",
+      "id": "models.account-refs",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "accountRefsOf"
+        },
+        {
+          "args": [
+            {
+              "same": [
+                [
+                  "z/glm-5.1",
+                  "acct:work/opus"
+                ],
+                [
+                  "acct:work/opus",
+                  "acct:home/opus"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              "acct:work/opus",
+              "acct:home/opus"
+            ]
+          },
+          "fn": "accountRefsOf"
+        },
+        {
+          "args": [
+            {
+              "families": {
+                "a": {
+                  "names": [
+                    "acct:x/y",
+                    "plain"
+                  ]
+                },
+                "b": {
+                  "names": [
+                    "acct:x/y"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              "acct:x/y"
+            ]
+          },
+          "fn": "accountRefsOf"
+        },
+        {
+          "args": [
+            {
+              "families": {
+                "a": {
+                  "names": [
+                    "acct:a/b",
+                    "acct:c/d"
+                  ]
+                }
+              },
+              "same": [
+                [
+                  "acct:a/b"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              "acct:a/b",
+              "acct:c/d"
+            ]
+          },
+          "fn": "accountRefsOf"
+        }
+      ]
+    }
+  ]
+}

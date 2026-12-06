@@ -260,6 +260,15 @@ fn registered(name: &str) -> bool {
             | "IdentitySchema.accepts"
             | "aliasLegacyEnv"
             | "modelIdentity"
+            | "familyKeyOf"
+            | "buildFamilies"
+            | "familyRefsNamed"
+            | "sharedFamilyKeys"
+            | "expandFamilyMembers"
+            | "familyKeyOfRef"
+            | "familyCapabilities"
+            | "familyMode"
+            | "accountRefsOf"
             | "relateModels"
             | "relateWithAssertions"
             | "withoutContextMarker"
@@ -1799,6 +1808,65 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             );
             Some(blended.map_or(Value::Null, |price| json!(price)))
         }
+        "familyKeyOf" => Some(json!(agent_shim_core::families::family_key_of(
+            args.first()?.as_str()?
+        ))),
+        "buildFamilies" => {
+            let (refs, assertions, settings) = family_inputs(args.first()?, args.get(1)?)?;
+            Some(Value::Array(
+                agent_shim_core::families::build_families(&refs, &assertions, &settings)
+                    .iter()
+                    .map(agent_shim_core::families::Family::to_json)
+                    .collect(),
+            ))
+        }
+        "familyRefsNamed" => {
+            let (refs, assertions, settings) = family_inputs(args.first()?, args.get(1)?)?;
+            let families = agent_shim_core::families::build_families(&refs, &assertions, &settings);
+            Some(
+                agent_shim_core::families::family_named(&families, args.get(2)?.as_str()?)
+                    .map_or(Value::Null, |family| json!(family.refs)),
+            )
+        }
+        "sharedFamilyKeys" => {
+            let (refs, assertions, settings) = family_inputs(args.first()?, args.get(1)?)?;
+            let families = agent_shim_core::families::build_families(&refs, &assertions, &settings);
+            Some(json!(
+                agent_shim_core::families::shared_families(&families)
+                    .iter()
+                    .map(|family| family.key.clone())
+                    .collect::<Vec<_>>()
+            ))
+        }
+        "expandFamilyMembers" => {
+            let (refs, assertions, settings) = family_inputs(args.get(1)?, args.get(2)?)?;
+            let families = agent_shim_core::families::build_families(&refs, &assertions, &settings);
+            let members: Vec<String> = string_list(args.first()?)?;
+            Some(json!(agent_shim_core::families::expand_family_members(
+                &members, &families
+            )))
+        }
+        "familyKeyOfRef" => {
+            let (refs, assertions, settings) = family_inputs(args.first()?, args.get(1)?)?;
+            let families = agent_shim_core::families::build_families(&refs, &assertions, &settings);
+            Some(
+                agent_shim_core::families::family_of_ref(&families, args.get(2)?.as_str()?)
+                    .map_or(Value::Null, |family| json!(family.key)),
+            )
+        }
+        "familyCapabilities" => {
+            let (vision, tools, thinking) =
+                agent_shim_core::families::family_capabilities(args.first()?);
+            Some(json!({ "vision": vision, "tools": tools, "thinking": thinking }))
+        }
+        "familyMode" => Some(json!(agent_shim_core::families::family_mode(args.first()?))),
+        "accountRefsOf" => {
+            let (_, assertions, settings) = family_inputs(&json!([]), args.first()?)?;
+            Some(json!(agent_shim_core::families::account_refs_of(
+                &assertions.same,
+                &settings
+            )))
+        }
         "modelIdentity" => {
             let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
             Some(json!({
@@ -2604,6 +2672,56 @@ fn evaluated_candidate(value: &Value) -> Option<agent_shim_core::selection::Eval
             thinking: capabilities.get("thinking")?.as_bool()?,
         },
     })
+}
+
+/// A list of text a case gives.
+fn string_list(value: &Value) -> Option<Vec<String>> {
+    value
+        .as_array()?
+        .iter()
+        .map(|item| item.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// The refs, identity assertions and per-family settings a families case gives (`models` is the config's models block, or null).
+type FamilyInputs = (
+    Vec<String>,
+    agent_shim_core::models::IdentityAssertions,
+    Vec<(String, Value)>,
+);
+
+fn family_inputs(refs: &Value, models: &Value) -> Option<FamilyInputs> {
+    let same: Vec<Vec<String>> = models
+        .get("same")
+        .map(|groups| groups.as_array()?.iter().map(string_list).collect())
+        .unwrap_or_else(|| Some(Vec::new()))?;
+    let distinct: Vec<(String, String)> = models
+        .get("distinct")
+        .map(|pairs| {
+            pairs
+                .as_array()?
+                .iter()
+                .map(|pair| {
+                    Some((
+                        pair.get(0)?.as_str()?.to_owned(),
+                        pair.get(1)?.as_str()?.to_owned(),
+                    ))
+                })
+                .collect()
+        })
+        .unwrap_or_else(|| Some(Vec::new()))?;
+    let settings: Vec<(String, Value)> = models
+        .get("families")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .map(|(key, settings)| (key.clone(), settings.clone()))
+        .collect();
+    Some((
+        string_list(refs)?,
+        agent_shim_core::models::IdentityAssertions { same, distinct },
+        settings,
+    ))
 }
 
 /// The ignored keys a case lists as `{ path, keys, values }` objects.

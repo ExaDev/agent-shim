@@ -18,6 +18,7 @@ pub mod daily_ledger;
 pub mod elapsed_window;
 pub mod elements;
 pub mod enrich;
+pub mod families;
 pub mod graphemes;
 pub mod headroom;
 pub mod identity_store;

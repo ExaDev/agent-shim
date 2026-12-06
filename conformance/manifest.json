@@ -65,6 +65,13 @@
         "ts": []
       }
     },
+    "function/models-families.json": {
+      "cases": 6,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/models.json": {
       "cases": 5,
       "skip": {
