@@ -217,3 +217,30 @@ fn reports_the_version_the_release_is_published_under() {
     assert_eq!(code, 0);
     assert_eq!(stdout.trim(), package_version());
 }
+
+#[test]
+fn tells_the_typescript_which_name_it_was_invoked_under() {
+    use std::os::unix::fs::PermissionsExt;
+    let script = std::env::temp_dir().join(format!("agent-shim-invoked-{}.sh", std::process::id()));
+    std::fs::write(
+        &script,
+        "#!/bin/sh\necho \"invoked: $AGENT_SHIM_INVOKED_AS\"\n",
+    )
+    .expect("a script to delegate to");
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))
+        .expect("an executable script");
+    let (code, stdout, _) = run(
+        &["identity", "list"],
+        "",
+        &[
+            ("AGENT_SHIM_INVOKED_AS", "something-else"),
+            ("AGENT_SHIM_TS_EXECUTABLE", script.to_str().expect("a path")),
+        ],
+    );
+    let _ = std::fs::remove_file(&script);
+    assert_eq!(code, 0);
+    assert!(
+        stdout.trim().starts_with("invoked: agent-shim"),
+        "the name the binary was run under, not what the caller set: {stdout}"
+    );
+}

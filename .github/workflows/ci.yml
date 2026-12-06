@@ -463,6 +463,10 @@ jobs:
           # The claude shim goes beside the binary a person installed, not into the copy of the TypeScript executable the call runs from.
           & .\extracted\agent-shim.exe shim enable
           if (-not (Test-Path .\extracted\claude.exe)) { throw 'shim enable did not place claude.exe beside agent-shim.exe' }
+          # The shim, run as `claude`, reaches the launcher, which finds no Claude Code here: it must not answer as the agent-shim command with its version.
+          $claudeOutput = & .\extracted\claude.exe --version 2>&1 | Out-String
+          if ($LASTEXITCODE -eq 0) { throw "claude.exe answered as agent-shim: $claudeOutput" }
+          if ($claudeOutput -notmatch '(?i)Could not find a claude binary') { throw "claude.exe failed for an unexpected reason: $claudeOutput" }
           & .\extracted\agent-shim.exe shim disable
       # The door's own dial, from a reserved source port, against a loopback listener: Windows refuses a bind inside an excluded port range, which no other platform's run can show.
       - uses: ./.github/actions/dial-smoke
@@ -494,6 +498,10 @@ jobs:
           # The claude shim goes beside the binary a person installed, not into the copy of the TypeScript executable the call runs from.
           & .\extracted\agent-shim.exe shim enable
           if (-not (Test-Path .\extracted\claude.exe)) { throw 'shim enable did not place claude.exe beside agent-shim.exe' }
+          # The shim, run as `claude`, reaches the launcher, which finds no Claude Code here: it must not answer as the agent-shim command with its version.
+          $claudeOutput = & .\extracted\claude.exe --version 2>&1 | Out-String
+          if ($LASTEXITCODE -eq 0) { throw "claude.exe answered as agent-shim: $claudeOutput" }
+          if ($claudeOutput -notmatch '(?i)Could not find a claude binary') { throw "claude.exe failed for an unexpected reason: $claudeOutput" }
           & .\extracted\agent-shim.exe shim disable
       # The door's own dial, from a reserved source port, against a loopback listener: Windows refuses a bind inside an excluded port range, which no other platform's run can show.
       - uses: ./.github/actions/dial-smoke

@@ -63,6 +63,14 @@ export function commandFilename(ownExecutablePath: string, commandName: string):
 }
 
 /**
+ * The name this process was run under: the one the native binary that handed the call over was invoked under, which it gives in `AGENT_SHIM_INVOKED_AS` because Windows cannot rename a process the way an exec on Unix can, and otherwise the file name in `argv[1]`, or `agent-shim` when there is none.
+ */
+export function invokedNameOf(argv1: string | undefined, env: Readonly<Record<string, string | undefined>>): string {
+  const given = env.AGENT_SHIM_INVOKED_AS;
+  return given === undefined || given === "" ? path.basename(argv1 ?? "agent-shim") : given;
+}
+
+/**
  * `cli.ts`'s own name-dispatch check: is `invokedName` (the basename of however this binary was invoked) one of the two names `shim enable` ever creates, per `claudeTargetFilename` above? `path.basename` includes the file extension, so a bare `=== "claude"` comparison never matches the Windows case, where the file must be named `claude.exe` to be directly invocable at all.
  *
  * Confirmed as a real, previously-undetected bug against an actual Scoop install: the shim-placement and hardlink-source bugs fixed in prior releases had never let a Windows `claude.exe` invocation reach this far before, so this exact mismatch never surfaced until the shim itself finally worked end-to-end — invoking the newly-created `claude.exe` fell through to agent-shim's own CLI (printing its own `--version`) instead of the launcher.

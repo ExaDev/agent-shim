@@ -11,7 +11,7 @@ import {
   disableClaudeShim,
   enableClaudeShim,
   findPathShadow,
-  isInvokedAsClaude,
+  invokedNameOf, isInvokedAsClaude,
   resolveClaudeTargetPath,
   resolveOwnBinaryCheck,
   type LinkFs,
@@ -75,7 +75,27 @@ describe("claudeShim", () => {
     });
   });
 
-  describe("isInvokedAsClaude", () => {
+  describe("invokedNameOf", () => {
+  it("is the name the file was run under, from the path in argv[1]", () => {
+    expect(invokedNameOf("/usr/local/bin/claude", {})).toBe("claude");
+    expect(invokedNameOf("agent-shim", {})).toBe("agent-shim");
+  });
+
+  it("is agent-shim when there is no argv[1]", () => {
+    expect(invokedNameOf(undefined, {})).toBe("agent-shim");
+  });
+
+  it("is the name the native binary that handed the call over was invoked under, which a platform that cannot rename a process leaves out of argv[1]", () => {
+    expect(invokedNameOf("C:\\app\\agent-shim.exe", { AGENT_SHIM_INVOKED_AS: "claude.exe" })).toBe("claude.exe");
+    expect(invokedNameOf(undefined, { AGENT_SHIM_INVOKED_AS: "claude" })).toBe("claude");
+  });
+
+  it("ignores an empty AGENT_SHIM_INVOKED_AS", () => {
+    expect(invokedNameOf("/bin/agent-shim", { AGENT_SHIM_INVOKED_AS: "" })).toBe("agent-shim");
+  });
+});
+
+describe("isInvokedAsClaude", () => {
     it("matches the extensionless POSIX name", () => {
       expect(isInvokedAsClaude("claude")).toBe(true);
     });

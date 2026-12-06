@@ -13,6 +13,9 @@ use crate::embedded;
 /// The environment variable naming the TypeScript executable a call is handed to when it is not answered natively.
 pub const DELEGATE_VARIABLE: &str = "AGENT_SHIM_TS_EXECUTABLE";
 
+/// The environment variable through which the TypeScript side learns the name this binary was invoked under, which Windows cannot hand over as an argument zero.
+pub const INVOKED_VARIABLE: &str = "AGENT_SHIM_INVOKED_AS";
+
 /// The environment variable through which the TypeScript side learns which executable to re-enter by, so a daemon it starts runs what is native.
 pub const ENTRY_VARIABLE: &str = "AGENT_SHIM_ENTRY";
 
@@ -98,6 +101,7 @@ pub fn hand_over(args: &[String], explain: &str) -> ExitCode {
         .env_clear()
         .envs(environment())
         .env(ENTRY_VARIABLE, entry_path())
+        .env(INVOKED_VARIABLE, invoked_name())
         .exec();
     eprintln!(
         "agent-shim: cannot run {}: {error}",
@@ -120,6 +124,7 @@ pub fn hand_over(args: &[String], explain: &str) -> ExitCode {
         .env_clear()
         .envs(environment())
         .env(ENTRY_VARIABLE, entry_path())
+        .env(INVOKED_VARIABLE, invoked_name())
         .status()
     {
         Ok(status) => ExitCode::from(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1)),

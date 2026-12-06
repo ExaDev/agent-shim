@@ -1,9 +1,8 @@
-import path from "node:path";
 import { isMainThread } from "node:worker_threads";
 
 import { reportFatalError } from "./cliReport";
 import type { CommandDeps } from "./cli/commandDeps";
-import { isInvokedAsClaude } from "./claudeShim";
+import { invokedNameOf, isInvokedAsClaude } from "./claudeShim";
 import { aliasLegacyEnv } from "./legacy";
 import { realPromptsPort } from "./configure";
 import { runDoorWorkerEntry } from "./frontdoor/doorWorkerEntry";
@@ -26,7 +25,7 @@ import { runClaude } from "./runClaude";
  */
 async function main(): Promise<void> {
   aliasLegacyEnv(process.env);
-  const invokedName = path.basename(process.argv[1] ?? "agent-shim");
+  const invokedName = invokedNameOf(process.argv[1], process.env);
   if (isInvokedAsClaude(invokedName)) {
     await runClaude();
     return;
