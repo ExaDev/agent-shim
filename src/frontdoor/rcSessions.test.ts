@@ -23,8 +23,10 @@ import {
 /** A made-up session id of the protocol's shape, and the recurring paths that name it. */
 const SESSION_ID = "cse_00000000-0000-4000-8000-000000000001";
 const HEARTBEAT_PATH = `/v1/code/sessions/${SESSION_ID}/worker/heartbeat`;
-/** The heartbeats' fixed cadence, from the captured heartbeat body the idle bound is derived against. */
+/** The heartbeats' seed cadence, from the captured heartbeat body the idle bound is derived against. */
 const HEARTBEAT_INTERVAL_MS = 20_000;
+const SEED_INTERVAL_SECONDS = 20;
+const MS_PER_SECOND = 1000;
 /** Where the fake clock starts, so the expected timestamps are the constants the tests name. */
 const CLOCK_START_MS = 1_000;
 /** Stream sequence numbers past the first two, named so the order of events in a test reads as such. */
@@ -194,6 +196,39 @@ describe("the Remote Control session tracker", () => {
     expect(tracker.list().map((session) => session.id)).toEqual([SESSION_ID]);
     advance(1);
     expect(tracker.list()).toEqual([]);
+  });
+
+  describe("when the worker beats slower than the seed cadence", () => {
+    /** An interval the service may advise an idle worker, several times the seed cadence. */
+    const ADVISED_INTERVAL_SECONDS = 180;
+    const ADVISED_INTERVAL_MS = ADVISED_INTERVAL_SECONDS * MS_PER_SECOND;
+    const heartbeatBody = JSON.stringify({ session_id: SESSION_ID, worker_epoch: 1, idle_seconds: 0, current_interval_seconds: ADVISED_INTERVAL_SECONDS, supports_heartbeat_probe: true });
+
+    it("keeps an entry until the interval its own heartbeat announced has been missed twice, plus the same margin the seed bound carries", () => {
+      const { tracker, advance } = trackerWithClock();
+      exchange(tracker, { method: "POST", url: HEARTBEAT_PATH, authorization: "Bearer b", requestBody: heartbeatBody }).respond(HTTP_STATUS.ok);
+      advance(ADVISED_INTERVAL_MS + RC_IDLE_EXPIRY_MS);
+      expect(tracker.list().map((session) => session.id)).toEqual([SESSION_ID]);
+      advance(ADVISED_INTERVAL_MS);
+      expect(tracker.list()).toEqual([]);
+    });
+
+    it("keeps an entry across the interval the service's answer advised, which the worker adopts after the request that announced the seed cadence", () => {
+      const { tracker, advance } = trackerWithClock();
+      const seeded = JSON.stringify({ session_id: SESSION_ID, worker_epoch: 1, idle_seconds: 0, current_interval_seconds: SEED_INTERVAL_SECONDS, supports_heartbeat_probe: true });
+      exchange(tracker, { method: "POST", url: HEARTBEAT_PATH, authorization: "Bearer b", requestBody: seeded }).respond(HTTP_STATUS.ok, JSON.stringify({ heartbeat_interval_seconds: ADVISED_INTERVAL_SECONDS }));
+      advance(ADVISED_INTERVAL_MS);
+      expect(tracker.list().map((session) => session.id)).toEqual([SESSION_ID]);
+    });
+
+    it("returns to the seed bound when a later heartbeat announces the seed cadence again", () => {
+      const { tracker, advance } = trackerWithClock();
+      exchange(tracker, { method: "POST", url: HEARTBEAT_PATH, authorization: "Bearer b", requestBody: heartbeatBody }).respond(HTTP_STATUS.ok);
+      const seeded = JSON.stringify({ session_id: SESSION_ID, worker_epoch: 1, idle_seconds: 0, current_interval_seconds: SEED_INTERVAL_SECONDS, supports_heartbeat_probe: true });
+      exchange(tracker, { method: "POST", url: HEARTBEAT_PATH, authorization: "Bearer b", requestBody: seeded }).respond(HTTP_STATUS.ok, JSON.stringify({ heartbeat_interval_seconds: SEED_INTERVAL_SECONDS }));
+      advance(RC_IDLE_EXPIRY_MS);
+      expect(tracker.list()).toEqual([]);
+    });
   });
 
   it("observes nothing outside the Remote Control paths, and nothing on the session list read", () => {

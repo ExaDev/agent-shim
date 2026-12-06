@@ -41,9 +41,18 @@ export function isRcSessionExchange(url: string | undefined): boolean {
 const RC_SESSION_ID_PREFIX = "cse_";
 
 /**
- * How long an entry survives without any observed exchange for its session. Derived from the protocol's own liveness, not chosen: the worker heartbeats every 20 s (the `current_interval_seconds` our own captured heartbeat body carries), so a live session produces observable traffic at least that often, and the transport's documented liveness bound is the 45 s stream timeout, which outlasts two missed heartbeat intervals (40 s) precisely so a momentarily quiet session is not dropped. An entry idle past 45 s therefore names a session the protocol itself has given up on, which makes 45 s the exact bound where retaining it stops describing anything live.
+ * The shortest an entry survives without any observed exchange for its session, and the bound for one that has announced no heartbeat interval. Derived from the protocol's own liveness, not chosen: the worker's seed heartbeat cadence is 20 s (the `current_interval_seconds` our own captured heartbeat body carries), and the transport's documented liveness bound is the 45 s stream timeout, which outlasts two missed seed intervals (40 s) precisely so a momentarily quiet session is not dropped. The service may advise a worker a longer interval (`heartbeat_interval_seconds` in the heartbeat's answer), so a session that has announced one is held for `RC_MISSED_HEARTBEATS_TOLERATED` of those intervals plus `RC_IDLE_MARGIN_MS`, the same shape this floor has for the seed cadence.
  */
 export const RC_IDLE_EXPIRY_MS = 45_000;
+
+/** Milliseconds in a second, for the intervals the protocol states in seconds. */
+const MS_PER_SECOND = 1000;
+
+/** How many consecutive heartbeats a session may miss before the tracker stops holding it: the 45 s floor is two seed intervals (2 x 20 s) plus the margin. */
+const RC_MISSED_HEARTBEATS_TOLERATED = 2;
+
+/** The slack added to the tolerated missed intervals: the floor's 45 s less two seed intervals of 20 s. */
+const RC_IDLE_MARGIN_MS = 5000;
 
 /**
  * How much of a session-create response body the tracker ever holds. A create answer is one small JSON object naming the session, and 8 KiB is already the head-and-excerpt budget this surface applies elsewhere (`MAX_CONNECT_HEAD_BYTES`, `CHUNK_LOG_CAP_BYTES`), so one budget serves every notion of "a small diagnostic-sized answer" here; a body past it is not a create answer and is never parsed.
@@ -118,6 +127,8 @@ interface RcSessionRecord {
   workerState: RcWorkerFact<string> | undefined;
   /** The idle the latest heartbeat carried, with when that exchange was observed. */
   workerIdleSeconds: RcWorkerFact<number> | undefined;
+  /** The interval, in milliseconds, at which the worker says it will next beat: the service's latest advice in a heartbeat's answer, else the `current_interval_seconds` its latest heartbeat announced; absent until a heartbeat has been observed. It sets how long the entry may sit unobserved. */
+  heartbeatIntervalMs: number | undefined;
   /** The identity id the session's most recent request was attributed to: the launcher-injected identity header when the request carried one, else the identity the admitting launch recorded. A Remote Control worker or bridge call carries none of the launcher's custom headers (observed against the self-hosted surface with CLI versions 2.1.289 and 2.1.319), so for those the launch's recorded identity, found through the capability the tunnel supplies, is the source. */
   identity: string | undefined;
   /** The model the session last stated: the worker registration's metadata or the session's init event, whichever came later. */
@@ -472,6 +483,8 @@ interface RcRequestBodyFacts {
   readonly withdrawnRequestIds: readonly string[];
   /** The idle a heartbeat carried. */
   readonly idleSeconds: number | undefined;
+  /** The interval a heartbeat announced it beats at. */
+  readonly heartbeatIntervalSeconds?: number;
   /** The state a worker registration named. */
   readonly workerStatus: string | undefined;
   /** The model a worker registration's metadata named. */
@@ -488,7 +501,7 @@ type RcRequestBodyKind = "worker-events" | "client-events" | "heartbeat" | "work
 /** Reads one bounded request body of the given kind into the facts the tracker files. */
 function parseRcRequestBody(kind: RcRequestBodyKind, body: string): RcRequestBodyFacts {
   if (kind === "heartbeat") {
-    return { controlRequests: [], answeredRequestIds: [], withdrawnRequestIds: [], idleSeconds: finiteNumber(parseJsonObject(body), "idle_seconds"), workerStatus: undefined, workerEpoch: undefined, payloads: [] };
+    return { controlRequests: [], answeredRequestIds: [], withdrawnRequestIds: [], idleSeconds: finiteNumber(parseJsonObject(body), "idle_seconds"), heartbeatIntervalSeconds: finiteNumber(parseJsonObject(body), "current_interval_seconds"), workerStatus: undefined, workerEpoch: undefined, payloads: [] };
   }
   if (kind === "worker-registration") {
     // The field the CLI's own worker state update sends is `worker_status` (its `UpdateSessionWorkerState` call, verified in the 2.1.88 source dump and the 2.1.289 bundle's strings), so that is the field the tracker reads.
@@ -584,9 +597,11 @@ export function createRcSessionTracker(deps: RcSessionTrackerDeps): RcSessionTra
     entries.delete(id);
     deps.onTransition?.({ kind: "session-ended", session: id, reason, at: deps.now() });
   };
+  /** How long this entry may sit unobserved: the floor, or longer for a session whose worker beats slower than the seed cadence. */
+  const idleBoundOf = (entry: RcSessionRecord): number => (entry.heartbeatIntervalMs === undefined ? deps.idleMs : Math.max(deps.idleMs, RC_MISSED_HEARTBEATS_TOLERATED * entry.heartbeatIntervalMs + RC_IDLE_MARGIN_MS));
   const sweep = (): void => {
     for (const [id, entry] of entries) {
-      if (deps.now() - entry.lastSeenAt >= deps.idleMs) {
+      if (deps.now() - entry.lastSeenAt >= idleBoundOf(entry)) {
         expire(id, "expired");
       }
     }
@@ -597,7 +612,7 @@ export function createRcSessionTracker(deps: RcSessionTrackerDeps): RcSessionTra
 
   /** Begins describing one session. Only for an id the tracker does not hold: an entry is never replaced, so a session appears once and every appearance is matched by one ending. */
   const birth = (id: string, facts: Readonly<{ oauthAuthorization: string | undefined; anthropicVersion: string | undefined; anthropicClientPlatform: string | undefined; identity: string | undefined }>): RcSessionRecord => {
-    const record: RcSessionRecord = { id, createdAt: deps.now(), lastSeenAt: deps.now(), ...facts, pending: new Map(), retired: new Set(), dropped: new Set(), workerState: undefined, workerIdleSeconds: undefined, model: undefined, cwd: undefined, sequenceNum: undefined, liveTasks: new Map(), workerEpoch: undefined, droppedPending: 0, answering: new Set() };
+    const record: RcSessionRecord = { id, createdAt: deps.now(), lastSeenAt: deps.now(), ...facts, pending: new Map(), retired: new Set(), dropped: new Set(), workerState: undefined, workerIdleSeconds: undefined, heartbeatIntervalMs: undefined, model: undefined, cwd: undefined, sequenceNum: undefined, liveTasks: new Map(), workerEpoch: undefined, droppedPending: 0, answering: new Set() };
     entries.set(id, record);
     deps.onTransition?.({ kind: "session-appeared", session: id, at: record.createdAt });
     return record;
@@ -713,6 +728,9 @@ export function createRcSessionTracker(deps: RcSessionTrackerDeps): RcSessionTra
     let oversized = false;
     let requestEnded = false;
     let accepted: boolean | undefined;
+    let answerChunks: Buffer[] = [];
+    let answerBuffered = 0;
+    let answerOversized = false;
     let filed = false;
     const file = (): void => {
       if (filed || accepted !== true || !requestEnded || bodyKind === undefined) {
@@ -745,6 +763,9 @@ export function createRcSessionTracker(deps: RcSessionTrackerDeps): RcSessionTra
       entryNow.model = factsOfBody.model ?? entryNow.model;
       if (factsOfBody.idleSeconds !== undefined) {
         entryNow.workerIdleSeconds = { value: factsOfBody.idleSeconds, observedAt: now };
+      }
+      if (factsOfBody.heartbeatIntervalSeconds !== undefined && factsOfBody.heartbeatIntervalSeconds > 0) {
+        entryNow.heartbeatIntervalMs = factsOfBody.heartbeatIntervalSeconds * MS_PER_SECOND;
       }
       if (factsOfBody.workerStatus !== undefined) {
         const previous = entryNow.workerState?.value;
@@ -803,11 +824,28 @@ export function createRcSessionTracker(deps: RcSessionTrackerDeps): RcSessionTra
         }
         file();
       },
-      onBodyChunk: () => {
-        // A recurring call's response body carries nothing the tracker retains.
+      onBodyChunk: (chunk: Uint8Array) => {
+        // Only a heartbeat's answer is read, for the interval the service advises the worker to beat at; every other recurring call's response body carries nothing the tracker retains.
+        if (bodyKind !== "heartbeat" || answerOversized) {
+          return;
+        }
+        answerChunks.push(Buffer.from(chunk));
+        answerBuffered += chunk.length;
+        if (answerBuffered > RC_REQUEST_PARSE_CAP_BYTES) {
+          answerOversized = true;
+          answerChunks = [];
+        }
       },
       onEnd: () => {
-        // Filing happened at the request; the end only matters for the create.
+        // Filing happened at the request; the end matters for the create and for a heartbeat's advised interval, which the worker adopts once the answer reaches it.
+        if (bodyKind !== "heartbeat" || accepted !== true || answerOversized) {
+          return;
+        }
+        const advised = finiteNumber(parseJsonObject(Buffer.concat(answerChunks).toString("utf8")), "heartbeat_interval_seconds");
+        const entryNow = entries.get(id);
+        if (advised !== undefined && advised > 0 && entryNow !== undefined) {
+          entryNow.heartbeatIntervalMs = advised * MS_PER_SECOND;
+        }
       },
     };
   };
