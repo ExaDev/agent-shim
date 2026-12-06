@@ -2,16 +2,21 @@
 
 use std::io::{Read, Write};
 use std::process::{Command, ExitCode, Stdio};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::entry::{DELEGATE_VARIABLE, delegate_target, environment};
+#[cfg(unix)]
 use agent_shim_core::headroom::{HeadroomGet, SocketTrust};
+#[cfg(unix)]
 use agent_shim_core::paths::{LayoutPaths, resolve_agent_shim_home};
+#[cfg(unix)]
 use agent_shim_core::statusline_command::{Machine, Outcome, run_statusline};
+#[cfg(unix)]
 use agent_shim_host::{
     HourCycle, RealPorts, RealSocketTrust, UnixHeadroomGet, WallClock, format_wall_clock,
     local_day, locale_of, memory_use, time_zone_of,
 };
+#[cfg(unix)]
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Hands the call to the TypeScript executable with the same arguments and the standard input already read, exiting as it does.
 pub fn delegate(args: &[String], stdin: &[u8], reason: &str) -> ExitCode {
@@ -41,7 +46,20 @@ pub fn delegate(args: &[String], stdin: &[u8], reason: &str) -> ExitCode {
     }
 }
 
+/// Runs `agent-shim statusline` on a machine whose state the native reader cannot read (it reads Unix sockets, ownership and process tables): the TypeScript implementation answers.
+#[cfg(not(unix))]
+pub fn run(args: &[String]) -> ExitCode {
+    let mut input = Vec::new();
+    let _ = std::io::stdin().read_to_end(&mut input);
+    delegate(
+        args,
+        &input,
+        "the native statusline reads Unix state this platform does not have",
+    )
+}
+
 /// Runs `agent-shim statusline`: its output, or the TypeScript implementation's.
+#[cfg(unix)]
 pub fn run(args: &[String]) -> ExitCode {
     let mut input = Vec::new();
     // A client that closes standard input without writing sends an empty payload, which draws the line from what the door knows alone.
