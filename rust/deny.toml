@@ -35,6 +35,7 @@ allow = [
     { crate = "agent-shim-host", reason = "What the machine knows that pure code cannot: the time zone database and the locale's time and date patterns." },
     { crate = "agent-shim-conformance", reason = "Runs the conformance corpus against the Rust crates." },
     { crate = "xtask", reason = "Repository tasks: the workspace lint configuration check and the corpus scrub check." },
+    { crate = "wasm-npm", reason = "The package generator every repository that ships a wasm package takes by git revision from trilean: the #init modules, the declarations and the checks on the manifest. It has no dependencies of its own; only xtask uses it." },
     { crate = "globset", reason = "Reads the glob patterns of a configuration's entries and a condition's branch the way the TypeScript's picomatch does, so a rule matches the paths it matched there." },
     { crate = "aho-corasick", reason = "globset matches a pattern's literal parts with it." },
     { crate = "bstr", reason = "globset matches patterns over bytes with it." },

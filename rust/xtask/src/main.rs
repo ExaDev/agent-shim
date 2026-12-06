@@ -5,9 +5,11 @@
 //!   identifier, address or home-directory path.
 //! - `corpus scrub-suggest` prints the exceptions the current findings of an allowable class would need.
 //! - `corpus scrub-classes` prints the list of classes the corpus README holds between its markers.
+//! - `npm` builds the wasm files of the package from the binding crate, into `wasm/` at the repository root.
 
 mod error;
 mod lint_config;
+mod npm;
 mod numbers;
 mod scrub;
 mod sha256;
@@ -25,9 +27,10 @@ fn main() -> ExitCode {
         ["corpus", "scrub-check"] => scrub::run(),
         ["corpus", "scrub-suggest"] => return print_lines(scrub::suggest()),
         ["corpus", "scrub-classes"] => return print_lines(Ok(scrub::class_lines())),
+        ["npm"] => npm::run(),
         _ => {
             eprintln!(
-                "usage: xtask lint-config | corpus scrub-check | corpus scrub-suggest | corpus scrub-classes"
+                "usage: xtask lint-config | corpus scrub-check | corpus scrub-suggest | corpus scrub-classes | npm"
             );
             return ExitCode::from(USAGE_OR_FAULT);
         }

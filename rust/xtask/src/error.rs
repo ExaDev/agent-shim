@@ -15,6 +15,8 @@ pub enum TaskError {
     Json { what: String, detail: String },
     /// The workspace metadata could not be read: cargo did not run, or did not succeed.
     Metadata(String),
+    /// A package could not be built: a step of the build failed, with its message.
+    Build(String),
 }
 
 impl fmt::Display for TaskError {
@@ -23,6 +25,7 @@ impl fmt::Display for TaskError {
             Self::Io { path, source } => write!(formatter, "{}: {source}", path.display()),
             Self::Json { what, detail } => write!(formatter, "{what}: {detail}"),
             Self::Metadata(detail) => write!(formatter, "cargo metadata: {detail}"),
+            Self::Build(detail) => write!(formatter, "{detail}"),
         }
     }
 }

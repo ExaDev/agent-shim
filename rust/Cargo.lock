@@ -772,6 +772,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "wasm-npm"
+version = "0.0.0"
+source = "git+https://github.com/ExaDev/trilean?rev=1dbd22d9f86a98c0bc822e61188c10d58b8cddaf#1dbd22d9f86a98c0bc822e61188c10d58b8cddaf"
+
+[[package]]
 name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -800,6 +805,7 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "serde_json",
+ "wasm-npm",
 ]
 
 [[package]]

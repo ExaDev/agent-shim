@@ -1,5 +1,6 @@
 node_modules/
 dist/
+wasm/
 coverage/
 *.local.json
 .playwright-mcp/

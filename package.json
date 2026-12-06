@@ -102,5 +102,12 @@
       "require": "./dist/index.cjs"
     },
     "./package.json": "./package.json"
+  },
+  "imports": {
+    "#init": {
+      "workerd": "./wasm/init.workerd.js",
+      "node": "./wasm/init.node.js",
+      "default": "./wasm/init.browser.js"
+    }
   }
 }
