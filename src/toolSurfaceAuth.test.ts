@@ -21,7 +21,7 @@ describe("toolSurfaceOfPath", () => {
 });
 
 describe("toolSurfaceAuthorizationRewriter", () => {
-  const loginPorts: LenderLoginPorts = { fs: { readFileUtf8: (p) => (p === "/identities/home/.credentials.json" ? JSON.stringify({ claudeAiOauth: { accessToken: "home-tok", expiresAt: null } }) : undefined) }, platform: "linux" };
+  const loginPorts: LenderLoginPorts = { fs: { readFileUtf8: (p) => (p === "/identities/home/.credentials.json" ? JSON.stringify({ claudeAiOauth: { accessToken: "home-tok", expiresAt: null } }) : undefined) }, platform: "linux", account: "me" };
   const build = (identities: ReturnType<ToolSurfaceAuthDeps["identities"]>, onLent?: (lent: LentRequest) => void) => toolSurfaceAuthorizationRewriter({ identityOfToken: (token) => (token === "work-token" ? "work" : undefined), identities: () => identities, identitiesDir: "/identities", loginPorts, now: () => 0, ...(onLent === undefined ? {} : { onLent }) });
   const lent = [{ id: "home", name: "home", grants: [{ to: "work", features: ["server-tools"] as const }] }, { id: "work", name: "work", toolLogins: { design: "home" } as const }];
   const request = (url: string) => ({ url }) as never;

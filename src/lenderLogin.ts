@@ -16,6 +16,8 @@ export interface LenderLoginPorts {
   readonly fs: Pick<FarmFs, "readFileUtf8">;
   readonly run?: AsyncCredentialPort["runCommand"];
   readonly platform: NodeJS.Platform;
+  /** The operating system user Claude Code files its Keychain items under. A configuration directory can hold an older item under another account (renewal writes a new one beside it), and a read without the account returns whichever the Keychain lists first, which can be the expired one. */
+  readonly account: string;
 }
 
 const CREDENTIALS_FILE = ".credentials.json";
@@ -54,7 +56,7 @@ export async function readLenderLogin(ports: LenderLoginPorts, identitiesDir: st
   const directory = path.join(identitiesDir, id);
   if (ports.platform === "darwin" && ports.run !== undefined) {
     const service = claudeCodeKeychainService(directory);
-    const read = await ports.run(["security", "find-generic-password", "-s", service, "-g"], { timeoutMs: KEYCHAIN_READ_TIMEOUT_MS, interactive: false });
+    const read = await ports.run(["security", "find-generic-password", "-s", service, "-a", ports.account, "-g"], { timeoutMs: KEYCHAIN_READ_TIMEOUT_MS, interactive: false });
     const bytes = read.status === 0 ? passwordBytesOf(read.stderr) : undefined;
     const parsed = bytes === undefined ? undefined : parseStoredLogin(bytes.toString("utf8"));
     if (parsed !== undefined) {

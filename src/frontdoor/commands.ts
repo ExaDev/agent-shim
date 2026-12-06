@@ -244,13 +244,13 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
   // The served CCR surface itself, with the mode's one ownership discriminator: a CONNECT tunnel is a self-hosted session's when its launch runs the minted identity, and a redirected connection when the process holding its other end descends from such a launch.
   // The door's in-memory view of the session registry, which the listeners' admission and the route resolver's per-launch models lookup both answer from: the supervisor's tick refreshes it, and only an id the view does not hold is looked up in the registry directory.
   const sessionRegistry = createLiveSessionRegistry({ fs: realFarmFs, sessionsDir: paths.frontdoorSessionsDir });
-  const connectorLending = wiredConnectorLending(paths, sessionRegistry.identityOf, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, log);
-  const rcSelfHostSurface = rcSelfHost ? createRealRcSelfHostSurface(paths, process.pid, process.env, sessionRegistry.claudeVersionOf, log, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }) : undefined;
+  const connectorLending = wiredConnectorLending(paths, sessionRegistry.identityOf, `https://${CONNECT_INTERCEPT_HOST}`, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform, account: os.userInfo().username }, log);
+  const rcSelfHostSurface = rcSelfHost ? createRealRcSelfHostSurface(paths, process.pid, process.env, sessionRegistry.claudeVersionOf, log, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform, account: os.userInfo().username }) : undefined;
   // The Remote Control session record: one per door process, in memory only, fed by every resolved route's served exchanges. Wrapping the resolver (rather than any one listener) is what lets whichever pipeline serves a `/v1/code/sessions` exchange observe it, and the wrapper is inert for every path outside the Remote Control prefix. The client credential and the stream's sequence cursor are the two parts that must outlive the process (a session outlives any one door generation, only client-half calls state the OAuth bearer, and a generation that lost the cursor would re-read the stream from its head), so both are persisted per session in one owner-only file and read back by whichever generation needs them.
   const rcCredentialStore = createRcCredentialStore(realFarmFs, paths.frontdoorRcCredentialsDir);
   // The door's session event log: every transition the tracker files (a session appearing or ending, a worker state change, a pending request born or retired), in one cursor-ordered window the typed API's `rcSessions.events` stream and `rcSessions.eventsPage` read, so one subscription follows every session. Its generation id makes a cursor from a previous door process fail loudly instead of reading as a position in this one.
   const rcSessionEvents = createRcSessionEventLog({ generation: randomUUID(), capacity: RC_SESSION_EVENT_LOG_CAPACITY });
-  const rcTapMirror = createRealRcTapMirror(paths, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, log);
+  const rcTapMirror = createRealRcTapMirror(paths, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform, account: os.userInfo().username }, log);
   const rcTracker = createRcSessionTracker(rcTapMirror.tapping({ now: () => Date.now(), idleMs: RC_IDLE_EXPIRY_MS, credentialStore: rcCredentialStore, onTransition: rcSessionEvents.append, onClose: rcSessionEvents.close, log }));
   // The door's event backbone: one publisher/subscriber spine for every door-wide source, serving the typed API's `events.subscribe`. The Remote Control client read stream is its first publisher (through the wrap below, which moves nothing about how RC events flow) and the launch lifecycle is its first door-native one, fed by the supervisor's tick from the session registry; the usage source publishes every snapshot the store writes, the door health source the supervisor's own transitions, and the expiring-quota source the windows the supervisor's tick sees entering their final span (kept fresh by the usage source's own events, seeded from the snapshot directory).
   const doorEvents = createDoorEventHub();
@@ -507,7 +507,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
     custody: createCredentialCustody(() => randomUUID()),
     log,
     mergeConnectorList: connectorLending.mergeConnectorList,
-    lendWebSearch: wiredLendWebSearch(paths, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, logLent),
+    lendWebSearch: wiredLendWebSearch(paths, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform, account: os.userInfo().username }, logLent),
   });
 
   const onListenerError = (name: string) => (error: Error): void => {
@@ -721,7 +721,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
           },
           leafFor,
           upstreamFor: (host) => ({ host, port: HTTPS_PORT, tls: true }),
-          rewriteForwardedAuthorization: wiredAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform }, connectorLending.proxyRewriter, logLent, { apiBase: `https://${CONNECT_INTERCEPT_HOST}`, log }),
+          rewriteForwardedAuthorization: wiredAuthorizationRewriter(paths, sessionRegistry.identityOf, { fs: realFarmFs, run: realAsyncCredentialPort.runCommand, platform: process.platform, account: os.userInfo().username }, connectorLending.proxyRewriter, logLent, { apiBase: `https://${CONNECT_INTERCEPT_HOST}`, log }),
           isLiveCapability: isLiveToken,
           ...(wantedTransparentPort === undefined || Number.isNaN(wantedTransparentPort) ? {} : { transparentPort: wantedTransparentPort, ...(transparentCapability === undefined ? {} : { transparentCapability }) }),
           limits: CONNECT_LIMITS,
