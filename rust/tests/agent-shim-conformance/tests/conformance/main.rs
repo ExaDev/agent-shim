@@ -259,6 +259,15 @@ fn registered(name: &str) -> bool {
             | "GlobalConfigSchema.accepts"
             | "IdentitySchema.accepts"
             | "aliasLegacyEnv"
+            | "modelIdentity"
+            | "relateModels"
+            | "relateWithAssertions"
+            | "withoutContextMarker"
+            | "namesAModel"
+            | "claudeTierOf"
+            | "claudeNameTier"
+            | "isBareClaudeName"
+            | "tierEnvVariable"
             | "selectMember"
             | "candidateOf"
             | "observationOf"
@@ -1790,6 +1799,76 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             );
             Some(blended.map_or(Value::Null, |price| json!(price)))
         }
+        "modelIdentity" => {
+            let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
+            Some(json!({
+                "vendor": identity.vendor,
+                "family": identity.family,
+                "version": identity.version,
+                "variant": identity.variant,
+                "vendorConflict": identity.vendor_conflict,
+                "familyAndVersion": identity.family_and_version,
+            }))
+        }
+        "relateModels" => Some(json!(
+            agent_shim_core::models::relate_models(args.first()?.as_str()?, args.get(1)?.as_str()?)
+                .word()
+        )),
+        "relateWithAssertions" => {
+            let assertions = args.get(2)?;
+            let same: Vec<Vec<String>> = assertions
+                .get("same")?
+                .as_array()?
+                .iter()
+                .map(|group| {
+                    group
+                        .as_array()?
+                        .iter()
+                        .map(|name| name.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .collect::<Option<_>>()?;
+            let distinct: Vec<(String, String)> = assertions
+                .get("distinct")?
+                .as_array()?
+                .iter()
+                .map(|pair| {
+                    Some((
+                        pair.get(0)?.as_str()?.to_owned(),
+                        pair.get(1)?.as_str()?.to_owned(),
+                    ))
+                })
+                .collect::<Option<_>>()?;
+            Some(json!(
+                agent_shim_core::models::relate_with_assertions(
+                    args.first()?.as_str()?,
+                    args.get(1)?.as_str()?,
+                    &agent_shim_core::models::IdentityAssertions { same, distinct },
+                )
+                .word()
+            ))
+        }
+        "withoutContextMarker" => Some(json!(agent_shim_core::models::without_context_marker(
+            args.first()?.as_str()?
+        ))),
+        "namesAModel" => Some(json!(agent_shim_core::models::names_a_model(
+            args.first()?.as_str()?
+        ))),
+        "claudeTierOf" => Some(
+            agent_shim_core::models::claude_tier_of(args.first()?.as_str()?)
+                .map_or(Value::Null, |tier| json!(tier)),
+        ),
+        "claudeNameTier" => Some(
+            agent_shim_core::models::claude_name_tier(args.first()?.as_str()?)
+                .map_or(Value::Null, |tier| json!(tier)),
+        ),
+        "isBareClaudeName" => Some(json!(agent_shim_core::models::is_bare_claude_name(
+            args.first()?.as_str()?
+        ))),
+        "tierEnvVariable" => Some(
+            agent_shim_core::models::tier_env_variable(args.first()?.as_str()?)
+                .map_or(Value::Null, |name| json!(name)),
+        ),
         "aliasLegacyEnv" => {
             let mut env = text_files(args.first()?)?;
             let aliased = agent_shim_core::legacy::alias_legacy_env(&mut env);

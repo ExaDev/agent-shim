@@ -1,6 +1,7 @@
 import type { CaseTable } from "../../conformance/runner/run.mjs";
 import { cliTable } from "./cli";
 import { configTable } from "./config";
+import { modelsTable } from "./models";
 import { resolveTable } from "./resolve";
 import { rootTable } from "./root";
 import { selectionTable } from "./selection";
@@ -11,6 +12,7 @@ const AREAS: readonly (readonly [string, CaseTable])[] = [
   ["root", rootTable],
   ["cli", cliTable],
   ["config", configTable],
+  ["models", modelsTable],
   ["resolve", resolveTable],
   ["selection", selectionTable],
   ["statusline", statuslineTable],

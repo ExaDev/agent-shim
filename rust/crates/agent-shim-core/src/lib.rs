@@ -29,6 +29,7 @@ pub mod legacy;
 pub mod memory;
 pub mod messages;
 pub mod model_id;
+pub mod models;
 pub mod names;
 pub mod numbers;
 pub mod palette;

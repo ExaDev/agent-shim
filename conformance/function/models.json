@@ -1,0 +1,1995 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/models/identity.ts (modelIdentity as the tests pin them, with the edges they leave out)",
+      "id": "models.identity",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "glm-5.1"
+          ],
+          "expect": {
+            "value": {
+              "family": "glm",
+              "familyAndVersion": "glm-5-1",
+              "variant": "",
+              "vendor": "zai",
+              "vendorConflict": false,
+              "version": "5.1"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "hf:zai-org/GLM-5.1"
+          ],
+          "expect": {
+            "value": {
+              "family": "glm",
+              "familyAndVersion": "glm-5-1",
+              "variant": "",
+              "vendor": "zai",
+              "vendorConflict": false,
+              "version": "5.1"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "GLM-5.1"
+          ],
+          "expect": {
+            "value": {
+              "family": "glm",
+              "familyAndVersion": "glm-5-1",
+              "variant": "",
+              "vendor": "zai",
+              "vendorConflict": false,
+              "version": "5.1"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "MiniMax-M2.7-highspeed"
+          ],
+          "expect": {
+            "value": {
+              "family": "minimax-m",
+              "familyAndVersion": "minimax-m-2-7",
+              "variant": "highspeed",
+              "vendor": "minimax",
+              "vendorConflict": false,
+              "version": "2.7"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "claude-opus-5-5-high"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-opus",
+              "familyAndVersion": "claude-opus-5-5",
+              "variant": "high",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": "5.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "claude-opus-5-5[1m]"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-opus",
+              "familyAndVersion": "claude-opus-5-5",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": "5.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "claude-opus-5.5"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-opus",
+              "familyAndVersion": "claude-opus-5-5",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": "5.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "claude-haiku-4-5-20251001"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-haiku",
+              "familyAndVersion": "claude-haiku-4-5",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": "4.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "claude-haiku-4-5-20251301"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-haiku",
+              "familyAndVersion": "claude-haiku-4-5",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": "4.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "claude-haiku-4-5-20250132"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-haiku",
+              "familyAndVersion": "claude-haiku-4-5",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": "4.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "claude-haiku-4-5-18251001"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-haiku",
+              "familyAndVersion": "claude-haiku-4-5",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": "4.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "gemini-3.8-flash"
+          ],
+          "expect": {
+            "value": {
+              "family": "gemini-flash",
+              "familyAndVersion": "gemini-flash-3-8",
+              "variant": "",
+              "vendor": "google",
+              "vendorConflict": false,
+              "version": "3.8"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "google/claude-opus-5-5"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-opus",
+              "familyAndVersion": "claude-opus-5-5",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": true,
+              "version": "5.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "anthropic/claude-opus-5-5"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-opus",
+              "familyAndVersion": "claude-opus-5-5",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": "5.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "openrouter/free"
+          ],
+          "expect": {
+            "value": {
+              "family": "free",
+              "familyAndVersion": "free",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "openrouter/some-model:free"
+          ],
+          "expect": {
+            "value": {
+              "family": "some-model",
+              "familyAndVersion": "some-model",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "gpt-5.6-sol"
+          ],
+          "expect": {
+            "value": {
+              "family": "gpt",
+              "familyAndVersion": "gpt-5-6",
+              "variant": "sol",
+              "vendor": "openai",
+              "vendorConflict": false,
+              "version": "5.6"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "gpt-5.6-terra"
+          ],
+          "expect": {
+            "value": {
+              "family": "gpt",
+              "familyAndVersion": "gpt-5-6",
+              "variant": "terra",
+              "vendor": "openai",
+              "vendorConflict": false,
+              "version": "5.6"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "xing4.0"
+          ],
+          "expect": {
+            "value": {
+              "family": "xing",
+              "familyAndVersion": "xing-4-0",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": "4.0"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "xing4.0.1x"
+          ],
+          "expect": {
+            "value": {
+              "family": "xing-4.0.1x",
+              "familyAndVersion": "xing-4.0.1x",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "a1.2.3"
+          ],
+          "expect": {
+            "value": {
+              "family": "a",
+              "familyAndVersion": "a-1-2-3",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": "1.2.3"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "a1"
+          ],
+          "expect": {
+            "value": {
+              "family": "a1",
+              "familyAndVersion": "a1",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "a1."
+          ],
+          "expect": {
+            "value": {
+              "family": "a1.",
+              "familyAndVersion": "a1.",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "model_name with spaces"
+          ],
+          "expect": {
+            "value": {
+              "family": "model-name-with-spaces",
+              "familyAndVersion": "model-name-with-spaces",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "  Padded-Name  "
+          ],
+          "expect": {
+            "value": {
+              "family": "padded-name",
+              "familyAndVersion": "padded-name",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "name[1m]"
+          ],
+          "expect": {
+            "value": {
+              "family": "name",
+              "familyAndVersion": "name",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "name[unclosed"
+          ],
+          "expect": {
+            "value": {
+              "family": "name[unclosed",
+              "familyAndVersion": "name[unclosed",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "[1m]"
+          ],
+          "expect": {
+            "value": {
+              "family": "",
+              "familyAndVersion": "",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": {
+              "family": "",
+              "familyAndVersion": "",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "-"
+          ],
+          "expect": {
+            "value": {
+              "family": "",
+              "familyAndVersion": "",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "--a--b--"
+          ],
+          "expect": {
+            "value": {
+              "family": "a-b",
+              "familyAndVersion": "a-b",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "a/b/c/d"
+          ],
+          "expect": {
+            "value": {
+              "family": "d",
+              "familyAndVersion": "d",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "z-ai/glm-5.3"
+          ],
+          "expect": {
+            "value": {
+              "family": "glm",
+              "familyAndVersion": "glm-5-3",
+              "variant": "",
+              "vendor": "zai",
+              "vendorConflict": false,
+              "version": "5.3"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "zai:org/glm-5.3"
+          ],
+          "expect": {
+            "value": {
+              "family": "glm",
+              "familyAndVersion": "glm-5-3",
+              "variant": "",
+              "vendor": "zai",
+              "vendorConflict": false,
+              "version": "5.3"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "deepseek-r1"
+          ],
+          "expect": {
+            "value": {
+              "family": "deepseek-r1",
+              "familyAndVersion": "deepseek-r1",
+              "variant": "",
+              "vendor": "deepseek",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "kimi-k2"
+          ],
+          "expect": {
+            "value": {
+              "family": "kimi-k2",
+              "familyAndVersion": "kimi-k2",
+              "variant": "",
+              "vendor": "moonshot",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "llama-4-scout"
+          ],
+          "expect": {
+            "value": {
+              "family": "llama-4-scout",
+              "familyAndVersion": "llama-4-scout",
+              "variant": "",
+              "vendor": "meta",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "mixtral-8x7b"
+          ],
+          "expect": {
+            "value": {
+              "family": "mixtral-8x7b",
+              "familyAndVersion": "mixtral-8x7b",
+              "variant": "",
+              "vendor": "mistral",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "mistral-large-2"
+          ],
+          "expect": {
+            "value": {
+              "family": "mistral-large-2",
+              "familyAndVersion": "mistral-large-2",
+              "variant": "",
+              "vendor": "mistral",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "qwen3-coder"
+          ],
+          "expect": {
+            "value": {
+              "family": "qwen3-coder",
+              "familyAndVersion": "qwen3-coder",
+              "variant": "",
+              "vendor": "qwen",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "antigravity-pro"
+          ],
+          "expect": {
+            "value": {
+              "family": "antigravity-pro",
+              "familyAndVersion": "antigravity-pro",
+              "variant": "",
+              "vendor": "google",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "claude"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude",
+              "familyAndVersion": "claude",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "5-5"
+          ],
+          "expect": {
+            "value": {
+              "family": "",
+              "familyAndVersion": "-5-5",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": "5.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "5.5"
+          ],
+          "expect": {
+            "value": {
+              "family": "",
+              "familyAndVersion": "-5-5",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": "5.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "gemini-4-argon"
+          ],
+          "expect": {
+            "value": {
+              "family": "gemini-4-argon",
+              "familyAndVersion": "gemini-4-argon",
+              "variant": "",
+              "vendor": "google",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "gpt-5-turbo"
+          ],
+          "expect": {
+            "value": {
+              "family": "gpt-5",
+              "familyAndVersion": "gpt-5",
+              "variant": "turbo",
+              "vendor": "openai",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "x-flash-lite"
+          ],
+          "expect": {
+            "value": {
+              "family": "x-flash-lite",
+              "familyAndVersion": "x-flash-lite",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "claude-3-5-sonnet-20241022"
+          ],
+          "expect": {
+            "value": {
+              "family": "claude-sonnet",
+              "familyAndVersion": "claude-sonnet-3-5",
+              "variant": "",
+              "vendor": "anthropic",
+              "vendorConflict": false,
+              "version": "3.5"
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "İstanbul-model"
+          ],
+          "expect": {
+            "value": {
+              "family": "i̇stanbul-model",
+              "familyAndVersion": "i̇stanbul-model",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        },
+        {
+          "args": [
+            "ΑΣ-model"
+          ],
+          "expect": {
+            "value": {
+              "family": "ας-model",
+              "familyAndVersion": "ας-model",
+              "variant": "",
+              "vendor": "",
+              "vendorConflict": false,
+              "version": ""
+            }
+          },
+          "fn": "modelIdentity"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/models/identity.ts (relateModels as the tests pin them, with the edges they leave out)",
+      "id": "models.relation",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "glm-5.1",
+            "hf:zai-org/GLM-5.1"
+          ],
+          "expect": {
+            "value": "same"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "glm-5.1",
+            "glm-5.3"
+          ],
+          "expect": {
+            "value": "similar"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "glm-5.1",
+            "claude-opus-5-5"
+          ],
+          "expect": {
+            "value": "distinct"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "claude-opus-5-5",
+            "claude-opus-5-5-high"
+          ],
+          "expect": {
+            "value": "similar"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "claude-opus-5-5",
+            "claude-opus-5.5[1m]"
+          ],
+          "expect": {
+            "value": "same"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "claude-opus-5-5-high",
+            "claude-opus-5.5-high"
+          ],
+          "expect": {
+            "value": "same"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "claude-opus-4-6",
+            "claude-opus-5-5"
+          ],
+          "expect": {
+            "value": "similar"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "anthropic/claude-opus-5-5",
+            "google/claude-opus-5-5"
+          ],
+          "expect": {
+            "value": "similar"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "gpt-5.6-sol",
+            "gpt-5.6-terra"
+          ],
+          "expect": {
+            "value": "similar"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "gemini-3.8-flash",
+            "gemini-4-argon"
+          ],
+          "expect": {
+            "value": "distinct"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "glm",
+            "glm-5"
+          ],
+          "expect": {
+            "value": "distinct"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "claude-opus",
+            "glm-opus"
+          ],
+          "expect": {
+            "value": "distinct"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "same",
+            "same"
+          ],
+          "expect": {
+            "value": "same"
+          },
+          "fn": "relateModels"
+        },
+        {
+          "args": [
+            "",
+            ""
+          ],
+          "expect": {
+            "value": "same"
+          },
+          "fn": "relateModels"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/models/identity.ts (relateWithAssertions as the tests pin them, with the edges they leave out)",
+      "id": "models.assertions",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "glm-5.1",
+            "glm-5.1",
+            {
+              "distinct": [],
+              "same": []
+            }
+          ],
+          "expect": {
+            "value": "same"
+          },
+          "fn": "relateWithAssertions"
+        },
+        {
+          "args": [
+            "glm-5.1",
+            "glm-5.2",
+            {
+              "distinct": [],
+              "same": []
+            }
+          ],
+          "expect": {
+            "value": "similar"
+          },
+          "fn": "relateWithAssertions"
+        },
+        {
+          "args": [
+            "glm-5.1",
+            "glm-5.3",
+            {
+              "distinct": [],
+              "same": [
+                [
+                  "glm-5.1",
+                  "glm-5.3"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": "same"
+          },
+          "fn": "relateWithAssertions"
+        },
+        {
+          "args": [
+            "glm-5.1",
+            "hf:zai-org/GLM-5.1",
+            {
+              "distinct": [
+                [
+                  "glm-5.1",
+                  "hf:zai-org/GLM-5.1"
+                ]
+              ],
+              "same": []
+            }
+          ],
+          "expect": {
+            "value": "distinct"
+          },
+          "fn": "relateWithAssertions"
+        },
+        {
+          "args": [
+            "hf:zai-org/GLM-5.1",
+            "glm-5.1",
+            {
+              "distinct": [
+                [
+                  "glm-5.1",
+                  "hf:zai-org/GLM-5.1"
+                ]
+              ],
+              "same": []
+            }
+          ],
+          "expect": {
+            "value": "distinct"
+          },
+          "fn": "relateWithAssertions"
+        },
+        {
+          "args": [
+            "glm-5.1",
+            "hf:zai-org/GLM-5.1",
+            {
+              "distinct": [],
+              "same": [
+                [
+                  "glm-5.1",
+                  "glm-5.3"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": "similar"
+          },
+          "fn": "relateWithAssertions"
+        },
+        {
+          "args": [
+            "glm-5.1",
+            "hf:zai-org/GLM-5.1",
+            {
+              "distinct": [],
+              "same": [
+                [
+                  "glm-5.1",
+                  "hf:zai-org/GLM-5.1"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": "same"
+          },
+          "fn": "relateWithAssertions"
+        },
+        {
+          "args": [
+            "a",
+            "a",
+            {
+              "distinct": [],
+              "same": [
+                [
+                  "a",
+                  "b"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": "same"
+          },
+          "fn": "relateWithAssertions"
+        },
+        {
+          "args": [
+            "glm-5.1",
+            "hf:zai-org/GLM-5.1",
+            {
+              "distinct": [],
+              "same": [
+                [
+                  "hf:zai-org/GLM-5.1",
+                  "other"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": "similar"
+          },
+          "fn": "relateWithAssertions"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/models/identity.ts (withoutContextMarker and namesAModel as the tests pin them, with the edges they leave out)",
+      "id": "models.context-marker",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "glm-5.3[1m]"
+          ],
+          "expect": {
+            "value": "glm-5.3"
+          },
+          "fn": "withoutContextMarker"
+        },
+        {
+          "args": [
+            "glm-5.3[1M]"
+          ],
+          "expect": {
+            "value": "glm-5.3"
+          },
+          "fn": "withoutContextMarker"
+        },
+        {
+          "args": [
+            "glm-5.3"
+          ],
+          "expect": {
+            "value": "glm-5.3"
+          },
+          "fn": "withoutContextMarker"
+        },
+        {
+          "args": [
+            "[1m]"
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "withoutContextMarker"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "withoutContextMarker"
+        },
+        {
+          "args": [
+            "a[1m] "
+          ],
+          "expect": {
+            "value": "a[1m] "
+          },
+          "fn": "withoutContextMarker"
+        },
+        {
+          "args": [
+            "a[1m][1m]"
+          ],
+          "expect": {
+            "value": "a[1m]"
+          },
+          "fn": "withoutContextMarker"
+        },
+        {
+          "args": [
+            "glm"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "namesAModel"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "namesAModel"
+        },
+        {
+          "args": [
+            "  "
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "namesAModel"
+        },
+        {
+          "args": [
+            "[1m]"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "namesAModel"
+        },
+        {
+          "args": [
+            " [1M]"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "namesAModel"
+        },
+        {
+          "args": [
+            "x[1m]"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "namesAModel"
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "namesAModel"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/models/tiers.ts (claudeTierOf, claudeNameTier and isBareClaudeName as the tests pin them, with the edges they leave out)",
+      "id": "models.tiers",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "anthropic/claude-sonnet-5-5"
+          ],
+          "expect": {
+            "value": "sonnet"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "claude-fable-5-1"
+          ],
+          "expect": {
+            "value": "fable"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "claude-haiku-5-5"
+          ],
+          "expect": {
+            "value": "haiku"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "Claude-Opus-5-5"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "claude-opus-5-5[1m]"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "CLAUDE-SONNET-5-5"
+          ],
+          "expect": {
+            "value": "sonnet"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "fable-opus"
+          ],
+          "expect": {
+            "value": "fable"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "gpt-5"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "haiku-opus"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "opus-sonnet"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "sonnet-haiku"
+          ],
+          "expect": {
+            "value": "sonnet"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "opus"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "OPUS"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "opus[1m]"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "OPUS[1M]"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "magnum-opus"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "claude-3-5-haiku-20241022"
+          ],
+          "expect": {
+            "value": "haiku"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "claude"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "claude-"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "claude-opus-5-5[1M]"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "sonnet-5"
+          ],
+          "expect": {
+            "value": "sonnet"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "z/opus"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "claude-haikuopus"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            "claude-opus-haiku"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeTierOf"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "anthropic/claude-sonnet-5-5"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "claude-fable-5-1"
+          ],
+          "expect": {
+            "value": "fable"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "claude-haiku-5-5"
+          ],
+          "expect": {
+            "value": "haiku"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "Claude-Opus-5-5"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "claude-opus-5-5[1m]"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "CLAUDE-SONNET-5-5"
+          ],
+          "expect": {
+            "value": "sonnet"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "fable-opus"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "gpt-5"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "haiku-opus"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "opus-sonnet"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "sonnet-haiku"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "opus"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "OPUS"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "opus[1m]"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "OPUS[1M]"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "magnum-opus"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "claude-3-5-haiku-20241022"
+          ],
+          "expect": {
+            "value": "haiku"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "claude"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "claude-"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "claude-opus-5-5[1M]"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "sonnet-5"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "z/opus"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "claude-haikuopus"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            "claude-opus-haiku"
+          ],
+          "expect": {
+            "value": "opus"
+          },
+          "fn": "claudeNameTier"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "anthropic/claude-sonnet-5-5"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "claude-fable-5-1"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "claude-haiku-5-5"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "Claude-Opus-5-5"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "claude-opus-5-5[1m]"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "CLAUDE-SONNET-5-5"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "fable-opus"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "gpt-5"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "haiku-opus"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "opus-sonnet"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "sonnet-haiku"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "opus"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "OPUS"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "opus[1m]"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "OPUS[1M]"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "magnum-opus"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "claude-3-5-haiku-20241022"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "claude"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "claude-"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "claude-opus-5-5[1M]"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "sonnet-5"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "z/opus"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "claude-haikuopus"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "claude-opus-haiku"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "isBareClaudeName"
+        },
+        {
+          "args": [
+            "fable"
+          ],
+          "expect": {
+            "value": "ANTHROPIC_DEFAULT_FABLE_MODEL"
+          },
+          "fn": "tierEnvVariable"
+        },
+        {
+          "args": [
+            "opus"
+          ],
+          "expect": {
+            "value": "ANTHROPIC_DEFAULT_OPUS_MODEL"
+          },
+          "fn": "tierEnvVariable"
+        },
+        {
+          "args": [
+            "sonnet"
+          ],
+          "expect": {
+            "value": "ANTHROPIC_DEFAULT_SONNET_MODEL"
+          },
+          "fn": "tierEnvVariable"
+        },
+        {
+          "args": [
+            "haiku"
+          ],
+          "expect": {
+            "value": "ANTHROPIC_DEFAULT_HAIKU_MODEL"
+          },
+          "fn": "tierEnvVariable"
+        },
+        {
+          "args": [
+            "other"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "tierEnvVariable"
+        },
+        {
+          "args": [
+            "constructor"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "tierEnvVariable"
+        }
+      ]
+    }
+  ]
+}
