@@ -13,6 +13,9 @@ use crate::embedded;
 /// The environment variable naming the TypeScript executable a call is handed to when it is not answered natively.
 pub const DELEGATE_VARIABLE: &str = "AGENT_SHIM_TS_EXECUTABLE";
 
+/// The environment variable through which the TypeScript side learns which executable to re-enter by, so a daemon it starts runs what is native.
+pub const ENTRY_VARIABLE: &str = "AGENT_SHIM_ENTRY";
+
 /// The process's environment with each `CLAUDE_USE_*` variable also under its `AGENT_SHIM_*` name, unless that is set.
 pub fn environment() -> BTreeMap<String, String> {
     let mut env: BTreeMap<String, String> = std::env::vars_os()
@@ -37,6 +40,13 @@ pub fn invoked_name() -> String {
 /// Whether the binary was invoked as the client's own command, which launches the client under an identity.
 pub fn invoked_as_claude() -> bool {
     is_invoked_as_claude(&invoked_name())
+}
+
+/// The path of this running binary, which the TypeScript side re-enters by.
+fn entry_path() -> OsString {
+    std::env::current_exe()
+        .map(PathBuf::into_os_string)
+        .unwrap_or_default()
 }
 
 /// The TypeScript executable calls are handed to: the one `AGENT_SHIM_TS_EXECUTABLE` names, else the one this build carries, written out under the state root on first use.
@@ -87,6 +97,7 @@ pub fn hand_over(args: &[String], explain: &str) -> ExitCode {
         .args(args)
         .env_clear()
         .envs(environment())
+        .env(ENTRY_VARIABLE, entry_path())
         .exec();
     eprintln!(
         "agent-shim: cannot run {}: {error}",
@@ -108,6 +119,7 @@ pub fn hand_over(args: &[String], explain: &str) -> ExitCode {
         .args(args)
         .env_clear()
         .envs(environment())
+        .env(ENTRY_VARIABLE, entry_path())
         .status()
     {
         Ok(status) => ExitCode::from(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1)),

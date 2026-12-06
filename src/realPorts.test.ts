@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { realAsyncCredentialPort, realCredentialPort, realFarmFs, realFileSize, realReadFileTail, realRunAsyncWithin, realRunningAmong, resolveContentSourcePath, resolveExecutableCandidate, resolveOwnExecutablePath } from "./realPorts";
+import { realAsyncCredentialPort, realCredentialPort, realFarmFs, realFileSize, realReadFileTail, realRunAsyncWithin, realRunningAmong, resolveContentSourcePath, resolveExecutableCandidate, resolveOwnExecutablePath, selfInvocation } from "./realPorts";
 
 /** Owner read and write only: the mode a secret file is written with here. */
 const OWNER_ONLY_PERMISSIONS = 0o600;
@@ -139,6 +139,22 @@ describe("realFarmFs.resolves", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("selfInvocation", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("re-enters through the executable AGENT_SHIM_ENTRY names, with the arguments unchanged", () => {
+    vi.stubEnv("AGENT_SHIM_ENTRY", "/opt/agent-shim/agent-shim");
+    expect(selfInvocation(["__frontdoor-supervisor"])).toEqual({ command: "/opt/agent-shim/agent-shim", args: ["__frontdoor-supervisor"] });
+  });
+
+  it("treats an empty AGENT_SHIM_ENTRY as unset", () => {
+    vi.stubEnv("AGENT_SHIM_ENTRY", "");
+    expect(selfInvocation(["x"]).command).toBe(process.execPath);
   });
 });
 

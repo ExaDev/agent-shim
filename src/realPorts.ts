@@ -652,8 +652,12 @@ function resolveGitRoot(run: RunPort, cwd: string): string | undefined {
   return root === "" ? undefined : root;
 }
 
-/** The argv that re-runs this very executable with `args`: a SEA binary re-execs itself directly, while the npm-published bundle needs its script path for Node to run. */
+/** The argv that re-runs this very executable with `args`: through the native binary that handed this process its call when it names itself in `AGENT_SHIM_ENTRY`, so a daemon started from here runs what is native; else a SEA binary re-execs itself directly, while the npm-published bundle needs its script path for Node to run. */
 export function selfInvocation(args: readonly string[]): { readonly command: string; readonly args: readonly string[] } {
+  const entry = process.env.AGENT_SHIM_ENTRY;
+  if (entry !== undefined && entry !== "") {
+    return { command: entry, args: [...args] };
+  }
   return { command: process.execPath, args: isSea() ? [...args] : [realContentSourcePath(), ...args] };
 }
 

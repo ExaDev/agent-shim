@@ -168,3 +168,31 @@ fn the_clients_own_command_is_handed_over_whole_without_being_parsed() {
         String::from_utf8_lossy(&output.stdout)
     );
 }
+
+#[test]
+fn tells_the_typescript_which_executable_to_re_enter_by() {
+    use std::os::unix::fs::PermissionsExt;
+    let script = std::env::temp_dir().join(format!("agent-shim-entry-{}.sh", std::process::id()));
+    std::fs::write(&script, "#!/bin/sh\necho \"entry: $AGENT_SHIM_ENTRY\"\n")
+        .expect("a script to delegate to");
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))
+        .expect("an executable script");
+    let (code, stdout, _) = run(
+        &["identity", "list"],
+        "",
+        &[
+            ("AGENT_SHIM_ENTRY", "/somewhere/else"),
+            ("AGENT_SHIM_TS_EXECUTABLE", script.to_str().expect("a path")),
+        ],
+    );
+    let _ = std::fs::remove_file(&script);
+    assert_eq!(code, 0);
+    let entry = stdout
+        .trim()
+        .strip_prefix("entry: ")
+        .expect("an entry line");
+    assert!(
+        entry.ends_with("/agent-shim"),
+        "the binary names itself, not what the caller set: {entry}"
+    );
+}
