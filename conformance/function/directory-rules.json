@@ -1,0 +1,1836 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/directoryRulesStore.ts (addDirectoryRule as the tests pin it, with the edges they leave out)",
+      "id": "directory-rules.add",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "rules": []
+            },
+            "/a",
+            {
+              "configProfile": "p"
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "configProfile": "p",
+                "path": "/a"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "p",
+                    "path": "/a"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "addDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": []
+            },
+            "/a",
+            {
+              "identity": "me"
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "identity": "me",
+                "path": "/a"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "identity": "me",
+                    "path": "/a"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "addDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": []
+            },
+            "/a",
+            {
+              "configProfile": "p",
+              "identity": "me"
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "configProfile": "p",
+                "identity": "me",
+                "path": "/a"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "p",
+                    "identity": "me",
+                    "path": "/a"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "addDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": []
+            },
+            "/a",
+            {}
+          ],
+          "expect": {
+            "value": {
+              "refused": "A directory rule must set at least one of --config-profile or --identity."
+            }
+          },
+          "fn": "addDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/work",
+            {
+              "identity": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A directory rule for path \"/work\" already exists. Use `agent-shim rule set` to change it."
+            }
+          },
+          "fn": "addDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/new",
+            {
+              "identity": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "identity": "x",
+                "path": "/new"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "strict",
+                    "identity": "work",
+                    "path": "/work"
+                  },
+                  {
+                    "identity": "home",
+                    "path": "/home"
+                  },
+                  {
+                    "categories": {
+                      "history": false
+                    },
+                    "path": "/lab"
+                  },
+                  {
+                    "identity": "x",
+                    "path": "/new"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "addDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/work",
+            {}
+          ],
+          "expect": {
+            "value": {
+              "refused": "A directory rule must set at least one of --config-profile or --identity."
+            }
+          },
+          "fn": "addDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "launch": {
+                    "provider": "z"
+                  },
+                  "path": "/b"
+                }
+              ]
+            },
+            "/a",
+            {
+              "identity": "me"
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "identity": "me",
+                "path": "/a"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "launch": {
+                      "provider": "z"
+                    },
+                    "path": "/b"
+                  },
+                  {
+                    "identity": "me",
+                    "path": "/a"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "addDirectoryRule"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/directoryRulesStore.ts (updateDirectoryRule as the tests pin it, with the edges they leave out)",
+      "id": "directory-rules.update",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/work",
+            {
+              "configProfile": "other"
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "configProfile": "other",
+                "identity": "work",
+                "path": "/work"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "other",
+                    "identity": "work",
+                    "path": "/work"
+                  },
+                  {
+                    "identity": "home",
+                    "path": "/home"
+                  },
+                  {
+                    "categories": {
+                      "history": false
+                    },
+                    "path": "/lab"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/work",
+            {
+              "configProfile": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "identity": "work",
+                "path": "/work"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "identity": "work",
+                    "path": "/work"
+                  },
+                  {
+                    "identity": "home",
+                    "path": "/home"
+                  },
+                  {
+                    "categories": {
+                      "history": false
+                    },
+                    "path": "/lab"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/work",
+            {
+              "identity": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "configProfile": "strict",
+                "path": "/work"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "strict",
+                    "path": "/work"
+                  },
+                  {
+                    "identity": "home",
+                    "path": "/home"
+                  },
+                  {
+                    "categories": {
+                      "history": false
+                    },
+                    "path": "/lab"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/work",
+            {
+              "configProfile": false,
+              "identity": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A directory rule must set at least one of --config-profile or --identity."
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/home",
+            {
+              "identity": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A directory rule must set at least one of --config-profile or --identity."
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/home",
+            {
+              "configProfile": "p"
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "configProfile": "p",
+                "identity": "home",
+                "path": "/home"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "strict",
+                    "identity": "work",
+                    "path": "/work"
+                  },
+                  {
+                    "configProfile": "p",
+                    "identity": "home",
+                    "path": "/home"
+                  },
+                  {
+                    "categories": {
+                      "history": false
+                    },
+                    "path": "/lab"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/lab",
+            {
+              "identity": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "categories": {
+                  "history": false
+                },
+                "identity": "x",
+                "path": "/lab"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "strict",
+                    "identity": "work",
+                    "path": "/work"
+                  },
+                  {
+                    "identity": "home",
+                    "path": "/home"
+                  },
+                  {
+                    "categories": {
+                      "history": false
+                    },
+                    "identity": "x",
+                    "path": "/lab"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/lab",
+            {}
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "categories": {
+                  "history": false
+                },
+                "path": "/lab"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "strict",
+                    "identity": "work",
+                    "path": "/work"
+                  },
+                  {
+                    "identity": "home",
+                    "path": "/home"
+                  },
+                  {
+                    "categories": {
+                      "history": false
+                    },
+                    "path": "/lab"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/missing",
+            {
+              "identity": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "No directory rule found for path \"/missing\"."
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "launch": {
+                    "provider": "z"
+                  },
+                  "path": "/a"
+                }
+              ]
+            },
+            "/a",
+            {
+              "identity": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "identity": "x",
+                "launch": {
+                  "provider": "z"
+                },
+                "path": "/a"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "identity": "x",
+                    "launch": {
+                      "provider": "z"
+                    },
+                    "path": "/a"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "updateDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "entries": {
+                    "history/x": true
+                  },
+                  "identity": "x",
+                  "path": "/a"
+                }
+              ]
+            },
+            "/a",
+            {
+              "identity": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "rule": {
+                "entries": {
+                  "history/x": true
+                },
+                "path": "/a"
+              },
+              "rules": {
+                "rules": [
+                  {
+                    "entries": {
+                      "history/x": true
+                    },
+                    "path": "/a"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "updateDirectoryRule"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/directoryRulesStore.ts (removeDirectoryRule as the tests pin it, with the edges they leave out)",
+      "id": "directory-rules.remove",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/home"
+          ],
+          "expect": {
+            "value": {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            }
+          },
+          "fn": "removeDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "/missing"
+          ],
+          "expect": {
+            "value": {
+              "refused": "No directory rule found for path \"/missing\"."
+            }
+          },
+          "fn": "removeDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": []
+            },
+            "/a"
+          ],
+          "expect": {
+            "value": {
+              "refused": "No directory rule found for path \"/a\"."
+            }
+          },
+          "fn": "removeDirectoryRule"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "identity": "x",
+                  "path": "/a"
+                }
+              ]
+            },
+            "/a"
+          ],
+          "expect": {
+            "value": {
+              "rules": []
+            }
+          },
+          "fn": "removeDirectoryRule"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/directoryRulesStore.ts (renameIdentityInRules as the tests pin it, with the edges they leave out)",
+      "id": "directory-rules.rename",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "work",
+            "job"
+          ],
+          "expect": {
+            "value": {
+              "renamedAt": [
+                "/work"
+              ],
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "strict",
+                    "identity": "job",
+                    "path": "/work"
+                  },
+                  {
+                    "identity": "home",
+                    "path": "/home"
+                  },
+                  {
+                    "categories": {
+                      "history": false
+                    },
+                    "path": "/lab"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "renameIdentityInRules"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "home",
+            "house"
+          ],
+          "expect": {
+            "value": {
+              "renamedAt": [
+                "/home"
+              ],
+              "rules": {
+                "rules": [
+                  {
+                    "configProfile": "strict",
+                    "identity": "work",
+                    "path": "/work"
+                  },
+                  {
+                    "identity": "house",
+                    "path": "/home"
+                  },
+                  {
+                    "categories": {
+                      "history": false
+                    },
+                    "path": "/lab"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "renameIdentityInRules"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "strict",
+                  "identity": "work",
+                  "path": "/work"
+                },
+                {
+                  "identity": "home",
+                  "path": "/home"
+                },
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "path": "/lab"
+                }
+              ]
+            },
+            "nobody",
+            "x"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "renameIdentityInRules"
+        },
+        {
+          "args": [
+            {
+              "rules": []
+            },
+            "a",
+            "b"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "renameIdentityInRules"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "identity": "work",
+                  "models": {
+                    "distinct": [
+                      [
+                        "acct:work/e",
+                        "z/e"
+                      ]
+                    ],
+                    "families": {
+                      "f": {
+                        "names": [
+                          "acct:work/g",
+                          "z/g"
+                        ]
+                      },
+                      "n": null,
+                      "plain": {
+                        "mode": "ordered"
+                      }
+                    },
+                    "hide": [
+                      "acct:work/a",
+                      "b"
+                    ],
+                    "prices": {
+                      "acct:work/gone": null,
+                      "acct:work/opus": {
+                        "input": 1,
+                        "output": 2
+                      },
+                      "z/glm": {
+                        "input": 1,
+                        "output": 2
+                      }
+                    },
+                    "same": [
+                      [
+                        "acct:work/d",
+                        "z/d"
+                      ],
+                      [
+                        "x/y",
+                        "x/z"
+                      ]
+                    ],
+                    "show": [
+                      "acct:work/c"
+                    ],
+                    "tiers": {
+                      "haiku": "z/h",
+                      "opus": "acct:work/opus",
+                      "sonnet": null
+                    },
+                    "virtual": {
+                      "fast": {
+                        "members": [
+                          "acct:work/opus",
+                          "z/glm",
+                          "acct:home/x"
+                        ],
+                        "mode": "ordered"
+                      },
+                      "gone": null
+                    }
+                  },
+                  "path": "/a"
+                },
+                {
+                  "models": {
+                    "distinct": [
+                      [
+                        "acct:work/e",
+                        "z/e"
+                      ]
+                    ],
+                    "families": {
+                      "f": {
+                        "names": [
+                          "acct:work/g",
+                          "z/g"
+                        ]
+                      },
+                      "n": null,
+                      "plain": {
+                        "mode": "ordered"
+                      }
+                    },
+                    "hide": [
+                      "acct:work/a",
+                      "b"
+                    ],
+                    "prices": {
+                      "acct:work/gone": null,
+                      "acct:work/opus": {
+                        "input": 1,
+                        "output": 2
+                      },
+                      "z/glm": {
+                        "input": 1,
+                        "output": 2
+                      }
+                    },
+                    "same": [
+                      [
+                        "acct:work/d",
+                        "z/d"
+                      ],
+                      [
+                        "x/y",
+                        "x/z"
+                      ]
+                    ],
+                    "show": [
+                      "acct:work/c"
+                    ],
+                    "tiers": {
+                      "haiku": "z/h",
+                      "opus": "acct:work/opus",
+                      "sonnet": null
+                    },
+                    "virtual": {
+                      "fast": {
+                        "members": [
+                          "acct:work/opus",
+                          "z/glm",
+                          "acct:home/x"
+                        ],
+                        "mode": "ordered"
+                      },
+                      "gone": null
+                    }
+                  },
+                  "path": "/b"
+                },
+                {
+                  "identity": "other",
+                  "path": "/c"
+                }
+              ]
+            },
+            "work",
+            "job"
+          ],
+          "expect": {
+            "value": {
+              "renamedAt": [
+                "/a",
+                "/b"
+              ],
+              "rules": {
+                "rules": [
+                  {
+                    "identity": "job",
+                    "models": {
+                      "distinct": [
+                        [
+                          "acct:job/e",
+                          "z/e"
+                        ]
+                      ],
+                      "families": {
+                        "f": {
+                          "names": [
+                            "acct:job/g",
+                            "z/g"
+                          ]
+                        },
+                        "n": null,
+                        "plain": {
+                          "mode": "ordered"
+                        }
+                      },
+                      "hide": [
+                        "acct:job/a",
+                        "b"
+                      ],
+                      "prices": {
+                        "acct:job/gone": null,
+                        "acct:job/opus": {
+                          "input": 1,
+                          "output": 2
+                        },
+                        "z/glm": {
+                          "input": 1,
+                          "output": 2
+                        }
+                      },
+                      "same": [
+                        [
+                          "acct:job/d",
+                          "z/d"
+                        ],
+                        [
+                          "x/y",
+                          "x/z"
+                        ]
+                      ],
+                      "show": [
+                        "acct:job/c"
+                      ],
+                      "tiers": {
+                        "haiku": "z/h",
+                        "opus": "acct:job/opus",
+                        "sonnet": null
+                      },
+                      "virtual": {
+                        "fast": {
+                          "members": [
+                            "acct:job/opus",
+                            "z/glm",
+                            "acct:home/x"
+                          ],
+                          "mode": "ordered"
+                        },
+                        "gone": null
+                      }
+                    },
+                    "path": "/a"
+                  },
+                  {
+                    "models": {
+                      "distinct": [
+                        [
+                          "acct:job/e",
+                          "z/e"
+                        ]
+                      ],
+                      "families": {
+                        "f": {
+                          "names": [
+                            "acct:job/g",
+                            "z/g"
+                          ]
+                        },
+                        "n": null,
+                        "plain": {
+                          "mode": "ordered"
+                        }
+                      },
+                      "hide": [
+                        "acct:job/a",
+                        "b"
+                      ],
+                      "prices": {
+                        "acct:job/gone": null,
+                        "acct:job/opus": {
+                          "input": 1,
+                          "output": 2
+                        },
+                        "z/glm": {
+                          "input": 1,
+                          "output": 2
+                        }
+                      },
+                      "same": [
+                        [
+                          "acct:job/d",
+                          "z/d"
+                        ],
+                        [
+                          "x/y",
+                          "x/z"
+                        ]
+                      ],
+                      "show": [
+                        "acct:job/c"
+                      ],
+                      "tiers": {
+                        "haiku": "z/h",
+                        "opus": "acct:job/opus",
+                        "sonnet": null
+                      },
+                      "virtual": {
+                        "fast": {
+                          "members": [
+                            "acct:job/opus",
+                            "z/glm",
+                            "acct:home/x"
+                          ],
+                          "mode": "ordered"
+                        },
+                        "gone": null
+                      }
+                    },
+                    "path": "/b"
+                  },
+                  {
+                    "identity": "other",
+                    "path": "/c"
+                  }
+                ]
+              }
+            }
+          },
+          "fn": "renameIdentityInRules"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "models": {
+                    "hide": [
+                      "z/work"
+                    ]
+                  },
+                  "path": "/a"
+                }
+              ]
+            },
+            "work",
+            "job"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "renameIdentityInRules"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/modelRefs.ts (renameAccountModelRefs as the tests pin it, with the edges they leave out)",
+      "id": "model-refs.rename",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "distinct": [
+                [
+                  "acct:work/e",
+                  "z/e"
+                ]
+              ],
+              "families": {
+                "f": {
+                  "names": [
+                    "acct:work/g",
+                    "z/g"
+                  ]
+                },
+                "n": null,
+                "plain": {
+                  "mode": "ordered"
+                }
+              },
+              "hide": [
+                "acct:work/a",
+                "b"
+              ],
+              "prices": {
+                "acct:work/gone": null,
+                "acct:work/opus": {
+                  "input": 1,
+                  "output": 2
+                },
+                "z/glm": {
+                  "input": 1,
+                  "output": 2
+                }
+              },
+              "same": [
+                [
+                  "acct:work/d",
+                  "z/d"
+                ],
+                [
+                  "x/y",
+                  "x/z"
+                ]
+              ],
+              "show": [
+                "acct:work/c"
+              ],
+              "tiers": {
+                "haiku": "z/h",
+                "opus": "acct:work/opus",
+                "sonnet": null
+              },
+              "virtual": {
+                "fast": {
+                  "members": [
+                    "acct:work/opus",
+                    "z/glm",
+                    "acct:home/x"
+                  ],
+                  "mode": "ordered"
+                },
+                "gone": null
+              }
+            },
+            "work",
+            "job"
+          ],
+          "expect": {
+            "value": {
+              "distinct": [
+                [
+                  "acct:job/e",
+                  "z/e"
+                ]
+              ],
+              "families": {
+                "f": {
+                  "names": [
+                    "acct:job/g",
+                    "z/g"
+                  ]
+                },
+                "n": null,
+                "plain": {
+                  "mode": "ordered"
+                }
+              },
+              "hide": [
+                "acct:job/a",
+                "b"
+              ],
+              "prices": {
+                "acct:job/gone": null,
+                "acct:job/opus": {
+                  "input": 1,
+                  "output": 2
+                },
+                "z/glm": {
+                  "input": 1,
+                  "output": 2
+                }
+              },
+              "same": [
+                [
+                  "acct:job/d",
+                  "z/d"
+                ],
+                [
+                  "x/y",
+                  "x/z"
+                ]
+              ],
+              "show": [
+                "acct:job/c"
+              ],
+              "tiers": {
+                "haiku": "z/h",
+                "opus": "acct:job/opus",
+                "sonnet": null
+              },
+              "virtual": {
+                "fast": {
+                  "members": [
+                    "acct:job/opus",
+                    "z/glm",
+                    "acct:home/x"
+                  ],
+                  "mode": "ordered"
+                },
+                "gone": null
+              }
+            }
+          },
+          "fn": "renameAccountModelRefs"
+        },
+        {
+          "args": [
+            {
+              "distinct": [
+                [
+                  "acct:work/e",
+                  "z/e"
+                ]
+              ],
+              "families": {
+                "f": {
+                  "names": [
+                    "acct:work/g",
+                    "z/g"
+                  ]
+                },
+                "n": null,
+                "plain": {
+                  "mode": "ordered"
+                }
+              },
+              "hide": [
+                "acct:work/a",
+                "b"
+              ],
+              "prices": {
+                "acct:work/gone": null,
+                "acct:work/opus": {
+                  "input": 1,
+                  "output": 2
+                },
+                "z/glm": {
+                  "input": 1,
+                  "output": 2
+                }
+              },
+              "same": [
+                [
+                  "acct:work/d",
+                  "z/d"
+                ],
+                [
+                  "x/y",
+                  "x/z"
+                ]
+              ],
+              "show": [
+                "acct:work/c"
+              ],
+              "tiers": {
+                "haiku": "z/h",
+                "opus": "acct:work/opus",
+                "sonnet": null
+              },
+              "virtual": {
+                "fast": {
+                  "members": [
+                    "acct:work/opus",
+                    "z/glm",
+                    "acct:home/x"
+                  ],
+                  "mode": "ordered"
+                },
+                "gone": null
+              }
+            },
+            "home",
+            "house"
+          ],
+          "expect": {
+            "value": {
+              "distinct": [
+                [
+                  "acct:work/e",
+                  "z/e"
+                ]
+              ],
+              "families": {
+                "f": {
+                  "names": [
+                    "acct:work/g",
+                    "z/g"
+                  ]
+                },
+                "n": null,
+                "plain": {
+                  "mode": "ordered"
+                }
+              },
+              "hide": [
+                "acct:work/a",
+                "b"
+              ],
+              "prices": {
+                "acct:work/gone": null,
+                "acct:work/opus": {
+                  "input": 1,
+                  "output": 2
+                },
+                "z/glm": {
+                  "input": 1,
+                  "output": 2
+                }
+              },
+              "same": [
+                [
+                  "acct:work/d",
+                  "z/d"
+                ],
+                [
+                  "x/y",
+                  "x/z"
+                ]
+              ],
+              "show": [
+                "acct:work/c"
+              ],
+              "tiers": {
+                "haiku": "z/h",
+                "opus": "acct:work/opus",
+                "sonnet": null
+              },
+              "virtual": {
+                "fast": {
+                  "members": [
+                    "acct:work/opus",
+                    "z/glm",
+                    "acct:house/x"
+                  ],
+                  "mode": "ordered"
+                },
+                "gone": null
+              }
+            }
+          },
+          "fn": "renameAccountModelRefs"
+        },
+        {
+          "args": [
+            {
+              "distinct": [
+                [
+                  "acct:work/e",
+                  "z/e"
+                ]
+              ],
+              "families": {
+                "f": {
+                  "names": [
+                    "acct:work/g",
+                    "z/g"
+                  ]
+                },
+                "n": null,
+                "plain": {
+                  "mode": "ordered"
+                }
+              },
+              "hide": [
+                "acct:work/a",
+                "b"
+              ],
+              "prices": {
+                "acct:work/gone": null,
+                "acct:work/opus": {
+                  "input": 1,
+                  "output": 2
+                },
+                "z/glm": {
+                  "input": 1,
+                  "output": 2
+                }
+              },
+              "same": [
+                [
+                  "acct:work/d",
+                  "z/d"
+                ],
+                [
+                  "x/y",
+                  "x/z"
+                ]
+              ],
+              "show": [
+                "acct:work/c"
+              ],
+              "tiers": {
+                "haiku": "z/h",
+                "opus": "acct:work/opus",
+                "sonnet": null
+              },
+              "virtual": {
+                "fast": {
+                  "members": [
+                    "acct:work/opus",
+                    "z/glm",
+                    "acct:home/x"
+                  ],
+                  "mode": "ordered"
+                },
+                "gone": null
+              }
+            },
+            "nobody",
+            "x"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "renameAccountModelRefs"
+        },
+        {
+          "args": [
+            {},
+            "a",
+            "b"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "renameAccountModelRefs"
+        },
+        {
+          "args": [
+            {
+              "hide": [
+                "acct:work"
+              ],
+              "show": [
+                "acct:work/"
+              ]
+            },
+            "work",
+            "job"
+          ],
+          "expect": {
+            "value": {
+              "hide": [
+                "acct:work"
+              ],
+              "show": [
+                "acct:job/"
+              ]
+            }
+          },
+          "fn": "renameAccountModelRefs"
+        },
+        {
+          "args": [
+            {
+              "hide": [
+                "acct:work/x",
+                "acct:job/x"
+              ]
+            },
+            "work",
+            "job"
+          ],
+          "expect": {
+            "value": {
+              "hide": [
+                "acct:job/x",
+                "acct:job/x"
+              ]
+            }
+          },
+          "fn": "renameAccountModelRefs"
+        },
+        {
+          "args": [
+            {
+              "hide": [
+                "acct:ab/x"
+              ]
+            },
+            "a",
+            "c"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "renameAccountModelRefs"
+        },
+        {
+          "args": [
+            {
+              "hide": [
+                "acct:work/x"
+              ],
+              "pickerLabelSpaces": true
+            },
+            "work",
+            "job"
+          ],
+          "expect": {
+            "value": {
+              "hide": [
+                "acct:job/x"
+              ],
+              "pickerLabelSpaces": true
+            }
+          },
+          "fn": "renameAccountModelRefs"
+        }
+      ]
+    }
+  ]
+}

@@ -51,6 +51,13 @@
         "ts": []
       }
     },
+    "function/directory-rules.json": {
+      "cases": 5,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/elapsed-window.json": {
       "cases": 13,
       "skip": {

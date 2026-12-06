@@ -266,6 +266,11 @@ fn registered(name: &str) -> bool {
             | "isPoolChange"
             | "renameIdentityInPools"
             | "isPoolName"
+            | "addDirectoryRule"
+            | "updateDirectoryRule"
+            | "removeDirectoryRule"
+            | "renameIdentityInRules"
+            | "renameAccountModelRefs"
             | "readIdentityRecords"
             | "duplicateIdentityNames"
             | "identityIdIn"
@@ -2018,6 +2023,62 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "isPoolName" => Some(json!(agent_shim_core::config_schema::is_pool_name(
             args.first()?.as_str()?
         ))),
+        "addDirectoryRule" => {
+            let options = args.get(2)?;
+            Some(edit_json(
+                agent_shim_core::directory_rules::add_directory_rule(
+                    args.first()?,
+                    args.get(1)?.as_str()?,
+                    options.get("configProfile").and_then(Value::as_str),
+                    options.get("identity").and_then(Value::as_str),
+                ),
+            ))
+        }
+        "updateDirectoryRule" => {
+            use agent_shim_core::directory_rules::Change;
+            let options = args.get(2)?;
+            let change = |field: &str| match options.get(field) {
+                Some(Value::String(value)) => Some(Change::Set(value.as_str())),
+                Some(Value::Bool(false)) => Some(Change::Clear),
+                _ => None,
+            };
+            Some(edit_json(
+                agent_shim_core::directory_rules::update_directory_rule(
+                    args.first()?,
+                    args.get(1)?.as_str()?,
+                    change("configProfile"),
+                    change("identity"),
+                ),
+            ))
+        }
+        "removeDirectoryRule" => Some(
+            match agent_shim_core::directory_rules::remove_directory_rule(
+                args.first()?,
+                args.get(1)?.as_str()?,
+            ) {
+                Ok(rules) => rules,
+                Err(refusal) => json!({ "refused": refusal }),
+            },
+        ),
+        "renameIdentityInRules" => Some(
+            agent_shim_core::directory_rules::rename_identity_in_rules(
+                args.first()?,
+                args.get(1)?.as_str()?,
+                args.get(2)?.as_str()?,
+            )
+            .map_or(
+                Value::Null,
+                |(rules, renamed_at)| json!({ "rules": rules, "renamedAt": renamed_at }),
+            ),
+        ),
+        "renameAccountModelRefs" => Some(
+            agent_shim_core::model_refs::rename_account_model_refs(
+                args.first()?,
+                args.get(1)?.as_str()?,
+                args.get(2)?.as_str()?,
+            )
+            .unwrap_or(Value::Null),
+        ),
         "modelIdentity" => {
             let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
             Some(json!({
@@ -3053,6 +3114,14 @@ fn pool_entries(value: &Value) -> Vec<(String, Value)> {
         .flatten()
         .map(|(name, pool)| (name.clone(), pool.clone()))
         .collect()
+}
+
+/// A rules edit as JSON: `{ rules, rule }` when it worked, `{ refused }` with the text when it did not.
+fn edit_json(edit: Result<(Value, Value), String>) -> Value {
+    match edit {
+        Ok((rules, rule)) => json!({ "rules": rules, "rule": rule }),
+        Err(refusal) => json!({ "refused": refusal }),
+    }
 }
 
 /// A list of text a case gives.

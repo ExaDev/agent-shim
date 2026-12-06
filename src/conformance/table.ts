@@ -1,6 +1,7 @@
 import type { CaseTable } from "../../conformance/runner/run.mjs";
 import { cliTable } from "./cli";
 import { configTable } from "./config";
+import { directoryRulesTable } from "./directoryRules";
 import { identityRecordsTable } from "./identityRecords";
 import { modelsTable } from "./models";
 import { poolsTable } from "./pools";
@@ -14,6 +15,7 @@ const AREAS: readonly (readonly [string, CaseTable])[] = [
   ["root", rootTable],
   ["cli", cliTable],
   ["config", configTable],
+  ["directoryRules", directoryRulesTable],
   ["identityRecords", identityRecordsTable],
   ["models", modelsTable],
   ["pools", poolsTable],

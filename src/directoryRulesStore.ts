@@ -61,16 +61,21 @@ export interface AddDirectoryRuleOptions {
  * Adds a new directory rule for `rulePath`. Throws `DirectoryRuleAlreadyExistsError` when a rule for that exact path already exists (`updateDirectoryRule` changes one), and `DirectoryRuleMissingTargetError` when neither `configProfile` nor `identity` is given, since a rule that pins neither would do nothing.
  */
 export function addDirectoryRule(paths: LayoutPaths, rulePath: string, options: AddDirectoryRuleOptions): DirectoryRule {
+  const { rules, rule } = withAddedRule(readDirectoryRules(paths), rulePath, options);
+  writeDirectoryRules(paths, rules);
+  return rule;
+}
+
+/** The rules with a new rule for `rulePath` added at the end, and that rule: `addDirectoryRule` without the files. */
+export function withAddedRule(current: DirectoryRules, rulePath: string, options: AddDirectoryRuleOptions): { readonly rules: DirectoryRules; readonly rule: DirectoryRule } {
   if (options.configProfile === undefined && options.identity === undefined) {
     throw new DirectoryRuleMissingTargetError();
   }
-  const current = readDirectoryRules(paths);
   if (current.rules.some((rule) => rule.path === rulePath)) {
     throw new DirectoryRuleAlreadyExistsError(rulePath);
   }
   const created = buildNewRule(rulePath, options);
-  writeDirectoryRules(paths, { ...current, rules: [...current.rules, created] });
-  return created;
+  return { rules: { ...current, rules: [...current.rules, created] }, rule: created };
 }
 
 /** The fields `updateDirectoryRule` changes. A value of `false` removes that field from the rule. */
@@ -94,7 +99,13 @@ function ruleHasEffect(rule: DirectoryRule): boolean {
  * Updates the existing directory rule for `rulePath` in place, keeping its position in the file and every field not named. Throws `DirectoryRuleNotFoundError` when no rule matches that exact path, and `DirectoryRuleMissingTargetError` when the update would leave a rule that does nothing (remove it with `removeDirectoryRule` instead).
  */
 export function updateDirectoryRule(paths: LayoutPaths, rulePath: string, options: UpdateDirectoryRuleOptions): DirectoryRule {
-  const current = readDirectoryRules(paths);
+  const { rules, rule } = withUpdatedRule(readDirectoryRules(paths), rulePath, options);
+  writeDirectoryRules(paths, rules);
+  return rule;
+}
+
+/** The rules with the rule for `rulePath` updated in place, and that rule: `updateDirectoryRule` without the files. */
+export function withUpdatedRule(current: DirectoryRules, rulePath: string, options: UpdateDirectoryRuleOptions): { readonly rules: DirectoryRules; readonly rule: DirectoryRule } {
   const index = current.rules.findIndex((rule) => rule.path === rulePath);
   const existing = index === -1 ? undefined : current.rules[index];
   if (existing === undefined) {
@@ -113,8 +124,7 @@ export function updateDirectoryRule(paths: LayoutPaths, rulePath: string, option
   }
   const nextRules = [...current.rules];
   nextRules[index] = updated;
-  writeDirectoryRules(paths, { ...current, rules: nextRules });
-  return updated;
+  return { rules: { ...current, rules: nextRules }, rule: updated };
 }
 
 function buildNewRule(rulePath: string, options: AddDirectoryRuleOptions): DirectoryRule {
@@ -127,12 +137,16 @@ function buildNewRule(rulePath: string, options: AddDirectoryRuleOptions): Direc
 
 /** Removes the directory rule for `rulePath`. Throws `DirectoryRuleNotFoundError` when no rule matches that exact path. */
 export function removeDirectoryRule(paths: LayoutPaths, rulePath: string): void {
-  const current = readDirectoryRules(paths);
+  writeDirectoryRules(paths, withoutRule(readDirectoryRules(paths), rulePath));
+}
+
+/** The rules without the rule for `rulePath`: `removeDirectoryRule` without the files. */
+export function withoutRule(current: DirectoryRules, rulePath: string): DirectoryRules {
   const nextRules = current.rules.filter((rule) => rule.path !== rulePath);
   if (nextRules.length === current.rules.length) {
     throw new DirectoryRuleNotFoundError(rulePath);
   }
-  writeDirectoryRules(paths, { ...current, rules: nextRules });
+  return { ...current, rules: nextRules };
 }
 
 /** Throws when `selector` names an identity or pool that does not exist, since pinning a path to a selector nothing can load would only fail at the next launch there. A `pool:<name>` selector is checked against the pool table, anything else against the identities. */
