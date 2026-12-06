@@ -1,0 +1,3184 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/providersStore.ts (addProviderCandidate as the tests pin it, with the edges they leave out)",
+      "id": "provider-edits.add",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "displayName": "Z",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "connectTimeoutMs": 2000,
+              "displayName": "Z",
+              "env": {
+                "A": "1"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ],
+              "target": "apiKey",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1"
+              },
+              "pickerModels": [
+                {
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "displayName": "Z",
+              "env": {},
+              "pickerModels": [],
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "Z",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "An http provider needs --base-url."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "C",
+              "kind": "codex",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5"
+              },
+              "displayName": "C",
+              "kind": "codex",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "codex": {
+                "defaultModel": "gpt-5"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {},
+              "displayName": "C",
+              "kind": "codex",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "models": {}
+              },
+              "displayName": "C",
+              "kind": "codex",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://x.example.com",
+              "displayName": "C",
+              "kind": "codex",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A codex provider has no base URL: the launcher points its sessions at the front-door daemon. Drop --base-url."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://x.example.com"
+              },
+              "displayName": "C",
+              "kind": "codex",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A model catalogue applies only to an http provider."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "connectTimeoutMs": 5,
+              "displayName": "C",
+              "kind": "codex",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A connect timeout applies only to an http provider, the one kind that dials a base URL."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "C",
+              "kind": "codex",
+              "serverTools": "drop",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "The server-tools setting applies only to an http provider."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "C",
+              "kind": "codex",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ],
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "The tool-references setting applies only to an http provider."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "mode": "cloud"
+              },
+              "displayName": "C",
+              "kind": "codex",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Antigravity settings apply only to an antigravity provider (--kind antigravity)."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "mode": "local"
+              },
+              "displayName": "A",
+              "kind": "antigravity",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "antigravity": {
+                "mode": "local"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {},
+              "displayName": "A",
+              "kind": "antigravity",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://x.example.com",
+              "displayName": "A",
+              "kind": "antigravity",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "An antigravity provider has no base URL: the launcher points its sessions at the front-door daemon. Drop --base-url."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "effort": "high"
+              },
+              "displayName": "A",
+              "kind": "antigravity",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Codex settings apply only to a codex provider (--kind codex)."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "codex": {
+                "defaultModel": "x"
+              },
+              "displayName": "Z",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Codex settings apply only to a codex provider (--kind codex)."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "defaultModel": "x"
+              },
+              "baseUrl": "https://api.example.com",
+              "displayName": "Z",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Antigravity settings apply only to an antigravity provider (--kind antigravity)."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router",
+              "sources": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "displayName": "R",
+              "kind": "router"
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router",
+              "sources": [
+                {
+                  "env": "Z_KEY"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A router provider has no credential, env or picker models of its own: the models block's targets carry their own."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router",
+              "sources": [],
+              "target": "bearer"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A router provider has no credential, env or picker models of its own: the models block's targets carry their own."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "env": {
+                "A": "1"
+              },
+              "kind": "router",
+              "sources": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A router provider has no credential, env or picker models of its own: the models block's targets carry their own."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router",
+              "pickerModels": [
+                {
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "sources": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A router provider has no credential, env or picker models of its own: the models block's targets carry their own."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://x.example.com",
+              "displayName": "R",
+              "kind": "router",
+              "sources": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "A router provider has no base URL: it resolves each request's model name through the models block. Drop --base-url."
+            }
+          },
+          "fn": "addProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://x.example.com"
+              },
+              "displayName": "R",
+              "kind": "router",
+              "sources": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "displayName": "R",
+              "kind": "router"
+            }
+          },
+          "fn": "addProviderCandidate"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/providersStore.ts (updateProviderCandidate on an http provider as the tests pin it, with the edges they leave out)",
+      "id": "provider-edits.update-http",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            },
+            "z",
+            {}
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            },
+            "z",
+            {
+              "displayName": "New"
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "New"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            },
+            "z",
+            {
+              "baseUrl": "https://other.example.com"
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://other.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            },
+            "z",
+            {
+              "sources": [
+                {
+                  "env": "OTHER"
+                },
+                {
+                  "file": "/tmp/x"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "OTHER"
+                  },
+                  {
+                    "file": "/tmp/x"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            },
+            "z",
+            {
+              "target": "apiKey"
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "target": "bearer"
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "cache": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "cache": {
+                "store": "file"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "store": "file"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "env": {
+                "B": "3",
+                "C": "4"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "3",
+                "C": "4"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "unsetEnv": [
+                "A",
+                "B"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "env": {
+                "C": "4"
+              },
+              "unsetEnv": [
+                "A"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "B": "2",
+                "C": "4"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "unsetEnv": [
+                "nothing"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "pickerModels": [
+                {
+                  "label": "Changed",
+                  "model": "m2",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Three",
+                  "model": "m3",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Changed",
+                  "model": "m2",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Three",
+                  "model": "m3",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "unsetPickerModels": [
+                "m1",
+                "m2"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "pickerModels": [
+                {
+                  "label": "Back",
+                  "model": "m1",
+                  "tier": "sonnet"
+                }
+              ],
+              "unsetPickerModels": [
+                "m1"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            },
+            "z",
+            {
+              "pickerModels": [
+                {
+                  "label": "A",
+                  "model": "a",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "A2",
+                  "model": "a",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z",
+              "pickerModels": [
+                {
+                  "label": "A2",
+                  "model": "a",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "catalogue": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/other"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/other"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "connectTimeoutMs": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "connectTimeoutMs": 9000
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 9000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "serverTools": "forward",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "forward",
+              "toolReferences": "text"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "codex": {
+                "defaultModel": "x"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not a codex provider; codex settings apply only to a codex provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "antigravity": {
+                "mode": "cloud"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not an antigravity provider; antigravity settings apply only to an antigravity provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            },
+            "z",
+            {
+              "codex": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "baseUrl": "https://api.example.com",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 3000,
+              "credential": {
+                "cache": {
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "B": "2"
+              },
+              "pickerModels": [
+                {
+                  "label": "One",
+                  "model": "m1",
+                  "tier": "sonnet"
+                },
+                {
+                  "label": "Two",
+                  "model": "m2",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/providersStore.ts (updateProviderCandidate on codex, antigravity and router providers as the tests pin it, with the edges they leave out)",
+      "id": "provider-edits.update-other",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {}
+          ],
+          "expect": {
+            "value": {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "codex": {
+                "effort": "high"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "effort": "high",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "codex": {
+                "models": {
+                  "haiku": "d",
+                  "sonnet": "c"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "haiku": "d",
+                  "opus": "a",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "codex": {
+                "models": {
+                  "opus": "a"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "codex": {
+                "models": {
+                  "opus": "a"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "codex": {
+                "models": {
+                  "opus": "a"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "baseUrl": "https://x.example.com"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is a codex provider, which has no base URL."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "connectTimeoutMs": 5
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not an http provider; a connect timeout applies only to an http provider, the one kind that dials a base URL."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://x.example.com"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not an http provider; a model catalogue applies only to an http provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "catalogue": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "serverTools": "drop"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not an http provider; the server-tools setting applies only to an http provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not an http provider; the tool-references setting applies only to an http provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "gpt-5",
+                "models": {
+                  "opus": "a",
+                  "sonnet": "b"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex"
+            },
+            "z",
+            {
+              "antigravity": {
+                "mode": "cloud"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not an antigravity provider; antigravity settings apply only to an antigravity provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "mode": "cloud",
+                "models": {
+                  "opus": "x"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            },
+            "z",
+            {}
+          ],
+          "expect": {
+            "value": {
+              "antigravity": {
+                "mode": "cloud",
+                "models": {
+                  "opus": "x"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "mode": "cloud",
+                "models": {
+                  "opus": "x"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            },
+            "z",
+            {
+              "antigravity": {
+                "mode": "local",
+                "models": {
+                  "sonnet": "y"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "antigravity": {
+                "mode": "local",
+                "models": {
+                  "opus": "x",
+                  "sonnet": "y"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "mode": "cloud",
+                "models": {
+                  "opus": "x"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            },
+            "z",
+            {
+              "baseUrl": "https://x.example.com"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is an antigravity provider, which has no base URL."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "mode": "cloud",
+                "models": {
+                  "opus": "x"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            },
+            "z",
+            {
+              "codex": {
+                "effort": "low"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not a codex provider; codex settings apply only to a codex provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router"
+            },
+            "z",
+            {}
+          ],
+          "expect": {
+            "value": {
+              "kind": "router"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router"
+            },
+            "z",
+            {
+              "displayName": "R2"
+            }
+          ],
+          "expect": {
+            "value": {
+              "displayName": "R2",
+              "kind": "router"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router"
+            },
+            "z",
+            {
+              "env": {
+                "A": "1"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "env": {
+                "A": "1"
+              },
+              "kind": "router"
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router"
+            },
+            "z",
+            {
+              "pickerModels": [
+                {
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "kind": "router",
+              "pickerModels": [
+                {
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router"
+            },
+            "z",
+            {
+              "serverTools": "drop"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not an http provider; the server-tools setting applies only to an http provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router"
+            },
+            "z",
+            {
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not an http provider; the tool-references setting applies only to an http provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router"
+            },
+            "z",
+            {
+              "connectTimeoutMs": 4
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not an http provider; a connect timeout applies only to an http provider, the one kind that dials a base URL."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router"
+            },
+            "z",
+            {
+              "codex": {
+                "effort": "low"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "Provider \"z\" is not a codex provider; codex settings apply only to a codex provider."
+            }
+          },
+          "fn": "updateProviderCandidate"
+        }
+      ]
+    }
+  ]
+}

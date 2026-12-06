@@ -6,6 +6,7 @@ import { identityRecordsTable } from "./identityRecords";
 import { modelsTable } from "./models";
 import { poolsTable } from "./pools";
 import { profileEditsTable } from "./profileEdits";
+import { providerEditsTable } from "./providerEdits";
 import { providerFilesTable } from "./providerFiles";
 import { resolveTable } from "./resolve";
 import { rootTable } from "./root";
@@ -22,6 +23,7 @@ const AREAS: readonly (readonly [string, CaseTable])[] = [
   ["models", modelsTable],
   ["pools", poolsTable],
   ["profileEdits", profileEditsTable],
+  ["providerEdits", providerEditsTable],
   ["providerFiles", providerFilesTable],
   ["resolve", resolveTable],
   ["selection", selectionTable],

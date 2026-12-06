@@ -260,6 +260,8 @@ fn registered(name: &str) -> bool {
             | "IdentitySchema.accepts"
             | "aliasLegacyEnv"
             | "modelIdentity"
+            | "addProviderCandidate"
+            | "updateProviderCandidate"
             | "profileCategories"
             | "profileEntries"
             | "profileLaunch"
@@ -2124,6 +2126,22 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         "listProviderNames" => Some(json!(agent_shim_core::provider_files::provider_names(
             &string_list(args.first()?)?
         ))),
+        "addProviderCandidate" => Some(
+            match agent_shim_core::provider_edits::add_provider_candidate(args.first()?) {
+                Ok(candidate) => candidate,
+                Err(refusal) => json!({ "refused": refusal }),
+            },
+        ),
+        "updateProviderCandidate" => Some(
+            match agent_shim_core::provider_edits::update_provider_candidate(
+                args.first()?,
+                args.get(1)?.as_str()?,
+                args.get(2)?,
+            ) {
+                Ok(candidate) => candidate,
+                Err(refusal) => json!({ "refused": refusal }),
+            },
+        ),
         "modelIdentity" => {
             let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
             Some(json!({

@@ -46,6 +46,7 @@ pub mod pools;
 pub mod ports;
 pub mod profile_edits;
 pub mod project_path;
+pub mod provider_edits;
 pub mod provider_files;
 pub mod proxy_bypass;
 pub mod reader;

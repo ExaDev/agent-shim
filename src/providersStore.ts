@@ -319,6 +319,16 @@ export function addProvider(paths: LayoutPaths, name: string, input: AddProvider
   }
   requireNewProviderName(name);
   requireUnreservedProviderName(name);
+  const parsed = ProviderSchema.safeParse(addProviderCandidate(input));
+  if (!parsed.success) {
+    throw new ConfigValidationError(providerJsonPath(paths, name), parsed.error.issues);
+  }
+  writeJsonAtomic(providerJsonPath(paths, name), parsed.data);
+  return parsed.data;
+}
+
+/** The definition `addProvider` validates and writes for `input`, or the `ProviderKindMismatchError` an option that does not fit the provider's kind raises. */
+export function addProviderCandidate(input: AddProviderInput): unknown {
   const kind = input.kind ?? "http";
   if (kind === "codex" && input.baseUrl !== undefined) {
     throw new ProviderKindMismatchError("A codex provider has no base URL: the launcher points its sessions at the front-door daemon. Drop --base-url.");
@@ -359,20 +369,13 @@ export function addProvider(paths: LayoutPaths, name: string, input: AddProvider
     ...(input.env === undefined || Object.keys(input.env).length === 0 ? {} : { env: input.env }),
     ...(input.pickerModels === undefined || input.pickerModels.length === 0 ? {} : { pickerModels: input.pickerModels }),
   };
-  const parsed = ProviderSchema.safeParse(
-    kind === "router"
+  return kind === "router"
       ? { kind, displayName: input.displayName }
       : kind === "codex"
       ? { kind, ...shared, ...(isEmptyCodexConfig(input.codex) ? {} : { codex: input.codex }) }
       : kind === "antigravity"
       ? { kind, ...shared, ...(isEmptyAntigravityConfig(input.antigravity) ? {} : { antigravity: input.antigravity }) }
-      : { ...shared, baseUrl: input.baseUrl, ...(input.connectTimeoutMs === undefined ? {} : { connectTimeoutMs: input.connectTimeoutMs }), ...(input.catalogue === undefined ? {} : { catalogue: input.catalogue }), ...(input.serverTools === undefined ? {} : { serverTools: input.serverTools }), ...(input.toolReferences === undefined ? {} : { toolReferences: input.toolReferences }) },
-  );
-  if (!parsed.success) {
-    throw new ConfigValidationError(providerJsonPath(paths, name), parsed.error.issues);
-  }
-  writeJsonAtomic(providerJsonPath(paths, name), parsed.data);
-  return parsed.data;
+      : { ...shared, baseUrl: input.baseUrl, ...(input.connectTimeoutMs === undefined ? {} : { connectTimeoutMs: input.connectTimeoutMs }), ...(input.catalogue === undefined ? {} : { catalogue: input.catalogue }), ...(input.serverTools === undefined ? {} : { serverTools: input.serverTools }), ...(input.toolReferences === undefined ? {} : { toolReferences: input.toolReferences }) };
 }
 
 /**
@@ -413,6 +416,16 @@ export function updateProvider(paths: LayoutPaths, name: string, input: UpdatePr
   if (existing === undefined) {
     throw new ProviderNotFoundError(name);
   }
+  const parsed = ProviderSchema.safeParse(updateProviderCandidate(existing, name, input));
+  if (!parsed.success) {
+    throw new ConfigValidationError(providerJsonPath(paths, name), parsed.error.issues);
+  }
+  writeJsonAtomic(providerJsonPath(paths, name), parsed.data);
+  return parsed.data;
+}
+
+/** The definition `updateProvider` validates and writes for `existing` changed by `input`, or the `ProviderKindMismatchError` an option that does not fit the provider's kind raises. */
+export function updateProviderCandidate(existing: Provider, name: string, input: UpdateProviderInput): unknown {
   const unset = new Set(input.unsetEnv);
   const existingEnv = isRouterProvider(existing) ? {} : existing.env;
   const env = Object.fromEntries(Object.entries({ ...existingEnv, ...input.env }).filter(([key]) => !unset.has(key)));
@@ -486,12 +499,7 @@ export function updateProvider(paths: LayoutPaths, name: string, input: UpdatePr
     const connectTimeoutMs = input.connectTimeoutMs === undefined ? existing.connectTimeoutMs : input.connectTimeoutMs === false ? undefined : input.connectTimeoutMs;
     candidate = { ...existing, ...shared, catalogue, connectTimeoutMs, ...(input.serverTools === undefined ? {} : { serverTools: input.serverTools }), ...(input.toolReferences === undefined ? {} : { toolReferences: input.toolReferences }), ...(input.baseUrl === undefined ? {} : { baseUrl: input.baseUrl }) };
   }
-  const parsed = ProviderSchema.safeParse(candidate);
-  if (!parsed.success) {
-    throw new ConfigValidationError(providerJsonPath(paths, name), parsed.error.issues);
-  }
-  writeJsonAtomic(providerJsonPath(paths, name), parsed.data);
-  return parsed.data;
+  return candidate;
 }
 
 /** Deletes a provider definition and its file-cached credential, leaving another provider's entry in the same file alone. Throws `ProviderNotFoundError` when it does not exist. */
