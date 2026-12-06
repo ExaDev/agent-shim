@@ -23,7 +23,12 @@ async function main(): Promise<number> {
   const worktree = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "deleted-tests-")));
   try {
     await runCommand("git", ["-C", root, "worktree", "add", "--detach", "--force", worktree, base]);
-    fs.symlinkSync(path.join(root, "node_modules"), path.join(worktree, "node_modules"));
+    // The base lists its tests against the packages it declares: sharing this checkout's install is exact only while both lockfiles agree, and a change that removes a dependency leaves the base importing one this install no longer holds.
+    if (fs.readFileSync(path.join(root, "pnpm-lock.yaml"), "utf8") === fs.readFileSync(path.join(worktree, "pnpm-lock.yaml"), "utf8")) {
+      fs.symlinkSync(path.join(root, "node_modules"), path.join(worktree, "node_modules"));
+    } else {
+      await runCommand("pnpm", ["--dir", worktree, "install", "--frozen-lockfile", "--ignore-scripts"]);
+    }
     // Each side is listed twice: a title that differs between two listings of one commit is reported as unstable, and is left out of the deletions, which it would otherwise read as one.
     const baseFirst = listedCounts(await listSuite(worktree), worktree);
     const baseSecond = listedCounts(await listSuite(worktree), worktree);
