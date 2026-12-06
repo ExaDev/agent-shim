@@ -196,3 +196,24 @@ fn tells_the_typescript_which_executable_to_re_enter_by() {
         "the binary names itself, not what the caller set: {entry}"
     );
 }
+
+/// The version `package.json` gives, which is the version a release is published under.
+fn package_version() -> String {
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../package.json");
+    let text = std::fs::read_to_string(manifest).expect("the package manifest");
+    let after = text
+        .split("\"version\"")
+        .nth(1)
+        .expect("a version field")
+        .split('"')
+        .nth(1)
+        .expect("a version value");
+    after.to_owned()
+}
+
+#[test]
+fn reports_the_version_the_release_is_published_under() {
+    let (code, stdout, _) = run(&["--version"], "", &[]);
+    assert_eq!(code, 0);
+    assert_eq!(stdout.trim(), package_version());
+}

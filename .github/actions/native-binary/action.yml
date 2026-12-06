@@ -24,3 +24,10 @@ runs:
         suffix=""
         if [ "$RUNNER_OS" = "Windows" ]; then suffix=".exe"; fi
         cp "rust/target/release/agent-shim$suffix" "$OUTPUT"
+        # The binary names the version the package is published under, on every platform that builds it: a placeholder here fails the build, not the install verification after the release.
+        expected=$(node -p "require('./package.json').version")
+        installed=$("$OUTPUT" --version)
+        if [ "$installed" != "$expected" ]; then
+          echo "version mismatch: the binary reports $installed, the package is $expected" >&2
+          exit 1
+        fi

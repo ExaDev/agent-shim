@@ -17,7 +17,7 @@ fn main() -> ExitCode {
         );
     }
     let env = environment();
-    match parse(&args, env!("CARGO_PKG_VERSION"), &|name| {
+    match parse(&args, env!("AGENT_SHIM_VERSION"), &|name| {
         env.get(name).cloned()
     }) {
         Outcome::Stopped {
