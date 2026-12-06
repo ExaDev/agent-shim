@@ -1,3 +1,9 @@
+## [14.29.6](https://github.com/ExaDev/agent-shim/compare/v14.29.5...v14.29.6) (2026-12-06)
+
+### Bug Fixes
+
+* **frontdoor:** hold a Remote Control session for the heartbeat interval its worker announced ([092eee7](https://github.com/ExaDev/agent-shim/commit/092eee75d45057fc39c8d642262851847600fd72)), references [#722](https://github.com/ExaDev/agent-shim/issues/722) [#1007](https://github.com/ExaDev/agent-shim/issues/1007)
+
 ## [14.29.5](https://github.com/ExaDev/agent-shim/compare/v14.29.4...v14.29.5) (2026-12-05)
 
 ### Documentation
