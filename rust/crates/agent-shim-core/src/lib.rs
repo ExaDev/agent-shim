@@ -44,6 +44,7 @@ pub mod payload;
 pub mod platform;
 pub mod pools;
 pub mod ports;
+pub mod profile_edits;
 pub mod project_path;
 pub mod proxy_bypass;
 pub mod reader;

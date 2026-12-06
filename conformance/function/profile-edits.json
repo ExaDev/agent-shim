@@ -1,0 +1,1256 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/configProfilesStore.ts (setProfileCategories's change as the tests pin it, with the edges they leave out)",
+      "id": "profile-edits.categories",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            {
+              "history": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": true
+              }
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "history": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": true,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "all": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": true,
+                "knowledge": true,
+                "settings": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "all": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": false,
+                "runtime": false,
+                "settings": false
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "all": true,
+              "history": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true,
+                "settings": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "all": true,
+              "runtime": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": true,
+                "knowledge": true,
+                "runtime": true,
+                "settings": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "all": false,
+              "runtime": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": false,
+                "runtime": true,
+                "settings": false
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "secret": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "\"secret\" is not a category a configuration profile may toggle (runtime, history, knowledge, settings)."
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "nonsense": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "\"nonsense\" is not a category a configuration profile may toggle (runtime, history, knowledge, settings)."
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "all": true,
+              "secret": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "refused": "\"secret\" is not a category a configuration profile may toggle (runtime, history, knowledge, settings)."
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {},
+            {}
+          ],
+          "expect": {
+            "value": {
+              "categories": {}
+            }
+          },
+          "fn": "profileCategories"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "runtime": true
+              }
+            },
+            {}
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "runtime": true
+              }
+            }
+          },
+          "fn": "profileCategories"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/configProfilesStore.ts (setProfileEntries's change as the tests pin it, with the edges they leave out)",
+      "id": "profile-edits.entries",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            {
+              "knowledge/a": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "entries": {
+                "knowledge/a": true
+              }
+            }
+          },
+          "fn": "profileEntries"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "history/x": true,
+              "knowledge/skills": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "history/x": true,
+                "knowledge/skills": false
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileEntries"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {}
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileEntries"
+        },
+        {
+          "args": [
+            {
+              "description": "x"
+            },
+            {
+              "settings/s.json": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "description": "x",
+              "entries": {
+                "settings/s.json": false
+              }
+            }
+          },
+          "fn": "profileEntries"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/configProfilesStore.ts (setProfileLaunchFlags's change as the tests pin it, with the edges they leave out)",
+      "id": "profile-edits.launch",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {},
+            {
+              "provider": "z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "launch": {
+                "provider": "z"
+              }
+            }
+          },
+          "fn": "profileLaunch"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "provider": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileLaunch"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "headroom": null,
+              "provider": null,
+              "proxyBypass": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ]
+            }
+          },
+          "fn": "profileLaunch"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "headroom": false,
+              "trackUsage": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": false,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ],
+                "trackUsage": true
+              }
+            }
+          },
+          "fn": "profileLaunch"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "provider": "z"
+              }
+            },
+            {
+              "provider": null
+            }
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "profileLaunch"
+        },
+        {
+          "args": [
+            {},
+            {}
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "profileLaunch"
+        },
+        {
+          "args": [
+            {
+              "description": "d"
+            },
+            {
+              "pause": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "description": "d"
+            }
+          },
+          "fn": "profileLaunch"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "proxyBypass": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": []
+              }
+            }
+          },
+          "fn": "profileLaunch"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "delay": "5s",
+              "explain": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "delay": "5s",
+                "explain": true,
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileLaunch"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/configProfilesStore.ts (setProfileMetadata's change as the tests pin it, with the edges they leave out)",
+      "id": "profile-edits.metadata",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {}
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileMetadata"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "extends": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileMetadata"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "extends": [
+                "a",
+                "b"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "a",
+                "b"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileMetadata"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "description": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileMetadata"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "description": "new"
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "new",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileMetadata"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "description": "d",
+              "entries": {
+                "knowledge/skills": true
+              },
+              "extends": [
+                "base"
+              ],
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            },
+            {
+              "description": false,
+              "extends": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "categories": {
+                "history": false,
+                "knowledge": true
+              },
+              "entries": {
+                "knowledge/skills": true
+              },
+              "launch": {
+                "headroom": true,
+                "provider": "z",
+                "proxyBypass": [
+                  "a.example.com"
+                ]
+              }
+            }
+          },
+          "fn": "profileMetadata"
+        },
+        {
+          "args": [
+            {},
+            {
+              "description": "y",
+              "extends": [
+                "x"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "description": "y",
+              "extends": [
+                "x"
+              ]
+            }
+          },
+          "fn": "profileMetadata"
+        },
+        {
+          "args": [
+            {},
+            {
+              "extends": []
+            }
+          ],
+          "expect": {
+            "value": {}
+          },
+          "fn": "profileMetadata"
+        }
+      ]
+    }
+  ]
+}

@@ -260,6 +260,10 @@ fn registered(name: &str) -> bool {
             | "IdentitySchema.accepts"
             | "aliasLegacyEnv"
             | "modelIdentity"
+            | "profileCategories"
+            | "profileEntries"
+            | "profileLaunch"
+            | "profileMetadata"
             | "poolCycleOf"
             | "validatePoolMembers"
             | "poolPolicyOf"
@@ -2079,6 +2083,35 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             )
             .unwrap_or(Value::Null),
         ),
+        "profileCategories" => {
+            let profile = args.first()?;
+            Some(
+                match agent_shim_core::profile_edits::categories_patch(
+                    profile,
+                    args.get(1)?.as_object()?,
+                ) {
+                    Ok(change) => agent_shim_core::profile_edits::merged(profile, &change),
+                    Err(refusal) => json!({ "refused": refusal }),
+                },
+            )
+        }
+        "profileEntries" => {
+            let profile = args.first()?;
+            let change =
+                agent_shim_core::profile_edits::entries_patch(profile, args.get(1)?.as_object()?);
+            Some(agent_shim_core::profile_edits::merged(profile, &change))
+        }
+        "profileLaunch" => {
+            let profile = args.first()?;
+            let change =
+                agent_shim_core::profile_edits::launch_patch(profile, args.get(1)?.as_object()?);
+            Some(agent_shim_core::profile_edits::merged(profile, &change))
+        }
+        "profileMetadata" => {
+            let profile = args.first()?;
+            let change = agent_shim_core::profile_edits::metadata_patch(args.get(1)?.as_object()?);
+            Some(agent_shim_core::profile_edits::merged(profile, &change))
+        }
         "modelIdentity" => {
             let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
             Some(json!({

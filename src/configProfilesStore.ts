@@ -152,11 +152,14 @@ export function setProfileCategories(
   patch: Readonly<Record<string, boolean>>,
 ): ConfigProfile {
   requireProfileExists(paths, name);
+  return applyPatch(profileJsonPath(paths, name), ConfigProfileSchema, categoriesPatch(readProfile(paths, name) ?? {}, patch));
+}
+
+/** The `categories` change `setProfileCategories` applies to `existing`: the profile's own toggles with `patch` merged over them. Throws `InvalidCategoryNameError` for a key that is not an overridable category. */
+export function categoriesPatch(existing: Readonly<ConfigProfile>, patch: Readonly<Record<string, boolean>>): { readonly categories: CategoryMap } {
   const expandedPatch = expandAllCategoryKey(patch);
   validateCategoryNames(expandedPatch);
-  const existing = readProfile(paths, name) ?? {};
-  const mergedCategories: CategoryMap = { ...existing.categories, ...expandedPatch };
-  return applyPatch(profileJsonPath(paths, name), ConfigProfileSchema, { categories: mergedCategories });
+  return { categories: { ...existing.categories, ...expandedPatch } };
 }
 
 /**
@@ -166,9 +169,12 @@ export function setProfileCategories(
  */
 export function setProfileEntries(paths: LayoutPaths, name: string, patch: Readonly<Record<string, boolean>>): ConfigProfile {
   requireProfileExists(paths, name);
-  const existing = readProfile(paths, name) ?? {};
-  const mergedEntries: Entries = { ...existing.entries, ...patch };
-  return applyPatch(profileJsonPath(paths, name), ConfigProfileSchema, { entries: mergedEntries });
+  return applyPatch(profileJsonPath(paths, name), ConfigProfileSchema, entriesPatch(readProfile(paths, name) ?? {}, patch));
+}
+
+/** The `entries` change `setProfileEntries` applies to `existing`: the profile's own entries with `patch` merged over them. */
+export function entriesPatch(existing: Readonly<ConfigProfile>, patch: Readonly<Record<string, boolean>>): { readonly entries: Entries } {
+  return { entries: { ...existing.entries, ...patch } };
 }
 
 /**
@@ -176,12 +182,14 @@ export function setProfileEntries(paths: LayoutPaths, name: string, patch: Reado
  */
 export function setProfileLaunchFlags(paths: LayoutPaths, name: string, patch: Readonly<LaunchFlags>): ConfigProfile {
   requireProfileExists(paths, name);
-  const existing = readProfile(paths, name) ?? {};
+  return applyPatch(profileJsonPath(paths, name), ConfigProfileSchema, launchPatch(readProfile(paths, name) ?? {}, patch));
+}
+
+/** The `launch` change `setProfileLaunchFlags` applies to `existing`: its own `launch` with `patch` merged over it, and no `launch` at all when every setting is cleared. */
+export function launchPatch(existing: Readonly<ConfigProfile>, patch: Readonly<LaunchFlags>): { readonly launch: LaunchFlags | undefined } {
   const mergedLaunch: LaunchFlags = { ...existing.launch, ...patch };
-  return applyPatch(profileJsonPath(paths, name), ConfigProfileSchema, {
-    // Read as `unknown` so the check sees the `undefined` a cleared key holds, which LaunchFlags' optional properties hide from the value type.
-    launch: Object.values<unknown>(mergedLaunch).every((value) => value === undefined) ? undefined : mergedLaunch,
-  });
+  // Read as `unknown` so the check sees the `undefined` a cleared key holds, which LaunchFlags' optional properties hide from the value type.
+  return { launch: Object.values<unknown>(mergedLaunch).every((value) => value === undefined) ? undefined : mergedLaunch };
 }
 
 /** Replaces `profile`'s own `extends` list and/or description; an empty list or an undefined description removes the field. */
@@ -191,10 +199,15 @@ export function setProfileMetadata(
   patch: Readonly<{ extends?: readonly string[]; description?: string | false }>,
 ): ConfigProfile {
   requireProfileExists(paths, name);
-  return applyPatch(profileJsonPath(paths, name), ConfigProfileSchema, {
+  return applyPatch(profileJsonPath(paths, name), ConfigProfileSchema, metadataPatch(patch));
+}
+
+/** The `extends` and `description` change `setProfileMetadata` applies: a field left out is kept, an empty list or `false` removes its field. */
+export function metadataPatch(patch: Readonly<{ extends?: readonly string[]; description?: string | false }>): { readonly extends?: string[] | undefined; readonly description?: string | undefined } {
+  return {
     ...(patch.extends === undefined ? {} : { extends: patch.extends.length === 0 ? undefined : [...patch.extends] }),
     ...(patch.description === undefined ? {} : { description: patch.description === false ? undefined : patch.description }),
-  });
+  };
 }
 
 /** Deletes a configuration profile's file. Throws `ProfileNotFoundError` when it does not exist. Nothing that references it by name is rewritten; `agent-shim doctor` reports any identity default, directory rule or `extends` left pointing at it. */
@@ -242,42 +255,42 @@ export function applyProfileChange(paths: LayoutPaths, name: string, change: Pro
     });
     touched = true;
   }
-  const launchPatch: LaunchFlags = {};
+  const launchChanges: LaunchFlags = {};
   if (change.launchSkipPermissions !== undefined) {
-    launchPatch.skipPermissions = change.launchSkipPermissions;
+    launchChanges.skipPermissions = change.launchSkipPermissions;
   }
   if (change.launchRemoteControl !== undefined) {
-    launchPatch.remoteControl = change.launchRemoteControl;
+    launchChanges.remoteControl = change.launchRemoteControl;
   }
   if (change.launchHeadroom !== undefined) {
-    launchPatch.headroom = change.launchHeadroom;
+    launchChanges.headroom = change.launchHeadroom;
   }
   if (change.launchTrackUsage !== undefined) {
-    launchPatch.trackUsage = change.launchTrackUsage;
+    launchChanges.trackUsage = change.launchTrackUsage;
   }
   if (change.launchProxyBypass !== undefined) {
-    launchPatch.proxyBypass = change.launchProxyBypass === false ? undefined : [...change.launchProxyBypass];
+    launchChanges.proxyBypass = change.launchProxyBypass === false ? undefined : [...change.launchProxyBypass];
   }
   if (change.launchProvider !== undefined) {
-    launchPatch.provider = change.launchProvider === false ? undefined : change.launchProvider;
+    launchChanges.provider = change.launchProvider === false ? undefined : change.launchProvider;
   }
   if (change.launchClaudeVersion !== undefined) {
-    launchPatch.claudeVersion = change.launchClaudeVersion === false ? undefined : change.launchClaudeVersion;
+    launchChanges.claudeVersion = change.launchClaudeVersion === false ? undefined : change.launchClaudeVersion;
   }
   if (change.launchDelay !== undefined) {
-    launchPatch.delay = change.launchDelay === false ? undefined : change.launchDelay;
+    launchChanges.delay = change.launchDelay === false ? undefined : change.launchDelay;
   }
   if (change.launchPause !== undefined) {
-    launchPatch.pause = change.launchPause;
+    launchChanges.pause = change.launchPause;
   }
   if (change.launchExplain !== undefined) {
-    launchPatch.explain = change.launchExplain;
+    launchChanges.explain = change.launchExplain;
   }
   if (change.launchStatusline !== undefined) {
-    launchPatch.statusline = applyStatuslineChange(readProfile(paths, name)?.launch?.statusline, change.launchStatusline);
+    launchChanges.statusline = applyStatuslineChange(readProfile(paths, name)?.launch?.statusline, change.launchStatusline);
   }
-  if (Object.keys(launchPatch).length > 0) {
-    setProfileLaunchFlags(paths, name, launchPatch);
+  if (Object.keys(launchChanges).length > 0) {
+    setProfileLaunchFlags(paths, name, launchChanges);
     touched = true;
   }
   return touched;
