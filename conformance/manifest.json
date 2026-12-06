@@ -142,6 +142,13 @@
         "ts": []
       }
     },
+    "function/provider-files.json": {
+      "cases": 2,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/resolve-conditions.json": {
       "cases": 29,
       "skip": {

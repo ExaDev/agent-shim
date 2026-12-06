@@ -1,0 +1,398 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/providersStore.ts (legacyProviderConversion as the tests pin it, with the edges they leave out)",
+      "id": "provider-files.legacy",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"tokenEnv\":\"Z_KEY\"}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "tokenEnv"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": [\n      {\n        \"env\": \"Z_KEY\"\n      }\n    ]\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"tokenCommand\":[\"op\",\"read\",\"x\"]}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "tokenCommand"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": [\n      {\n        \"command\": [\n          \"op\",\n          \"read\",\n          \"x\"\n        ]\n      }\n    ]\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"tokenEnv\":\"Z_KEY\",\"tokenCommand\":[\"a\"],\"authScheme\":\"apiKey\"}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "tokenEnv",
+                "tokenCommand",
+                "authScheme"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": [\n      {\n        \"env\": \"Z_KEY\"\n      },\n      {\n        \"command\": [\n          \"a\"\n        ]\n      }\n    ],\n    \"target\": \"apiKey\"\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"authScheme\":\"bearer\"}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "authScheme"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": []\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"authScheme\":\"apiKey\"}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "authScheme"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": [],\n    \"target\": \"apiKey\"\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"env\":{\"ANTHROPIC_AUTH_TOKEN\":\"secret-value\",\"OTHER\":\"x\"}}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "env.ANTHROPIC_AUTH_TOKEN"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": [\n      {\n        \"literal\": \"<the value of env.ANTHROPIC_AUTH_TOKEN>\"\n      }\n    ]\n  },\n  \"env\": {\n    \"OTHER\": \"x\"\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"env\":{\"ANTHROPIC_AUTH_TOKEN\":\"\"}}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "env.ANTHROPIC_AUTH_TOKEN"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": []\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"env\":{\"ANTHROPIC_API_KEY\":\"k\",\"CLAUDE_CODE_OAUTH_TOKEN\":\"t\",\"KEEP\":\"1\"}}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "env.ANTHROPIC_API_KEY",
+                "env.CLAUDE_CODE_OAUTH_TOKEN"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": []\n  },\n  \"env\": {\n    \"KEEP\": \"1\"\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"env\":{\"KEEP\":\"1\"}}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"credential\":{\"sources\":[{\"env\":\"K\"}]},\"tokenEnv\":\"X\"}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"credential\":{\"sources\":[]}}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\"}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{}"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "[]"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "null"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "5"
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "\"text\""
+          ],
+          "expect": {
+            "value": null
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"tokenEnv\":5,\"tokenCommand\":\"x\"}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "tokenEnv",
+                "tokenCommand"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": []\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"2\":\"two\",\"10\":\"ten\",\"zeta\":1,\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"tokenEnv\":\"K\",\"alpha\":2}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "tokenEnv"
+              ],
+              "replacement": "{\n  \"2\": \"two\",\n  \"10\": \"ten\",\n  \"zeta\": 1,\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"alpha\": 2,\n  \"credential\": {\n    \"sources\": [\n      {\n        \"env\": \"K\"\n      }\n    ]\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"tokenEnv\":\"K\",\"env\":{\"7\":\"seven\",\"Z\":\"1\",\"ANTHROPIC_AUTH_TOKEN\":\"t\",\"A\":\"2\"}}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "tokenEnv",
+                "env.ANTHROPIC_AUTH_TOKEN"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": [\n      {\n        \"env\": \"K\"\n      },\n      {\n        \"literal\": \"<the value of env.ANTHROPIC_AUTH_TOKEN>\"\n      }\n    ]\n  },\n  \"env\": {\n    \"7\": \"seven\",\n    \"Z\": \"1\",\n    \"A\": \"2\"\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"env\":{\"ANTHROPIC_AUTH_TOKEN\":5}}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "env.ANTHROPIC_AUTH_TOKEN"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": []\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"tokenCommand\":[\"a\",1,null,{\"b\":[1.5,1e+21]}]}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "tokenCommand"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": [\n      {\n        \"command\": [\n          \"a\",\n          1,\n          null,\n          {\n            \"b\": [\n              1.5,\n              1e+21\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        },
+        {
+          "args": [
+            "{\"displayName\":\"Z\",\"baseUrl\":\"https://api.example.com\",\"tokenEnv\":\"café \\\"quoted\\\"\\n\"}"
+          ],
+          "expect": {
+            "value": {
+              "fields": [
+                "tokenEnv"
+              ],
+              "replacement": "{\n  \"displayName\": \"Z\",\n  \"baseUrl\": \"https://api.example.com\",\n  \"credential\": {\n    \"sources\": [\n      {\n        \"env\": \"café \\\"quoted\\\"\\n\"\n      }\n    ]\n  }\n}"
+            }
+          },
+          "fn": "legacyProviderConversion"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/providersStore.ts (listProviderNames as the tests pin it, with the edges they leave out)",
+      "id": "provider-files.names",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "listProviderNames"
+        },
+        {
+          "args": [
+            [
+              "a.json"
+            ]
+          ],
+          "expect": {
+            "value": [
+              "a"
+            ]
+          },
+          "fn": "listProviderNames"
+        },
+        {
+          "args": [
+            [
+              "b.json",
+              "a.json"
+            ]
+          ],
+          "expect": {
+            "value": [
+              "a",
+              "b"
+            ]
+          },
+          "fn": "listProviderNames"
+        },
+        {
+          "args": [
+            [
+              "a.json",
+              "notes.txt",
+              "c.json.bak",
+              ".json",
+              "d"
+            ]
+          ],
+          "expect": {
+            "value": [
+              "",
+              "a"
+            ]
+          },
+          "fn": "listProviderNames"
+        },
+        {
+          "args": [
+            [
+              "Z.json",
+              "a.json",
+              "é.json"
+            ]
+          ],
+          "expect": {
+            "value": [
+              "Z",
+              "a",
+              "é"
+            ]
+          },
+          "fn": "listProviderNames"
+        },
+        {
+          "args": [
+            [
+              "x.JSON"
+            ]
+          ],
+          "expect": {
+            "value": []
+          },
+          "fn": "listProviderNames"
+        },
+        {
+          "args": [
+            [
+              "a.json",
+              "a.json"
+            ]
+          ],
+          "expect": {
+            "value": [
+              "a",
+              "a"
+            ]
+          },
+          "fn": "listProviderNames"
+        }
+      ]
+    }
+  ]
+}

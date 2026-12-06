@@ -264,6 +264,8 @@ fn registered(name: &str) -> bool {
             | "profileEntries"
             | "profileLaunch"
             | "profileMetadata"
+            | "legacyProviderConversion"
+            | "listProviderNames"
             | "poolCycleOf"
             | "validatePoolMembers"
             | "poolPolicyOf"
@@ -2112,6 +2114,15 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             let change = agent_shim_core::profile_edits::metadata_patch(args.get(1)?.as_object()?);
             Some(agent_shim_core::profile_edits::merged(profile, &change))
         }
+        "legacyProviderConversion" => Some(
+            agent_shim_core::provider_files::legacy_provider_conversion(args.first()?.as_str()?)
+                .map_or(Value::Null, |conversion| {
+                    json!({ "fields": conversion.fields, "replacement": conversion.replacement })
+                }),
+        ),
+        "listProviderNames" => Some(json!(agent_shim_core::provider_files::provider_names(
+            &string_list(args.first()?)?
+        ))),
         "modelIdentity" => {
             let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
             Some(json!({
