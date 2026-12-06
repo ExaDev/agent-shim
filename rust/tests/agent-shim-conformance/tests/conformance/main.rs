@@ -1179,6 +1179,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                     &ports,
                     args.get(1)?.as_str()?,
                     args.get(2)?.as_str()?,
+                    &agent_shim_host::is_time_zone,
                 ) {
                     agent_shim_core::identity_store::IdentityRead::Found { name, label } => {
                         match label {

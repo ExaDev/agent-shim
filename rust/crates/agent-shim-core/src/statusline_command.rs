@@ -162,7 +162,7 @@ pub fn run_statusline(
     let mut snapshot = None;
     let account;
     if let Some(id) = &identity {
-        match read_identity_name_and_label(ports, &paths.identities_dir, id) {
+        match read_identity_name_and_label(ports, &paths.identities_dir, id, machine.is_time_zone) {
             IdentityRead::Found { name, label } => {
                 identity_name = Some(name);
                 identity_label = label;

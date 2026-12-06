@@ -2,10 +2,26 @@
 
 use serde_json::Value;
 
+use crate::config_schema::identity_accepted;
 use crate::names::{MAX_NAME_BYTES, is_file_name, is_stored_name};
 use crate::path_join::join_path;
 use crate::ports::Ports;
 use crate::sanitise::is_js_space;
+
+/// The keys of an identity file the schema knows.
+const IDENTITY_KEYS: [&str; 11] = [
+    "agent",
+    "$schema",
+    "name",
+    "label",
+    "defaultConfigProfile",
+    "provider",
+    "allowAmbientCredential",
+    "credential",
+    "grants",
+    "toolLogins",
+    "anchors",
+];
 
 /// What the identity file of an id holds that the statusline draws.
 #[derive(Debug, PartialEq, Eq)]
@@ -33,6 +49,7 @@ pub fn read_identity_name_and_label(
     ports: &dyn Ports,
     identities_dir: &str,
     id: &str,
+    is_time_zone: &dyn Fn(&str) -> bool,
 ) -> IdentityRead {
     if !is_stored_name(id) {
         return IdentityRead::Absent;
@@ -48,7 +65,16 @@ pub fn read_identity_name_and_label(
         .iter()
         .any(|key| file.contains_key(*key))
     {
-        return IdentityRead::Unchecked;
+        // The whole identity schema judges a file with settings that are not checked by hand here. A key the schema does not know is ignored, as it is for a stored file; an unknown key inside a setting makes the schema refuse the file, and then only the TypeScript can say what it reads.
+        let mut known = file.clone();
+        known.retain(|name, _| IDENTITY_KEYS.contains(&name.as_str()));
+        if !identity_accepted(&Value::Object(known), is_time_zone) {
+            return IdentityRead::Unchecked;
+        }
+        return IdentityRead::Found {
+            name: file["name"].as_str().unwrap_or_default().to_owned(),
+            label: file.get("label").and_then(Value::as_str).map(str::to_owned),
+        };
     }
     let text_is = |key: &str, accepts: &dyn Fn(&str) -> bool| {
         file.get(key)

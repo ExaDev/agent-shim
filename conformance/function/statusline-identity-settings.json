@@ -1,0 +1,133 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/config/schema.ts (an identity file that holds a credential, grants, tool logins or anchors is read as the whole identity schema reads it)",
+      "id": "statusline-identity.settings",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "/ids/work/identity.json": "{\"name\":\"work\",\"credential\":{\"sources\":[{\"env\":\"WORK_TOKEN\"}],\"target\":\"oauthToken\"}}"
+            },
+            "/ids",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/ids/work/identity.json": "{\"name\":\"work\",\"label\":\"Work account\",\"credential\":{\"sources\":[{\"env\":\"K\"},{\"file\":\"/tmp/k\"},{\"command\":[\"op\",\"read\",\"x\"]}],\"cache\":{\"ttl\":\"12h\"}}}"
+            },
+            "/ids",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "label": "Work account",
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/ids/work/identity.json": "{\"name\":\"work\",\"credential\":{\"sources\":[{\"env\":\"WORK_TOKEN\"}],\"target\":\"oauthToken\"},\"futureSetting\":true}"
+            },
+            "/ids",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/ids/work/identity.json": "{\"name\":\"work\",\"grants\":[{\"to\":\"partner\",\"features\":[\"remote-control\",\"artifacts\"]}]}"
+            },
+            "/ids",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/ids/work/identity.json": "{\"name\":\"work\",\"toolLogins\":{\"design\":\"other\",\"pages\":\"third\"}}"
+            },
+            "/ids",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/ids/work/identity.json": "{\"name\":\"work\",\"anchors\":[{\"days\":[\"mon\",\"fri\"],\"time\":\"09:00\",\"timeZone\":\"Europe/London\"}]}"
+            },
+            "/ids",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/ids/work/identity.json": "{\"name\":\"work\",\"label\":\"L\",\"provider\":\"z\",\"defaultConfigProfile\":\"strict\",\"agent\":\"codex\",\"allowAmbientCredential\":true,\"credential\":{\"sources\":[{\"env\":\"WORK_TOKEN\"}],\"target\":\"oauthToken\"},\"grants\":[{\"to\":\"b\",\"features\":[\"connectors\"]}],\"toolLogins\":{\"web-fetch\":\"x\"},\"anchors\":[{\"days\":[\"sun\"],\"time\":\"23:59\"}]}"
+            },
+            "/ids",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "label": "L",
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        },
+        {
+          "args": [
+            {
+              "/ids/work/identity.json": "{\"name\":\"work\",\"credential\":{\"sources\":[{\"env\":\"WORK_TOKEN\"}],\"target\":\"oauthToken\"},\"$schema\":\"https://example.com/s.json\"}"
+            },
+            "/ids",
+            "work"
+          ],
+          "expect": {
+            "value": {
+              "name": "work"
+            }
+          },
+          "fn": "identityNameAndLabel"
+        }
+      ]
+    }
+  ]
+}
