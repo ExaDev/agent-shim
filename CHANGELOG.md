@@ -1,3 +1,16 @@
+## [15.0.0](https://github.com/ExaDev/agent-shim/compare/v14.31.2...v15.0.0) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+* the package no longer ships CommonJS. dist/index.cjs, the
+  require condition, main and the CommonJS bin dist/cli.cjs are gone; the bin
+  is dist/cli.mjs and the library is imported, or loaded with require() on a
+  Node that can require an ES module (the supported floor can).
+
+### Features
+
+* publish the package as ES modules only ([d210b22](https://github.com/ExaDev/agent-shim/commit/d210b2270b86c6eaff8bfc180a9cb86f59c16bbb)), references [#init](https://github.com/ExaDev/agent-shim/issues/init)
+
 ## [14.31.2](https://github.com/ExaDev/agent-shim/compare/v14.31.1...v14.31.2) (2026-12-07)
 
 ### Code Refactoring
