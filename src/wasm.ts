@@ -69,3 +69,44 @@ export function homeDirnames(): readonly [string, string] {
 export function chooseAgentShimHome(fromEnv: string | undefined, current: string, legacy: string, currentIsDirectory: boolean, legacyIsDirectory: boolean): string {
   return binding.chooseAgentShimHome(fromEnv, current, legacy, currentIsDirectory, legacyIsDirectory);
 }
+
+/** What `aliasLegacyEnv` makes of an environment: the legacy names that supplied a value, in sorted order, and the environment with the copies added. */
+export interface AliasedEnvironment {
+  readonly aliased: readonly string[];
+  readonly env: Readonly<Record<string, string>>;
+}
+
+/** Whether `value` is an object whose members are all of the kind `ofKind` accepts. */
+function isRecordOf<T>(value: unknown, ofKind: (member: unknown) => member is T): value is Record<string, T> {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && Object.values(value).every(ofKind);
+}
+
+const isText = (member: unknown): member is string => typeof member === "string";
+const isTextOrTexts = (member: unknown): member is string | string[] => isText(member) || (Array.isArray(member) && member.every(isText));
+
+/**
+ * `CLAUDE_USE_*` variables copied to their `AGENT_SHIM_*` names where that name is not set (an empty value counts as set): the legacy names that supplied a value, in sorted order, and the environment with the copies added. `env` is not changed, and a member that is `undefined` is read as absent. Throws if `env` is not an object of strings.
+ */
+export function aliasLegacyEnv(env: Readonly<Record<string, string | undefined>>): AliasedEnvironment {
+  const result: unknown = binding.aliasLegacyEnv(env);
+  if (typeof result !== "object" || result === null || !("aliased" in result) || !("env" in result) || !Array.isArray(result.aliased) || !result.aliased.every(isText) || !isRecordOf(result.env, isText)) {
+    throw new Error("the wasm binding returned an environment of an unexpected shape");
+  }
+  return { aliased: result.aliased, env: result.env };
+}
+
+/**
+ * The headers with each `x-claude-use-*` name written as its `x-agent-shim-*` name and no legacy name left; a header present under the current name wins over its legacy copy. Throws if `headers` is not an object.
+ */
+export function aliasLegacyWireHeaders(headers: Readonly<Record<string, string | string[] | undefined>>): Record<string, string | string[]> {
+  const result: unknown = binding.aliasLegacyWireHeaders(headers);
+  if (!isRecordOf(result, isTextOrTexts)) {
+    throw new Error("the wasm binding returned headers of an unexpected shape");
+  }
+  return result;
+}
+
+/** Whether the name a binary was invoked under is one `shim enable` creates for the client's own command: `claude`, or `claude.exe` in any case. */
+export function isInvokedAsClaude(invokedName: string): boolean {
+  return binding.isInvokedAsClaude(invokedName);
+}

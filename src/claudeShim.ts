@@ -9,6 +9,7 @@ import { findExecutableInDir, realContentSourcePath, realOwnExecutablePath } fro
 import { CliError } from "./cliError";
 import type { LayoutPaths } from "./paths";
 import { fileFaultCodeOf } from "./fileFaults";
+import { isInvokedAsClaude as invokedAsClaude } from "./wasm";
 
 /** The claude-shim.json marker's own shape: never hand-edited, so it lives here rather than in `src/config/schema.ts`'s user-editable schemas (and is correctly excluded from `scripts/gen-schema.mts`'s published-schema generation, which only ever imports from that file). */
 // rwxr-xr-x -- the copy-fallback path below sets this explicitly since a plain copyFile doesn't preserve the source's own executable bit the way a hardlink (which shares the same inode) does.
@@ -76,7 +77,7 @@ export function invokedNameOf(argv1: string | undefined, env: Readonly<Record<st
  * Confirmed as a real, previously-undetected bug against an actual Scoop install: the shim-placement and hardlink-source bugs fixed in prior releases had never let a Windows `claude.exe` invocation reach this far before, so this exact mismatch never surfaced until the shim itself finally worked end-to-end — invoking the newly-created `claude.exe` fell through to agent-shim's own CLI (printing its own `--version`) instead of the launcher.
  */
 export function isInvokedAsClaude(invokedName: string): boolean {
-  return invokedName === "claude" || invokedName.toLowerCase() === "claude.exe";
+  return invokedAsClaude(invokedName);
 }
 
 /** How much of a candidate is read to decide whether it is a launcher script: a wrapper is a few lines, and a native binary never starts with a shebang, so the bound only keeps a large file from being read whole. */
