@@ -11,8 +11,11 @@ import { TABLE } from "./conformance/table";
 const ROOT = path.join(__dirname, "..", "conformance");
 const FIXTURES = path.join(ROOT, "fixtures");
 
-/** The cap on the runner's size, so a runner for a browser or a worker stays small enough to read through. */
+/** The cap on one runner's size, so a runner for a browser or a worker stays small enough to read through. */
 const RUNNER_MAX_BYTES = 16_384;
+
+/** The file-name prefix of the files that make up the wasm runner: the core, the host and the runner of each runtime. Every other file of `runner/` belongs to the runner that loads the corpus. */
+const WASM_RUNNER_PREFIX = "wasm-";
 
 /** UTF-16 code units the runner tests read text from: a letter, and the two halves of one astral character. */
 const LETTER_B = 98;
@@ -185,12 +188,20 @@ describe("the runner", () => {
   });
 });
 
-describe("the runner's size", () => {
-  it("stays within the cap on every runner file together", () => {
-    const runners = fs.readdirSync(path.join(ROOT, "runner")).filter((name) => name.endsWith(".mjs"));
-    expect(runners).toContain("run.mjs");
-    const bytes = runners.reduce((total, name) => total + fs.statSync(path.join(ROOT, "runner", name)).size, 0);
-    expect(bytes).toBeLessThanOrEqual(RUNNER_MAX_BYTES);
+describe("the runners' size", () => {
+  const runnerFiles = fs.readdirSync(path.join(ROOT, "runner")).filter((name) => name.endsWith(".mjs"));
+  const bytesOf = (names: readonly string[]): number => names.reduce((total, name) => total + fs.statSync(path.join(ROOT, "runner", name)).size, 0);
+
+  it("keeps the runner that loads the corpus within the cap, on every file of it together", () => {
+    const loader = runnerFiles.filter((name) => !name.startsWith(WASM_RUNNER_PREFIX));
+    expect(loader).toContain("run.mjs");
+    expect(bytesOf(loader)).toBeLessThanOrEqual(RUNNER_MAX_BYTES);
+  });
+
+  it("keeps the wasm runner within the cap, on every file of it together", () => {
+    const wasm = runnerFiles.filter((name) => name.startsWith(WASM_RUNNER_PREFIX));
+    expect(wasm).toContain("wasm-core.mjs");
+    expect(bytesOf(wasm)).toBeLessThanOrEqual(RUNNER_MAX_BYTES);
   });
 });
 

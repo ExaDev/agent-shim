@@ -11,7 +11,7 @@ conformance/
   manifest.json              what the corpus holds
   manifest.schema.json       JSON Schema of the manifest
   scrub-allow.json           deliberate exceptions to the scrub check, each with a reason
-  runner/                    the TypeScript runner
+  runner/                    the TypeScript runner, and the wasm runners for Node, Chromium and workerd
   fixtures/                  data the runners test themselves with
   <kind>/<name>.json         the cases
 ```
@@ -113,6 +113,8 @@ Every rule above has a negative fixture, and every negative fixture has a repair
 
 The TypeScript runner (`conformance/runner/run.mjs`, run by `src/conformance.repo.test.ts` inside `pnpm test`) is the only loader that exists, and it asserts all of it: that every invalid file is refused and its repaired twin accepted, the same for manifests and for whole corpus roots, that every valid file is accepted, the loader-selection tree, the text forms, and the real corpus against its manifest. The Rust harness (`rust/tests/agent-shim-conformance`) has no loader and asserts none of these; it executes nothing. A Rust module is ported only once the Rust loader asserts every fixture pair and the loader-selection and text-form fixtures, so that until then the corpus pins the TypeScript behaviour and nothing in Rust.
 
+The wasm runners (`conformance/runner/wasm-node.mjs`, `wasm-chromium.mjs` and `wasm-workerd.mjs`, run by the `wasm-conformance` job of `ci.yml`) check the package as a consumer receives it: the tarball `npm pack` makes is unpacked, its `agent-shim/wasm` entry is bundled for each runtime, and `wasm-core.mjs`, which imports nothing, runs the steps of the `function` cases that call a function the entry exports and counts every other step as skipped. It reads no `files` tree and no `throws` expectation, so a case that needs either is skipped whole, and a run that executes no step fails. `src/conformance/wasmCore.test.ts` pins the core to the corpus and shows it fails for a wrong answer.
+
 ## Kept tests
 
 A module whose tests moved to the corpus keeps a test only when the test is not a function of its inputs: it reads the process environment the run started with, depends on what the filesystem does with letter case, or makes files in a store. Each such test is a row here, written as the suite's own listing names it: the file relative to `src/` (relative to the repository root outside `src/`), then the title path as a case's `from` writes it (`<describe> > <test>`), then the reason. A pipe in a title is written `\|`.
@@ -184,6 +186,7 @@ A test deleted without a case is a row here, in the same table form, with the re
 | claudeShim.test.ts | claudeShim > claudeTargetFilename > names the target bare `claude`, not `claude.cjs`, for an npm install's dist/cli.cjs | reworded when the package became ES modules only, the bundle being `cli.mjs`; pinned by `claudeShim > claudeTargetFilename > names the target bare `claude`, not `claude.mjs`, for an npm install's dist/cli.mjs` |
 | claudeShim.test.ts | claudeShim > enableClaudeShim > produces a bare `claude`, not `claude.cjs`, when enabling from an npm-style .cjs bundle | reworded when the package became ES modules only, the bundle being `cli.mjs`; pinned by `claudeShim > enableClaudeShim > produces a bare `claude`, not `claude.mjs`, when enabling from an npm-style .mjs bundle` |
 | frontdoor/supervisor.test.ts | watchedInstallEntry > falls back to the own path when no sibling exists, the npm bundle's own layout, where dist/cli.cjs is itself the file an update replaces | reworded when the package became ES modules only, the bundle being `cli.mjs`; pinned by `watchedInstallEntry > falls back to the own path when no sibling exists, the npm bundle's own layout, where dist/cli.mjs is itself the file an update replaces` |
+| conformance.repo.test.ts | the runner's size > stays within the cap on every runner file together | split when the wasm runners joined the directory: the cap holds each runner on its own, the corpus loader and the wasm runner; pinned by `the runners' size > keeps the runner that loads the corpus within the cap, on every file of it together` and `the runners' size > keeps the wasm runner within the cap, on every file of it together` |
 
 ## The deleted-test check
 

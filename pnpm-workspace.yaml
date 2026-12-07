@@ -1,5 +1,7 @@
 allowBuilds:
   esbuild: true
+  # Miniflare starts the workerd binary of its platform package, which installs without this script; the conformance job runs workerd with it disabled.
+  workerd: false
 
 minimumReleaseAgeExclude:
   - '@exadev/eslint-config@2.12.1'
