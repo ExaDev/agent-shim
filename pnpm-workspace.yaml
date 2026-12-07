@@ -21,6 +21,10 @@ overrides:
   qs@>=6.7.0 <6.16.1: 6.16.1
   minimatch@<11.0.8: 11.0.9
   undici@>=6.0.0 <6.29.1: 6.29.1
+  # Miniflare, a dev dependency of the wasm conformance job, pins undici 7.28.0, sharp 0.35.2 and ws 8.21.0 exactly, below the patched releases of several audit advisories (undici GHSA-4cwx-7wf7-3272 and the later 7.29.1 and 7.30.1 ones, sharp's libheif and librsvg advisories, ws GHSA-37g9-w4hg-h9qr); no newer Miniflare exists, so its three pins are replaced by the patched releases.
+  miniflare>undici: 7.30.2
+  miniflare>sharp: 0.35.6
+  miniflare>ws: 8.23.1
   '@hono/node-server@>=2.0.0 <2.1.6': 2.1.6
   hono@<4.13.16: 4.13.16
 
