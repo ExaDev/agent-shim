@@ -1,3 +1,9 @@
+## [15.0.3](https://github.com/ExaDev/agent-shim/compare/v15.0.2...v15.0.3) (2026-12-07)
+
+### Code Refactoring
+
+* take the legacy-name rules from the Rust crate ([33bbb45](https://github.com/ExaDev/agent-shim/commit/33bbb45027171fff9e22f393d2a3a50305353d56))
+
 ## [15.0.2](https://github.com/ExaDev/agent-shim/compare/v15.0.1...v15.0.2) (2026-12-07)
 
 ### Bug Fixes
