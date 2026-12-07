@@ -1,11 +1,10 @@
-import { classifyEntries, type ClassifyResult } from "../config/classify";
+import { resolveDecisions as resolveDecisionsInRust } from "../wasm";
 import type { CategoryClassification, CategoryClassificationOverlay } from "../config/schema";
-import { resolveAll, type ResolveAllResult } from "./decide";
-import { flattenLayers } from "./flatten";
-import { planFarm, type FarmPlan } from "./plan";
+import { flattenedOf, flattenLayers } from "./flatten";
 import { descendPolicy, type DescendPolicy } from "./walkPolicy";
-import { assembleCascade, type AssembledCascade, type CascadeInput } from "./walk";
-import type { Diagnostic, EntryFacts, FlattenedCascade } from "./types";
+import { assembleCascade, assembledCascadeOf, cascadeSpecOf, profileSourceFor, type AssembledCascade, type CascadeInput } from "./walk";
+import type { Decision, Diagnostic, EntryFacts, FarmPlan, FlattenedCascade } from "./types";
+import { decisionOf, diagnosticsOf, farmPlanOf, isRecord, member, pairsOf } from "./wire";
 
 /** Everything one launch needs resolved, in one call. */
 export interface ResolveDecisionsInput {
@@ -18,8 +17,7 @@ export interface ResolveDecisionsInput {
 export interface ResolvedState {
   readonly assembled: AssembledCascade;
   readonly flattened: FlattenedCascade;
-  readonly classification: ClassifyResult;
-  readonly decisions: ResolveAllResult["decisions"];
+  readonly decisions: ReadonlyMap<string, Decision>;
   readonly farm: FarmPlan;
   readonly diagnostics: readonly Diagnostic[];
 }
@@ -41,41 +39,25 @@ export function descendPolicyFor(cascade: CascadeInput, home: string): DescendPo
   return descendPolicy(flattenLayers(assembleCascade(cascade).layers, { home }).rules.values());
 }
 
-/** The warning for a shared entry the farm left out because its `~/.claude` path is a symlink that reaches nothing (see `planFarm`). A warning, so `check --strict` fails on it: the entry is configured to be shared and is not. */
-function danglingDiagnostic(rel: string): Diagnostic {
-  return {
-    code: "SHARED_ENTRY_DANGLING",
-    severity: "warning",
-    message:
-      `"${rel}" is shared, but ~/.claude/${rel} is a symlink that leads nowhere, so the farm does not link it and this identity keeps its own copy. ` +
-      "Once the symlink leads somewhere, the next launch, or `agent-shim identity resync <identity>` in this directory, links the entry.",
-    subject: rel,
-  };
-}
-
 /**
  * Runs the whole pipeline for one launch: assemble the ordered layer sequence, flatten it, classify the real `~/.claude` entries, decide every path, and plan the resulting farm.
  */
 export function resolveDecisions(input: ResolveDecisionsInput): ResolvedState {
-  const assembled = assembleCascade(input.cascade);
-  const flattened = flattenLayers(assembled.layers, { home: input.facts.home });
-  const classification = classifyEntries(topLevelNames(input.facts), {
-    defaults: input.classification.defaults,
-    ...(input.classification.overlay === undefined ? {} : { overlay: input.classification.overlay }),
-  });
-  const resolved = resolveAll({
-    flattened,
-    facts: input.facts,
-    classification: classification.classification,
-  });
-  const farm = planFarm({ facts: input.facts, decisions: resolved.decisions, flattened });
-
+  const wire = resolveDecisionsInRust(cascadeSpecOf(input.cascade), factsOf(input.facts), input.classification, profileSourceFor(input.cascade));
+  if (!isRecord(wire)) {
+    throw new Error("the wasm binding returned a resolved state of an unexpected shape");
+  }
+  const flattened = flattenedOf(member(wire, "flattened"));
   return {
-    assembled,
+    assembled: assembledCascadeOf(member(wire, "assembled")),
     flattened,
-    classification,
-    decisions: resolved.decisions,
-    farm,
-    diagnostics: [...assembled.diagnostics, ...resolved.diagnostics, ...farm.dangling.map(danglingDiagnostic)],
+    decisions: new Map(pairsOf(member(wire, "decisions"), "the decisions of a resolved state").map(([relPath, decision]) => [relPath, decisionOf(decision, flattened.rules)])),
+    farm: farmPlanOf(member(wire, "farm")),
+    diagnostics: diagnosticsOf(member(wire, "diagnostics"), "the diagnostics of a resolved state"),
   };
+}
+
+/** The entry facts as the JSON-shaped object the Rust resolver takes: the entries as `[relPath, fact]` pairs in listing order. */
+function factsOf(facts: EntryFacts): object {
+  return { ...facts, entries: [...facts.entries] };
 }

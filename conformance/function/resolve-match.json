@@ -532,6 +532,8 @@
       "from": "resolve/match.test.ts: compareSpecificity > ranks a later layer above an earlier one, whatever their exactness",
       "id": "match.specificity.later-layer-wins",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -575,6 +577,8 @@
       "from": "resolve/match.test.ts: compareSpecificity > ranks an exact literal above a glob within the same layer",
       "id": "match.specificity.exact-beats-glob",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -600,6 +604,8 @@
       "from": "resolve/match.test.ts: compareSpecificity > ranks the longer literal prefix above the shorter one within the same layer",
       "id": "match.specificity.longer-prefix-wins",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -625,6 +631,8 @@
       "from": "resolve/match.test.ts: compareSpecificity > ranks more path segments above fewer, separating a one-wildcard pattern from a two-wildcard one",
       "id": "match.specificity.more-segments-win",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -650,6 +658,8 @@
       "from": "resolve/match.test.ts: compareSpecificity > falls back to source order within one layer when everything else ties",
       "id": "match.specificity.source-order-last",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -675,6 +685,8 @@
       "from": "resolve/match.test.ts: compareSpecificity > is a total order — it never returns 0 for two distinct rules, which would make the winner iteration-order-dependent",
       "id": "match.specificity.is-a-total-order",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -1132,6 +1144,8 @@
       "from": "resolve/match.test.ts: compareSpecificity > sorts identically regardless of the order the candidates arrive in",
       "id": "match.specificity.sorts-the-same-whatever-the-arrival-order",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [

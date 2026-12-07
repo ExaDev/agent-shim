@@ -998,12 +998,8 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         | "flattenLayers.hasLaunchField"
         | "flattenLayers.launchStatuslineHolds"
         | "matchingRules" => {
-            let layers: Vec<resolve::types::Layer> = args
-                .first()?
-                .as_array()?
-                .iter()
-                .map(resolve::types::Layer::from_json)
-                .collect::<Option<_>>()?;
+            let layers = resolve::json::layers_from_json(args
+                .first()?)?;
             let flattened = match resolve::flatten::flatten_layers(&layers, args.get(1)?.as_str()?)
             {
                 Ok(flattened) => flattened,
@@ -1290,12 +1286,8 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         | "resolveAll.countOf" => {
             let all = name.starts_with("resolveAll");
             let (layers_at, facts_at) = if all { (0, 1) } else { (1, 2) };
-            let layers: Vec<resolve::types::Layer> = args
-                .get(layers_at)?
-                .as_array()?
-                .iter()
-                .map(resolve::types::Layer::from_json)
-                .collect::<Option<_>>()?;
+            let layers = resolve::json::layers_from_json(args
+                .get(layers_at)?)?;
             let facts = entry_facts(args.get(facts_at)?)?;
             let flattened = match resolve::flatten::flatten_layers(&layers, &facts.home) {
                 Ok(flattened) => flattened,
@@ -1345,12 +1337,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             })
         }
         "selectRule" => {
-            let layers: Vec<resolve::types::Layer> = args
-                .get(1)?
-                .as_array()?
-                .iter()
-                .map(resolve::types::Layer::from_json)
-                .collect::<Option<_>>()?;
+            let layers = resolve::json::layers_from_json(args.get(1)?)?;
             let flattened = match resolve::flatten::flatten_layers(&layers, args.get(2)?.as_str()?)
             {
                 Ok(flattened) => flattened,
@@ -1396,12 +1383,8 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         | "planFarm.hasLink"
         | "planFarm.linkTargetsAreCanonical"
         | "planFarm.precedes" => {
-            let layers: Vec<resolve::types::Layer> = args
-                .first()?
-                .as_array()?
-                .iter()
-                .map(resolve::types::Layer::from_json)
-                .collect::<Option<_>>()?;
+            let layers = resolve::json::layers_from_json(args
+                .first()?)?;
             let facts = entry_facts(args.get(1)?)?;
             let claude_home = args.get(1)?["claudeHome"].as_str()?;
             let flattened = match resolve::flatten::flatten_layers(&layers, &facts.home) {
@@ -1532,17 +1515,8 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         name if name == "resolveDecisions" || name.starts_with("resolveDecisions.") => {
             let spec = args.first()?;
             let load = profile_loader(&spec["profiles"]);
-            let cascade = cascade_input(spec, &load);
-            let facts = entry_facts(args.get(1)?)?;
-            let defaults = agent_shim_core::classify::shipped_map();
-            let input = resolve::pipeline::ResolveDecisionsInput {
-                facts: &facts,
-                claude_home: args.get(1)?["claudeHome"].as_str()?,
-                cascade: &cascade,
-                defaults: &defaults,
-                overlay: None,
-            };
-            let state = match resolve::pipeline::resolve_decisions(&input) {
+            let state = match resolve::json::resolve_decisions_state(spec, args.get(1)?, None, &load)?
+            {
                 Ok(state) => state,
                 Err(error) => return Some(settings_result(Err(error))),
             };

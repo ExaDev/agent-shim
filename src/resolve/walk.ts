@@ -1,17 +1,10 @@
 import path from "node:path";
 
-import {
-  CategoryMapSchema,
-  EntriesSchema,
-  LaunchSchema,
-  ModelsLayerSchema,
-  type DirectoryRule,
-  type GlobalConfig,
-  type PortableConfig,
-} from "../config/schema";
+import type { DirectoryRule, GlobalConfig, PortableConfig } from "../config/schema";
 import { assembleCascade as assembleCascadeInRust } from "../wasm";
 import type { ProfileLoader } from "./extends";
-import { DIAGNOSTIC_CODES, DIAGNOSTIC_SEVERITIES, LAYER_KINDS, type Diagnostic, type Layer } from "./types";
+import type { Diagnostic, Layer } from "./types";
+import { diagnosticsOf, isAbsentOrText, isLayer, isRecord, member } from "./wire";
 
 /** Injected predicate answering whether a directory can be read, so the walk stays pure. */
 export type ReadablePredicate = (dir: string) => boolean;
@@ -97,57 +90,6 @@ export interface AssembledCascade {
   readonly directoryConfigProfile?: string;
 }
 
-const isRecord = (value: unknown): value is object => typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** A member of an object read as `unknown`, so a guard narrows it before anything relies on it. */
-const member = (value: object, key: string): unknown => Reflect.get(value, key);
-
-const isText = (value: unknown): value is string => typeof value === "string";
-
-const absentOr = (value: unknown, holds: (candidate: unknown) => boolean): boolean => value === undefined || holds(value);
-
-const isTextList = (value: unknown): boolean => Array.isArray(value) && value.every(isText);
-
-const isCategories = (value: unknown): boolean => CategoryMapSchema.safeParse(value).success;
-const isEntries = (value: unknown): boolean => EntriesSchema.safeParse(value).success;
-const isLaunch = (value: unknown): boolean => LaunchSchema.safeParse(value).success;
-const isModels = (value: unknown): boolean => ModelsLayerSchema.safeParse(value).success;
-
-const isLayer = (value: unknown): value is Layer =>
-  isRecord(value) &&
-  typeof member(value, "id") === "number" &&
-  LAYER_KINDS.some((kind) => kind === member(value, "kind")) &&
-  isText(member(value, "source")) &&
-  absentOr(member(value, "categories"), isCategories) &&
-  absentOr(member(value, "entries"), isEntries) &&
-  absentOr(member(value, "entryOrder"), isTextList) &&
-  absentOr(member(value, "launch"), isLaunch) &&
-  absentOr(member(value, "models"), isModels);
-
-const isDiagnostic = (value: unknown): value is Diagnostic =>
-  isRecord(value) &&
-  DIAGNOSTIC_CODES.some((code) => code === member(value, "code")) &&
-  DIAGNOSTIC_SEVERITIES.some((severity) => severity === member(value, "severity")) &&
-  isText(member(value, "message")) &&
-  absentOr(member(value, "subject"), isText) &&
-  absentOr(member(value, "layer"), (layer) => typeof layer === "number");
-
-const isAssembledCascade = (value: unknown): value is AssembledCascade => {
-  if (!isRecord(value)) {
-    return false;
-  }
-  const layers = member(value, "layers");
-  const diagnostics = member(value, "diagnostics");
-  return (
-    Array.isArray(layers) &&
-    layers.every(isLayer) &&
-    Array.isArray(diagnostics) &&
-    diagnostics.every(isDiagnostic) &&
-    absentOr(member(value, "identityPin"), isText) &&
-    absentOr(member(value, "directoryConfigProfile"), isText)
-  );
-};
-
 /**
  * Assembles the full ordered layer sequence.
  *
@@ -158,15 +100,37 @@ const isAssembledCascade = (value: unknown): value is AssembledCascade => {
  * A level source that names a `configProfile` composes that profile's whole chain in *before* its own inline overrides, so the source reads as "everything that profile says, plus what is additionally true this far down the tree" rather than swapping the base profile out wholesale.
  */
 export function assembleCascade(input: CascadeInput): AssembledCascade {
-  const assembled: unknown = assembleCascadeInRust(
-    { globalConfig: input.globalConfig, baseConfigProfile: input.baseConfigProfile, levels: input.levels, cliOverride: input.cliOverride },
-    (name) => {
-      const source = input.loadProfile(name);
-      return source === undefined ? undefined : { profile: source.profile, entryOrder: source.entryOrder, filepath: source.filepath };
-    },
-  );
-  if (!isAssembledCascade(assembled)) {
+  return assembledCascadeOf(assembleCascadeInRust(cascadeSpecOf(input), profileSourceFor(input)));
+}
+
+/** The cascade input as the JSON-shaped object the Rust resolver takes, without the profile loader, which it calls back through `profileSourceFor`. */
+export function cascadeSpecOf(input: CascadeInput): object {
+  return { globalConfig: input.globalConfig, baseConfigProfile: input.baseConfigProfile, levels: input.levels, cliOverride: input.cliOverride };
+}
+
+/** The callback the Rust resolver loads a profile through: the profile, its entries key order and where it came from, or `undefined` when there is no profile of that name. */
+export function profileSourceFor(input: CascadeInput): (name: string) => unknown {
+  return (name) => {
+    const source = input.loadProfile(name);
+    return source === undefined ? undefined : { profile: source.profile, entryOrder: source.entryOrder, filepath: source.filepath };
+  };
+}
+
+/** The assembled cascade the Rust resolver returned, checked: a failure naming the binding when it is not one. */
+export function assembledCascadeOf(wire: unknown): AssembledCascade {
+  if (!isRecord(wire)) {
     throw new Error("the wasm binding returned an assembled cascade of an unexpected shape");
   }
-  return assembled;
+  const layers = member(wire, "layers");
+  if (!Array.isArray(layers) || !layers.every(isLayer) || !isAbsentOrText(member(wire, "identityPin")) || !isAbsentOrText(member(wire, "directoryConfigProfile"))) {
+    throw new Error("the wasm binding returned an assembled cascade of an unexpected shape");
+  }
+  const identityPin = member(wire, "identityPin");
+  const directoryConfigProfile = member(wire, "directoryConfigProfile");
+  return {
+    layers,
+    diagnostics: diagnosticsOf(member(wire, "diagnostics"), "an assembled cascade"),
+    ...(typeof identityPin === "string" ? { identityPin } : {}),
+    ...(typeof directoryConfigProfile === "string" ? { directoryConfigProfile } : {}),
+  };
 }

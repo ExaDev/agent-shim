@@ -1,5 +1,5 @@
 import type { ConfigProfile } from "../config/schema";
-import type { Diagnostic, Layer, LayerId } from "./types";
+import type { Diagnostic } from "./types";
 
 /** One configuration profile as loaded from disk, with its entries key order captured at load time. */
 export interface ProfileSource {
@@ -76,39 +76,4 @@ export function lineariseProfile(rootName: string, load: ProfileLoader): Lineari
 
   visit(rootName);
   return { order, diagnostics };
-}
-
-/**
- * Turns a profile's `extends` chain into cascade layers, base-first, starting at `startId`.
- *
- * A resolved profile is not a separate mechanism from the outer cascade: its chain flattens through the same ordered-layer sequence everything else uses, so a profile's resolved patch is simply one more run of inputs to the same algorithm.
- */
-export function profileLayers(
-  rootName: string,
-  load: ProfileLoader,
-  startId: LayerId,
-): { layers: Layer[]; nextId: LayerId; diagnostics: readonly Diagnostic[] } {
-  const { order, diagnostics } = lineariseProfile(rootName, load);
-  const layers: Layer[] = [];
-  let nextId = startId;
-
-  for (const name of order) {
-    const source = load(name);
-    if (source === undefined) {
-      continue;
-    }
-    layers.push({
-      id: nextId,
-      kind: "config-profile",
-      source: source.filepath ?? name,
-      ...(source.profile.categories === undefined ? {} : { categories: source.profile.categories }),
-      ...(source.profile.entries === undefined ? {} : { entries: source.profile.entries }),
-      ...(source.entryOrder === undefined ? {} : { entryOrder: source.entryOrder }),
-      ...(source.profile.launch === undefined ? {} : { launch: source.profile.launch }),
-      ...(source.profile.models === undefined ? {} : { models: source.profile.models }),
-    });
-    nextId += 1;
-  }
-
-  return { layers, nextId, diagnostics };
 }

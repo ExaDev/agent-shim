@@ -237,3 +237,30 @@ export function detectEncodingAmbiguity(fragments: readonly string[], home: stri
 export function assembleCascade(spec: object, loadProfile?: (name: string) => unknown): unknown {
   return binding.assembleCascade(spec, loadProfile);
 }
+
+/**
+ * The cascade's layers folded into what a launch reads: `{ categories, rules, launch, models?, diagnostics }`, the categories and the rules as lists of `[name, value]` pairs in the order they were first set, each rule without its matcher. Throws what the statusline settings raise: an `Error` named `ZodError` for settings that are not valid, a `RangeError` for settings that cannot be drawn together.
+ *
+ * The result is returned as the binding gives it, for the caller to check.
+ */
+export function flattenLayers(layers: readonly object[], home: string): unknown {
+  return binding.flattenLayers(layers, home);
+}
+
+/**
+ * Everything one launch needs resolved: `{ assembled, flattened, decisions, farm, diagnostics }`, with the decisions as `[relPath, decision]` pairs. `spec` is the cascade as for `assembleCascade`, `facts` the entry facts with the `claudeHome` the farm links into, and `classification` the `{ defaults, overlay? }` the entries are classified against, the shipped map when absent. An exception `loadProfile` throws reaches the caller unchanged.
+ *
+ * The result is returned as the binding gives it, for the caller to check.
+ */
+export function resolveDecisions(spec: object, facts: object, classification: object | undefined, loadProfile?: (name: string) => unknown): unknown {
+  return binding.resolveDecisions(spec, facts, classification, loadProfile);
+}
+
+/**
+ * A canonical pattern compiled once, as a predicate over paths relative to `~/.claude` that holds for the pattern itself *and* everything beneath it, so a rule written as `knowledge/skills` decides `skills/commit/SKILL.md` too. Matching is case-sensitive whatever the host filesystem does, so the same configuration behaves identically on a case-insensitive volume. The compiled pattern lives in the wasm module until the predicate is collected.
+ */
+export function patternMatcher(canonicalPattern: string): (relPath: string) => boolean {
+  const matcher = new binding.PatternMatcher(canonicalPattern);
+  return (relPath) => matcher.matches(relPath);
+}
+

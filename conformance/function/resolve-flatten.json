@@ -1469,6 +1469,8 @@
       "from": "resolve/flatten.test.ts: matchingRules > returns every matching rule ranked most-specific first",
       "id": "flatten.matching-rules.most-specific-first",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -1500,6 +1502,8 @@
       "from": "resolve/flatten.test.ts: matchingRules > returns nothing for a path no rule matches",
       "id": "flatten.matching-rules.none",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [

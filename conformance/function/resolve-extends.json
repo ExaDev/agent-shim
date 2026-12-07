@@ -283,6 +283,8 @@
       "from": "resolve/extends.test.ts: diamond extends > resolves a diamond's layers so the intermediate override survives into the flattened result",
       "id": "extends.diamond.override-survives-in-layers",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -716,6 +718,8 @@
       "from": "resolve/extends.test.ts: profileLayers > assigns strictly ascending layer ids starting from the given index",
       "id": "extends.layers.ascending-ids",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -774,6 +778,8 @@
       "from": "resolve/extends.test.ts: profileLayers > carries each profile's categories, entries, entry order, and launch flags onto its layer",
       "id": "extends.layers.carries-each-field",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { unclassifiedEntryMessage } from "../resolve/decide";
+import { unclassifiedEntryMessage } from "../resolve/unclassified";
 import type { Diagnostic } from "../resolve/types";
 import { diagnosticLines, reportDiagnostics } from "./diagnostics";
 

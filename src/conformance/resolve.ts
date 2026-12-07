@@ -1,14 +1,11 @@
 import { z } from "zod";
 
 import categoriesDefaultJson from "../config/categories.default.json";
-import { classifyEntries } from "../config/classify";
-import { CategoryClassificationSchema, isOverridableCategory, type CategoryName, type ConfigProfile, type OverridableCategory, type WhenCondition } from "../config/schema";
-import { resolveAll, resolveEntry, selectRule } from "../resolve/decide";
+import { CategoryClassificationSchema, isOverridableCategory, type ConfigProfile, type OverridableCategory, type WhenCondition } from "../config/schema";
 import { evaluateWhen, isDuration, matchBranch, parseDuration, type ConditionContext } from "../resolve/conditions";
-import { lineariseProfile, profileLayers, type ProfileLoader, type ProfileSource } from "../resolve/extends";
-import { flattenLayers, matchingRules } from "../resolve/flatten";
-import { canonicaliseEntryKey, compareSpecificity, compileMatcher, isExactPattern, literalPrefixOf, normaliseRelative, patternCouldReachUnder } from "../resolve/match";
-import { buildChildIndex, planFarm } from "../resolve/plan";
+import { lineariseProfile, type ProfileLoader, type ProfileSource } from "../resolve/extends";
+import { flattenLayers } from "../resolve/flatten";
+import { canonicaliseEntryKey, isExactPattern, literalPrefixOf, normaliseRelative, patternCouldReachUnder } from "../resolve/match";
 import { resolveDecisions, topLevelNames, type ResolvedState } from "../resolve/pipeline";
 import { detectEncodingAmbiguity, encodeProjectPath, encodeProjectPattern, expandHome, splitOnWildcards } from "../resolve/projects";
 import { planReconciliation, type ReconcileParams } from "../resolve/reconcile";
@@ -16,7 +13,8 @@ import type { CompiledRule, Decision, EntryFact, EntryFacts, FlattenedCascade, L
 import { assembleCascade, walkDirectoryAncestors, type CascadeInput, type DirectoryLevelSources } from "../resolve/walk";
 import type { CaseTable } from "../../conformance/runner/run.mjs";
 import { ownEntry } from "../ownEntry";
-import { numeric, optionalText, text } from "./args";
+import { patternMatcher } from "../wasm";
+import { optionalText, text } from "./args";
 
 /**
  * A value a case gives as the plain data of a type the resolver defines: checked to be an object, and typed as that type. The resolver's own types have no schema of their own, since it reads values the configuration loader has already validated; a case's value is the data of a value that loader would have produced.
@@ -28,8 +26,6 @@ const LayersSchema = z.array(plain<Layer>());
 const WhenSchema = plain<WhenCondition>().optional();
 const ContextSchema = plain<ConditionContext>();
 const ReconcileSchema = plain<ReconcileParams>();
-const RuleSchema = z.object({ canonicalPattern: z.string(), layer: z.number(), ordinal: z.number() });
-
 /** What a case gives for a profile loader: the profiles it finds by name, each as `{ profile }` with an optional entry order and file path. A name it does not hold is not found. */
 const ProfilesSchema = z.record(z.string(), z.object({ profile: plain<ConfigProfile>(), entryOrder: TextListSchema.optional(), filepath: z.string().optional() }));
 
@@ -55,30 +51,11 @@ const FactsSchema = z.object({
   entries: z.array(z.tuple([z.string(), plain<EntryFact>()])),
 });
 
-/** The context `selectRule` reads. */
-const SelectContextSchema = z.object({ nowMs: z.number(), env: z.record(z.string(), z.string().optional()), fact: plain<EntryFact>().optional(), branch: z.string().optional(), branchDetached: z.boolean().optional() });
-
 /** The options of `walkDirectoryAncestors` as a case gives them: `unreadable` lists the directories its readable-directory predicate refuses, `allUnreadable` makes it refuse every one. */
 const WalkOptionsSchema = z.object({ home: z.string(), limit: z.string().optional(), unreadable: TextListSchema.optional(), allUnreadable: z.boolean().optional() });
 
 /** The shipped classification of the top-level names of `~/.claude`, which the resolver's tests use as the defaults. */
 const SHIPPED_CLASSIFICATION = CategoryClassificationSchema.parse(categoriesDefaultJson);
-
-function ruleOf(value: unknown): CompiledRule {
-  const { canonicalPattern: pattern, layer, ordinal } = RuleSchema.parse(value);
-  return {
-    rawKey: `knowledge/${pattern}`,
-    declaredCategory: "knowledge",
-    canonicalPattern: pattern,
-    value: true,
-    layer,
-    ordinal,
-    isExact: isExactPattern(pattern),
-    literalPrefix: literalPrefixOf(pattern),
-    segmentCount: pattern.split("/").filter((segment) => segment !== "").length,
-    matches: compileMatcher(pattern),
-  };
-}
 
 function loaderOf(value: unknown): ProfileLoader {
   const held = ProfilesSchema.parse(value);
@@ -160,30 +137,6 @@ function overridable(value: unknown): OverridableCategory {
   return name;
 }
 
-/** The classification of the top-level names the facts hold, from the shipped defaults, as the tests build it. */
-function classificationOf(facts: EntryFacts): ReadonlyMap<string, CategoryName | null> {
-  return classifyEntries(topLevelNames(facts), { defaults: SHIPPED_CLASSIFICATION }).classification;
-}
-
-/** `resolveEntry` over the layers and facts a case gives, flattened and classified as the tests do. */
-function entryOf(relPath: unknown, layers: unknown, facts: unknown): ReturnType<typeof resolveEntry> {
-  const held = factsOf(facts);
-  return resolveEntry(text(relPath), { flattened: flattenLayers(LayersSchema.parse(layers), { home: held.home }), facts: held, classification: classificationOf(held) });
-}
-
-/** `resolveAll` over the layers and facts a case gives. */
-function allOf(layers: unknown, facts: unknown): ReturnType<typeof resolveAll> {
-  const held = factsOf(facts);
-  return resolveAll({ flattened: flattenLayers(LayersSchema.parse(layers), { home: held.home }), facts: held, classification: classificationOf(held) });
-}
-
-/** `planFarm` over the layers and facts a case gives. */
-function farmOf(layers: unknown, facts: unknown): ReturnType<typeof planFarm> {
-  const held = factsOf(facts);
-  const cascade = flattenLayers(LayersSchema.parse(layers), { home: held.home });
-  return planFarm({ facts: held, decisions: resolveAll({ flattened: cascade, facts: held, classification: classificationOf(held) }).decisions, flattened: cascade });
-}
-
 /** `resolveDecisions` over what a case gives: the cascade input of `cascadeOf` and the facts, with the shipped classification. */
 function stateOf(cascade: unknown, facts: unknown): ResolvedState {
   return resolveDecisions({ facts: factsOf(facts), cascade: cascadeOf(cascade), classification: { defaults: SHIPPED_CLASSIFICATION } });
@@ -203,17 +156,8 @@ export const resolveTable: CaseTable = {
   normaliseRelative: (fragment) => normaliseRelative(text(fragment)),
   isExactPattern: (pattern) => isExactPattern(text(pattern)),
   literalPrefixOf: (pattern) => literalPrefixOf(text(pattern)),
-  compileMatcher: (pattern, relPath) => compileMatcher(text(pattern))(text(relPath)),
+  compileMatcher: (pattern, relPath) => patternMatcher(text(pattern))(text(relPath)),
   patternCouldReachUnder: (pattern, dir) => patternCouldReachUnder(text(pattern), text(dir)),
-  compareSpecificity: (left, right) => compareSpecificity(ruleOf(left), ruleOf(right)),
-  "compareSpecificity.sign": (left, right) => Math.sign(compareSpecificity(ruleOf(left), ruleOf(right))),
-  sortBySpecificity: (rules) =>
-    z
-      .array(z.unknown())
-      .parse(rules)
-      .map(ruleOf)
-      .sort((a, b) => compareSpecificity(b, a))
-      .map((rule) => rule.canonicalPattern),
 
   // projects
   encodeProjectPath: (realPath) => encodeProjectPath(text(realPath)),
@@ -245,9 +189,6 @@ export const resolveTable: CaseTable = {
     const { order } = lineariseProfile(text(root), loaderOf(profiles));
     return new Set(order).size === order.length;
   },
-  profileLayers: (root, profiles, startId) => profileLayers(text(root), loaderOf(profiles), numeric(startId)),
-  "profileLayers.layerField": (root, profiles, startId, field) => profileLayers(text(root), loaderOf(profiles), numeric(startId)).layers.map((layer) => at(layer, text(field))),
-  "profileLayers.firstLayer": (root, profiles, startId) => profileLayers(text(root), loaderOf(profiles), numeric(startId)).layers[0],
 
   // walk
   walkDirectoryAncestors: (cwd, options) => {
@@ -276,42 +217,6 @@ export const resolveTable: CaseTable = {
   "flattenLayers.diagnostic": (layers, home, code) => flattened(layers, home).diagnostics.find((diagnostic) => diagnostic.code === code),
   "flattenLayers.hasLaunchField": (layers, home, name) => Object.hasOwn(flattened(layers, home).launch, text(name)),
   "flattenLayers.launchStatuslineHolds": (layers, home, expected) => holds(flattened(layers, home).launch.statusline, expected),
-  matchingRules: (layers, home, relPath) => matchingRules(flattened(layers, home), text(relPath)).map((rule) => rule.canonicalPattern),
-
-  // decide
-  resolveEntry: (relPath, layers, facts) => {
-    const result = entryOf(relPath, layers, facts);
-    return { decision: decisionView(result.decision), diagnostics: result.diagnostics };
-  },
-  "resolveEntry.hasDiagnostic": (relPath, layers, facts, code) => entryOf(relPath, layers, facts).diagnostics.some((diagnostic) => diagnostic.code === code),
-  selectRule: (relPath, layers, home, context) => {
-    const selection = selectRule(text(relPath), flattened(layers, home), SelectContextSchema.parse(context));
-    return { ...(selection.rule === undefined ? {} : { rule: ruleView(selection.rule) }), eliminated: selection.eliminated.map((entry) => ({ rule: ruleView(entry.rule), failed: entry.failed })) };
-  },
-  "resolveAll.decisionKeys": (layers, facts) => [...allOf(layers, facts).decisions.keys()].sort(),
-  "resolveAll.hasDiagnostic": (layers, facts, code) => allOf(layers, facts).diagnostics.some((diagnostic) => diagnostic.code === code),
-  "resolveAll.countOf": (layers, facts, code) => allOf(layers, facts).diagnostics.filter((diagnostic) => diagnostic.code === code).length,
-
-  // plan
-  planFarm: (layers, facts) => {
-    const result = farmOf(layers, facts);
-    return { entries: result.entries, materialised: result.materialised, links: result.links, dangling: result.dangling };
-  },
-  "planFarm.kindOf": (layers, facts, rel) => farmOf(layers, facts).entries.find((entry) => entry.rel === rel)?.kind,
-  "planFarm.reasonOf": (layers, facts, rel) => {
-    const entry = farmOf(layers, facts).entries.find((candidate) => candidate.rel === rel);
-    return entry?.kind === "materialise" ? entry.reason : undefined;
-  },
-  "planFarm.hasEntryUnder": (layers, facts, prefix) => farmOf(layers, facts).entries.some((entry) => entry.rel.startsWith(text(prefix))),
-  "planFarm.noneOmittedUnder": (layers, facts, prefix) => farmOf(layers, facts).entries.filter((entry) => entry.rel.startsWith(text(prefix))).every((entry) => entry.kind !== "omit"),
-  "planFarm.linkRels": (layers, facts) => farmOf(layers, facts).links.map((link) => link.rel),
-  "planFarm.hasLink": (layers, facts, link) => farmOf(layers, facts).links.some((candidate) => holds(candidate, link) && holds(link, candidate)),
-  "planFarm.linkTargetsAreCanonical": (layers, facts, claudeHome) => farmOf(layers, facts).links.every((link) => link.target.startsWith(text(claudeHome)) && !link.target.includes("..")),
-  "planFarm.precedes": (layers, facts, first, second) => {
-    const rels = farmOf(layers, facts).entries.map((entry) => entry.rel);
-    return rels.indexOf(text(first)) < rels.indexOf(text(second));
-  },
-  "buildChildIndex.get": (facts, key) => buildChildIndex(factsOf(facts)).get(text(key)),
 
   // reconcile
   planReconciliation: (params) => planReconciliation(plain<ReconcileParams>().parse(params)),

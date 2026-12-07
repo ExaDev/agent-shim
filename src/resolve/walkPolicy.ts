@@ -45,7 +45,7 @@ function couldMatchBeneath(rule: CompiledRule, dirRel: string): boolean {
 /**
  * The walk policy for a flattened cascade. A directory is entered only when some rule can decide a path inside it differently from the directory itself, so a configuration with no rule below a top-level entry reads that entry with one `lstat`; with a rule that reads subtree aggregates anywhere, every directory is entered.
  *
- * Why this is safe: a rule matching a directory also matches everything beneath it (see `compileMatcher`), and the category toggles decide by top-level entry, so a subtree no rule reaches into resolves to one uniform decision, which the farm plan collapses to a single link either way.
+ * Why this is safe: a rule matching a directory also matches everything beneath it (see `patternMatcher` in `src/wasm.ts`), and the category toggles decide by top-level entry, so a subtree no rule reaches into resolves to one uniform decision, which the farm plan collapses to a single link either way.
  */
 export function descendPolicy(rules: Readonly<Iterable<CompiledRule>>): DescendPolicy {
   const all = [...rules];

@@ -4,6 +4,8 @@
       "from": "resolve/plan.test.ts: uniform subtrees > collapses a wholly-shared directory into one symlink rather than exploding it",
       "id": "plan.uniform.collapses-a-shared-directory",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -231,6 +233,8 @@
       "from": "resolve/plan.test.ts: uniform subtrees > omits a wholly-unshared directory entirely",
       "id": "plan.uniform.omits-an-unshared-directory",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -348,6 +352,8 @@
       "from": "resolve/plan.test.ts: uniform subtrees > points every symlink at the canonical path under claudeHome",
       "id": "plan.uniform.links-to-the-canonical-path",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -468,6 +474,8 @@
       "from": "resolve/plan.test.ts: symlinked entries > leaves out a shared entry whose symlink reaches nothing and names it, but links one that leads somewhere",
       "id": "plan.symlinked.dangling-left-out-and-named",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -733,6 +741,8 @@
       "from": "resolve/plan.test.ts: symlinked entries > does not name a dangling entry that is not shared",
       "id": "plan.symlinked.unshared-dangling-not-named",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -824,6 +834,8 @@
       "from": "resolve/plan.test.ts: split subtrees > materialises only the directories whose decision genuinely splits, and recurses into them",
       "id": "plan.split.materialises-only-what-splits",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -1219,6 +1231,8 @@
       "from": "resolve/plan.test.ts: split subtrees > records split-decision as the reason, distinct from a conditional rule",
       "id": "plan.split.records-split-decision",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -1322,6 +1336,8 @@
       "from": "resolve/plan.test.ts: split subtrees > does not explode a directory whose subtree agrees, even when a sibling splits",
       "id": "plan.split.does-not-explode-an-agreeing-sibling",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -1573,6 +1589,8 @@
       "from": "resolve/plan.test.ts: conditional rules force materialisation > materialises a directory a conditional rule could reach even when today's decision is uniform",
       "id": "plan.conditional.materialises-a-reachable-directory",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -1874,6 +1892,8 @@
       "from": "resolve/plan.test.ts: conditional rules force materialisation > collapses the same directory back into a plain symlink once the condition that split it is removed",
       "id": "plan.conditional.collapses-back-once-removed",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2167,6 +2187,8 @@
       "from": "resolve/plan.test.ts: conditional rules force materialisation > materialises a directory whose own decision differs from its children's, since one symlink cannot express both",
       "id": "plan.conditional.differing-children-materialise",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2360,6 +2382,8 @@
       "from": "resolve/plan.test.ts: conditional rules force materialisation > materialises even when the conditional rule's condition currently fails everywhere",
       "id": "plan.conditional.materialises-when-it-fails-everywhere",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2439,6 +2463,8 @@
       "from": "resolve/plan.test.ts: symlink targets > links a materialised directory's child that is itself a relative symlink escaping ~/.claude at its canonical path",
       "id": "plan.targets.relative-symlink-at-its-canonical-path",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2698,6 +2724,8 @@
       "from": "resolve/plan.test.ts: symlink targets > treats a top-level symlinked directory no differently from a real one",
       "id": "plan.targets.top-level-symlinked-directory",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2740,6 +2768,8 @@
       "from": "resolve/plan.test.ts: buildChildIndex > indexes every entry under its parent, with top-level entries under the empty key",
       "id": "plan.child-index.under-its-parent",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -3003,6 +3033,8 @@
       "from": "resolve/plan.test.ts: plan ordering > emits parents before their children so a builder can create directories in order",
       "id": "plan.ordering.parents-before-children",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [

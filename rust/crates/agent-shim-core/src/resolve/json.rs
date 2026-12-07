@@ -2,7 +2,9 @@
 
 use serde_json::Value;
 
-use super::{decide, extends, types, walk};
+use crate::statusline_settings::SettingsError;
+
+use super::{decide, extends, pipeline, types, walk};
 
 /// A configuration source as a case gives it: `{ config, entryOrder?, filepath }`, or `{ rule, entryOrder?, filepath }` for a directory rule.
 pub fn config_source(value: &Value, key: &str) -> Option<walk::ConfigSource> {
@@ -136,4 +138,38 @@ pub fn assembled_cascade_json(assembled: &walk::AssembledCascade) -> Value {
         result["directoryConfigProfile"] = serde_json::json!(profile);
     }
     result
+}
+
+/// The layers a JSON list gives, or None when the list or one of its layers is malformed.
+pub fn layers_from_json(value: &Value) -> Option<Vec<types::Layer>> {
+    value
+        .as_array()?
+        .iter()
+        .map(types::Layer::from_json)
+        .collect()
+}
+
+/// Runs the whole pipeline over the JSON a caller gives and returns the state, or None when `spec` or `facts` is malformed.
+///
+/// `spec` is the cascade (`globalConfig`, `baseConfigProfile`, `levels`, `cliOverride`), `facts` the entry facts with the `claudeHome` the farm links into, and `classification` the `{ defaults, overlay? }` the entries are classified against, the shipped map when absent.
+pub fn resolve_decisions_state(
+    spec: &Value,
+    facts: &Value,
+    classification: Option<&Value>,
+    load: extends::ProfileLoader<'_>,
+) -> Option<Result<pipeline::ResolvedState, SettingsError>> {
+    let cascade = cascade_input(spec, load);
+    let facts_held = entry_facts(facts)?;
+    let shipped = crate::classify::shipped_map();
+    let defaults =
+        classification.map_or(&shipped, |given| given.get("defaults").unwrap_or(&shipped));
+    let overlay = classification.and_then(|given| given.get("overlay"));
+    let input = pipeline::ResolveDecisionsInput {
+        facts: &facts_held,
+        claude_home: facts.get("claudeHome")?.as_str()?,
+        cascade: &cascade,
+        defaults,
+        overlay,
+    };
+    Some(pipeline::resolve_decisions(&input))
 }

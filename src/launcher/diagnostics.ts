@@ -1,5 +1,5 @@
 import type { Diagnostic } from "../resolve/types";
-import { unclassifiedEntryFix, unclassifiedEntrySummary } from "../resolve/decide";
+import { unclassifiedEntryFix, unclassifiedEntrySummary } from "../resolve/unclassified";
 import type { LogPort } from "./ports";
 
 /** One line a launch prints for its resolution diagnostics: how serious it is and the text, which already carries the `agent-shim:` prefix and the diagnostic's code. */

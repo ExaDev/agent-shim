@@ -199,3 +199,30 @@ export interface FlattenedCascade {
   readonly models?: ModelsConfig;
   readonly diagnostics: readonly Diagnostic[];
 }
+
+/** What the farm should contain at one path. */
+type FarmPlanEntry =
+  /** A single symlink standing in for this whole path — always absolute, always under `claudeHome`. */
+  | { readonly kind: "link"; readonly rel: string; readonly target: string }
+  /** A real local directory the farm builds itself, because the decision beneath it is not uniform or because a conditional rule could touch it. */
+  | { readonly kind: "materialise"; readonly rel: string; readonly reason: MaterialiseReason }
+  /** Nothing at all in the farm for this path. */
+  | { readonly kind: "omit"; readonly rel: string };
+
+/** Why a directory has to be built rather than symlinked. */
+type MaterialiseReason =
+  /** Descendants of this directory resolve to different decisions, so a single symlink cannot express the outcome. */
+  | "split-decision"
+  /** A conditional entries rule could match something under this directory, so the decision has to stay live. */
+  | "conditional-rule";
+
+/** The full farm plan for one resolved cascade. */
+export interface FarmPlan {
+  /** Every planned path, parents before children. */
+  readonly entries: readonly FarmPlanEntry[];
+  /** Directories the farm builds itself, in plan order. Written into the farm manifest so the next resync can tell them apart from directories Claude Code created. */
+  readonly materialised: readonly string[];
+  readonly links: readonly { readonly rel: string; readonly target: string }[];
+  /** Shared entries left out of the farm because their `~/.claude` path is a symlink that reaches nothing, in plan order. */
+  readonly dangling: readonly string[];
+}

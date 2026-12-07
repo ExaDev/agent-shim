@@ -4,6 +4,8 @@
       "from": "resolve/decide.test.ts: the secret floor > refuses a secret path unconditionally, above the entries lookup rather than beneath it",
       "id": "decide.secret-floor.unconditional",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -233,6 +235,8 @@
       "from": "resolve/decide.test.ts: the secret floor > neutralises a glob written under a different prefix that happens to reach a secret path",
       "id": "decide.secret-floor.neutralises-another-prefix",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -567,6 +571,8 @@
       "from": "resolve/decide.test.ts: the secret floor > neutralises a broad wildcard that sweeps up a secret path along with everything else",
       "id": "decide.secret-floor.neutralises-a-wildcard",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -794,6 +800,8 @@
       "from": "resolve/decide.test.ts: the secret floor > never symlinks ~/.claude/backups under any configuration",
       "id": "decide.secret-floor.never-symlinks-backups",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -1467,6 +1475,8 @@
       "from": "resolve/decide.test.ts: unclassified entries > excludes an entry nothing recognises and reports it rather than guessing",
       "id": "decide.unclassified.excluded-and-reported",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -1645,6 +1655,8 @@
       "from": "resolve/decide.test.ts: entries beat categories > lets a shallow layer's specific entry survive a later, deeper layer's blanket category flip",
       "id": "decide.entries-beat-categories.survives-a-deeper-flip",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -1862,6 +1874,8 @@
       "from": "resolve/decide.test.ts: entries beat categories > falls back to a category override only when no entries rule matches",
       "id": "decide.entries-beat-categories.category-override",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2063,6 +2077,8 @@
       "from": "resolve/decide.test.ts: entries beat categories > falls back to the shipped default when no layer touched the category at all",
       "id": "decide.entries-beat-categories.shipped-default",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2246,6 +2262,8 @@
       "from": "resolve/decide.test.ts: the corrected comparator in practice > lets a later personal glob beat an earlier committed exact key, closing the trust hole",
       "id": "decide.comparator.later-glob-beats-earlier-exact",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2412,6 +2430,8 @@
       "from": "resolve/decide.test.ts: the corrected comparator in practice > surfaces that interaction as a diagnostic rather than resolving it silently",
       "id": "decide.comparator.interaction-is-a-diagnostic",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2495,6 +2515,8 @@
       "from": "resolve/decide.test.ts: the corrected comparator in practice > raises no such diagnostic when the earlier exact key and the later glob agree anyway",
       "id": "decide.comparator.no-diagnostic-when-they-agree",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2578,6 +2600,8 @@
       "from": "resolve/decide.test.ts: the corrected comparator in practice > still lets an exact key beat a glob within one layer",
       "id": "decide.comparator.exact-beats-glob-in-a-layer",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2657,6 +2681,8 @@
       "from": "resolve/decide.test.ts: failing conditions > eliminates the more-specific rule and falls through to the next-most-specific matching rule, not to the category",
       "id": "decide.conditions.eliminated-rule-falls-through",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -3080,6 +3106,8 @@
       "from": "resolve/decide.test.ts: failing conditions > never inverts the eliminated rule's own boolean value",
       "id": "decide.conditions.never-inverts-the-eliminated-value",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -3291,6 +3319,8 @@
       "from": "resolve/decide.test.ts: failing conditions > applies the same rule where its condition does hold",
       "id": "decide.conditions.applies-where-it-holds",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -3604,6 +3634,8 @@
       "from": "resolve/decide.test.ts: failing conditions > evaluates a branch condition against the injected branch, never a real repository",
       "id": "decide.conditions.branch-from-the-injected-branch",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -3765,6 +3797,8 @@
       "from": "resolve/decide.test.ts: failing conditions > evaluates an env condition against the injected environment snapshot",
       "id": "decide.conditions.env-from-the-injected-snapshot",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -3930,6 +3964,8 @@
       "from": "resolve/decide.test.ts: selectRule > returns no rule and the full elimination list when every candidate's condition fails",
       "id": "decide.select-rule.every-candidate-eliminated",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -4070,6 +4106,8 @@
       "from": "resolve/decide.test.ts: category prefix cross-check > warns when a key's declared category disagrees with the real classification of the path it matched",
       "id": "decide.category-prefix.mismatch-warns",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -4216,6 +4254,8 @@
       "from": "resolve/decide.test.ts: resolveAll > decides every entry in the fact manifest and carries phase-one diagnostics through",
       "id": "decide.resolve-all.decides-every-entry",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -4387,6 +4427,8 @@
       "from": "resolve/decide.test.ts: resolveAll > de-duplicates a diagnostic that would otherwise repeat once per file beneath one unclassified entry",
       "id": "decide.resolve-all.de-duplicates-diagnostics",
       "kind": "function",
+      "reason": "The TypeScript implementation of this function was deleted when the resolver moved to the Rust crate, and no TypeScript code calls it any more, so the case runs in the Rust harness only.",
+      "skip": "ts",
       "steps": [
         {
           "args": [

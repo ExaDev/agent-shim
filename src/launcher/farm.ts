@@ -6,8 +6,7 @@ import type { CategoryClassification, CategoryClassificationOverlay } from "../c
 import { planReconciliation, type FarmManifest, type ListingEntry, type ReconcileAction } from "../resolve/reconcile";
 import { descendPolicyFor, resolveDecisions, type ResolvedState } from "../resolve/pipeline";
 import type { CascadeInput } from "../resolve/walk";
-import type { Diagnostic, EntryFact, EntryFacts } from "../resolve/types";
-import type { FarmPlan } from "../resolve/plan";
+import type { Diagnostic, EntryFact, EntryFacts, FarmPlan } from "../resolve/types";
 import type { DescendPolicy } from "../resolve/walkPolicy";
 import { CliError } from "../cliError";
 import { LEGACY_FARM_MANIFEST_FILENAME } from "../legacy";

@@ -9,15 +9,21 @@ use agent_shim_core::legacy::{alias_legacy_env, alias_legacy_wire_headers, is_in
 use agent_shim_core::names::{is_file_name, is_stored_name};
 use agent_shim_core::paths::{HOME_DIRNAME, LEGACY_HOME_DIRNAME, SEGMENTS, choose_agent_shim_home};
 use agent_shim_core::resolve::conditions::{is_duration, parse_duration};
-use agent_shim_core::resolve::json::{assembled_cascade_json, cascade_input, profile_source};
+use agent_shim_core::resolve::extends::{ProfileLoader, ProfileSource};
+use agent_shim_core::resolve::json::{
+    assembled_cascade_json, cascade_input, layers_from_json, profile_source,
+    resolve_decisions_state,
+};
 use agent_shim_core::resolve::matching::{
     EntryKeyReason, canonical_key_json, canonicalise_entry_key, is_exact_pattern,
     literal_prefix_of, match_branch, normalise_relative, pattern_could_reach_under,
 };
+use agent_shim_core::resolve::matching::{Matcher, compile_matcher};
 use agent_shim_core::resolve::projects::{
     PatternFragment, detect_encoding_ambiguity, encode_project_path, encode_project_pattern,
     expand_home, split_on_wildcards,
 };
+use agent_shim_core::statusline_settings::SettingsError;
 use js_sys::{JSON, Reflect};
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
@@ -284,19 +290,15 @@ pub fn detect_encoding_ambiguity_js(
     JSON::parse(&Value::Array(found).to_string())
 }
 
-/// The ordered layers of a launch's configuration cascade, the diagnostics the walk raised and the identity and configuration profile it met: `{ layers, diagnostics, identityPin?, directoryConfigProfile? }`.
-///
-/// `spec` is `{ globalConfig?, baseConfigProfile?, levels?, cliOverride?, profiles? }`, each configuration source as `{ config, entryOrder?, filepath }` (a directory rule as `{ rule, entryOrder?, filepath }`). The profiles an `extends` chain visits come from `spec.profiles`, a map from a profile's name to `{ profile, entryOrder?, filepath? }`, or from `load_profile`, which is called with a profile's name once per profile visited and returns the same, or `undefined` when there is none. Giving both is an error.
+/// Runs `run` over a loader for the profiles an `extends` chain visits, taken from `spec.profiles`, a map from a profile's name to `{ profile, entryOrder?, filepath? }`, or from `load_profile`, which is called with a profile's name once per profile visited and returns the same, or `undefined` when there is none.
 ///
 /// # Errors
-/// An `Error` when `spec` or what `load_profile` returns is not JSON, or when both profile sources are given; the exception `load_profile` throws, unchanged.
-#[wasm_bindgen(js_name = assembleCascade)]
-pub fn assemble_cascade_js(
-    spec: &JsValue,
-    load_profile: Option<js_sys::Function>,
-) -> Result<JsValue, JsValue> {
-    let spec = json_of(spec)?;
-    let failure: RefCell<Option<JsValue>> = RefCell::new(None);
+/// An `Error` when both sources are given or what `load_profile` returns is not JSON; the exception `load_profile` throws, unchanged, after `run` has finished.
+fn with_profile_loader<R>(
+    spec: &Value,
+    load_profile: Option<&js_sys::Function>,
+    run: impl FnOnce(ProfileLoader<'_>) -> R,
+) -> Result<R, JsValue> {
     let held = spec.get("profiles");
     if load_profile.is_some() && held.is_some() {
         return Err(js_sys::Error::new(
@@ -304,7 +306,8 @@ pub fn assemble_cascade_js(
         )
         .into());
     }
-    let from_function = |load: &js_sys::Function, name: &str| {
+    let failure: RefCell<Option<JsValue>> = RefCell::new(None);
+    let from_function = |load: &js_sys::Function, name: &str| -> Option<ProfileSource> {
         let loaded = load
             .call1(&JsValue::NULL, &JsValue::from_str(name))
             .and_then(|found| {
@@ -321,16 +324,107 @@ pub fn assemble_cascade_js(
             }
         }
     };
-    let load = |name: &str| match (&load_profile, held) {
+    let load = |name: &str| match (load_profile, held) {
         (Some(load), _) => from_function(load, name),
         (None, Some(held)) => held.get(name).and_then(profile_source),
         (None, None) => None,
     };
-    let assembled = agent_shim_core::resolve::walk::assemble_cascade(&cascade_input(&spec, &load));
-    if let Some(error) = failure.into_inner() {
-        return Err(error);
+    let result = run(&load);
+    match failure.into_inner() {
+        Some(error) => Err(error),
+        None => Ok(result),
     }
+}
+
+/// The ordered layers of a launch's configuration cascade, the diagnostics the walk raised and the identity and configuration profile it met: `{ layers, diagnostics, identityPin?, directoryConfigProfile? }`.
+///
+/// `spec` is `{ globalConfig?, baseConfigProfile?, levels?, cliOverride?, profiles? }`, each configuration source as `{ config, entryOrder?, filepath }` (a directory rule as `{ rule, entryOrder?, filepath }`); the profiles come from `spec.profiles` or `load_profile`, not both.
+///
+/// # Errors
+/// An `Error` when `spec` is not JSON or both profile sources are given; the exception `load_profile` throws, unchanged.
+#[wasm_bindgen(js_name = assembleCascade)]
+pub fn assemble_cascade_js(
+    spec: &JsValue,
+    load_profile: Option<js_sys::Function>,
+) -> Result<JsValue, JsValue> {
+    let spec = json_of(spec)?;
+    let assembled = with_profile_loader(&spec, load_profile.as_ref(), |load| {
+        agent_shim_core::resolve::walk::assemble_cascade(&cascade_input(&spec, load))
+    })?;
     JSON::parse(&assembled_cascade_json(&assembled).to_string())
+}
+
+/// The cascade's layers folded into what a launch reads: `{ categories, rules, launch, models?, diagnostics }`, the categories and the rules as lists of `[name, value]` pairs in the order they were first set, each rule without its matcher.
+///
+/// # Errors
+/// An `Error` when `layers` is not a list of layers; the error named `ZodError` or `RangeError` the statusline settings raise when they are invalid or cannot be drawn together.
+#[wasm_bindgen(js_name = flattenLayers)]
+pub fn flatten_layers_js(layers: &JsValue, home: &str) -> Result<JsValue, JsValue> {
+    let layers = layers_from_json(&json_of(layers)?)
+        .ok_or_else(|| JsValue::from(js_sys::Error::new("layers is not a list of layers")))?;
+    let flattened = agent_shim_core::resolve::flatten::flatten_layers(&layers, home)
+        .map_err(|error| settings_error(&error))?;
+    JSON::parse(&flattened.to_json().to_string())
+}
+
+/// Everything one launch needs resolved: `{ assembled, flattened, decisions, farm, diagnostics }`, with the decisions as `[relPath, decision]` pairs.
+///
+/// `spec` is the cascade as for `assembleCascade`, `facts` the entry facts with the `claudeHome` the farm links into, and `classification` the `{ defaults, overlay? }` the entries are classified against, the shipped map when absent.
+///
+/// # Errors
+/// An `Error` when an argument is malformed or both profile sources are given; the exception `load_profile` throws, unchanged; the error named `ZodError` or `RangeError` the statusline settings raise.
+#[wasm_bindgen(js_name = resolveDecisions)]
+pub fn resolve_decisions_js(
+    spec: &JsValue,
+    facts: &JsValue,
+    classification: Option<JsValue>,
+    load_profile: Option<js_sys::Function>,
+) -> Result<JsValue, JsValue> {
+    let spec = json_of(spec)?;
+    let facts = json_of(facts)?;
+    let classification = classification
+        .filter(|given| !given.is_undefined() && !given.is_null())
+        .map(|given| json_of(&given))
+        .transpose()?;
+    let state = with_profile_loader(&spec, load_profile.as_ref(), |load| {
+        resolve_decisions_state(&spec, &facts, classification.as_ref(), load)
+    })?
+    .ok_or_else(|| JsValue::from(js_sys::Error::new("spec or facts is malformed")))?
+    .map_err(|error| settings_error(&error))?;
+    JSON::parse(&state.to_json().to_string())
+}
+
+/// A canonical pattern compiled once, matching the pattern itself and everything beneath it, over paths relative to `~/.claude`.
+#[wasm_bindgen]
+pub struct PatternMatcher {
+    matcher: Matcher,
+}
+
+#[wasm_bindgen]
+impl PatternMatcher {
+    /// Compiles `pattern`, a canonical pattern as `canonicaliseEntryKey` gives it.
+    #[wasm_bindgen(constructor)]
+    #[must_use]
+    pub fn new(pattern: &str) -> PatternMatcher {
+        PatternMatcher {
+            matcher: compile_matcher(pattern),
+        }
+    }
+
+    /// Whether `relative_path` is the pattern's or lies beneath what it matches.
+    #[wasm_bindgen(js_name = matches)]
+    #[must_use]
+    pub fn matches(&self, relative_path: &str) -> bool {
+        self.matcher.is_match(relative_path)
+    }
+}
+
+/// The error the statusline settings raise, with the name the TypeScript raised for the same fault.
+fn settings_error(error: &SettingsError) -> JsValue {
+    match error {
+        SettingsError::Range(message) => js_sys::RangeError::new(message).into(),
+        SettingsError::Invalid(_) => named_error(error.name(), &error.message()).into(),
+    }
 }
 
 /// A JavaScript value as the JSON value it stringifies to.

@@ -206,8 +206,3 @@ export function referencesFact(when: WhenCondition | undefined, key: string): bo
   };
   return walk(when);
 }
-
-/** True when the `when` is present but an empty object, which is vacuously true and therefore has no effect. A predicate-form `when` is never vacuous: a tree always states something. */
-export function isVacuousWhen(when: WhenCondition | undefined): boolean {
-  return when !== undefined && !("kind" in when) && Object.keys(when).length === 0;
-}
