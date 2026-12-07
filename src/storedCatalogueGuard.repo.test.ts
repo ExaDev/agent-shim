@@ -45,7 +45,6 @@ const STATE_SEGMENTS: ReadonlySet<string> = new Set(["catalogues", "supervisors"
 
 /** Which of the state's directory names each file may spell as a literal, and why: the layout and the modules that define, move or remove the files, and the two that spell the same word as a URL route, which names no file. */
 const MAY_SPELL_SEGMENT: Readonly<Record<string, { readonly segments: readonly string[]; readonly why: string }>> = {
-  "paths.ts": { segments: ["catalogues"], why: "the layout's catalogue directory" },
   "providerCatalogue.ts": { segments: ["supervisors"], why: "the generation directories under the catalogue directory" },
   "storedCatalogue.ts": { segments: ["failures"], why: "the directory of the failure records" },
   "providerRename.ts": { segments: ["supervisors"], why: "moves a provider's files in every generation directory" },

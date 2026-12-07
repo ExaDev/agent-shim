@@ -8,6 +8,66 @@ pub const HOME_DIRNAME: &str = ".agent-shim";
 /// The name the state root had before the rename, still used in place when it exists and the current one does not.
 pub const LEGACY_HOME_DIRNAME: &str = ".claude-use";
 
+/// Where each path of the layout sits under the state root, as the path segments between them: the one place the layout's shape is written, which `LayoutPaths::build` joins with POSIX separators and a host joins with its own, so Windows gets its own separators from the host and not from here. The names are the ones the TypeScript gives the fields.
+pub const SEGMENTS: [(&str, &[&str]); 50] = [
+    ("identitiesDir", &["identities"]),
+    ("configProfilesDir", &["config-profiles"]),
+    ("providersDir", &["providers"]),
+    ("providerAliasesFile", &["provider-aliases.json"]),
+    ("directoryRulesFile", &["directory-rules.json"]),
+    ("activeIdentityFile", &["active-identity"]),
+    ("globalConfigFile", &["config.json"]),
+    ("categoriesLocalFile", &["categories.local.json"]),
+    ("claudeShimFile", &["claude-shim.json"]),
+    ("headroomDir", &["headroom"]),
+    ("headroomStateFile", &["headroom", "state.json"]),
+    ("headroomRoutingFile", &["headroom", "routing.json"]),
+    ("routeOverridesFile", &["route-overrides.json"]),
+    ("headroomLegacyStateFile", &["headroom", "state.v2.json"]),
+    (
+        "headroomAllowlistFile",
+        &["headroom", "run", "allowlist.txt"],
+    ),
+    ("headroomSocketDir", &["headroom", "run"]),
+    ("headroomLockFile", &["headroom", "start.lock"]),
+    ("headroomSessionsDir", &["headroom", "sessions"]),
+    ("logsDir", &["logs"]),
+    ("headroomLogPath", &["logs", "headroom.log"]),
+    ("frontdoorDir", &["frontdoor"]),
+    ("frontdoorCaDir", &["frontdoor", "ca"]),
+    ("frontdoorCaCertFile", &["frontdoor", "ca", "ca.pem"]),
+    ("frontdoorCaKeyFile", &["frontdoor", "ca", "ca.key"]),
+    ("frontdoorCaBundlesDir", &["frontdoor", "ca", "bundles"]),
+    ("chatgptSignInFile", &["codex", "chatgpt-sign-in.json"]),
+    ("frontdoorStateFile", &["frontdoor", "state.json"]),
+    ("frontdoorLockFile", &["frontdoor", "start.lock"]),
+    ("frontdoorControlTokenFile", &["frontdoor", "control-token"]),
+    ("frontdoorSessionsDir", &["frontdoor", "sessions"]),
+    ("frontdoorDirectRecordsDir", &["frontdoor", "direct"]),
+    ("frontdoorDrainingDir", &["frontdoor", "draining"]),
+    (
+        "frontdoorRcCredentialsDir",
+        &["frontdoor", "rc-credentials"],
+    ),
+    ("frontdoorLogPath", &["logs", "frontdoor.log"]),
+    ("usageDir", &["usage"]),
+    ("usageLogDir", &["usage", "log"]),
+    ("usageSnapshotsDir", &["usage", "snapshots"]),
+    ("statuslineDir", &["statusline"]),
+    ("catalogueDir", &["catalogues"]),
+    ("usagePicksFile", &["usage", "picks.json"]),
+    ("usageAnchorsFile", &["usage", "anchors.json"]),
+    ("usageJobsFile", &["usage", "jobs.json"]),
+    ("jobLogsDir", &["logs", "jobs"]),
+    ("identityRenamesDir", &["identity-renames"]),
+    ("identityNameRenamesDir", &["identity-name-renames"]),
+    ("launchesDir", &["launches"]),
+    ("launchControlDir", &["launch-control"]),
+    ("superviseDir", &["supervise"]),
+    ("modelMovesDir", &["model-moves"]),
+    ("mcpPermissionsFile", &["mcp", "permissions.json"]),
+];
+
 /// Every path under the state root, named as the TypeScript names them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayoutPaths {
@@ -67,63 +127,67 @@ pub struct LayoutPaths {
 impl LayoutPaths {
     /// Every path under `root`.
     pub fn build(root: &str) -> Self {
-        let under = |parts: &[&str]| {
+        let under = |name: &str| {
+            let (_, parts) = SEGMENTS
+                .iter()
+                .find(|(field, _)| *field == name)
+                .expect("every field `build` names is in SEGMENTS, which a test checks");
             parts
                 .iter()
                 .fold(root.to_owned(), |path, part| join_path(&path, part))
         };
         Self {
             root: root.to_owned(),
-            identities_dir: under(&["identities"]),
-            config_profiles_dir: under(&["config-profiles"]),
-            providers_dir: under(&["providers"]),
-            provider_aliases_file: under(&["provider-aliases.json"]),
-            directory_rules_file: under(&["directory-rules.json"]),
-            active_identity_file: under(&["active-identity"]),
-            global_config_file: under(&["config.json"]),
-            categories_local_file: under(&["categories.local.json"]),
-            claude_shim_file: under(&["claude-shim.json"]),
-            headroom_dir: under(&["headroom"]),
-            headroom_state_file: under(&["headroom", "state.json"]),
-            headroom_routing_file: under(&["headroom", "routing.json"]),
-            route_overrides_file: under(&["route-overrides.json"]),
-            headroom_legacy_state_file: under(&["headroom", "state.v2.json"]),
-            headroom_allowlist_file: under(&["headroom", "run", "allowlist.txt"]),
-            headroom_socket_dir: under(&["headroom", "run"]),
-            headroom_lock_file: under(&["headroom", "start.lock"]),
-            headroom_sessions_dir: under(&["headroom", "sessions"]),
-            logs_dir: under(&["logs"]),
-            headroom_log_path: under(&["logs", "headroom.log"]),
-            frontdoor_dir: under(&["frontdoor"]),
-            frontdoor_ca_dir: under(&["frontdoor", "ca"]),
-            frontdoor_ca_cert_file: under(&["frontdoor", "ca", "ca.pem"]),
-            frontdoor_ca_key_file: under(&["frontdoor", "ca", "ca.key"]),
-            frontdoor_ca_bundles_dir: under(&["frontdoor", "ca", "bundles"]),
-            chatgpt_sign_in_file: under(&["codex", "chatgpt-sign-in.json"]),
-            frontdoor_state_file: under(&["frontdoor", "state.json"]),
-            frontdoor_lock_file: under(&["frontdoor", "start.lock"]),
-            frontdoor_control_token_file: under(&["frontdoor", "control-token"]),
-            frontdoor_sessions_dir: under(&["frontdoor", "sessions"]),
-            frontdoor_direct_records_dir: under(&["frontdoor", "direct"]),
-            frontdoor_draining_dir: under(&["frontdoor", "draining"]),
-            frontdoor_rc_credentials_dir: under(&["frontdoor", "rc-credentials"]),
-            frontdoor_log_path: under(&["logs", "frontdoor.log"]),
-            usage_dir: under(&["usage"]),
-            usage_log_dir: under(&["usage", "log"]),
-            usage_snapshots_dir: under(&["usage", "snapshots"]),
-            statusline_dir: under(&["statusline"]),
-            catalogue_dir: under(&["catalogues"]),
-            usage_picks_file: under(&["usage", "picks.json"]),
-            usage_anchors_file: under(&["usage", "anchors.json"]),
-            usage_jobs_file: under(&["usage", "jobs.json"]),
-            job_logs_dir: under(&["logs", "jobs"]),
-            identity_renames_dir: under(&["identity-renames"]),
-            identity_name_renames_dir: under(&["identity-name-renames"]),
-            launches_dir: under(&["launches"]),
-            launch_control_dir: under(&["launch-control"]),
-            supervise_dir: under(&["supervise"]),
-            model_moves_dir: under(&["model-moves"]),
-            mcp_permissions_file: under(&["mcp", "permissions.json"]),
+            identities_dir: under("identitiesDir"),
+            config_profiles_dir: under("configProfilesDir"),
+            providers_dir: under("providersDir"),
+            provider_aliases_file: under("providerAliasesFile"),
+            directory_rules_file: under("directoryRulesFile"),
+            active_identity_file: under("activeIdentityFile"),
+            global_config_file: under("globalConfigFile"),
+            categories_local_file: under("categoriesLocalFile"),
+            claude_shim_file: under("claudeShimFile"),
+            headroom_dir: under("headroomDir"),
+            headroom_state_file: under("headroomStateFile"),
+            headroom_routing_file: under("headroomRoutingFile"),
+            route_overrides_file: under("routeOverridesFile"),
+            headroom_legacy_state_file: under("headroomLegacyStateFile"),
+            headroom_allowlist_file: under("headroomAllowlistFile"),
+            headroom_socket_dir: under("headroomSocketDir"),
+            headroom_lock_file: under("headroomLockFile"),
+            headroom_sessions_dir: under("headroomSessionsDir"),
+            logs_dir: under("logsDir"),
+            headroom_log_path: under("headroomLogPath"),
+            frontdoor_dir: under("frontdoorDir"),
+            frontdoor_ca_dir: under("frontdoorCaDir"),
+            frontdoor_ca_cert_file: under("frontdoorCaCertFile"),
+            frontdoor_ca_key_file: under("frontdoorCaKeyFile"),
+            frontdoor_ca_bundles_dir: under("frontdoorCaBundlesDir"),
+            chatgpt_sign_in_file: under("chatgptSignInFile"),
+            frontdoor_state_file: under("frontdoorStateFile"),
+            frontdoor_lock_file: under("frontdoorLockFile"),
+            frontdoor_control_token_file: under("frontdoorControlTokenFile"),
+            frontdoor_sessions_dir: under("frontdoorSessionsDir"),
+            frontdoor_direct_records_dir: under("frontdoorDirectRecordsDir"),
+            frontdoor_draining_dir: under("frontdoorDrainingDir"),
+            frontdoor_rc_credentials_dir: under("frontdoorRcCredentialsDir"),
+            frontdoor_log_path: under("frontdoorLogPath"),
+            usage_dir: under("usageDir"),
+            usage_log_dir: under("usageLogDir"),
+            usage_snapshots_dir: under("usageSnapshotsDir"),
+            statusline_dir: under("statuslineDir"),
+            catalogue_dir: under("catalogueDir"),
+            usage_picks_file: under("usagePicksFile"),
+            usage_anchors_file: under("usageAnchorsFile"),
+            usage_jobs_file: under("usageJobsFile"),
+            job_logs_dir: under("jobLogsDir"),
+            identity_renames_dir: under("identityRenamesDir"),
+            identity_name_renames_dir: under("identityNameRenamesDir"),
+            launches_dir: under("launchesDir"),
+            launch_control_dir: under("launchControlDir"),
+            supervise_dir: under("superviseDir"),
+            model_moves_dir: under("modelMovesDir"),
+            mcp_permissions_file: under("mcpPermissionsFile"),
         }
     }
 
@@ -215,5 +279,41 @@ pub fn resolve_agent_shim_home(
         legacy
     } else {
         current
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_names_each_field_of_the_layout_once_and_nothing_else() {
+        let layout = LayoutPaths::build("/root").to_json();
+        let fields: Vec<&str> = layout
+            .as_object()
+            .expect("the layout is an object")
+            .keys()
+            .map(String::as_str)
+            .filter(|name| *name != "root")
+            .collect();
+        let mut named: Vec<&str> = SEGMENTS.iter().map(|(name, _)| *name).collect();
+        named.sort_unstable();
+        let mut expected = fields.clone();
+        expected.sort_unstable();
+        assert_eq!(named, expected);
+    }
+
+    #[test]
+    fn a_field_is_its_segments_joined_under_the_root() {
+        let layout = LayoutPaths::build("/state");
+        let json = layout.to_json();
+        for (name, parts) in SEGMENTS {
+            assert!(!parts.is_empty(), "{name} has no segments");
+            assert_eq!(
+                json[name].as_str().expect("a path"),
+                format!("/state/{}", parts.join("/")),
+                "{name}"
+            );
+        }
     }
 }

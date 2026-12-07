@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { HOME_DIRNAME, LEGACY_HOME_DIRNAME } from "./legacy";
+import { layoutSegments } from "./wasm";
 
 /**
  * The resolved set of paths agent-shim reads and writes under its own root.
@@ -150,60 +151,68 @@ export function resolveClaudeHome(): string {
   return path.join(os.homedir(), ".claude");
 }
 
-/** Builds the full LayoutPaths structure from a given root directory. */
+/** Builds the full LayoutPaths structure from a given root directory: each field is the root joined, with this platform's separators, with the segments the Rust layout gives it. */
 export function buildLayoutPaths(root: string): LayoutPaths {
+  const segments = layoutSegments();
+  const under = (field: Exclude<keyof LayoutPaths, "root">): string => {
+    const parts = segments[field];
+    if (parts === undefined) {
+      throw new Error(`the layout has no segments for ${field}`);
+    }
+    return path.join(root, ...parts);
+  };
   return {
     root,
-    identitiesDir: path.join(root, "identities"),
-    configProfilesDir: path.join(root, "config-profiles"),
-    providersDir: path.join(root, "providers"),
-    providerAliasesFile: path.join(root, "provider-aliases.json"),
-    directoryRulesFile: path.join(root, "directory-rules.json"),
-    activeIdentityFile: path.join(root, "active-identity"),
-    globalConfigFile: path.join(root, "config.json"),
-    categoriesLocalFile: path.join(root, "categories.local.json"),
-    claudeShimFile: path.join(root, "claude-shim.json"),
-    headroomDir: path.join(root, "headroom"),
-    headroomStateFile: path.join(root, "headroom", "state.json"),
-    headroomRoutingFile: path.join(root, "headroom", "routing.json"),
-    routeOverridesFile: path.join(root, "route-overrides.json"),
-    headroomLegacyStateFile: path.join(root, "headroom", "state.v2.json"),
-    headroomAllowlistFile: path.join(root, "headroom", "run", "allowlist.txt"),
-    headroomSocketDir: path.join(root, "headroom", "run"),
-    headroomLockFile: path.join(root, "headroom", "start.lock"),
-    headroomSessionsDir: path.join(root, "headroom", "sessions"),
-    logsDir: path.join(root, "logs"),
-    headroomLogPath: path.join(root, "logs", "headroom.log"),
-    frontdoorDir: path.join(root, "frontdoor"),
-    frontdoorCaDir: path.join(root, "frontdoor", "ca"),
-    frontdoorCaCertFile: path.join(root, "frontdoor", "ca", "ca.pem"),
-    frontdoorCaKeyFile: path.join(root, "frontdoor", "ca", "ca.key"),
-    frontdoorCaBundlesDir: path.join(root, "frontdoor", "ca", "bundles"),
-    chatgptSignInFile: path.join(root, "codex", "chatgpt-sign-in.json"),
-    frontdoorStateFile: path.join(root, "frontdoor", "state.json"),
-    frontdoorLockFile: path.join(root, "frontdoor", "start.lock"),
-    frontdoorControlTokenFile: path.join(root, "frontdoor", "control-token"),
-    frontdoorSessionsDir: path.join(root, "frontdoor", "sessions"),
-    frontdoorDirectRecordsDir: path.join(root, "frontdoor", "direct"),
-    frontdoorDrainingDir: path.join(root, "frontdoor", "draining"),
-    frontdoorRcCredentialsDir: path.join(root, "frontdoor", "rc-credentials"),
-    frontdoorLogPath: path.join(root, "logs", "frontdoor.log"),
-    usageDir: path.join(root, "usage"),
-    usageLogDir: path.join(root, "usage", "log"),
-    usageSnapshotsDir: path.join(root, "usage", "snapshots"),
-    statuslineDir: path.join(root, "statusline"),
-    catalogueDir: path.join(root, "catalogues"),
-    usagePicksFile: path.join(root, "usage", "picks.json"),
-    usageAnchorsFile: path.join(root, "usage", "anchors.json"),
-    usageJobsFile: path.join(root, "usage", "jobs.json"),
-    jobLogsDir: path.join(root, "logs", "jobs"),
-    identityRenamesDir: path.join(root, "identity-renames"),
-    identityNameRenamesDir: path.join(root, "identity-name-renames"),
-    launchesDir: path.join(root, "launches"),
-    launchControlDir: path.join(root, "launch-control"),
-    superviseDir: path.join(root, "supervise"),
-    modelMovesDir: path.join(root, "model-moves"),
-    mcpPermissionsFile: path.join(root, "mcp", "permissions.json"),
+    identitiesDir: under("identitiesDir"),
+    configProfilesDir: under("configProfilesDir"),
+    providersDir: under("providersDir"),
+    providerAliasesFile: under("providerAliasesFile"),
+    directoryRulesFile: under("directoryRulesFile"),
+    activeIdentityFile: under("activeIdentityFile"),
+    globalConfigFile: under("globalConfigFile"),
+    categoriesLocalFile: under("categoriesLocalFile"),
+    claudeShimFile: under("claudeShimFile"),
+    headroomDir: under("headroomDir"),
+    headroomStateFile: under("headroomStateFile"),
+    headroomRoutingFile: under("headroomRoutingFile"),
+    routeOverridesFile: under("routeOverridesFile"),
+    headroomLegacyStateFile: under("headroomLegacyStateFile"),
+    headroomAllowlistFile: under("headroomAllowlistFile"),
+    headroomSocketDir: under("headroomSocketDir"),
+    headroomLockFile: under("headroomLockFile"),
+    headroomSessionsDir: under("headroomSessionsDir"),
+    logsDir: under("logsDir"),
+    headroomLogPath: under("headroomLogPath"),
+    frontdoorDir: under("frontdoorDir"),
+    frontdoorCaDir: under("frontdoorCaDir"),
+    frontdoorCaCertFile: under("frontdoorCaCertFile"),
+    frontdoorCaKeyFile: under("frontdoorCaKeyFile"),
+    frontdoorCaBundlesDir: under("frontdoorCaBundlesDir"),
+    chatgptSignInFile: under("chatgptSignInFile"),
+    frontdoorStateFile: under("frontdoorStateFile"),
+    frontdoorLockFile: under("frontdoorLockFile"),
+    frontdoorControlTokenFile: under("frontdoorControlTokenFile"),
+    frontdoorSessionsDir: under("frontdoorSessionsDir"),
+    frontdoorDirectRecordsDir: under("frontdoorDirectRecordsDir"),
+    frontdoorDrainingDir: under("frontdoorDrainingDir"),
+    frontdoorRcCredentialsDir: under("frontdoorRcCredentialsDir"),
+    frontdoorLogPath: under("frontdoorLogPath"),
+    usageDir: under("usageDir"),
+    usageLogDir: under("usageLogDir"),
+    usageSnapshotsDir: under("usageSnapshotsDir"),
+    statuslineDir: under("statuslineDir"),
+    catalogueDir: under("catalogueDir"),
+    usagePicksFile: under("usagePicksFile"),
+    usageAnchorsFile: under("usageAnchorsFile"),
+    usageJobsFile: under("usageJobsFile"),
+    jobLogsDir: under("jobLogsDir"),
+    identityRenamesDir: under("identityRenamesDir"),
+    identityNameRenamesDir: under("identityNameRenamesDir"),
+    launchesDir: under("launchesDir"),
+    launchControlDir: under("launchControlDir"),
+    superviseDir: under("superviseDir"),
+    modelMovesDir: under("modelMovesDir"),
+    mcpPermissionsFile: under("mcpPermissionsFile"),
   };
 }
 

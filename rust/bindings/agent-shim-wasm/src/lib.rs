@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 
 use agent_shim_core::names::{is_file_name, is_stored_name};
-use agent_shim_core::paths::{LayoutPaths, resolve_agent_shim_home};
+use agent_shim_core::paths::{SEGMENTS, resolve_agent_shim_home};
 use js_sys::{Function, JSON, Reflect};
 use wasm_bindgen::prelude::*;
 
@@ -23,13 +23,20 @@ pub fn is_stored_name_js(name: &str) -> bool {
     is_stored_name(name)
 }
 
-/// Every path of the state root `root`, as a plain object under the names the TypeScript `LayoutPaths` gives them.
+/// Where each path of the layout sits under the state root, as an object from the name of the field to the list of path segments between the root and it. The host joins them with its own separators, so a path is written the way the platform writes it.
 ///
 /// # Errors
-/// The error `JSON.parse` throws, which cannot happen for the text the layout writes.
-#[wasm_bindgen(js_name = buildLayoutPaths)]
-pub fn build_layout_paths(root: &str) -> Result<JsValue, JsValue> {
-    JSON::parse(&LayoutPaths::build(root).to_json().to_string())
+/// The error `JSON.parse` throws, which cannot happen for the text the table writes.
+#[wasm_bindgen(js_name = layoutSegments)]
+pub fn layout_segments() -> Result<JsValue, JsValue> {
+    let fields: Vec<String> = SEGMENTS
+        .iter()
+        .map(|(name, parts)| {
+            let parts: Vec<String> = parts.iter().map(|part| format!("{part:?}")).collect();
+            format!("{name:?}:[{}]", parts.join(","))
+        })
+        .collect();
+    JSON::parse(&format!("{{{}}}", fields.join(",")))
 }
 
 /// The state root: `AGENT_SHIM_HOME` from `env` when set and not empty, else `.agent-shim` under `home`, else the older `.claude-use` when only that one is a directory.

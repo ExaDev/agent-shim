@@ -20,3 +20,30 @@ export function isFileName(name: string): boolean {
 export function isStoredName(name: string): boolean {
   return binding.isStoredName(name);
 }
+
+/** The table, read once: it is a constant of the binary, so it is read when the module starts and handed out as it is. */
+const LAYOUT_SEGMENTS = readLayoutSegments();
+
+function readLayoutSegments(): Readonly<Record<string, readonly string[] | undefined>> {
+  const table: unknown = binding.layoutSegments();
+  if (typeof table !== "object" || table === null) {
+    throw new Error("the wasm binding returned no layout table");
+  }
+  const segments: Record<string, readonly string[]> = {};
+  for (const [field, parts] of Object.entries(table)) {
+    if (!Array.isArray(parts) || !parts.every((part): part is string => typeof part === "string")) {
+      throw new Error(`the wasm binding returned a layout entry for ${field} that is not a list of segments`);
+    }
+    segments[field] = parts;
+  }
+  return segments;
+}
+
+/**
+ * Where each path of the state root's layout sits under the root: for each field of the layout, the path segments between the root and it. The host joins them with its own separators.
+ *
+ * The table is Rust's, and the corpus pins the layout built from it to the paths the TypeScript wrote.
+ */
+export function layoutSegments(): Readonly<Record<string, readonly string[] | undefined>> {
+  return LAYOUT_SEGMENTS;
+}
