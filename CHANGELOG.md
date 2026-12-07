@@ -1,3 +1,9 @@
+## [14.31.2](https://github.com/ExaDev/agent-shim/compare/v14.31.1...v14.31.2) (2026-12-07)
+
+### Code Refactoring
+
+* take the layout of the state root from the Rust crate ([87a902f](https://github.com/ExaDev/agent-shim/commit/87a902f4b14bc8f9988cde066a3c63a84d138250))
+
 ## [14.31.1](https://github.com/ExaDev/agent-shim/compare/v14.31.0...v14.31.1) (2026-12-07)
 
 ### Code Refactoring
