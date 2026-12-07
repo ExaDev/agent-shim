@@ -1,3 +1,13 @@
+## [15.0.5](https://github.com/ExaDev/agent-shim/compare/v15.0.4...v15.0.5) (2026-12-07)
+
+### Bug Fixes
+
+* take the cascade's profiles in the shape the corpus gives them ([e215be4](https://github.com/ExaDev/agent-shim/commit/e215be461e7f801c2cf132fc4cbc5708bac0358d))
+
+### Code Refactoring
+
+* take the cascade assembly from the Rust crate ([3857b3d](https://github.com/ExaDev/agent-shim/commit/3857b3d16f5576d0630012a1016d6d2f0eebebdd))
+
 ## [15.0.4](https://github.com/ExaDev/agent-shim/compare/v15.0.3...v15.0.4) (2026-12-07)
 
 ### Code Refactoring
