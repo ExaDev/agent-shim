@@ -1,3 +1,9 @@
+## [15.0.1](https://github.com/ExaDev/agent-shim/compare/v15.0.0...v15.0.1) (2026-12-07)
+
+### Code Refactoring
+
+* take the choice of the state root from the Rust crate ([14ccb4b](https://github.com/ExaDev/agent-shim/commit/14ccb4b8fef863a775ad3e37fdd32b98c67f4d14))
+
 ## [15.0.0](https://github.com/ExaDev/agent-shim/compare/v14.31.2...v15.0.0) (2026-12-07)
 
 ### ⚠ BREAKING CHANGES
