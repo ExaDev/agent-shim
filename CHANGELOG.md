@@ -1,3 +1,9 @@
+## [14.31.1](https://github.com/ExaDev/agent-shim/compare/v14.31.0...v14.31.1) (2026-12-07)
+
+### Code Refactoring
+
+* take the name rules from the wasm binding of the Rust crate ([d44e98b](https://github.com/ExaDev/agent-shim/commit/d44e98b85264ff5912f1d670e2f9032c1957047f)), references [#init](https://github.com/ExaDev/agent-shim/issues/init)
+
 ## [14.31.0](https://github.com/ExaDev/agent-shim/compare/v14.30.5...v14.31.0) (2026-12-06)
 
 ### Features
