@@ -25,7 +25,7 @@ vi.mock("../checkReport", () => ({ collectCheckReport: mocks.check, checkReportT
 vi.mock("../doctorReport", () => ({ collectDoctorReport: mocks.doctor }));
 
 /** The facts the door passes its workers about its own process. */
-const FACTS = { ownExecutablePath: "/door/bin/agent-shim", contentSourcePath: "/door/lib/cli.cjs" };
+const FACTS = { ownExecutablePath: "/door/bin/agent-shim", contentSourcePath: "/door/lib/cli.mjs" };
 
 /** What the worker posts for a task asked of it. */
 async function postedFor(task: string, input: unknown, heartbeat: Readonly<SharedArrayBuffer> = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)): Promise<DoorWorkerMessage> {

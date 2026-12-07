@@ -124,7 +124,7 @@ describe("the lab's layout and state", () => {
   });
 
   it("reads back the state up records, and nothing missing a field or of another type", () => {
-    const state = { socket: "/lab/tmux.sock", home: "/lab/home", sessionId: "cse_1", cliBundle: "/b/cli.cjs", doorPid: 1, cliPid: 2, mockPid: 3 };
+    const state = { socket: "/lab/tmux.sock", home: "/lab/home", sessionId: "cse_1", cliBundle: "/b/cli.mjs", doorPid: 1, cliPid: 2, mockPid: 3 };
     expect(parseLabState(JSON.stringify(state))).toEqual(state);
     expect(parseLabState(JSON.stringify({ ...state, sessionId: undefined }))).toBeUndefined();
     expect(parseLabState(JSON.stringify({ ...state, doorPid: "1" }))).toBeUndefined();

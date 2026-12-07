@@ -34,7 +34,7 @@ describe("readDoorWorkerCode", () => {
 
   it("reads the bundle file's text once when the process is not a single-executable build, so removing the file afterwards changes nothing", async () => {
     const { readDoorWorkerCode } = await import("./doorWorker");
-    const bundle = path.join(dir, "cli.cjs");
+    const bundle = path.join(dir, "cli.mjs");
     fs.writeFileSync(bundle, "the bundle text");
     const code = readDoorWorkerCode(bundle);
     fs.rmSync(bundle);
@@ -57,7 +57,7 @@ describe("createRealDoorWorkerHost", () => {
 
   it("runs a task in a real worker over the bundle text it read at construction, after the file is gone, with the door's facts", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agent-shim-real-host-"));
-    const bundle = path.join(dir, "cli.cjs");
+    const bundle = path.join(dir, "cli.mjs");
     // A stand-in bundle: answers the task it was given and the paths it was told, which is all a worker of the real host is handed.
     fs.writeFileSync(bundle, 'const { parentPort, workerData } = require("node:worker_threads"); parentPort.postMessage({ kind: "done", value: { task: workerData.doorWorker.task, facts: workerData.doorWorker.facts } });');
     const { createRealDoorWorkerHost } = await import("./doorWorker");

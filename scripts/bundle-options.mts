@@ -6,9 +6,9 @@ import type * as esbuild from "esbuild";
 export const ESBUILD_TARGET = "node22";
 
 /** The name the single-executable build gives the command line bundle it embeds as an asset, so a front door worker thread can evaluate the code the binary runs (`src/frontdoor/doorWorker.ts` reads it by this name). */
-export const DOOR_WORKER_CODE_ASSET = "cli.cjs";
+export const DOOR_WORKER_CODE_ASSET = "cli.mjs";
 
-/** The CommonJS bundle's stand-in for `import.meta.url`, declared by its banner and substituted for every bundled ES module's use of it. */
+/** The bundle's stand-in for `import.meta.url`, declared by its banner and substituted for every bundled ES module's use of it: the path of the running script, or of the executable itself in a single-executable build, whatever file the bundle was loaded from. */
 const IMPORT_META_URL_VARIABLE = "__agentShimImportMetaUrl";
 
 /**
@@ -19,10 +19,18 @@ export function cliBundleOptions(rootDir: string): esbuild.BuildOptions {
     entryPoints: [path.join(rootDir, "src", "cli.ts")],
     bundle: true,
     platform: "node",
-    format: "cjs",
+    format: "esm",
     target: ESBUILD_TARGET,
-    // A shebang is inert for the SEA build (Node's CommonJS loader strips a leading `#!` line from any entry point regardless) and required for the npm-published bin script to be directly executable. The second line gives bundled ES modules an `import.meta.url`, which a CommonJS bundle otherwise leaves undefined: the Agent SDK passes it to `createRequire`. It names the running script, or the executable itself under SEA.
-    banner: { js: `#!/usr/bin/env node\nconst ${IMPORT_META_URL_VARIABLE} = require("node:url").pathToFileURL(process.argv[1] ?? process.execPath).href;` },
+    // A shebang is inert for the SEA build and required for the npm-published bin script to be directly executable. The rest gives the ES module the two things the bundled CommonJS dependencies still reach for: `require`, made from the executable's own path (the running script's path is the text `[worker eval]` in a worker started from source text, which is no path to resolve from, and the bundle requires only built-in modules), and the stand-in for `import.meta.url` above.
+    banner: {
+      js: [
+        "#!/usr/bin/env node",
+        'import { createRequire as __agentShimCreateRequire } from "node:module";',
+        'import { pathToFileURL as __agentShimPathToFileURL } from "node:url";',
+        "const require = __agentShimCreateRequire(process.execPath);",
+        `const ${IMPORT_META_URL_VARIABLE} = __agentShimPathToFileURL(process.argv[1] ?? process.execPath).href;`,
+      ].join("\n"),
+    },
     define: { "import.meta.url": IMPORT_META_URL_VARIABLE },
     // No `keepNames` and no minifying: `src/frontdoor/probe.ts` embeds the source text of functions from this bundle in its worker threads, which can run only code that refers to nothing but its own parameters. `keepNames` would inject calls to a `__name` helper that exists only in the bundle and the worker would throw a ReferenceError; `src/frontdoor/probe.test.ts` builds with these options and fails if that happens.
     minify: false,

@@ -21,14 +21,15 @@
     "node": "^22.18 || >=24"
   },
   "bin": {
-    "agent-shim": "dist/cli.cjs",
-    "claude-use": "dist/cli.cjs"
+    "agent-shim": "dist/cli.mjs",
+    "claude-use": "dist/cli.mjs"
   },
   "files": [
-    "dist/cli.cjs",
+    "dist/cli.mjs",
     "dist/index.mjs",
-    "dist/index.cjs",
-    "dist/types"
+    "dist/wasm.mjs",
+    "dist/types",
+    "wasm"
   ],
   "scripts": {
     "prepare": "husky && pnpm _wasm && node scripts/build.mts --bundle-only",
@@ -94,14 +95,15 @@
     "vitest": "^4.1.12",
     "yaml": "2.9.1"
   },
-  "main": "dist/index.cjs",
-  "module": "dist/index.mjs",
   "types": "dist/types/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/types/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "import": "./dist/index.mjs"
+    },
+    "./wasm": {
+      "types": "./dist/types/wasm.d.ts",
+      "import": "./dist/wasm.mjs"
     },
     "./package.json": "./package.json"
   },

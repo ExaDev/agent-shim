@@ -1,9 +1,9 @@
 import { EventEmitter } from "node:events";
-import { createRequire } from "node:module";
 import * as net from "node:net";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
 import * as esbuild from "esbuild";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -405,10 +405,9 @@ afterEach(() => {
 async function bundledProbe(extra: esbuild.BuildOptions): Promise<BundledProbe> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agent-shim-probe-bundle-"));
   bundleDirs.push(dir);
-  const outfile = path.join(dir, "probe.cjs");
+  const outfile = path.join(dir, "probe.mjs");
   await esbuild.build({ ...cliBundleOptions(path.resolve(__dirname, "..", "..")), entryPoints: [path.resolve(__dirname, "probe.ts")], outfile, logLevel: "silent", ...extra });
-  const load: (id: string) => unknown = createRequire(import.meta.url);
-  const loaded = load(outfile);
+  const loaded: unknown = await import(pathToFileURL(outfile).href);
   if (!isBundledProbe(loaded)) {
     throw new Error("the bundled probe does not export what the test reads");
   }

@@ -68,8 +68,8 @@ describe("watchedInstallEntry", () => {
     expect(watchedInstallEntry("/home/testuser/.local/bin/claude.exe", SIBLING_EXISTS)).toBe("/home/testuser/.local/bin/agent-shim.exe");
   });
 
-  it("falls back to the own path when no sibling exists, the npm bundle's own layout, where dist/cli.cjs is itself the file an update replaces", () => {
-    expect(watchedInstallEntry("/n/lib/node_modules/agent-shim/dist/cli.cjs", () => false)).toBe("/n/lib/node_modules/agent-shim/dist/cli.cjs");
+  it("falls back to the own path when no sibling exists, the npm bundle's own layout, where dist/cli.mjs is itself the file an update replaces", () => {
+    expect(watchedInstallEntry("/n/lib/node_modules/agent-shim/dist/cli.mjs", () => false)).toBe("/n/lib/node_modules/agent-shim/dist/cli.mjs");
   });
 });
 

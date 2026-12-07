@@ -188,8 +188,8 @@ describe("resolveContentSourcePath", () => {
 
   it("uses argv1 (the shebang-resolved script path) when not a single executable application", () => {
     // execPath here would be the Node interpreter itself, not agent-shim's own content -- useless.
-    const result = resolveContentSourcePath({ isSea: false, execPath: "/usr/local/bin/node", argv1: "/usr/local/lib/node_modules/agent-shim/dist/cli.cjs" });
-    expect(result).toBe("/usr/local/lib/node_modules/agent-shim/dist/cli.cjs");
+    const result = resolveContentSourcePath({ isSea: false, execPath: "/usr/local/bin/node", argv1: "/usr/local/lib/node_modules/agent-shim/dist/cli.mjs" });
+    expect(result).toBe("/usr/local/lib/node_modules/agent-shim/dist/cli.mjs");
   });
 
   it("falls back to execPath when not a single executable application and argv1 is undefined", () => {

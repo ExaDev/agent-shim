@@ -198,7 +198,7 @@ async function verify(version: string, workDir: string, keep: boolean): Promise<
   const results: LabCheckResult[] = [];
   try {
     const binary = await fetchBinary(version, path.join(workDir, "claude-code"));
-    const bundle = path.join(workDir, "cli.cjs");
+    const bundle = path.join(workDir, "cli.mjs");
     await buildCandidate(version, bundle);
     for (const route of ROUTES) {
       const labDir = path.join(workDir, `lab-${route}`);

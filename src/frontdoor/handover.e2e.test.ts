@@ -19,11 +19,10 @@ import { providerModelRows } from "../launcher/modelPicker";
 import { readProvider } from "../providersStore";
 import { listDrainingFrontDoors, readFrontDoorCodexRecord, readFrontDoorState } from "./state";
 import { readCatalogueStatus } from "./catalogueState";
+import { cliBundleOptions } from "../../scripts/bundle-options.mts";
 
 /** The capability the test registers for itself as a live launch: what the CONNECT surface demands of a tunnel. */
 const CAPABILITY = "handover-e2e-capability";
-const BUNDLE_TARGET = "node22";
-const IMPORT_META_URL_VARIABLE = "__agentShimImportMetaUrl";
 const POLL_MS = 25;
 /** Ceilings for events the real processes produce; a pass takes a small fraction of each. */
 const STARTUP_TIMEOUT_MS = 30_000;
@@ -61,18 +60,8 @@ function isAlive(pid: number): boolean {
 
 /** The CLI bundled the way the release bundles it, into a file under `dir`, so the test runs the real `__frontdoor-supervisor` (and the successor it starts from the same file) with no prebuilt artefact. */
 async function bundleCli(dir: string): Promise<string> {
-  const outfile = path.join(dir, "cli.cjs");
-  await esbuild.build({
-    entryPoints: [path.resolve(__dirname, "..", "cli.ts")],
-    bundle: true,
-    platform: "node",
-    format: "cjs",
-    target: BUNDLE_TARGET,
-    outfile,
-    banner: { js: `const ${IMPORT_META_URL_VARIABLE} = require("node:url").pathToFileURL(process.argv[1] ?? process.execPath).href;` },
-    define: { "import.meta.url": IMPORT_META_URL_VARIABLE },
-    logLevel: "silent",
-  });
+  const outfile = path.join(dir, "cli.mjs");
+  await esbuild.build({ ...cliBundleOptions(path.resolve(__dirname, "..", "..")), outfile, logLevel: "silent" });
   return outfile;
 }
 

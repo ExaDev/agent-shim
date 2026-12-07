@@ -8,7 +8,7 @@ describe("agentShimCliPath", () => {
   it("names the command line bundle beside the library file", () => {
     const distDir = path.join(path.sep, "opt", "app", "node_modules", "agent-shim", "dist");
     expect(agentShimCliPath(distDir)).toBe(path.join(distDir, OWN_CLI_FILE_NAME));
-    expect(OWN_CLI_FILE_NAME).toBe("cli.cjs");
+    expect(OWN_CLI_FILE_NAME).toBe("cli.mjs");
   });
 
   it("refuses with a typed error naming the way out when the build recorded no location, as when the sources run unbuilt", () => {

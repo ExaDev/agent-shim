@@ -1246,7 +1246,7 @@ jobs:
             echo "error: 'claude' should not be on PATH after a fresh install -- found $(command -v claude)"
             exit 1
           fi
-      # On macOS/Linux, an npm install's own dist/cli.cjs is directly executable via its shebang once hardlinked to a bare `claude`, so shim enable should succeed there. On Windows, an npm-installed agent-shim runs under Node with no bundled .exe and no shebang-based dispatch, so shim enable must refuse with a clear error instead of producing a broken file -- both branches are asserted, not just hoped for.
+      # On macOS/Linux, an npm install's own dist/cli.mjs is directly executable via its shebang once hardlinked to a bare `claude`, so shim enable should succeed there. On Windows, an npm-installed agent-shim runs under Node with no bundled .exe and no shebang-based dispatch, so shim enable must refuse with a clear error instead of producing a broken file -- both branches are asserted, not just hoped for.
       - name: shim enable/disable round-trip (macOS/Linux)
         if: runner.os != 'Windows'
         shell: bash

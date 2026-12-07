@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { build } from "esbuild";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { cliBundleOptions } from "../../scripts/bundle-options.mts";
 
 const EXECUTABLE_MODE = 0o755;
 const PRIVATE_DIRECTORY_MODE = 0o700;
@@ -17,8 +18,8 @@ describe.skipIf(process.platform === "win32")("Codex CLI entrypoint", () => {
   let env: NodeJS.ProcessEnv;
   beforeAll(async () => {
     bundleRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codex-cli-bundle-"));
-    cli = path.join(bundleRoot, "cli.cjs");
-    await build({ entryPoints: ["src/cli.ts"], bundle: true, platform: "node", format: "cjs", target: "node22", outfile: cli, banner: { js: 'const __agentShimImportMetaUrl = require("node:url").pathToFileURL(process.argv[1] ?? process.execPath).href;' }, define: { "import.meta.url": "__agentShimImportMetaUrl" }, logLevel: "silent" });
+    cli = path.join(bundleRoot, "cli.mjs");
+    await build({ ...cliBundleOptions(process.cwd()), outfile: cli, logLevel: "silent" });
   });
   afterAll(() => { fs.rmSync(bundleRoot, { recursive: true, force: true }); });
   beforeEach(() => {

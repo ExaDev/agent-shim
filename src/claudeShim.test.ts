@@ -60,8 +60,8 @@ describe("claudeShim", () => {
       expect(claudeTargetFilename("C:\\bin\\agent-shim.exe")).toBe("claude.exe");
     });
 
-    it("names the target bare `claude`, not `claude.cjs`, for an npm install's dist/cli.cjs", () => {
-      expect(claudeTargetFilename("/usr/local/lib/node_modules/agent-shim/dist/cli.cjs")).toBe("claude");
+    it("names the target bare `claude`, not `claude.mjs`, for an npm install's dist/cli.mjs", () => {
+      expect(claudeTargetFilename("/usr/local/lib/node_modules/agent-shim/dist/cli.mjs")).toBe("claude");
     });
   });
 
@@ -219,10 +219,10 @@ describe("isInvokedAsClaude", () => {
       expect(result.targetPath).toBe(path.join(binDir, "claude.exe"));
     });
 
-    it("produces a bare `claude`, not `claude.cjs`, when enabling from an npm-style .cjs bundle", () => {
-      const cjsSource = path.join(binDir, "cli.cjs");
-      fs.writeFileSync(cjsSource, "#!/usr/bin/env node\nfake-bundle", { mode: 0o755 });
-      const result = enableClaudeShim({ paths, ownExecutablePath: cjsSource, contentSourcePath: cjsSource,platform: "linux", force: false });
+    it("produces a bare `claude`, not `claude.mjs`, when enabling from an npm-style .mjs bundle", () => {
+      const esmSource = path.join(binDir, "cli.mjs");
+      fs.writeFileSync(esmSource, "#!/usr/bin/env node\nfake-bundle", { mode: 0o755 });
+      const result = enableClaudeShim({ paths, ownExecutablePath: esmSource, contentSourcePath: esmSource,platform: "linux", force: false });
       expect(result.targetPath).toBe(path.join(binDir, "claude"));
     });
 

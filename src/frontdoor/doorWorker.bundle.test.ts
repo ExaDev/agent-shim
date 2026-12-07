@@ -65,7 +65,7 @@ describe("a door worker running the real bundle", () => {
 
   beforeAll(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "agent-shim-door-worker-"));
-    const outfile = path.join(dir, "cli.cjs");
+    const outfile = path.join(dir, "cli.mjs");
     bundlePath = outfile;
     await esbuild.build({ ...cliBundleOptions(path.resolve(__dirname, "..", "..")), outfile, logLevel: "silent" });
     // The text is read once, as the door reads it at start; the file goes away before any worker runs.
@@ -249,12 +249,12 @@ describe("a door worker running the real bundle", () => {
   it(
     "reports the same path-resolution findings in a worker as the command line does, for a plain-bundle install on PATH, from the facts the door passes",
     async () => {
-      // A plain-bundle install as npm lays it out: the bundle is a .cjs file, and a link named agent-shim in a directory on PATH points at it (so the loader reads it as CommonJS whatever the directories above it hold).
+      // A plain-bundle install as npm lays it out: the bundle is a .mjs file, and a link named agent-shim in a directory on PATH points at it (so the loader reads it as an ES module whatever the directories above it hold).
       const lib = path.join(dir, "install", "lib");
       const bin = path.join(dir, "install", "bin");
       fs.mkdirSync(lib, { recursive: true });
       fs.mkdirSync(bin, { recursive: true });
-      const bundle = path.join(lib, "cli.cjs");
+      const bundle = path.join(lib, "cli.mjs");
       fs.writeFileSync(bundle, code, { mode: 0o755 });
       const installed = path.join(bin, "agent-shim");
       fs.symlinkSync(bundle, installed);
@@ -288,7 +288,7 @@ describe("a door worker running the real bundle", () => {
   it(
     "runs the command line in the main thread and nothing in a worker that was not given a door task",
     async () => {
-      const installed = path.join(dir, "main-thread-cli.cjs");
+      const installed = path.join(dir, "main-thread-cli.mjs");
       fs.writeFileSync(installed, code);
       const main = spawnSync(process.execPath, [installed, "--version"], { encoding: "utf8" });
       expect(main.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/u);

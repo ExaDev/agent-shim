@@ -7,8 +7,15 @@
     "incremental": false,
     "noEmit": false,
     "outDir": "dist/types",
-    "rootDir": "src"
+    "rootDir": "."
   },
-  "include": ["src/index.ts"],
-  "exclude": ["node_modules", "dist", "src/**/*.test.ts"]
+  "include": [
+    "src/index.ts",
+    "src/wasm.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/**/*.test.ts"
+  ]
 }

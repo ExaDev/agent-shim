@@ -7,7 +7,7 @@
  *
  * The lab refuses to start while `CLAUDE_CONFIG_DIR` or a foreign `AGENT_SHIM_HOME` is set, or for a lab directory inside a real state root or under /tmp (see `labRefusal`). The CLI runs in `<lab-dir>/work` and, like any session, reads the project files of that directory's ancestors (`CLAUDE.md` imports, `.mcp.json` servers): the lab declines each first-run offer with the CLI's own default, and a lab directory outside every project tree starts from nothing at all.
  *
- * `--claude-binary` names the Claude Code executable of that version to run, which becomes the one version the lab's home holds; without it the lab's home links the operator's installed versions, and the pinned version must be among them. `--cli-bundle` names the agent-shim bundle the lab launches through and its door runs, `dist/cli.cjs` when omitted.
+ * `--claude-binary` names the Claude Code executable of that version to run, which becomes the one version the lab's home holds; without it the lab's home links the operator's installed versions, and the pinned version must be among them. `--cli-bundle` names the agent-shim bundle the lab launches through and its door runs, `dist/cli.mjs` when omitted.
  *
  * Requirements: this checkout built (`node scripts/build.mts --bundle-only`, which `pnpm install` runs), unless `--cli-bundle` names another bundle, tmux and lsof.
  */
@@ -60,7 +60,7 @@ const STOP_DEADLINE_MS = 30_000;
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** The bundled entry lives in `dist/`, so the checkout root is one level up from either location. */
 const REPO_ROOT = path.resolve(SCRIPTS_DIR, "..");
-const DEFAULT_CLI_BUNDLE = path.join(REPO_ROOT, "dist", "cli.cjs");
+const DEFAULT_CLI_BUNDLE = path.join(REPO_ROOT, "dist", "cli.mjs");
 const MOCK_PROVIDER = path.join(REPO_ROOT, "scripts", "rc-mock-provider.mts");
 
 interface Options {

@@ -51,7 +51,7 @@ export class UnsupportedShimSourceError extends CliError {
 /**
  * The exact filename to create: `claude.exe` when the running executable is itself a `.exe` (Windows needs the extension to recognise it as directly executable at all), `claude` for every other case.
  *
- * Deliberately not "preserve whatever extension the source has" — an npm install's own file is `cli.cjs`, and a bare `claude` (not `claude.cjs`) is what makes it invocable as the expected command on POSIX, where a shebang plus the executable bit is what matters, not the filename's extension.
+ * Deliberately not "preserve whatever extension the source has" — an npm install's own file is `cli.mjs`, and a bare `claude` (not `claude.mjs`) is what makes it invocable as the expected command on POSIX, where a shebang plus the executable bit is what matters, not the filename's extension.
  */
 export function claudeTargetFilename(ownExecutablePath: string): string {
   return commandFilename(ownExecutablePath, "claude");

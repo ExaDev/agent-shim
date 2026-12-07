@@ -272,12 +272,12 @@ describe("detectChannel", () => {
   });
 
   it("classifies an npm global installed by Homebrew's node as npm, not Homebrew", () => {
-    expect(detect({ executableRealPath: "/opt/homebrew/lib/node_modules/agent-shim/dist/cli.cjs" })).toEqual({ kind: "npm", reason: "node_modules" });
-    expect(detect({ executableRealPath: "/home/linuxbrew/.linuxbrew/lib/node_modules/agent-shim/dist/cli.cjs", platform: "linux", arch: "x64" })).toEqual({ kind: "npm", reason: "node_modules" });
+    expect(detect({ executableRealPath: "/opt/homebrew/lib/node_modules/agent-shim/dist/cli.mjs" })).toEqual({ kind: "npm", reason: "node_modules" });
+    expect(detect({ executableRealPath: "/home/linuxbrew/.linuxbrew/lib/node_modules/agent-shim/dist/cli.mjs", platform: "linux", arch: "x64" })).toEqual({ kind: "npm", reason: "node_modules" });
   });
 
   it("keeps a formula that installs the npm package inside its keg on the Homebrew channel", () => {
-    expect(detect({ executableRealPath: "/opt/homebrew/Cellar/agent-shim/8.21.0/libexec/lib/node_modules/agent-shim/dist/cli.cjs" })).toEqual({ kind: "brew" });
+    expect(detect({ executableRealPath: "/opt/homebrew/Cellar/agent-shim/8.21.0/libexec/lib/node_modules/agent-shim/dist/cli.mjs" })).toEqual({ kind: "brew" });
   });
 
   it("keeps a Homebrew macOS x64 install on the Homebrew channel, since the formula owns it", () => {
@@ -346,7 +346,7 @@ describe("runSelfUpdate: channel refusals", () => {
   });
 
   it("refuses an npm installation by its resolved node_modules path", async () => {
-    const real = "/usr/local/lib/node_modules/agent-shim/dist/cli.cjs";
+    const real = "/usr/local/lib/node_modules/agent-shim/dist/cli.mjs";
     const fs = fakeUpdateFs({ [real]: "#!/usr/bin/env node" }, { "/usr/local/bin/agent-shim": real });
     const error = await rejectionOf(runSelfUpdate(ports(fs, fakeHttp()), selfOptions({ platform: "linux", arch: "x64", executablePath: "/usr/local/bin/agent-shim" })));
     expect(error).toBeInstanceOf(UpdateChannelError);

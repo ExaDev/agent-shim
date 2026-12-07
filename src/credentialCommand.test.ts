@@ -18,6 +18,7 @@ import { fakeCommandDeps, fakeCredentials } from "./test-helpers";
 import { identityIdOver } from "./identityRecords";
 import { realFarmFs } from "./realPorts";
 import { cacheFileNameFor, createRealCredentialCache, serialisedFor } from "./realCredentialCache";
+import { cliBundleOptions } from "../scripts/bundle-options.mts";
 
 const NOW = 5_000_000;
 const SSH_CONNECTION_FAILED = 255;
@@ -56,8 +57,8 @@ describe("credential cache commands", () => {
 
   beforeAll(async () => {
     remoteBundleDir = fs.mkdtempSync(path.join(os.tmpdir(), "credential-remote-cli-"));
-    remoteBundle = path.join(remoteBundleDir, "cli.cjs");
-    await build({ entryPoints: ["src/cli.ts"], bundle: true, platform: "node", format: "cjs", target: "node22", outfile: remoteBundle, banner: { js: '#!/usr/bin/env node\nconst __agentShimImportMetaUrl = require("node:url").pathToFileURL(process.argv[1] ?? process.execPath).href;' }, define: { "import.meta.url": "__agentShimImportMetaUrl" }, logLevel: "silent" });
+    remoteBundle = path.join(remoteBundleDir, "cli.mjs");
+    await build({ ...cliBundleOptions(process.cwd()), outfile: remoteBundle, logLevel: "silent" });
     fs.chmodSync(remoteBundle, EXECUTABLE_MODE);
   });
 

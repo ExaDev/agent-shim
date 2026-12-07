@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -11,20 +10,20 @@ import { dts } from "rollup-plugin-dts";
 import { DOOR_WORKER_CODE_ASSET, ESBUILD_TARGET, cliBundleOptions } from "./bundle-options.mts";
 
 /**
- * Bundles `src/cli.ts` with esbuild into a single CJS file, then — unless `--bundle-only` is given — invokes the now-stable `node --build-sea=<config>` single command (Node v25.5.0 or later) to produce a self-contained single-executable-application binary.
+ * Bundles `src/cli.ts` with esbuild into a single ES module, then — unless `--bundle-only` is given — invokes the now-stable `node --build-sea=<config>` single command (Node v25.5.0 or later) to produce a self-contained single-executable-application binary.
  *
  * This deliberately does NOT use the older `--experimental-sea-config` + manual `postject` pipeline the README used to describe — `--build-sea` handles bundle-copy, signature removal, blob injection, and re-signing in one step, and postject is not a dependency of this project.
  *
  * macOS SEA support is verified/tested upstream on arm64 only; x64 is explicitly unsupported and skipped in Node's own test suite. This script builds for whatever architecture it runs on and does not claim portability beyond that — a later CI phase attempts x64 as clearly-labelled best-effort, separate from this local build.
  *
- * `--bundle-only` produces just `dist/cli.cjs` (with a `#!/usr/bin/env node` shebang) and skips every SEA-specific step — this is what `npm publish`'s own `prepublishOnly` script runs, since the npm-distributed package needs the plain bundle to execute under the installer's own Node, not a platform-specific native binary with an embedded runtime.
+ * `--bundle-only` produces just `dist/cli.mjs` (with a `#!/usr/bin/env node` shebang) and skips every SEA-specific step — this is what `npm publish`'s own `prepublishOnly` script runs, since the npm-distributed package needs the plain bundle to execute under the installer's own Node, not a platform-specific native binary with an embedded runtime.
  */
 const bundleOnly = process.argv.includes("--bundle-only");
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const distDir = path.join(rootDir, "dist");
-const bundleFileName = "cli.cjs";
+const bundleFileName = "cli.mjs";
 const seaConfigFileName = "sea-config.json";
 const EXECUTABLE_FILE_MODE = 0o755;
 const outputBinaryName = process.platform === "win32" ? "agent-shim-sea.exe" : "agent-shim-sea";
@@ -54,44 +53,37 @@ async function bundle(): Promise<void> {
 }
 
 /**
- * Builds the library surface (`src/index.ts`) alongside the CLI bundle: an ESM and a CJS file with every dependency left external, so a consumer installs them through this package's own `dependencies` rather than receiving copies, plus declaration files from `tsconfig.lib.json`. Unlike `cli.cjs`, nothing here is bundled for self-containment, and nothing reachable from `src/index.ts` imports `commander` or `@clack/prompts`; `assertNoCliOnlyImports` fails the build if that stops being true.
+ * Builds the library surface (`src/index.ts`) alongside the CLI bundle: ES module files with every dependency left external, so a consumer installs them through this package's own `dependencies` rather than receiving copies, plus declaration files from `tsconfig.lib.json`. Unlike `cli.mjs`, nothing here is bundled for self-containment, and nothing reachable from `src/index.ts` imports `commander` or `@clack/prompts`; `assertNoCliOnlyImports` fails the build if that stops being true.
  */
 async function buildLibrary(): Promise<void> {
-  for (const [format, extension] of [["esm", "mjs"], ["cjs", "cjs"]] as const) {
-    const result = await esbuild.build({
-      entryPoints: [path.join(rootDir, "src", "index.ts")],
-      bundle: true,
-      packages: "external",
-      platform: "node",
-      format,
-      target: ESBUILD_TARGET,
-      outfile: path.join(distDir, `index.${extension}`),
-      // `agentShimCliPath` finds the command line bundle beside the library file, so each format records the directory it was loaded from under the name `src/ownCli.ts` reads.
-      banner: { js: format === "esm" ? "const __AGENT_SHIM_DIST_DIR__ = import.meta.dirname;" : "const __AGENT_SHIM_DIST_DIR__ = __dirname;" },
-      metafile: true,
-      logLevel: "info",
-    });
-    assertNoCliOnlyImports(result.metafile);
-  }
+  // `#init` stays an import of the built file: it is the package's own import map, which resolves to the module that loads the wasm for the runtime the package is running in, so the files that name it work wherever the package does and not only where it was built. The generated glue stays one too: `#init` starts the instance of the glue that sits in `wasm/`, and a copy of it bundled into the library would be a second instance that nothing starts. `src/wasm.ts` and the built files both reach it as `../wasm/agent_shim_wasm.js`.
+  const common = { bundle: true, packages: "external", external: ["#init", "../wasm/agent_shim_wasm.js"], platform: "node", format: "esm", target: ESBUILD_TARGET, metafile: true, logLevel: "info" } satisfies esbuild.BuildOptions;
+  const library = await esbuild.build({
+    ...common,
+    entryPoints: [path.join(rootDir, "src", "index.ts")],
+    outfile: path.join(distDir, "index.mjs"),
+    // `agentShimCliPath` finds the command line bundle beside the library file, so the library records the directory it was loaded from under the name `src/ownCli.ts` reads.
+    banner: { js: "const __AGENT_SHIM_DIST_DIR__ = import.meta.dirname;" },
+  });
+  assertNoCliOnlyImports(library.metafile);
+  // The pure functions that run in every runtime the package supports, as an entry of their own: nothing here reads a file or starts a process.
+  await esbuild.build({ ...common, entryPoints: [path.join(rootDir, "src", "wasm.ts")], outfile: path.join(distDir, "wasm.mjs") });
   await bundleDeclarations();
   await assertLibraryFindsOwnCli();
 }
 
 /**
- * Loads both built library files and fails the build unless each names the `dist/cli.cjs` that was just built, so a change to the recorded directory or to the file names cannot ship an `agentShimCliPath` that points nowhere.
+ * Loads the built library file and fails the build unless it names the `dist/cli.mjs` that was just built, so a change to the recorded directory or to the file names cannot ship an `agentShimCliPath` that points nowhere.
  */
 async function assertLibraryFindsOwnCli(): Promise<void> {
   const expected = path.join(distDir, bundleFileName);
-  const esm: unknown = await import(pathToFileURL(path.join(distDir, "index.mjs")).href);
-  const cjs: unknown = createRequire(import.meta.url)(path.join(distDir, "index.cjs"));
-  for (const [format, library] of [["index.mjs", esm], ["index.cjs", cjs]] as const) {
-    if (!hasAgentShimCliPath(library)) {
-      throw new Error(`${format} does not export agentShimCliPath`);
-    }
-    const found = library.agentShimCliPath();
-    if (found !== expected || !fs.existsSync(found)) {
-      throw new Error(`${format} resolves its own command line bundle to ${found}, expected the built ${expected}`);
-    }
+  const library: unknown = await import(pathToFileURL(path.join(distDir, "index.mjs")).href);
+  if (!hasAgentShimCliPath(library)) {
+    throw new Error("index.mjs does not export agentShimCliPath");
+  }
+  const found = library.agentShimCliPath();
+  if (found !== expected || !fs.existsSync(found)) {
+    throw new Error(`index.mjs resolves its own command line bundle to ${found}, expected the built ${expected}`);
   }
 }
 
@@ -103,12 +95,14 @@ function hasAgentShimCliPath(library: unknown): library is { readonly agentShimC
  * Bundles the library's declarations into the single `dist/types/index.d.ts`. Per-file declarations keep the source's extensionless relative imports, which a consumer on `module: NodeNext` cannot resolve: every type the package exports then reads as an error type. One file has no relative imports to resolve.
  */
 async function bundleDeclarations(): Promise<void> {
-  const declarations = await rollup({ input: path.join(rootDir, "src", "index.ts"), plugins: [dts({ tsconfig: path.join(rootDir, "tsconfig.lib.json") })], external: (id) => !id.startsWith(".") && !path.isAbsolute(id) });
-  await declarations.write({ file: path.join(distDir, "types", "index.d.ts"), format: "es" });
-  await declarations.close();
-  const relative = /\bfrom\s+["']\.{1,2}\//.exec(fs.readFileSync(path.join(distDir, "types", "index.d.ts"), "utf8"));
-  if (relative !== null) {
-    throw new Error(`the bundled declarations still import a relative path (${relative[0]}), which a NodeNext consumer cannot resolve`);
+  for (const entry of ["index", "wasm"]) {
+    const declarations = await rollup({ input: path.join(rootDir, "src", `${entry}.ts`), plugins: [dts({ tsconfig: path.join(rootDir, "tsconfig.lib.json") })], external: (id) => !id.startsWith(".") && !path.isAbsolute(id) });
+    await declarations.write({ file: path.join(distDir, "types", `${entry}.d.ts`), format: "es" });
+    await declarations.close();
+    const relative = /\bfrom\s+["']\.{1,2}\//.exec(fs.readFileSync(path.join(distDir, "types", `${entry}.d.ts`), "utf8"));
+    if (relative !== null) {
+      throw new Error(`the bundled declarations of ${entry} still import a relative path (${relative[0]}), which a NodeNext consumer cannot resolve`);
+    }
   }
 }
 
@@ -130,6 +124,8 @@ function writeSeaConfig(): string {
   // Schema per https://nodejs.org/api/single-executable-applications.html — every field here is read directly from that page, not guessed. Paths are relative to `distDir`, since that is where `node --build-sea=` is invoked from below.
   const seaConfig = {
     main: bundleFileName,
+    // The entry is an ES module: the bundle is built as one, so the executable has to evaluate it as one.
+    mainFormat: "module",
     // The bundle again as an asset: a SEA offers no way to read its own main script, and the front door's worker threads evaluate this text.
     assets: { [DOOR_WORKER_CODE_ASSET]: bundleFileName },
     output: outputBinaryName,

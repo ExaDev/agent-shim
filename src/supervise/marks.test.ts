@@ -44,13 +44,13 @@ function context(files: Readonly<Record<string, string>>, overrides: Readonly<Pa
 }
 
 describe("markHooksSettings", () => {
-  const invocation = { command: "/usr/local/bin/node", args: ["/opt/agent shim/cli.cjs"] };
+  const invocation = { command: "/usr/local/bin/node", args: ["/opt/agent shim/cli.mjs"] };
 
   it("marks the session busy when a prompt is submitted and idle when a turn ends, including one that ended on an error", () => {
     const settings = JSON.parse(markHooksSettings(invocation, "/state", POOL, SESSION)) as { hooks: Record<string, { hooks: { type: string; command: string; timeout: number }[] }[]> };
     expect(Object.keys(settings.hooks).sort()).toEqual(["SessionStart", "Stop", "StopFailure", "UserPromptSubmit"]);
     const commandOf = (event: string): string => settings.hooks[event]?.[0]?.hooks[0]?.command ?? "";
-    expect(commandOf("UserPromptSubmit")).toBe(`AGENT_SHIM_HOME='/state' '/usr/local/bin/node' '/opt/agent shim/cli.cjs' '__supervise-mark' 'subs' '${SESSION}' 'busy'`);
+    expect(commandOf("UserPromptSubmit")).toBe(`AGENT_SHIM_HOME='/state' '/usr/local/bin/node' '/opt/agent shim/cli.mjs' '__supervise-mark' 'subs' '${SESSION}' 'busy'`);
     expect(commandOf("SessionStart")).toMatch(/'busy'$/);
     expect(commandOf("Stop")).toMatch(/'idle'$/);
     expect(commandOf("StopFailure")).toMatch(/'idle'$/);
