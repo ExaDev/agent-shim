@@ -1,3 +1,13 @@
+## [15.0.6](https://github.com/ExaDev/agent-shim/compare/v15.0.5...v15.0.6) (2026-12-07)
+
+### Code Refactoring
+
+* take the cascade flattening, decisions and farm plan from the Rust crate ([25df902](https://github.com/ExaDev/agent-shim/commit/25df902057837f299c4365c2adf4c1fc6d08e6ec))
+
+### Tests
+
+* account for the corpus cases the TypeScript runner no longer runs ([bc05785](https://github.com/ExaDev/agent-shim/commit/bc057859cc388f4b8ff7175597f7adbfbb58f212))
+
 ## [15.0.5](https://github.com/ExaDev/agent-shim/compare/v15.0.4...v15.0.5) (2026-12-07)
 
 ### Bug Fixes
