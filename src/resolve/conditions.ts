@@ -1,41 +1,18 @@
-import picomatch from "picomatch";
 import { createSyncEvaluator, type PredicateNode, type Resolution, type SyncResolvers } from "trilean";
 
-import { DURATION_RE, type WhenCondition, type WhenConditionObject } from "../config/schema";
+import { type WhenCondition, type WhenConditionObject } from "../config/schema";
 import type { EntryFact } from "./types";
 import { ownEntry } from "../ownEntry";
-
-const MILLISECONDS_PER_UNIT: Readonly<Record<string, number>> = Object.freeze({
-  ms: 1,
-  s: 1_000,
-  m: 60_000,
-  h: 3_600_000,
-  d: 86_400_000,
-  w: 604_800_000,
-});
-
-const DURATION_PARTS_RE = /^(0|[1-9][0-9]*)(ms|s|m|h|d|w)$/;
+import { isDuration as durationText, matchBranch as branchMatched, parseDuration as parsedDuration } from "../wasm";
 
 /** Parses a duration literal like `90d` or `500ms` into milliseconds. Throws on anything the schema's own regex would already have rejected, so a malformed value can never be silently treated as zero. */
 export function parseDuration(value: string): number {
-  const parts = DURATION_PARTS_RE.exec(value);
-  if (parts === null) {
-    throw new Error(`"${value}" is not a valid duration. Expected a count followed by ms, s, m, h, d, or w.`);
-  }
-  const [, count, unit] = parts;
-  if (count === undefined || unit === undefined) {
-    throw new Error(`"${value}" is not a valid duration.`);
-  }
-  const multiplier = ownEntry(MILLISECONDS_PER_UNIT, unit);
-  if (multiplier === undefined) {
-    throw new Error(`"${value}" is not a valid duration.`);
-  }
-  return Number(count) * multiplier;
+  return parsedDuration(value);
 }
 
 /** True when the value would satisfy the schema's duration regex. */
 export function isDuration(value: string): boolean {
-  return DURATION_RE.test(value);
+  return durationText(value);
 }
 
 /** One quota window's pool-selection facts, in the units a policy reads: fractions of the window, and hours until it resets. */
@@ -79,10 +56,7 @@ export type WhenEvaluation =
 
 /** True when `branch` matches `pattern`. The pattern is glob-capable (`client/*`); a detached HEAD or a non-repository directory never matches. */
 export function matchBranch(pattern: string, branch: string | undefined, detached = false): boolean {
-  if (branch === undefined || branch === "" || detached) {
-    return false;
-  }
-  return picomatch(pattern, { dot: true, nocase: false })(branch);
+  return branchMatched(pattern, branch, detached);
 }
 
 /** The evaluator every `when` runs through: the trilean package's own synchronous one, so OR, NOT and missing-fact indeterminacy are its semantics rather than a re-derivation. */

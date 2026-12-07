@@ -110,3 +110,121 @@ export function aliasLegacyWireHeaders(headers: Readonly<Record<string, string |
 export function isInvokedAsClaude(invokedName: string): boolean {
   return binding.isInvokedAsClaude(invokedName);
 }
+
+/** A duration literal such as `90d` or `500ms` in milliseconds. Throws an `Error` naming the text when it is none. */
+export function parseDuration(value: string): number {
+  return binding.parseDuration(value);
+}
+
+/** Whether `value` is a duration literal: a count without a leading zero, then `ms`, `s`, `m`, `h`, `d` or `w`. */
+export function isDuration(value: string): boolean {
+  return binding.isDuration(value);
+}
+
+/** Whether `branch` matches the glob `pattern`; a detached head, an empty name or no branch never matches. */
+export function matchBranch(pattern: string, branch?: string, detached?: boolean): boolean {
+  return binding.matchBranch(pattern, branch, detached);
+}
+
+/** A real working directory written the way Claude Code names its project directory: every character that is not a letter or digit becomes a dash, and a character outside the basic plane becomes two. */
+export function encodeProjectPath(realPath: string): string {
+  return binding.encodeProjectPath(realPath);
+}
+
+/** A leading `~` written as the home directory; a `~` anywhere else is an ordinary character. */
+export function expandHome(fragment: string, home: string): string {
+  return binding.expandHome(fragment, home);
+}
+
+/** A `history/projects/` path fragment, `~` expanded and the wildcards kept, as the directory name Claude Code uses. Throws an `Error` named `UnrootedProjectPathError`, with the `fragment`, when it is neither `~`-rooted nor absolute. */
+export function encodeProjectPattern(fragment: string, home: string): string {
+  return binding.encodeProjectPattern(fragment, home);
+}
+
+/** One piece of a pattern split on its wildcard tokens: a literal run to encode, or a wildcard to leave alone. */
+export interface PatternPiece {
+  readonly kind: "literal" | "wildcard";
+  readonly text: string;
+}
+
+const isPatternPiece = (piece: unknown): piece is PatternPiece =>
+  typeof piece === "object" && piece !== null && "kind" in piece && "text" in piece && (piece.kind === "literal" || piece.kind === "wildcard") && typeof piece.text === "string";
+
+/** A pattern split into alternating literal runs and wildcard tokens, so encoding it never turns a glob into a literal. */
+export function splitOnWildcards(pattern: string): PatternPiece[] {
+  const pieces: unknown = binding.splitOnWildcards(pattern);
+  if (!Array.isArray(pieces) || !pieces.every(isPatternPiece)) {
+    throw new Error("the wasm binding returned pattern pieces of an unexpected shape");
+  }
+  return pieces;
+}
+
+/** A path fragment with its separators and dots normalised the way the resolver compares them. */
+export function normaliseRelative(fragment: string): string {
+  return binding.normaliseRelative(fragment);
+}
+
+/** Whether `pattern` has no wildcard, so it names exactly one path. */
+export function isExactPattern(pattern: string): boolean {
+  return binding.isExactPattern(pattern);
+}
+
+/** The literal path a pattern starts with, before its first wildcard. */
+export function literalPrefixOf(pattern: string): string {
+  return binding.literalPrefixOf(pattern);
+}
+
+/** Whether a path under `dir` could match `pattern`, so a walk knows whether to descend into it. */
+export function patternCouldReachUnder(pattern: string, dir: string): boolean {
+  return binding.patternCouldReachUnder(pattern, dir);
+}
+
+/** An entries key as a pattern over paths relative to `~/.claude`. */
+export interface CanonicalKeyFields {
+  readonly declaredCategory: string;
+  readonly canonicalPattern: string;
+  readonly projectFragment?: string;
+}
+
+/**
+ * An entries key as a pattern over paths relative to `~/.claude`. Throws an `Error` named `EntryKeyError`, with the `key` and a `reason` of `malformed` or `unrooted-project-path`, when the key cannot be canonicalised.
+ */
+export function canonicaliseEntryKey(key: string, home: string): CanonicalKeyFields {
+  const canonical: unknown = binding.canonicaliseEntryKey(key, home);
+  if (typeof canonical !== "object" || canonical === null || !("declaredCategory" in canonical) || !("canonicalPattern" in canonical) || typeof canonical.declaredCategory !== "string" || typeof canonical.canonicalPattern !== "string") {
+    throw new Error("the wasm binding returned a canonical key of an unexpected shape");
+  }
+  const projectFragment = "projectFragment" in canonical && typeof canonical.projectFragment === "string" ? canonical.projectFragment : undefined;
+  return projectFragment === undefined ? { declaredCategory: canonical.declaredCategory, canonicalPattern: canonical.canonicalPattern } : { declaredCategory: canonical.declaredCategory, canonicalPattern: canonical.canonicalPattern, projectFragment };
+}
+
+/** One reported ambiguity in a `history/projects/` pattern. */
+export interface EncodingAmbiguityRecord {
+  readonly fragment: string;
+  readonly encoded: string;
+  readonly reason: "lossy-characters" | "collides-with-sibling-pattern";
+  readonly detail: string;
+}
+
+const isAmbiguityRecord = (record: unknown): record is EncodingAmbiguityRecord =>
+  typeof record === "object" &&
+  record !== null &&
+  "fragment" in record &&
+  "encoded" in record &&
+  "reason" in record &&
+  "detail" in record &&
+  typeof record.fragment === "string" &&
+  typeof record.encoded === "string" &&
+  typeof record.detail === "string" &&
+  (record.reason === "lossy-characters" || record.reason === "collides-with-sibling-pattern");
+
+/**
+ * Each case where the encoded form of a `history/projects/` fragment could correspond to more than one real path: a literal character the encoding collapses to a dash, and two fragments that encode identically. When `existingNames` is given, the detail also says how many existing project directories a form matches.
+ */
+export function detectEncodingAmbiguity(fragments: readonly string[], home: string, existingNames?: readonly string[]): EncodingAmbiguityRecord[] {
+  const found: unknown = binding.detectEncodingAmbiguity([...fragments], home, existingNames === undefined ? undefined : [...existingNames]);
+  if (!Array.isArray(found) || !found.every(isAmbiguityRecord)) {
+    throw new Error("the wasm binding returned ambiguity records of an unexpected shape");
+  }
+  return found;
+}

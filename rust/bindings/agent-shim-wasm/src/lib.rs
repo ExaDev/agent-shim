@@ -7,7 +7,16 @@ use std::collections::BTreeMap;
 use agent_shim_core::legacy::{alias_legacy_env, alias_legacy_wire_headers, is_invoked_as_claude};
 use agent_shim_core::names::{is_file_name, is_stored_name};
 use agent_shim_core::paths::{HOME_DIRNAME, LEGACY_HOME_DIRNAME, SEGMENTS, choose_agent_shim_home};
-use js_sys::JSON;
+use agent_shim_core::resolve::conditions::{is_duration, parse_duration};
+use agent_shim_core::resolve::matching::{
+    EntryKeyReason, canonical_key_json, canonicalise_entry_key, is_exact_pattern,
+    literal_prefix_of, match_branch, normalise_relative, pattern_could_reach_under,
+};
+use agent_shim_core::resolve::projects::{
+    PatternFragment, detect_encoding_ambiguity, encode_project_path, encode_project_pattern,
+    expand_home, split_on_wildcards,
+};
+use js_sys::{JSON, Reflect};
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
@@ -112,4 +121,163 @@ pub fn alias_legacy_wire_headers_js(headers: &JsValue) -> Result<JsValue, JsValu
 #[must_use]
 pub fn is_invoked_as_claude_js(invoked_name: &str) -> bool {
     is_invoked_as_claude(invoked_name)
+}
+
+/// An `Error` with a name, so a host can tell which of its own error classes to build from it.
+fn named_error(name: &str, message: &str) -> js_sys::Error {
+    let error = js_sys::Error::new(message);
+    error.set_name(name);
+    error
+}
+
+/// A member set on an error, for the host to read.
+fn with_member(error: js_sys::Error, member: &str, value: &str) -> Result<JsValue, JsValue> {
+    Reflect::set(
+        &error,
+        &JsValue::from_str(member),
+        &JsValue::from_str(value),
+    )?;
+    Ok(error.into())
+}
+
+/// A duration literal such as `90d` or `500ms` in milliseconds.
+///
+/// # Errors
+/// An `Error` naming the text and what a duration is, when it is none.
+#[wasm_bindgen(js_name = parseDuration)]
+pub fn parse_duration_js(value: &str) -> Result<f64, JsValue> {
+    parse_duration(value).map_err(|message| js_sys::Error::new(&message).into())
+}
+
+/// Whether `value` is a duration literal: a count without a leading zero, then `ms`, `s`, `m`, `h`, `d` or `w`.
+#[wasm_bindgen(js_name = isDuration)]
+#[must_use]
+pub fn is_duration_js(value: &str) -> bool {
+    is_duration(value)
+}
+
+/// Whether `branch` matches the glob `pattern`; a detached head, an empty name or no branch never matches.
+#[wasm_bindgen(js_name = matchBranch)]
+#[must_use]
+pub fn match_branch_js(pattern: &str, branch: Option<String>, detached: Option<bool>) -> bool {
+    match_branch(pattern, branch.as_deref(), detached.unwrap_or(false))
+}
+
+/// A real working directory written the way Claude Code names its project directory: every character that is not a letter or digit becomes a dash.
+#[wasm_bindgen(js_name = encodeProjectPath)]
+#[must_use]
+pub fn encode_project_path_js(real_path: &str) -> String {
+    encode_project_path(real_path)
+}
+
+/// A leading `~` written as the home directory; a `~` anywhere else is an ordinary character.
+#[wasm_bindgen(js_name = expandHome)]
+#[must_use]
+pub fn expand_home_js(fragment: &str, home: &str) -> String {
+    expand_home(fragment, home)
+}
+
+/// A `history/projects/` path fragment, `~` expanded and the wildcards kept, as the directory name Claude Code uses.
+///
+/// # Errors
+/// An `Error` named `UnrootedProjectPathError` with the `fragment`, when it is neither `~`-rooted nor absolute.
+#[wasm_bindgen(js_name = encodeProjectPattern)]
+pub fn encode_project_pattern_js(fragment: &str, home: &str) -> Result<String, JsValue> {
+    encode_project_pattern(fragment, home).map_err(|error| {
+        with_member(
+            named_error("UnrootedProjectPathError", &error.message()),
+            "fragment",
+            &error.fragment,
+        )
+        .unwrap_or_else(|failure| failure)
+    })
+}
+
+/// A pattern split into alternating literal runs and wildcard tokens: a list of `{ kind: "literal" | "wildcard", text }`.
+///
+/// # Errors
+/// The error `JSON.parse` throws, which cannot happen for the text the pieces make.
+#[wasm_bindgen(js_name = splitOnWildcards)]
+pub fn split_on_wildcards_js(pattern: &str) -> Result<JsValue, JsValue> {
+    let pieces: Vec<serde_json::Value> = split_on_wildcards(pattern)
+        .into_iter()
+        .map(|piece| match piece {
+            PatternFragment::Literal(text) => {
+                serde_json::json!({ "kind": "literal", "text": text })
+            }
+            PatternFragment::Wildcard(token) => {
+                serde_json::json!({ "kind": "wildcard", "text": token })
+            }
+        })
+        .collect();
+    JSON::parse(&Value::Array(pieces).to_string())
+}
+
+/// A path fragment with its separators and dots normalised the way the resolver compares them.
+#[wasm_bindgen(js_name = normaliseRelative)]
+#[must_use]
+pub fn normalise_relative_js(fragment: &str) -> String {
+    normalise_relative(fragment)
+}
+
+/// Whether `pattern` has no wildcard, so it names exactly one path.
+#[wasm_bindgen(js_name = isExactPattern)]
+#[must_use]
+pub fn is_exact_pattern_js(pattern: &str) -> bool {
+    is_exact_pattern(pattern)
+}
+
+/// The literal path a pattern starts with, before its first wildcard.
+#[wasm_bindgen(js_name = literalPrefixOf)]
+#[must_use]
+pub fn literal_prefix_of_js(pattern: &str) -> String {
+    literal_prefix_of(pattern).to_owned()
+}
+
+/// Whether a path under `dir` could match `pattern`, so a walk knows whether to descend into it.
+#[wasm_bindgen(js_name = patternCouldReachUnder)]
+#[must_use]
+pub fn pattern_could_reach_under_js(pattern: &str, dir: &str) -> bool {
+    pattern_could_reach_under(pattern, dir)
+}
+
+/// An entries key as a pattern over paths relative to `~/.claude`: `{ declaredCategory, canonicalPattern, projectFragment? }`.
+///
+/// # Errors
+/// An `Error` named `EntryKeyError` with the `key` and a `reason` of `malformed` or `unrooted-project-path`, when the key cannot be canonicalised.
+#[wasm_bindgen(js_name = canonicaliseEntryKey)]
+pub fn canonicalise_entry_key_js(key: &str, home: &str) -> Result<JsValue, JsValue> {
+    match canonicalise_entry_key(key, home) {
+        Ok(canonical) => JSON::parse(&canonical_key_json(&canonical).to_string()),
+        Err(error) => {
+            let reason = match error.reason {
+                EntryKeyReason::UnrootedProjectPath => "unrooted-project-path",
+                EntryKeyReason::Malformed => "malformed",
+            };
+            let named = named_error("EntryKeyError", &error.message);
+            Reflect::set(
+                &named,
+                &JsValue::from_str("key"),
+                &JsValue::from_str(&error.key),
+            )?;
+            Err(with_member(named, "reason", reason).unwrap_or_else(|failure| failure))
+        }
+    }
+}
+
+/// Each case where the encoded form of a `history/projects/` fragment could correspond to more than one real path: `{ fragment, encoded, reason, detail }` for a literal character the encoding collapses to a dash, and for two fragments that encode identically. When `existing_names` is given, the detail also says how many existing project directories a form matches.
+///
+/// # Errors
+/// The error `JSON.parse` throws, which cannot happen for the text the records make.
+#[wasm_bindgen(js_name = detectEncodingAmbiguity)]
+pub fn detect_encoding_ambiguity_js(
+    fragments: Vec<String>,
+    home: &str,
+    existing_names: Option<Vec<String>>,
+) -> Result<JsValue, JsValue> {
+    let found: Vec<Value> = detect_encoding_ambiguity(&fragments, home, existing_names.as_deref())
+        .iter()
+        .map(agent_shim_core::resolve::projects::EncodingAmbiguity::to_json)
+        .collect();
+    JSON::parse(&Value::Array(found).to_string())
 }

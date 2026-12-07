@@ -2,30 +2,23 @@ import picomatch from "picomatch";
 
 import { isCategoryName, type CategoryName } from "../config/schema";
 import { CliError } from "../cliError";
-import { encodeProjectPattern, UnrootedProjectPathError } from "./projects";
+import { canonicaliseEntryKey as canonicalisedKey, isExactPattern as exactPattern, literalPrefixOf as literalPrefix, normaliseRelative as normalisedRelative, patternCouldReachUnder as patternReaches } from "../wasm";
 import type { CompiledRule } from "./types";
-
-const GLOB_METACHARACTERS = /[*?[\]{}!()]/;
 
 /** True when `pattern` contains no glob metacharacter, so it can only ever match one literal path. */
 export function isExactPattern(pattern: string): boolean {
-  return !GLOB_METACHARACTERS.test(pattern);
+  return exactPattern(pattern);
 }
 
 /** The pattern's leading run of characters before the first glob metacharacter — the part that is definitely literal. */
 export function literalPrefixOf(pattern: string): string {
-  const match = GLOB_METACHARACTERS.exec(pattern);
-  return match === null ? pattern : pattern.slice(0, match.index);
+  return literalPrefix(pattern);
 }
 
 /** Normalises a relative path fragment: collapses repeated slashes, drops `./` segments, and strips a trailing slash. Deliberately case-preserving and case-sensitive. */
 export function normaliseRelative(fragment: string): string {
-  const segments = fragment.split("/").filter((segment) => segment !== "" && segment !== ".");
-  return segments.join("/");
+  return normalisedRelative(fragment);
 }
-
-/** The literal prefix every `history` entries key that names a project directory must carry. */
-const PROJECTS_PREFIX = "projects/";
 
 /** The outcome of canonicalising one entries key. */
 export interface CanonicalKey {
@@ -54,33 +47,21 @@ export class EntryKeyError extends CliError {
  * Every key is `<category>/<real-relative-path>`, so the category prefix is stripped and the remainder kept as written — with one deliberately narrow exception. Anything written after the literal `history/projects/` prefix is a real absolute working directory (optionally globbed), not a literal child directory name, because that directory's only real children are Claude Code's own encoded names and there is nothing else meaningful to reference there. Those fragments get `~`-expanded and forward-encoded; every other key in the whole design is a plain literal path or an ordinary glob over one, matched exactly as written.
  */
 export function canonicaliseEntryKey(key: string, options: Readonly<{ home: string }>): CanonicalKey {
-  const separator = key.indexOf("/");
-  if (separator <= 0) {
-    throw new EntryKeyError(key, `Entry key "${key}" has no "<category>/" prefix.`, "malformed");
-  }
-  const category = key.slice(0, separator);
-  if (!isCategoryName(category)) {
-    throw new EntryKeyError(key, `Entry key "${key}" starts with "${category}", which is not a category name.`, "malformed");
-  }
-  const rest = key.slice(separator + 1);
-  if (rest === "") {
-    throw new EntryKeyError(key, `Entry key "${key}" names a category with no path after it.`, "malformed");
-  }
-
-  if (category === "history" && rest.startsWith(PROJECTS_PREFIX)) {
-    const fragment = rest.slice(PROJECTS_PREFIX.length);
-    try {
-      const encoded = encodeProjectPattern(fragment, { home: options.home });
-      return { declaredCategory: category, canonicalPattern: PROJECTS_PREFIX + encoded, projectFragment: fragment };
-    } catch (error) {
-      if (error instanceof UnrootedProjectPathError) {
-        throw new EntryKeyError(key, error.message, "unrooted-project-path");
-      }
-      throw error;
+  let canonical;
+  try {
+    canonical = canonicalisedKey(key, options.home);
+  } catch (error) {
+    if (error instanceof Error && error.name === "EntryKeyError" && "reason" in error && (error.reason === "malformed" || error.reason === "unrooted-project-path")) {
+      throw new EntryKeyError(key, error.message, error.reason);
     }
+    throw error;
   }
-
-  return { declaredCategory: category, canonicalPattern: normaliseRelative(rest) };
+  if (!isCategoryName(canonical.declaredCategory)) {
+    throw new Error(`the wasm binding returned "${canonical.declaredCategory}", which is not a category name`);
+  }
+  return canonical.projectFragment === undefined
+    ? { declaredCategory: canonical.declaredCategory, canonicalPattern: canonical.canonicalPattern }
+    : { declaredCategory: canonical.declaredCategory, canonicalPattern: canonical.canonicalPattern, projectFragment: canonical.projectFragment };
 }
 
 /**
@@ -101,32 +82,7 @@ export function compileMatcher(canonicalPattern: string): (relPath: string) => b
  * This is what makes a conditional rule force materialisation: a directory Claude Code will write new children into cannot be symlinked wholesale if a rule might have something to say about those not-yet-existing children. Answering that from the pattern's structure rather than from the current file listing is the whole point — asking "does any existing child match" would pass the obvious test and fail the real one.
  */
 export function patternCouldReachUnder(canonicalPattern: string, dir: string): boolean {
-  const patternSegments = canonicalPattern.split("/").filter((segment) => segment !== "");
-  const dirSegments = dir.split("/").filter((segment) => segment !== "");
-  return couldReach(patternSegments, dirSegments);
-}
-
-function couldReach(patternSegments: readonly string[], dirSegments: readonly string[]): boolean {
-  if (dirSegments.length === 0) {
-    // Every remaining pattern segment is free to match something beneath this directory.
-    return true;
-  }
-  if (patternSegments.length === 0) {
-    // The pattern matched a proper ancestor of `dir`; subtree semantics mean it covers `dir` and everything under it.
-    return true;
-  }
-  const [head, ...restPattern] = patternSegments;
-  if (head === "**") {
-    return true;
-  }
-  const [dirHead, ...restDir] = dirSegments;
-  if (head === undefined || dirHead === undefined) {
-    return true;
-  }
-  if (!picomatch(head, { dot: true, nocase: false })(dirHead)) {
-    return false;
-  }
-  return couldReach(restPattern, restDir);
+  return patternReaches(canonicalPattern, dir);
 }
 
 /**
