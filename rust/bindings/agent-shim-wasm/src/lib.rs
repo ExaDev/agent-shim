@@ -286,29 +286,32 @@ pub fn detect_encoding_ambiguity_js(
 
 /// The ordered layers of a launch's configuration cascade, the diagnostics the walk raised and the identity and configuration profile it met: `{ layers, diagnostics, identityPin?, directoryConfigProfile? }`.
 ///
-/// `input` is the JSON text of `{ globalConfig?, baseConfigProfile?, levels?, cliOverride? }`, each configuration source as `{ config, entryOrder?, filepath }` (a directory rule as `{ rule, entryOrder?, filepath }`). `load_profile` is called with a profile's name and returns `{ profile, entryOrder?, filepath? }`, or `undefined` when none of that name exists; it is called once per profile the `extends` chains visit.
+/// `spec` is `{ globalConfig?, baseConfigProfile?, levels?, cliOverride?, profiles? }`, each configuration source as `{ config, entryOrder?, filepath }` (a directory rule as `{ rule, entryOrder?, filepath }`). The profiles an `extends` chain visits come from `spec.profiles`, a map from a profile's name to `{ profile, entryOrder?, filepath? }`, or from `load_profile`, which is called with a profile's name once per profile visited and returns the same, or `undefined` when there is none. Giving both is an error.
 ///
 /// # Errors
-/// An `Error` when `input` is not JSON or `load_profile` returns something that is not JSON; the exception `load_profile` throws, unchanged.
+/// An `Error` when `spec` or what `load_profile` returns is not JSON, or when both profile sources are given; the exception `load_profile` throws, unchanged.
 #[wasm_bindgen(js_name = assembleCascade)]
 pub fn assemble_cascade_js(
-    input: &str,
-    load_profile: &js_sys::Function,
+    spec: &JsValue,
+    load_profile: Option<js_sys::Function>,
 ) -> Result<JsValue, JsValue> {
-    let spec: Value = serde_json::from_str(input)
-        .map_err(|error| JsValue::from(js_sys::Error::new(&error.to_string())))?;
+    let spec = json_of(spec)?;
     let failure: RefCell<Option<JsValue>> = RefCell::new(None);
-    let load = |name: &str| {
-        let loaded = load_profile
+    let held = spec.get("profiles");
+    if load_profile.is_some() && held.is_some() {
+        return Err(js_sys::Error::new(
+            "give the profiles in spec.profiles or through loadProfile, not both",
+        )
+        .into());
+    }
+    let from_function = |load: &js_sys::Function, name: &str| {
+        let loaded = load
             .call1(&JsValue::NULL, &JsValue::from_str(name))
-            .and_then(|held| {
-                if held.is_undefined() || held.is_null() {
+            .and_then(|found| {
+                if found.is_undefined() || found.is_null() {
                     return Ok(None);
                 }
-                let text = JSON::stringify(&held)?.as_string().unwrap_or_default();
-                let entry: Value = serde_json::from_str(&text)
-                    .map_err(|error| JsValue::from(js_sys::Error::new(&error.to_string())))?;
-                Ok(profile_source(&entry))
+                Ok(profile_source(&json_of(&found)?))
             });
         match loaded {
             Ok(source) => source,
@@ -318,9 +321,20 @@ pub fn assemble_cascade_js(
             }
         }
     };
+    let load = |name: &str| match (&load_profile, held) {
+        (Some(load), _) => from_function(load, name),
+        (None, Some(held)) => held.get(name).and_then(profile_source),
+        (None, None) => None,
+    };
     let assembled = agent_shim_core::resolve::walk::assemble_cascade(&cascade_input(&spec, &load));
     if let Some(error) = failure.into_inner() {
         return Err(error);
     }
     JSON::parse(&assembled_cascade_json(&assembled).to_string())
+}
+
+/// A JavaScript value as the JSON value it stringifies to.
+fn json_of(value: &JsValue) -> Result<Value, JsValue> {
+    let text = JSON::stringify(value)?.as_string().unwrap_or_default();
+    serde_json::from_str(&text).map_err(|error| js_sys::Error::new(&error.to_string()).into())
 }

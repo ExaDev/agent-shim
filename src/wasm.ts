@@ -230,11 +230,10 @@ export function detectEncodingAmbiguity(fragments: readonly string[], home: stri
 }
 
 /**
- * The ordered layers of a launch's configuration cascade, as the Rust resolver assembles them: `{ layers, diagnostics, identityPin?, directoryConfigProfile? }`. `input` is the JSON text of `{ globalConfig?, baseConfigProfile?, levels?, cliOverride? }` and `loadProfile` answers a profile's name with `{ profile, entryOrder?, filepath? }`, or `undefined` when there is none. An exception `loadProfile` throws reaches the caller unchanged.
+ * The ordered layers of a launch's configuration cascade, as the Rust resolver assembles them: `{ layers, diagnostics, identityPin?, directoryConfigProfile? }`. `spec` is `{ globalConfig?, baseConfigProfile?, levels?, cliOverride?, profiles? }`; the profiles an `extends` chain visits come from `spec.profiles` or from `loadProfile`, which answers a profile's name with `{ profile, entryOrder?, filepath? }`, or `undefined` when there is none (giving both throws). An exception `loadProfile` throws reaches the caller unchanged.
  *
  * The result is returned as the binding gives it, for the caller to check against the config schemas, which this module cannot import without a cycle through `config/names`.
  */
-export function assembleCascade(input: string, loadProfile: (name: string) => unknown): unknown {
-  return binding.assembleCascade(input, loadProfile);
+export function assembleCascade(spec: object, loadProfile?: (name: string) => unknown): unknown {
+  return binding.assembleCascade(spec, loadProfile);
 }
-

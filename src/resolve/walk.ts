@@ -158,16 +158,13 @@ const isAssembledCascade = (value: unknown): value is AssembledCascade => {
  * A level source that names a `configProfile` composes that profile's whole chain in *before* its own inline overrides, so the source reads as "everything that profile says, plus what is additionally true this far down the tree" rather than swapping the base profile out wholesale.
  */
 export function assembleCascade(input: CascadeInput): AssembledCascade {
-  const spec = JSON.stringify({
-    globalConfig: input.globalConfig,
-    baseConfigProfile: input.baseConfigProfile,
-    levels: input.levels,
-    cliOverride: input.cliOverride,
-  });
-  const assembled: unknown = assembleCascadeInRust(spec, (name) => {
-    const source = input.loadProfile(name);
-    return source === undefined ? undefined : { profile: source.profile, entryOrder: source.entryOrder, filepath: source.filepath };
-  });
+  const assembled: unknown = assembleCascadeInRust(
+    { globalConfig: input.globalConfig, baseConfigProfile: input.baseConfigProfile, levels: input.levels, cliOverride: input.cliOverride },
+    (name) => {
+      const source = input.loadProfile(name);
+      return source === undefined ? undefined : { profile: source.profile, entryOrder: source.entryOrder, filepath: source.filepath };
+    },
+  );
   if (!isAssembledCascade(assembled)) {
     throw new Error("the wasm binding returned an assembled cascade of an unexpected shape");
   }
