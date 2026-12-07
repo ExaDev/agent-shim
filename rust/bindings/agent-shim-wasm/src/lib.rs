@@ -11,8 +11,8 @@ use agent_shim_core::paths::{HOME_DIRNAME, LEGACY_HOME_DIRNAME, SEGMENTS, choose
 use agent_shim_core::resolve::conditions::{is_duration, parse_duration};
 use agent_shim_core::resolve::extends::{ProfileLoader, ProfileSource};
 use agent_shim_core::resolve::json::{
-    assembled_cascade_json, cascade_input, layers_from_json, profile_source,
-    resolve_decisions_state,
+    assembled_cascade_json, cascade_input, layers_from_json, linearised_profiles_json,
+    profile_source, reconciliation_plan, resolve_decisions_state,
 };
 use agent_shim_core::resolve::matching::{
     EntryKeyReason, canonical_key_json, canonicalise_entry_key, is_exact_pattern,
@@ -431,4 +431,37 @@ fn settings_error(error: &SettingsError) -> JsValue {
 fn json_of(value: &JsValue) -> Result<Value, JsValue> {
     let text = JSON::stringify(value)?.as_string().unwrap_or_default();
     serde_json::from_str(&text).map_err(|error| js_sys::Error::new(&error.to_string()).into())
+}
+
+/// What the previous resync's farm holds that the new one must adopt, skip or report: `{ actions, diagnostics, conservative }`.
+///
+/// `given` is `{ manifest?, farmListing, canonicalListing }`, each listing a list of `{ rel, kind, contentHash? }`; only the manifest's `materialised` list is read, and an absent manifest means the previous resync's was missing or unusable.
+///
+/// # Errors
+/// An `Error` when `given` is not JSON or a listing is malformed.
+#[wasm_bindgen(js_name = planReconciliation)]
+pub fn plan_reconciliation_js(given: &JsValue) -> Result<JsValue, JsValue> {
+    let given = json_of(given)?;
+    let plan = reconciliation_plan(&given)
+        .ok_or_else(|| JsValue::from(js_sys::Error::new("a listing is malformed")))?;
+    JSON::parse(&plan.to_json().to_string())
+}
+
+/// The `extends` chain of the profile `root`, base first: `{ order, diagnostics }`.
+///
+/// `profiles` is a map from a profile's name to `{ profile, entryOrder?, filepath? }`, or a function called with a profile's name once per profile visited, returning the same or `undefined` when there is none.
+///
+/// # Errors
+/// An `Error` when `profiles` is neither of those or what the function returns is not JSON; the exception the function throws, unchanged.
+#[wasm_bindgen(js_name = lineariseProfile)]
+pub fn linearise_profile_js(root: &str, profiles: &JsValue) -> Result<JsValue, JsValue> {
+    let function = profiles.dyn_ref::<js_sys::Function>();
+    let spec = if function.is_some() {
+        serde_json::json!({})
+    } else {
+        serde_json::json!({ "profiles": json_of(profiles)? })
+    };
+    let linearised =
+        with_profile_loader(&spec, function, |load| linearised_profiles_json(root, load))?;
+    JSON::parse(&linearised.to_string())
 }

@@ -845,9 +845,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             let code_of = |diagnostic: &resolve::types::Diagnostic| diagnostic.code;
             let wanted = args.get(2).and_then(Value::as_str);
             Some(match name {
-                "lineariseProfile" => {
-                    json!({ "order": linearised.order, "diagnostics": linearised.diagnostics.iter().map(resolve::types::Diagnostic::to_json).collect::<Vec<_>>() })
-                }
+                "lineariseProfile" => resolve::json::linearised_profiles_json(args.first()?.as_str()?, &load),
                 "lineariseProfile.diagnosticCodes" => json!(
                     linearised
                         .diagnostics
@@ -1463,27 +1461,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         | "planReconciliation.actionFor"
         | "planReconciliation.actionsOfKind"
         | "planReconciliation.hasDiagnostic" => {
-            let given = args.first()?;
-            let listing = |key: &str| -> Option<Vec<resolve::reconcile::ListingEntry>> {
-                given[key]
-                    .as_array()?
-                    .iter()
-                    .map(resolve::reconcile::ListingEntry::from_json)
-                    .collect()
-            };
-            let recorded: Option<Vec<String>> = given.get("manifest").map(|manifest| {
-                manifest["materialised"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|rel| rel.as_str().map(str::to_owned))
-                    .collect()
-            });
-            let plan = resolve::reconcile::plan_reconciliation(
-                recorded.as_deref(),
-                &listing("farmListing")?,
-                &listing("canonicalListing")?,
-            );
+            let plan = resolve::json::reconciliation_plan(args.first()?)?;
             let second = args.get(1).and_then(Value::as_str);
             Some(match name {
                 "planReconciliation" => plan.to_json(),

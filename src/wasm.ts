@@ -264,3 +264,21 @@ export function patternMatcher(canonicalPattern: string): (relPath: string) => b
   return (relPath) => matcher.matches(relPath);
 }
 
+/**
+ * The `extends` chain of the profile `root`, base first: `{ order, diagnostics }`. `profiles` is a map from a profile's name to `{ profile, entryOrder?, filepath? }`, or a function that answers a profile's name with the same, or `undefined` when there is none. An exception the function throws reaches the caller unchanged.
+ *
+ * The result is returned as the binding gives it, for the caller to check.
+ */
+export function lineariseProfile(root: string, profiles: object | ((name: string) => unknown)): unknown {
+  return binding.lineariseProfile(root, profiles);
+}
+
+/**
+ * What the previous resync's farm holds that the new one must adopt, skip or report: `{ actions, diagnostics, conservative }`. `given` is `{ manifest?, farmListing, canonicalListing }`, each listing a list of `{ rel, kind, contentHash? }`.
+ *
+ * The result is returned as the binding gives it, for the caller to check.
+ */
+export function planReconciliation(given: object): unknown {
+  return binding.planReconciliation(given);
+}
+

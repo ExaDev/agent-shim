@@ -1,4 +1,7 @@
-import type { Diagnostic } from "./types";
+import { z } from "zod";
+
+import { planReconciliation as planReconciliationInRust } from "../wasm";
+import { DIAGNOSTIC_CODES, DIAGNOSTIC_SEVERITIES, type Diagnostic } from "./types";
 
 /** The manifest the farm builder writes into each scratch tree before the atomic swap. */
 export interface FarmManifest {
@@ -58,27 +61,22 @@ export interface ReconcileParams {
   readonly canonicalListing: readonly ListingEntry[];
 }
 
-function parentOf(rel: string): string {
-  const index = rel.lastIndexOf("/");
-  return index === -1 ? "" : rel.slice(0, index);
-}
+const ReconcileActionSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("adopt"), rel: z.string(), reason: z.literal("absent-from-canonical") }),
+  z.strictObject({ kind: z.literal("adopt-conflict"), rel: z.string() }),
+  z.strictObject({ kind: z.literal("skip"), rel: z.string(), reason: z.enum(["is-symlink", "tracked-materialised-dir", "identical-content"]) }),
+]);
 
-function indexByParent(listing: readonly ListingEntry[]): Map<string, ListingEntry[]> {
-  const children = new Map<string, ListingEntry[]>();
-  for (const entry of listing) {
-    const parent = parentOf(entry.rel);
-    const bucket = children.get(parent);
-    if (bucket === undefined) {
-      children.set(parent, [entry]);
-    } else {
-      bucket.push(entry);
-    }
-  }
-  for (const bucket of children.values()) {
-    bucket.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
-  }
-  return children;
-}
+const DiagnosticSchema = z.strictObject({
+  code: z.enum(DIAGNOSTIC_CODES),
+  severity: z.enum(DIAGNOSTIC_SEVERITIES),
+  message: z.string(),
+  subject: z.string().optional(),
+  layer: z.number().optional(),
+});
+
+/** The plan the Rust resolver returned, checked: a failure naming the binding when it is not one. */
+const ReconciliationPlanSchema = z.strictObject({ actions: z.array(ReconcileActionSchema), diagnostics: z.array(DiagnosticSchema), conservative: z.boolean() });
 
 /**
  * Plans the write-through reconciliation pass that runs before each resync builds its new scratch tree.
@@ -92,84 +90,6 @@ function indexByParent(listing: readonly ListingEntry[]): Map<string, ListingEnt
  * It is also idempotent: re-running against the same old farm after a crash mid-resync produces only `skip("identical-content")` for anything the interrupted run already copied across.
  */
 export function planReconciliation(params: ReconcileParams): ReconciliationPlan {
-  const conservative = params.manifest === undefined;
-  const diagnostics: Diagnostic[] = [];
-  const actions: ReconcileAction[] = [];
-
-  const farmChildren = indexByParent(params.farmListing);
-  const canonicalByRel = new Map(params.canonicalListing.map((entry) => [entry.rel, entry]));
-
-  const materialised = new Set<string>([""]);
-  if (params.manifest !== undefined) {
-    for (const rel of params.manifest.materialised) {
-      materialised.add(rel);
-    }
-  } else {
-    for (const entry of params.farmListing) {
-      if (entry.kind === "dir") {
-        materialised.add(entry.rel);
-      }
-    }
-    diagnostics.push({
-      code: "FARM_MANIFEST_MISSING",
-      severity: "warning",
-      message:
-        "The previous farm's manifest is missing or unreadable, so there is no record of which directories the farm " +
-        "built itself. Every real directory in the farm was treated as materialised and every real child examined for " +
-        "adoption. This over-adopts rather than risking data Claude Code wrote being discarded.",
-    });
-  }
-
-  const visit = (dir: string): void => {
-    for (const child of farmChildren.get(dir) ?? []) {
-      if (child.kind === "symlink") {
-        actions.push({ kind: "skip", rel: child.rel, reason: "is-symlink" });
-        continue;
-      }
-
-      if (child.kind === "dir" && materialised.has(child.rel)) {
-        actions.push({ kind: "skip", rel: child.rel, reason: "tracked-materialised-dir" });
-        visit(child.rel);
-        continue;
-      }
-
-      if (child.kind === "dir") {
-        const grandchildren = farmChildren.get(child.rel) ?? [];
-        if (grandchildren.length === 0) {
-          if (canonicalByRel.has(child.rel)) {
-            actions.push({ kind: "skip", rel: child.rel, reason: "identical-content" });
-          } else {
-            actions.push({ kind: "adopt", rel: child.rel, reason: "absent-from-canonical" });
-          }
-          continue;
-        }
-        // A real directory Claude Code created: its own existence is implied by its contents, so no action is emitted for the directory itself — descending emits one action per leaf, which is what keeps the pass idempotent.
-        visit(child.rel);
-        continue;
-      }
-
-      const canonical = canonicalByRel.get(child.rel);
-      if (canonical === undefined) {
-        actions.push({ kind: "adopt", rel: child.rel, reason: "absent-from-canonical" });
-        continue;
-      }
-      if (canonical.contentHash !== undefined && canonical.contentHash === child.contentHash) {
-        actions.push({ kind: "skip", rel: child.rel, reason: "identical-content" });
-        continue;
-      }
-      actions.push({ kind: "adopt-conflict", rel: child.rel });
-      diagnostics.push({
-        code: "RECONCILE_CONFLICT",
-        severity: "warning",
-        message:
-          `"${child.rel}" exists both in the farm and in the canonical ~/.claude with different content. The canonical ` +
-          `copy is left authoritative and the farm's copy is preserved alongside it rather than either being discarded.`,
-        subject: child.rel,
-      });
-    }
-  };
-
-  visit("");
-
-  return { actions, diagnostics, conservative };
+  const wire = planReconciliationInRust(params);
+  return ReconciliationPlanSchema.parse(wire);
 }

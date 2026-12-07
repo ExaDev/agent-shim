@@ -1,4 +1,6 @@
 import type { ConfigProfile } from "../config/schema";
+import { lineariseProfile as lineariseProfileInRust } from "../wasm";
+import { diagnosticsOf, isRecord, member } from "./wire";
 import type { Diagnostic } from "./types";
 
 /** One configuration profile as loaded from disk, with its entries key order captured at load time. */
@@ -33,47 +35,13 @@ export interface LinearisedProfiles {
  * Emission is **post-order**: a profile is appended only after everything it extends, so `c extends [a, b]` where both extend `base` linearises to `[base, a, b, c]` — never `[base, a, base, b, c]`.
  */
 export function lineariseProfile(rootName: string, load: ProfileLoader): LinearisedProfiles {
-  const stack: string[] = [];
-  const visited = new Set<string>();
-  const order: string[] = [];
-  const diagnostics: Diagnostic[] = [];
-
-  const visit = (name: string): void => {
-    if (stack.includes(name)) {
-      diagnostics.push({
-        code: "EXTENDS_CYCLE",
-        severity: "error",
-        message: `Circular profile extends: ${[...stack, name].join(" -> ")}. The cycle is broken here and "${name}" is not applied twice.`,
-        subject: name,
-      });
-      return;
-    }
-    if (visited.has(name)) {
-      return;
-    }
-
+  const wire = lineariseProfileInRust(rootName, (name) => {
     const source = load(name);
-    if (source === undefined) {
-      diagnostics.push({
-        code: "MISSING_PROFILE",
-        severity: "error",
-        message: `Configuration profile "${name}" does not exist.`,
-        subject: name,
-      });
-      visited.add(name);
-      return;
-    }
-
-    stack.push(name);
-    for (const dependency of source.profile.extends ?? []) {
-      visit(dependency);
-    }
-    stack.pop();
-
-    visited.add(name);
-    order.push(name);
-  };
-
-  visit(rootName);
-  return { order, diagnostics };
+    return source === undefined ? undefined : { profile: source.profile, entryOrder: source.entryOrder, filepath: source.filepath };
+  });
+  const order = isRecord(wire) ? member(wire, "order") : undefined;
+  if (!isRecord(wire) || !Array.isArray(order) || !order.every((name): name is string => typeof name === "string")) {
+    throw new Error("the wasm binding returned a linearised profile chain of an unexpected shape");
+  }
+  return { order, diagnostics: diagnosticsOf(member(wire, "diagnostics"), "a linearised profile chain") };
 }

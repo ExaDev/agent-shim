@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::statusline_settings::SettingsError;
 
-use super::{decide, extends, pipeline, types, walk};
+use super::{decide, extends, pipeline, reconcile, types, walk};
 
 /// A configuration source as a case gives it: `{ config, entryOrder?, filepath }`, or `{ rule, entryOrder?, filepath }` for a directory rule.
 pub fn config_source(value: &Value, key: &str) -> Option<walk::ConfigSource> {
@@ -172,4 +172,43 @@ pub fn resolve_decisions_state(
         overlay,
     };
     Some(pipeline::resolve_decisions(&input))
+}
+
+/// The reconciliation plan for the farm and canonical listings a case gives, or None when a listing is malformed.
+///
+/// `given` is `{ manifest?, farmListing, canonicalListing }`; only the manifest's `materialised` list is read, and a manifest that is absent means the previous resync's was missing or unusable.
+pub fn reconciliation_plan(given: &Value) -> Option<reconcile::ReconciliationPlan> {
+    let listing = |key: &str| -> Option<Vec<reconcile::ListingEntry>> {
+        given
+            .get(key)?
+            .as_array()?
+            .iter()
+            .map(reconcile::ListingEntry::from_json)
+            .collect()
+    };
+    let recorded: Option<Vec<String>> = given
+        .get("manifest")
+        .filter(|manifest| !manifest.is_null())
+        .map(|manifest| {
+            manifest["materialised"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|rel| rel.as_str().map(str::to_owned))
+                .collect()
+        });
+    Some(reconcile::plan_reconciliation(
+        recorded.as_deref(),
+        &listing("farmListing")?,
+        &listing("canonicalListing")?,
+    ))
+}
+
+/// The linearised `extends` chain of `root` as `{ order, diagnostics }`.
+pub fn linearised_profiles_json(root: &str, load: extends::ProfileLoader<'_>) -> Value {
+    let linearised = extends::linearise_profile(root, load);
+    serde_json::json!({
+        "order": linearised.order,
+        "diagnostics": linearised.diagnostics.iter().map(types::Diagnostic::to_json).collect::<Vec<_>>(),
+    })
 }
