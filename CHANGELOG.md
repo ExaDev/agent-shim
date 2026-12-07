@@ -1,3 +1,9 @@
+## [15.0.2](https://github.com/ExaDev/agent-shim/compare/v15.0.1...v15.0.2) (2026-12-07)
+
+### Bug Fixes
+
+* **deps:** take serde_json 1.0.157 for RUSTSEC-2026-0649 ([93e5d34](https://github.com/ExaDev/agent-shim/commit/93e5d341f925d9e75c29bb94e7e74d48eb25fa70))
+
 ## [15.0.1](https://github.com/ExaDev/agent-shim/compare/v15.0.0...v15.0.1) (2026-12-07)
 
 ### Code Refactoring
