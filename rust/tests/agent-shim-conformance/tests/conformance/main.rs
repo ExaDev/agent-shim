@@ -46,6 +46,7 @@ use agent_shim_core::project_path::{PathLevels, added_dir_names, format_project_
 use agent_shim_core::reader::read_transcript;
 use agent_shim_core::render::{RenderInput, render_statusline_block};
 use agent_shim_core::resolve;
+use agent_shim_core::resolve::json::{cascade_input, entry_facts, profile_loader};
 use agent_shim_core::sanitise::{
     bounded_visible_words, sanitise_display_text, strip_escape_sequences, visible_display_text,
 };
@@ -2822,75 +2823,6 @@ fn holds(actual: &Value, expected: &Value) -> bool {
     }
 }
 
-/// A configuration source as a case gives it: `{ config, entryOrder?, filepath }`, or `{ rule, entryOrder?, filepath }` for a directory rule.
-fn config_source(value: &Value, key: &str) -> Option<resolve::walk::ConfigSource> {
-    Some(resolve::walk::ConfigSource {
-        config: value.get(key)?.clone(),
-        entry_order: value
-            .get("entryOrder")
-            .and_then(Value::as_array)
-            .map(|order| {
-                order
-                    .iter()
-                    .filter_map(|name| name.as_str().map(str::to_owned))
-                    .collect()
-            }),
-        filepath: value.get("filepath")?.as_str()?.to_owned(),
-    })
-}
-
-/// The cascade input a case gives, over the loader for its profiles.
-fn cascade_input<'a>(
-    spec: &Value,
-    load: resolve::extends::ProfileLoader<'a>,
-) -> resolve::walk::CascadeInput<'a> {
-    resolve::walk::CascadeInput {
-        global_config: spec
-            .get("globalConfig")
-            .and_then(|global| config_source(global, "config")),
-        base_config_profile: spec["baseConfigProfile"].as_str().map(str::to_owned),
-        load_profile: load,
-        levels: spec["levels"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|level| {
-                Some(resolve::walk::DirectoryLevel {
-                    dir: level["dir"].as_str()?.to_owned(),
-                    portable: level
-                        .get("portable")
-                        .and_then(|source| config_source(source, "config")),
-                    rules: level["rules"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|rule| config_source(rule, "rule"))
-                        .collect(),
-                    portable_local: level
-                        .get("portableLocal")
-                        .and_then(|source| config_source(source, "config")),
-                })
-            })
-            .collect(),
-        cli_override: spec
-            .get("cliOverride")
-            .map(|overrides| resolve::walk::CliOverride {
-                categories: overrides.get("categories").cloned(),
-                entries: overrides.get("entries").cloned(),
-                entry_order: overrides
-                    .get("entryOrder")
-                    .and_then(Value::as_array)
-                    .map(|order| {
-                        order
-                            .iter()
-                            .filter_map(|name| name.as_str().map(str::to_owned))
-                            .collect()
-                    }),
-                launch: overrides.get("launch").cloned(),
-            }),
-    }
-}
-
 /// `Option<Option<T>>` flattened the way a parse step reads it: a missing member is fine, a malformed one stops the case.
 trait TransposeOption<T> {
     fn transpose_option(self) -> Option<Option<T>>;
@@ -3437,59 +3369,6 @@ impl agent_shim_core::headroom::SocketTrust for FakeSocketTrust {
     }
     fn lstat(&self, path: &str) -> Option<agent_shim_core::headroom::SocketPathStat> {
         self.stats.get(path).copied()
-    }
-}
-
-/// The entry facts a case gives: the clock, the repository, the environment and the entries in the order listed.
-fn entry_facts(value: &Value) -> Option<resolve::decide::EntryFacts> {
-    Some(resolve::decide::EntryFacts {
-        now_ms: value["nowMs"].as_f64()?,
-        home: value["home"].as_str()?.to_owned(),
-        branch: value["branch"].as_str().map(str::to_owned),
-        branch_detached: value["branchDetached"].as_bool(),
-        env: value["env"]
-            .as_object()?
-            .iter()
-            .filter_map(|(name, text)| Some((name.clone(), text.as_str()?.to_owned())))
-            .collect(),
-        entries: value["entries"]
-            .as_array()?
-            .iter()
-            .map(|pair| {
-                let fact = pair.get(1)?;
-                Some((
-                    pair.get(0)?.as_str()?.to_owned(),
-                    resolve::decide::EntryFact {
-                        latest_mtime_ms: fact["latestMtimeMs"].as_f64()?,
-                        total_size_bytes: fact["totalSizeBytes"].as_f64()?,
-                        value: fact.clone(),
-                    },
-                ))
-            })
-            .collect::<Option<_>>()?,
-    })
-}
-
-/// A loader over the profiles a case holds, each as `{ profile, entryOrder?, filepath? }` under its name.
-fn profile_loader(held: &Value) -> impl Fn(&str) -> Option<resolve::extends::ProfileSource> + '_ {
-    move |name| {
-        let entry = held.get(name)?;
-        Some(resolve::extends::ProfileSource {
-            profile: entry.get("profile")?.clone(),
-            entry_order: entry
-                .get("entryOrder")
-                .and_then(Value::as_array)
-                .map(|order| {
-                    order
-                        .iter()
-                        .filter_map(|key| key.as_str().map(str::to_owned))
-                        .collect()
-                }),
-            filepath: entry
-                .get("filepath")
-                .and_then(Value::as_str)
-                .map(str::to_owned),
-        })
     }
 }
 

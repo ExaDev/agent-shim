@@ -4,6 +4,7 @@ pub mod conditions;
 pub mod decide;
 pub mod extends;
 pub mod flatten;
+pub mod json;
 pub mod matching;
 pub mod pipeline;
 pub mod plan;
