@@ -1,3 +1,9 @@
+## [15.0.4](https://github.com/ExaDev/agent-shim/compare/v15.0.3...v15.0.4) (2026-12-07)
+
+### Code Refactoring
+
+* take the resolver's pure leaf functions from the Rust crate ([240bd16](https://github.com/ExaDev/agent-shim/commit/240bd16b5b7ad5e9a1d4bc1adfd640af416c1348))
+
 ## [15.0.3](https://github.com/ExaDev/agent-shim/compare/v15.0.2...v15.0.3) (2026-12-07)
 
 ### Code Refactoring
