@@ -2,7 +2,8 @@ import os from "node:os";
 import path from "node:path";
 
 import { CliError, EXIT_FAILURE, UsageError } from "./cliError";
-import { UnsafeNameError, isStoredName } from "./config/names";
+import { UnsafeNameError } from "./config/names";
+import { isStoredName } from "./wasm";
 import { IdentitySchema, ProviderSchema, isRouterProvider, type CredentialSource } from "./config/schema";
 import { effectiveStore, type CachedCredential, type CredentialCachePort } from "./credentialCache";
 import { IdentityAlreadyExistsError, identityExists, identityFarmEntries, identityIdExists, identityIdOf, listIdentities, readIdentityById, renamedFarmEntry, requireNewIdentityName, requireNoUnreachableIdentities, sameIdentityName, identityNotFound, displacedIdentity, stateFiledUnderId } from "./identityStore";

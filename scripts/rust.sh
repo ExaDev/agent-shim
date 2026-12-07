@@ -26,7 +26,7 @@ channel=$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-to
 [ -n "$channel" ] || { echo "rust.sh: no channel in rust/rust-toolchain.toml" >&2; exit 2; }
 RUSTUP_TOOLCHAIN=$channel
 export RUSTUP_TOOLCHAIN
-PATH="$(dirname "$(rustup which cargo)"):$PATH"
+PATH="$(dirname "$(rustup which cargo)"):${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 export PATH
 
 # A check gives the same result on any host, so it takes nothing from the host's performance setup: no compiler wrapper (a cache such as sccache, set in the environment or in a cargo config, which is overridden here by empty values) and no build directory shared with other workspaces or other compiler versions, which can hold artefacts this compiler cannot read. Build output goes under rust/target, which is not tracked.

@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ConfigFileNotJsonError, ConfigValidationError } from "./config/load";
-import { FileNameSchema, UnsafeNameError, isStoredName } from "./config/names";
+import { FileNameSchema, UnsafeNameError } from "./config/names";
+import { isStoredName } from "./wasm";
 import { applyPatch, nodeStoreFs, readJson, writeJsonAtomic, writeTextAtomic } from "./config/store";
 import { IdentitySchema, type Anchor, type CredentialCache, type CredentialSource, type CredentialTarget, type Identity } from "./config/schema";
 import { CliError, UsageError } from "./cliError";

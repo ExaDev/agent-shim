@@ -1,4 +1,5 @@
-import { FileNameSchema, isFileName, isStoredName, profileFilePath, providerFilePath, requireNewProviderName, StoredNameSchema } from "../config/names";
+import { FileNameSchema, profileFilePath, providerFilePath, requireNewProviderName, StoredNameSchema } from "../config/names";
+import { isFileName, isStoredName } from "../wasm";
 import { CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, EntriesSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema } from "../config/schema";
 import fs from "node:fs";
 import os from "node:os";

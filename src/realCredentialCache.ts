@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { spawnSyncBlocking } from "./blockingSpawn";
-import { isStoredName } from "./config/names";
+import { isStoredName } from "./wasm";
 import type { CredentialCacheStore } from "./config/schema";
 import type { LayoutPaths } from "./paths";
 import type { AsyncCredentialCacheEnv, CredentialCacheEnv } from "./credential";

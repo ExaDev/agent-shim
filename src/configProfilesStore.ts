@@ -5,7 +5,8 @@ import { CliError } from "./cliError";
 import { applyStatuslineChange, type StatuslineChange } from "./statusline/change";
 import { ConfigValidationError } from "./config/load";
 import type { LayoutPaths } from "./paths";
-import { FILE_NAME_RULE, isFileName, isStoredName, profileFilePath, UnsafeNameError } from "./config/names";
+import { FILE_NAME_RULE, profileFilePath, UnsafeNameError } from "./config/names";
+import { isFileName, isStoredName } from "./wasm";
 
 /** Raised by any operation that requires a configuration profile to already exist, when it does not. */
 export class ProfileNotFoundError extends CliError {

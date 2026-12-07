@@ -4,6 +4,17 @@
     "pnpm-lock.yaml"
   ],
   "tasks": {
+    "_wasm": {
+      "inputs": [
+        "rust/**",
+        "!rust/target/**",
+        "scripts/rust.sh",
+        "package.json"
+      ],
+      "outputs": [
+        "wasm/**"
+      ]
+    },
     "_lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -11,6 +22,9 @@
       ],
       "outputs": [
         ".eslintcache"
+      ],
+      "dependsOn": [
+        "_wasm"
       ]
     },
     "_typecheck": {
@@ -20,6 +34,9 @@
       ],
       "outputs": [
         "tsconfig.tsbuildinfo"
+      ],
+      "dependsOn": [
+        "_wasm"
       ]
     },
     "_test": {
@@ -27,7 +44,10 @@
         "$TURBO_DEFAULT$",
         "vitest.config.ts"
       ],
-      "outputs": []
+      "outputs": [],
+      "dependsOn": [
+        "_wasm"
+      ]
     },
     "_test:coverage": {
       "inputs": [
@@ -36,6 +56,9 @@
       ],
       "outputs": [
         "coverage/**"
+      ],
+      "dependsOn": [
+        "_wasm"
       ]
     },
     "_knip": {
@@ -43,7 +66,10 @@
         "$TURBO_DEFAULT$",
         "knip.config.ts"
       ],
-      "outputs": []
+      "outputs": [],
+      "dependsOn": [
+        "_wasm"
+      ]
     },
     "_build": {
       "inputs": [
@@ -53,6 +79,9 @@
       ],
       "outputs": [
         "dist/**"
+      ],
+      "dependsOn": [
+        "_wasm"
       ]
     }
   },

@@ -1,5 +1,6 @@
 
-import { FILE_NAME_CHARS, FILE_NAME_FIRST_CHARS, FILE_NAME_RULE, InvalidProviderNameError, isFileName, isStoredName, MAX_NAME_BYTES } from "./config/names";
+import { FILE_NAME_CHARS, FILE_NAME_FIRST_CHARS, FILE_NAME_RULE, InvalidProviderNameError, MAX_NAME_BYTES } from "./config/names";
+import { isFileName, isStoredName } from "./wasm";
 import type { Command } from "commander";
 import fs from "node:fs";
 import path from "node:path";

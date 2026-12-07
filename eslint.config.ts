@@ -5,7 +5,7 @@ import tseslint from "typescript-eslint";
 import { dialPlugin } from "./eslint-rules/dial";
 
 export default defineConfig([
-  { ignores: ["dist", "coverage", "node_modules"] },
+  { ignores: ["dist", "coverage", "node_modules", "wasm"] },
   {
     languageOptions: {
       // Every file this project lints (src/, scripts/, the various *.config.ts files) is already listed in tsconfig.json's own include -- no allowDefaultProject fallback list needed now that stamp-schema-ids has been converted from .mjs to .mts, closing the one gap that used to require it.

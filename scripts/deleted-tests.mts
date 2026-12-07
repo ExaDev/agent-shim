@@ -29,6 +29,10 @@ async function main(): Promise<number> {
     } else {
       await runCommand("pnpm", ["--dir", worktree, "install", "--frozen-lockfile", "--ignore-scripts"]);
     }
+    // The generated wasm files are build output no revision holds, and the base's sources import them: listing its tests needs them beside the sources, and this checkout's are the ones that are built.
+    if (fs.existsSync(path.join(root, "wasm"))) {
+      fs.symlinkSync(path.join(root, "wasm"), path.join(worktree, "wasm"));
+    }
     // Each side is listed twice: a title that differs between two listings of one commit is reported as unstable, and is left out of the deletions, which it would otherwise read as one.
     const baseFirst = listedCounts(await listSuite(worktree), worktree);
     const baseSecond = listedCounts(await listSuite(worktree), worktree);

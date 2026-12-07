@@ -34,7 +34,8 @@ import { descendPolicyFor, resolveDecisions } from "./resolve/pipeline";
 import { enterRulesAnd } from "./resolve/walkPolicy";
 import { walkDirectoryAncestors } from "./resolve/walk";
 import type { Decision } from "./resolve/types";
-import { FILE_NAME_RULE, isFileName } from "./config/names";
+import { FILE_NAME_RULE } from "./config/names";
+import { isFileName } from "./wasm";
 
 /** Raised by `configure` when no configuration profile resolves for the identity at the working directory, so there is no tier-three file for a toggle to land in. */
 export class NoConfigProfileResolvedError extends CliError {

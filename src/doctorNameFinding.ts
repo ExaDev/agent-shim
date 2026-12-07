@@ -1,4 +1,5 @@
-import { FILE_NAME_RULE, isFileName, isStoredName } from "./config/names";
+import { FILE_NAME_RULE } from "./config/names";
+import { isFileName, isStoredName } from "./wasm";
 import { withoutContextMarker } from "./models/identity";
 import { AUTO_MODEL, SELECTOR_PREFIX, reservedProviderNameReason } from "./models/reservedModelNames";
 import type { DoctorSection, DoctorSeverity } from "./doctorReport";

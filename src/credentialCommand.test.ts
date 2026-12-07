@@ -5,7 +5,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { build } from "esbuild";
 
 import { EXIT_FAILURE, EXIT_USAGE } from "./cliError";
-import { isFileName, MAX_NAME_BYTES } from "./config/names";
+import { MAX_NAME_BYTES } from "./config/names";
+import { isFileName } from "./wasm";
 import { reportFatalError } from "./cliReport";
 import { CREDENTIAL_UNAVAILABLE_EXIT, identityCacheKey } from "./credential";
 import { CachedCredentialSchema, type CachedCredential, type CredentialCachePort } from "./credentialCache";

@@ -2,6 +2,7 @@ import path from "node:path";
 import { z } from "zod";
 
 import { CliError } from "../cliError";
+import { isFileName, isStoredName } from "../wasm";
 
 /** A filesystem allows a path component up to 255 bytes. */
 const FILESYSTEM_COMPONENT_BYTES = 255;
@@ -45,18 +46,6 @@ export const FILE_NAME_RULE = `must start with a letter or digit, contain only l
 
 /** What a name that fails `isStoredName` is told. */
 export const STORED_NAME_RULE = `must be non-empty, at most ${String(MAX_NAME_BYTES)} bytes, not "." or "..", and contain no path separator or NUL`;
-
-/** Whether `name` has the shape a project file may use and a new profile, provider or identity may be given. */
-export function isFileName(name: string): boolean {
-  return FILE_NAME.test(name);
-}
-
-/**
- * Whether `name`, as a person's own configuration or a file already stored writes it, names one file inside the directory it is looked up in: non-empty, not `.` or `..`, no path separator and no NUL, at most `MAX_NAME_BYTES` bytes. This is the least that keeps a name inside its directory. It is wider than `isFileName` so that a profile or provider stored under an older, looser rule (a space, a leading underscore) keeps working from the person's own files.
- */
-export function isStoredName(name: string): boolean {
-  return name.length > 0 && Buffer.byteLength(name) <= MAX_NAME_BYTES && name !== "." && name !== ".." && !/[/\\]/u.test(name) && !name.includes("\u0000");
-}
 
 /** A name in a committed project file, or one a new profile, provider or identity is given. */
 export const FileNameSchema = z.string().min(1).regex(FILE_NAME, FILE_NAME_RULE);

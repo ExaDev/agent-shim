@@ -31,7 +31,9 @@
     "dist/types"
   ],
   "scripts": {
-    "prepare": "husky && node scripts/build.mts --bundle-only",
+    "prepare": "husky && pnpm _wasm && node scripts/build.mts --bundle-only",
+    "wasm": "turbo run _wasm",
+    "_wasm": "sh scripts/rust.sh install-wasm-bindgen && sh scripts/rust.sh xtask npm",
     "typecheck": "turbo run _typecheck",
     "_typecheck": "tsc --noEmit",
     "lint": "turbo run _lint",

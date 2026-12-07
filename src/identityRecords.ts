@@ -4,7 +4,8 @@ import path from "node:path";
 import { CliError } from "./cliError";
 import { fileFaultCodeOf } from "./fileFaults";
 import { sameDirectory } from "./sameDirectory";
-import { MAX_NAME_BYTES, isStoredName } from "./config/names";
+import { MAX_NAME_BYTES } from "./config/names";
+import { isStoredName } from "./wasm";
 
 /**
  * One identity as its storage knows it. `id` is the name of its directory under the identities directory: it is chosen when the identity is created and never changes, so everything filed under it (the directory, the `CLAUDE_CONFIG_DIR` every session holds, the macOS Keychain login filed under a hash of that path, the resync lock, the usage snapshot) stays valid across a rename. `name` is what `identity.json` calls the identity: every command, selector and configuration reference uses it, and `identity rename` changes it alone.

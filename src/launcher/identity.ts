@@ -1,7 +1,8 @@
 import path from "node:path";
 
 import { ConfigFileNotJsonError, loadConfigFile, type LoadedFile } from "../config/load";
-import { FILE_NAME_RULE, isFileName, UnsafeNameError } from "../config/names";
+import { FILE_NAME_RULE, UnsafeNameError } from "../config/names";
+import { isFileName } from "../wasm";
 import { IdentitySchema, IdentitySelectorSchema, POOL_SELECTOR_PREFIX, type Identity } from "../config/schema";
 import { guardedNameRead, IDENTITY_FILE, identityIdIn, isSymlinkEntry, nameOfParsed, readIdentityRecords, type IdentityRecordsPort } from "../identityRecords";
 import { sameDirectory } from "../sameDirectory";

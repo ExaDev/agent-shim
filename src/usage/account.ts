@@ -1,7 +1,8 @@
 import path from "node:path";
 
 import { CliError } from "../cliError";
-import { isStoredName, STORED_NAME_RULE } from "../config/names";
+import { STORED_NAME_RULE } from "../config/names";
+import { isStoredName } from "../wasm";
 import { IdentitySchema } from "../config/schema";
 import type { FarmFs } from "../launcher/ports";
 import { AccountMetadataSchema, type AccountMetadata } from "./schema";

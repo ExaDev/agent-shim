@@ -1,7 +1,8 @@
 import { holdFrom } from "../elapsedWindow";
 import { createAgyCredentialResolver } from "../antigravity/agyCredential";
 import { configFaultOf, ConfigFileNotJsonError, ConfigValidationError } from "../config/load";
-import { InvalidProviderNameError, isFileName } from "../config/names";
+import { InvalidProviderNameError } from "../config/names";
+import { isFileName } from "../wasm";
 import { isAntigravityProvider, isCodexProvider, isHttpProvider, type AntigravityProvider, type CodexProvider, type HttpProvider, type Credential, isRouterProvider, type ModelsConfig } from "../config/schema";
 import { HTTP_STATUS } from "../codex/http";
 import type { CodexRoutePorts } from "../codex/route";
