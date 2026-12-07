@@ -1,12 +1,10 @@
 //! The wasm binding of `agent-shim-core`.
 //!
-//! The functions are the ones the TypeScript modules of the same names had, and a value crosses as a plain JavaScript value: a string as the UTF-16 code units it is (an unpaired surrogate reads as U+FFFD, which no rule of this crate tells apart from the surrogate), the layout as a plain object. What the host knows that Rust does not, whether a path is a directory, is passed in as a function.
-
-use std::cell::RefCell;
+//! The functions are the ones the TypeScript modules of the same names had, and a value crosses as a plain JavaScript value: a string as the UTF-16 code units it is (an unpaired surrogate reads as U+FFFD, which no rule of this crate tells apart from the surrogate), the layout as a plain object. What the host knows that Rust does not, whether a path is a directory, is looked up by the host and passed in as the answer, and the host joins paths with its own separators.
 
 use agent_shim_core::names::{is_file_name, is_stored_name};
-use agent_shim_core::paths::{SEGMENTS, resolve_agent_shim_home};
-use js_sys::{Function, JSON, Reflect};
+use agent_shim_core::paths::{HOME_DIRNAME, LEGACY_HOME_DIRNAME, SEGMENTS, choose_agent_shim_home};
+use js_sys::JSON;
 use wasm_bindgen::prelude::*;
 
 /// Whether `name` is a file name: it starts with a letter or digit, holds only letters, digits, dots, dashes, underscores and at signs, and is within the byte limit.
@@ -39,41 +37,30 @@ pub fn layout_segments() -> Result<JsValue, JsValue> {
     JSON::parse(&format!("{{{}}}", fields.join(",")))
 }
 
-/// The state root: `AGENT_SHIM_HOME` from `env` when set and not empty, else `.agent-shim` under `home`, else the older `.claude-use` when only that one is a directory.
-///
-/// `env` is an object whose own properties are the variables, `undefined` meaning unset, and `is_directory` is called with each candidate path and returns whether it is a directory. A value `is_directory` throws is thrown on from here.
+/// The names of the two directories the state root can be, under the home directory: the current one first, then the older one a person who has only that one keeps using. The host joins each to the home directory with its own separators.
 ///
 /// # Errors
-/// What `is_directory` or a getter on `env` throws.
-#[wasm_bindgen(js_name = resolveAgentShimHome)]
-pub fn resolve_agent_shim_home_js(
-    env: &JsValue,
-    home: &str,
-    is_directory: &Function,
-) -> Result<String, JsValue> {
-    let failure: RefCell<Option<JsValue>> = RefCell::new(None);
-    let record = |error: JsValue| {
-        failure.borrow_mut().get_or_insert(error);
-    };
-    let read_env = |key: &str| match Reflect::get(env, &JsValue::from_str(key)) {
-        Ok(value) => value.as_string(),
-        Err(error) => {
-            record(error);
-            None
-        }
-    };
-    let check_directory = |candidate: &str| match is_directory
-        .call1(&JsValue::UNDEFINED, &JsValue::from_str(candidate))
-    {
-        Ok(answer) => answer.is_truthy(),
-        Err(error) => {
-            record(error);
-            false
-        }
-    };
-    let resolved = resolve_agent_shim_home(&read_env, home, &check_directory);
-    match failure.into_inner() {
-        Some(error) => Err(error),
-        None => Ok(resolved),
-    }
+/// The error `JSON.parse` throws, which cannot happen for the text the names make.
+#[wasm_bindgen(js_name = homeDirnames)]
+pub fn home_dirnames() -> Result<JsValue, JsValue> {
+    JSON::parse(&format!("[{HOME_DIRNAME:?},{LEGACY_HOME_DIRNAME:?}]"))
+}
+
+/// Which state root applies: `from_env` (`AGENT_SHIM_HOME`) when set and not empty, else the older root when only that one exists as a directory, else the current one. The host passes the two candidate paths, joined with its own separators, and whether each is a directory.
+#[wasm_bindgen(js_name = chooseAgentShimHome)]
+#[must_use]
+pub fn choose_agent_shim_home_js(
+    from_env: Option<String>,
+    current: &str,
+    legacy: &str,
+    current_is_directory: bool,
+    legacy_is_directory: bool,
+) -> String {
+    choose_agent_shim_home(
+        from_env.as_deref(),
+        current,
+        legacy,
+        current_is_directory,
+        legacy_is_directory,
+    )
 }

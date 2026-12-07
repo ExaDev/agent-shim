@@ -1,5 +1,6 @@
 import type { IncomingHttpHeaders } from "node:http";
 import { ownEntry } from "./ownEntry";
+import { homeDirnames } from "./wasm";
 
 /**
  * Everything agent-shim still honours from its former name, `claude-use`, so an installation, a committed project config or an exported environment written for the old name keeps working. Nothing here is consulted when the current name's equivalent is present: a current name always wins, and the legacy form is only a fallback that `agent-shim doctor` reports so it can be retired.
@@ -10,12 +11,10 @@ export const ENV_PREFIX = "AGENT_SHIM_";
 /** The former prefix, still accepted wherever `ENV_PREFIX` is. */
 export const LEGACY_ENV_PREFIX = "CLAUDE_USE_";
 
-/** The state root directory name under the home directory. */
-export const HOME_DIRNAME = ".agent-shim";
 /**
- * The former state root directory name. It is adopted in place rather than moved: macOS Claude Code keys each identity's Keychain login on the exact `CLAUDE_CONFIG_DIR` string (`<root>/identities/<id>`), so relocating the root would sign every identity out.
+ * The former state root directory name. It is adopted in place rather than moved: macOS Claude Code keys each identity's Keychain login on the exact `CLAUDE_CONFIG_DIR` string (`<root>/identities/<id>`), so relocating the root would sign every identity out. The name is Rust's, with the current one, which `resolveAgentShimHome` reads beside it.
  */
-export const LEGACY_HOME_DIRNAME = ".claude-use";
+export const LEGACY_HOME_DIRNAME: string = homeDirnames()[1];
 
 /** Former committed and per-clone portable config file names. */
 export const LEGACY_PORTABLE_CONFIG_FILENAME = ".claude-use.json";

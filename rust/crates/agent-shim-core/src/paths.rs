@@ -264,22 +264,41 @@ impl LayoutPaths {
     }
 }
 
+/// Which state root applies, given the facts the host looked up and the two candidate paths it joined, in its own separators: `from_env` (`AGENT_SHIM_HOME`) when set and not empty, else the older root when only that one exists as a directory, else the current one.
+///
+/// The former root is used where it stands, never moved: macOS Claude Code names each identity's Keychain entry after a hash of its exact configuration directory, so a relocation would sign every identity out.
+pub fn choose_agent_shim_home(
+    from_env: Option<&str>,
+    current: &str,
+    legacy: &str,
+    current_is_directory: bool,
+    legacy_is_directory: bool,
+) -> String {
+    if let Some(from_env) = from_env.filter(|value| !value.is_empty()) {
+        return from_env.to_owned();
+    }
+    if !current_is_directory && legacy_is_directory {
+        legacy.to_owned()
+    } else {
+        current.to_owned()
+    }
+}
+
 /// The state root: `AGENT_SHIM_HOME` when set and not empty, else `.agent-shim` under the home directory, else the older `.claude-use` when only that one exists as a directory.
 pub fn resolve_agent_shim_home(
     env: &dyn Fn(&str) -> Option<String>,
     home: &str,
     is_directory: &dyn Fn(&str) -> bool,
 ) -> String {
-    if let Some(from_env) = env("AGENT_SHIM_HOME").filter(|value| !value.is_empty()) {
-        return from_env;
-    }
     let current = join_path(home, HOME_DIRNAME);
     let legacy = join_path(home, LEGACY_HOME_DIRNAME);
-    if !is_directory(&current) && is_directory(&legacy) {
-        legacy
-    } else {
-        current
-    }
+    choose_agent_shim_home(
+        env("AGENT_SHIM_HOME").as_deref(),
+        &current,
+        &legacy,
+        is_directory(&current),
+        is_directory(&legacy),
+    )
 }
 
 #[cfg(test)]
@@ -315,5 +334,52 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn the_environment_wins_when_it_is_set_and_not_empty() {
+        assert_eq!(
+            choose_agent_shim_home(Some("/state"), "/h/.a", "/h/.b", false, true),
+            "/state"
+        );
+        assert_eq!(
+            choose_agent_shim_home(Some(""), "/h/.a", "/h/.b", false, true),
+            "/h/.b"
+        );
+        assert_eq!(
+            choose_agent_shim_home(None, "/h/.a", "/h/.b", true, true),
+            "/h/.a"
+        );
+    }
+
+    #[test]
+    fn the_older_root_is_used_only_when_the_current_one_is_absent_and_it_exists() {
+        assert_eq!(
+            choose_agent_shim_home(None, "/h/.a", "/h/.b", false, true),
+            "/h/.b"
+        );
+        assert_eq!(
+            choose_agent_shim_home(None, "/h/.a", "/h/.b", false, false),
+            "/h/.a"
+        );
+        assert_eq!(
+            choose_agent_shim_home(None, "/h/.a", "/h/.b", true, false),
+            "/h/.a"
+        );
+    }
+
+    #[test]
+    fn the_closure_form_joins_the_home_and_asks_about_each_candidate() {
+        let env = |_: &str| None;
+        let only_legacy = |path: &str| path == "/home/u/.claude-use";
+        assert_eq!(
+            resolve_agent_shim_home(&env, "/home/u", &only_legacy),
+            "/home/u/.claude-use"
+        );
+        let neither = |_: &str| false;
+        assert_eq!(
+            resolve_agent_shim_home(&env, "/home/u", &neither),
+            "/home/u/.agent-shim"
+        );
     }
 }

@@ -47,3 +47,25 @@ function readLayoutSegments(): Readonly<Record<string, readonly string[] | undef
 export function layoutSegments(): Readonly<Record<string, readonly string[] | undefined>> {
   return LAYOUT_SEGMENTS;
 }
+
+/** The two directory names the state root can have under the home directory, the current one first and the older one second, which the host joins to the home directory with its own separators. */
+export function homeDirnames(): readonly [string, string] {
+  const names: unknown = binding.homeDirnames();
+  if (!Array.isArray(names) || names.length !== 2 || !names.every((name): name is string => typeof name === "string")) {
+    throw new Error("the wasm binding returned no pair of home directory names");
+  }
+  const [current, legacy] = names;
+  if (current === undefined || legacy === undefined) {
+    throw new Error("the wasm binding returned no pair of home directory names");
+  }
+  return [current, legacy];
+}
+
+/**
+ * Which state root applies: `fromEnv` (`AGENT_SHIM_HOME`) when set and not empty, else `legacy` when only that one exists as a directory, else `current`. The host passes the two candidates, joined with its own separators, and whether each is a directory.
+ *
+ * The former root is used where it stands, never moved: macOS Claude Code names each identity's Keychain entry after a hash of its exact configuration directory, so a relocation would sign every identity out. The rule is Rust's, pinned by the same corpus.
+ */
+export function chooseAgentShimHome(fromEnv: string | undefined, current: string, legacy: string, currentIsDirectory: boolean, legacyIsDirectory: boolean): string {
+  return binding.chooseAgentShimHome(fromEnv, current, legacy, currentIsDirectory, legacyIsDirectory);
+}

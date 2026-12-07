@@ -2,8 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { HOME_DIRNAME, LEGACY_HOME_DIRNAME } from "./legacy";
-import { layoutSegments } from "./wasm";
+import { chooseAgentShimHome, homeDirnames, layoutSegments } from "./wasm";
 
 /**
  * The resolved set of paths agent-shim reads and writes under its own root.
@@ -125,13 +124,10 @@ export interface LayoutPaths {
  * The former root is used where it stands, never moved: macOS Claude Code names each identity's Keychain entry after a hash of its exact `CLAUDE_CONFIG_DIR`, so any relocation would sign every identity out. A fresh installation, or one that already has `~/.agent-shim`, uses the current name.
  */
 export function resolveAgentShimHome(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir(), isDirectory: (candidate: string) => boolean = isExistingDirectory): string {
-  const fromEnv = env.AGENT_SHIM_HOME;
-  if (fromEnv !== undefined && fromEnv !== "") {
-    return fromEnv;
-  }
-  const current = path.join(home, HOME_DIRNAME);
-  const legacy = path.join(home, LEGACY_HOME_DIRNAME);
-  return !isDirectory(current) && isDirectory(legacy) ? legacy : current;
+  const [currentName, legacyName] = homeDirnames();
+  const current = path.join(home, currentName);
+  const legacy = path.join(home, legacyName);
+  return chooseAgentShimHome(env.AGENT_SHIM_HOME, current, legacy, isDirectory(current), isDirectory(legacy));
 }
 
 function isExistingDirectory(candidate: string): boolean {
