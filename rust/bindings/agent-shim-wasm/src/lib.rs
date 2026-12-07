@@ -2,12 +2,14 @@
 //!
 //! The functions are the ones the TypeScript modules of the same names had, and a value crosses as a plain JavaScript value: a string as the UTF-16 code units it is (an unpaired surrogate reads as U+FFFD, which no rule of this crate tells apart from the surrogate), the layout as a plain object. What the host knows that Rust does not, whether a path is a directory, is looked up by the host and passed in as the answer, and the host joins paths with its own separators.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use agent_shim_core::legacy::{alias_legacy_env, alias_legacy_wire_headers, is_invoked_as_claude};
 use agent_shim_core::names::{is_file_name, is_stored_name};
 use agent_shim_core::paths::{HOME_DIRNAME, LEGACY_HOME_DIRNAME, SEGMENTS, choose_agent_shim_home};
 use agent_shim_core::resolve::conditions::{is_duration, parse_duration};
+use agent_shim_core::resolve::json::{assembled_cascade_json, cascade_input, profile_source};
 use agent_shim_core::resolve::matching::{
     EntryKeyReason, canonical_key_json, canonicalise_entry_key, is_exact_pattern,
     literal_prefix_of, match_branch, normalise_relative, pattern_could_reach_under,
@@ -280,4 +282,45 @@ pub fn detect_encoding_ambiguity_js(
         .map(agent_shim_core::resolve::projects::EncodingAmbiguity::to_json)
         .collect();
     JSON::parse(&Value::Array(found).to_string())
+}
+
+/// The ordered layers of a launch's configuration cascade, the diagnostics the walk raised and the identity and configuration profile it met: `{ layers, diagnostics, identityPin?, directoryConfigProfile? }`.
+///
+/// `input` is the JSON text of `{ globalConfig?, baseConfigProfile?, levels?, cliOverride? }`, each configuration source as `{ config, entryOrder?, filepath }` (a directory rule as `{ rule, entryOrder?, filepath }`). `load_profile` is called with a profile's name and returns `{ profile, entryOrder?, filepath? }`, or `undefined` when none of that name exists; it is called once per profile the `extends` chains visit.
+///
+/// # Errors
+/// An `Error` when `input` is not JSON or `load_profile` returns something that is not JSON; the exception `load_profile` throws, unchanged.
+#[wasm_bindgen(js_name = assembleCascade)]
+pub fn assemble_cascade_js(
+    input: &str,
+    load_profile: &js_sys::Function,
+) -> Result<JsValue, JsValue> {
+    let spec: Value = serde_json::from_str(input)
+        .map_err(|error| JsValue::from(js_sys::Error::new(&error.to_string())))?;
+    let failure: RefCell<Option<JsValue>> = RefCell::new(None);
+    let load = |name: &str| {
+        let loaded = load_profile
+            .call1(&JsValue::NULL, &JsValue::from_str(name))
+            .and_then(|held| {
+                if held.is_undefined() || held.is_null() {
+                    return Ok(None);
+                }
+                let text = JSON::stringify(&held)?.as_string().unwrap_or_default();
+                let entry: Value = serde_json::from_str(&text)
+                    .map_err(|error| JsValue::from(js_sys::Error::new(&error.to_string())))?;
+                Ok(profile_source(&entry))
+            });
+        match loaded {
+            Ok(source) => source,
+            Err(error) => {
+                failure.borrow_mut().get_or_insert(error);
+                None
+            }
+        }
+    };
+    let assembled = agent_shim_core::resolve::walk::assemble_cascade(&cascade_input(&spec, &load));
+    if let Some(error) = failure.into_inner() {
+        return Err(error);
+    }
+    JSON::parse(&assembled_cascade_json(&assembled).to_string())
 }

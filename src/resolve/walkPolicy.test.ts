@@ -21,7 +21,7 @@ const TREE = {
 } as const;
 
 function cascade(entries: Record<string, boolean | { readonly value: boolean; readonly when: Record<string, unknown> }> = {}, categories: Readonly<Record<string, boolean>> = {}): CascadeInput {
-  return { home: FAKE_HOME, loadProfile: () => undefined, levels: [], cliOverride: { categories, entries } };
+  return { loadProfile: () => undefined, levels: [], cliOverride: { categories, entries } };
 }
 
 function factsWith(input: CascadeInput, descend: DescendPolicy): ReturnType<typeof buildEntryFacts> {

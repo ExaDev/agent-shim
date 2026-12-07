@@ -91,7 +91,6 @@ function loaderOf(value: unknown): ProfileLoader {
 function cascadeOf(value: unknown): CascadeInput {
   const parsed = CascadeSchema.parse(value);
   return {
-    home: parsed.home,
     ...(parsed.globalConfig === undefined ? {} : { globalConfig: parsed.globalConfig }),
     ...(parsed.baseConfigProfile === undefined ? {} : { baseConfigProfile: parsed.baseConfigProfile }),
     loadProfile: loaderOf(parsed.profiles),

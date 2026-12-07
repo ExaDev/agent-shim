@@ -1,8 +1,17 @@
 import path from "node:path";
 
-import type { DirectoryRule, GlobalConfig, PortableConfig } from "../config/schema";
-import { profileLayers, type ProfileLoader } from "./extends";
-import type { Diagnostic, Layer, LayerId } from "./types";
+import {
+  CategoryMapSchema,
+  EntriesSchema,
+  LaunchSchema,
+  ModelsLayerSchema,
+  type DirectoryRule,
+  type GlobalConfig,
+  type PortableConfig,
+} from "../config/schema";
+import { assembleCascade as assembleCascadeInRust } from "../wasm";
+import type { ProfileLoader } from "./extends";
+import { DIAGNOSTIC_CODES, DIAGNOSTIC_SEVERITIES, LAYER_KINDS, type Diagnostic, type Layer } from "./types";
 
 /** Injected predicate answering whether a directory can be read, so the walk stays pure. */
 export type ReadablePredicate = (dir: string) => boolean;
@@ -61,7 +70,6 @@ export interface DirectoryLevelSources {
 
 /** Everything needed to assemble the full ordered layer sequence, all of it already loaded by the caller. */
 export interface CascadeInput {
-  readonly home: string;
   /** The user-global `~/.agent-shim/config.json`, the least-specific layer above the shipped defaults. */
   readonly globalConfig?: { readonly config: GlobalConfig; readonly entryOrder?: readonly string[]; readonly filepath: string };
   /** The configuration profile chosen by the caller's own precedence rules: explicit flag, then the active identity's default, then the global default. */
@@ -89,6 +97,57 @@ export interface AssembledCascade {
   readonly directoryConfigProfile?: string;
 }
 
+const isRecord = (value: unknown): value is object => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** A member of an object read as `unknown`, so a guard narrows it before anything relies on it. */
+const member = (value: object, key: string): unknown => Reflect.get(value, key);
+
+const isText = (value: unknown): value is string => typeof value === "string";
+
+const absentOr = (value: unknown, holds: (candidate: unknown) => boolean): boolean => value === undefined || holds(value);
+
+const isTextList = (value: unknown): boolean => Array.isArray(value) && value.every(isText);
+
+const isCategories = (value: unknown): boolean => CategoryMapSchema.safeParse(value).success;
+const isEntries = (value: unknown): boolean => EntriesSchema.safeParse(value).success;
+const isLaunch = (value: unknown): boolean => LaunchSchema.safeParse(value).success;
+const isModels = (value: unknown): boolean => ModelsLayerSchema.safeParse(value).success;
+
+const isLayer = (value: unknown): value is Layer =>
+  isRecord(value) &&
+  typeof member(value, "id") === "number" &&
+  LAYER_KINDS.some((kind) => kind === member(value, "kind")) &&
+  isText(member(value, "source")) &&
+  absentOr(member(value, "categories"), isCategories) &&
+  absentOr(member(value, "entries"), isEntries) &&
+  absentOr(member(value, "entryOrder"), isTextList) &&
+  absentOr(member(value, "launch"), isLaunch) &&
+  absentOr(member(value, "models"), isModels);
+
+const isDiagnostic = (value: unknown): value is Diagnostic =>
+  isRecord(value) &&
+  DIAGNOSTIC_CODES.some((code) => code === member(value, "code")) &&
+  DIAGNOSTIC_SEVERITIES.some((severity) => severity === member(value, "severity")) &&
+  isText(member(value, "message")) &&
+  absentOr(member(value, "subject"), isText) &&
+  absentOr(member(value, "layer"), (layer) => typeof layer === "number");
+
+const isAssembledCascade = (value: unknown): value is AssembledCascade => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  const layers = member(value, "layers");
+  const diagnostics = member(value, "diagnostics");
+  return (
+    Array.isArray(layers) &&
+    layers.every(isLayer) &&
+    Array.isArray(diagnostics) &&
+    diagnostics.every(isDiagnostic) &&
+    absentOr(member(value, "identityPin"), isText) &&
+    absentOr(member(value, "directoryConfigProfile"), isText)
+  );
+};
+
 /**
  * Assembles the full ordered layer sequence.
  *
@@ -99,87 +158,18 @@ export interface AssembledCascade {
  * A level source that names a `configProfile` composes that profile's whole chain in *before* its own inline overrides, so the source reads as "everything that profile says, plus what is additionally true this far down the tree" rather than swapping the base profile out wholesale.
  */
 export function assembleCascade(input: CascadeInput): AssembledCascade {
-  const layers: Layer[] = [];
-  const diagnostics: Diagnostic[] = [];
-  let nextId: LayerId = 0;
-  let identityPin: string | undefined;
-  let directoryConfigProfile: string | undefined;
-
-  if (input.globalConfig !== undefined) {
-    const { config, entryOrder, filepath } = input.globalConfig;
-    layers.push({
-      id: nextId,
-      kind: "global-config",
-      source: filepath,
-      ...(config.categories === undefined ? {} : { categories: config.categories }),
-      ...(config.entries === undefined ? {} : { entries: config.entries }),
-      ...(entryOrder === undefined ? {} : { entryOrder }),
-      ...(config.launch === undefined ? {} : { launch: config.launch }),
-      ...(config.models === undefined ? {} : { models: config.models }),
-    });
-    nextId += 1;
+  const spec = JSON.stringify({
+    globalConfig: input.globalConfig,
+    baseConfigProfile: input.baseConfigProfile,
+    levels: input.levels,
+    cliOverride: input.cliOverride,
+  });
+  const assembled: unknown = assembleCascadeInRust(spec, (name) => {
+    const source = input.loadProfile(name);
+    return source === undefined ? undefined : { profile: source.profile, entryOrder: source.entryOrder, filepath: source.filepath };
+  });
+  if (!isAssembledCascade(assembled)) {
+    throw new Error("the wasm binding returned an assembled cascade of an unexpected shape");
   }
-
-  if (input.baseConfigProfile !== undefined) {
-    const resolved = profileLayers(input.baseConfigProfile, input.loadProfile, nextId);
-    layers.push(...resolved.layers);
-    diagnostics.push(...resolved.diagnostics);
-    nextId = resolved.nextId;
-  }
-
-  for (const level of input.levels ?? []) {
-    const sources: { kind: Layer["kind"]; config: PortableConfig | DirectoryRule; entryOrder?: readonly string[]; filepath: string }[] = [];
-    if (level.portable !== undefined) {
-      sources.push({ kind: "portable", config: level.portable.config, ...(level.portable.entryOrder === undefined ? {} : { entryOrder: level.portable.entryOrder }), filepath: level.portable.filepath });
-    }
-    for (const entry of level.rules ?? []) {
-      sources.push({ kind: "directory-rule", config: entry.rule, ...(entry.entryOrder === undefined ? {} : { entryOrder: entry.entryOrder }), filepath: entry.filepath });
-    }
-    if (level.portableLocal !== undefined) {
-      sources.push({ kind: "portable-local", config: level.portableLocal.config, ...(level.portableLocal.entryOrder === undefined ? {} : { entryOrder: level.portableLocal.entryOrder }), filepath: level.portableLocal.filepath });
-    }
-
-    for (const source of sources) {
-      if (source.config.identity !== undefined) {
-        identityPin = source.config.identity;
-      }
-      if (source.config.configProfile !== undefined) {
-        directoryConfigProfile = source.config.configProfile;
-        const resolved = profileLayers(source.config.configProfile, input.loadProfile, nextId);
-        layers.push(...resolved.layers);
-        diagnostics.push(...resolved.diagnostics);
-        nextId = resolved.nextId;
-      }
-      layers.push({
-        id: nextId,
-        kind: source.kind,
-        source: source.filepath,
-        ...(source.config.categories === undefined ? {} : { categories: source.config.categories }),
-        ...(source.config.entries === undefined ? {} : { entries: source.config.entries }),
-        ...(source.entryOrder === undefined ? {} : { entryOrder: source.entryOrder }),
-        ...(source.config.launch === undefined ? {} : { launch: source.config.launch }),
-        ...(source.config.models === undefined ? {} : { models: source.config.models }),
-      });
-      nextId += 1;
-    }
-  }
-
-  if (input.cliOverride !== undefined) {
-    layers.push({
-      id: nextId,
-      kind: "cli-override",
-      source: "command line",
-      ...(input.cliOverride.categories === undefined ? {} : { categories: input.cliOverride.categories }),
-      ...(input.cliOverride.entries === undefined ? {} : { entries: input.cliOverride.entries }),
-      ...(input.cliOverride.entryOrder === undefined ? {} : { entryOrder: input.cliOverride.entryOrder }),
-      ...(input.cliOverride.launch === undefined ? {} : { launch: input.cliOverride.launch }),
-    });
-  }
-
-  return {
-    layers,
-    diagnostics,
-    ...(identityPin === undefined ? {} : { identityPin }),
-    ...(directoryConfigProfile === undefined ? {} : { directoryConfigProfile }),
-  };
+  return assembled;
 }

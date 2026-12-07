@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use super::{decide, extends, walk};
+use super::{decide, extends, types, walk};
 
 /// A configuration source as a case gives it: `{ config, entryOrder?, filepath }`, or `{ rule, entryOrder?, filepath }` for a directory rule.
 pub fn config_source(value: &Value, key: &str) -> Option<walk::ConfigSource> {
@@ -98,25 +98,42 @@ pub fn entry_facts(value: &Value) -> Option<decide::EntryFacts> {
     })
 }
 
+/// One profile as the JSON `{ profile, entryOrder?, filepath? }` gives it, or None without a `profile`.
+pub fn profile_source(entry: &Value) -> Option<extends::ProfileSource> {
+    Some(extends::ProfileSource {
+        profile: entry.get("profile")?.clone(),
+        entry_order: entry
+            .get("entryOrder")
+            .and_then(Value::as_array)
+            .map(|order| {
+                order
+                    .iter()
+                    .filter_map(|key| key.as_str().map(str::to_owned))
+                    .collect()
+            }),
+        filepath: entry
+            .get("filepath")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+    })
+}
+
 /// A loader over the profiles a case holds, each as `{ profile, entryOrder?, filepath? }` under its name.
 pub fn profile_loader(held: &Value) -> impl Fn(&str) -> Option<extends::ProfileSource> + '_ {
-    move |name| {
-        let entry = held.get(name)?;
-        Some(extends::ProfileSource {
-            profile: entry.get("profile")?.clone(),
-            entry_order: entry
-                .get("entryOrder")
-                .and_then(Value::as_array)
-                .map(|order| {
-                    order
-                        .iter()
-                        .filter_map(|key| key.as_str().map(str::to_owned))
-                        .collect()
-                }),
-            filepath: entry
-                .get("filepath")
-                .and_then(Value::as_str)
-                .map(str::to_owned),
-        })
+    move |name| profile_source(held.get(name)?)
+}
+
+/// The assembled cascade as JSON: `{ layers, diagnostics, identityPin?, directoryConfigProfile? }`.
+pub fn assembled_cascade_json(assembled: &walk::AssembledCascade) -> Value {
+    let mut result = serde_json::json!({
+        "layers": assembled.layers.iter().map(types::Layer::to_json).collect::<Vec<_>>(),
+        "diagnostics": assembled.diagnostics.iter().map(types::Diagnostic::to_json).collect::<Vec<_>>(),
+    });
+    if let Some(pin) = &assembled.identity_pin {
+        result["identityPin"] = serde_json::json!(pin);
     }
+    if let Some(profile) = &assembled.directory_config_profile {
+        result["directoryConfigProfile"] = serde_json::json!(profile);
+    }
+    result
 }

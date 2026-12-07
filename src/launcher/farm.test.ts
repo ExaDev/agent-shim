@@ -20,7 +20,6 @@ const CANONICAL = {
 
 function cascade(override?: CascadeInput["cliOverride"]): CascadeInput {
   return {
-    home: FAKE_HOME,
     loadProfile: () => undefined,
     levels: [],
     ...(override === undefined ? {} : { cliOverride: override }),

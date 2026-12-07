@@ -40,7 +40,7 @@ const CONNECT_PORT = 4200;
 
 /** A cascade with no configured layers at all, the same stand-in `check`'s own tests use. */
 function emptyCascade(): CascadeInput {
-  return { home: FAKE_HOME, loadProfile: () => undefined };
+  return { loadProfile: () => undefined };
 }
 
 /** The minimal `runCheck` input, the same stand-in `check`'s own tests use, so the report the check procedure returns is a real one rather than a hand-built lookalike. */

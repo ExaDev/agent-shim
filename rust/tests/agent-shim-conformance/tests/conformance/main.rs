@@ -960,16 +960,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 .map(resolve::types::Layer::to_json)
                 .collect();
             Some(match name {
-                "assembleCascade" => {
-                    let mut result = json!({ "layers": layers, "diagnostics": assembled.diagnostics.iter().map(resolve::types::Diagnostic::to_json).collect::<Vec<_>>() });
-                    if let Some(pin) = &assembled.identity_pin {
-                        result["identityPin"] = json!(pin);
-                    }
-                    if let Some(profile) = &assembled.directory_config_profile {
-                        result["directoryConfigProfile"] = json!(profile);
-                    }
-                    result
-                }
+                "assembleCascade" => resolve::json::assembled_cascade_json(&assembled),
                 "assembleCascade.layerField" => Value::Array(
                     layers
                         .iter()

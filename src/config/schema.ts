@@ -101,7 +101,7 @@ export const EntriesSchema = z.record(z.string().regex(ENTRY_KEY_RE), EntryValue
 export type Entries = z.infer<typeof EntriesSchema>;
 
 /** Launch flags, resolved through the same cascade as categories and entries. */
-const LaunchSchema = z.strictObject({
+export const LaunchSchema = z.strictObject({
   skipPermissions: z.boolean().optional(),
   remoteControl: z.boolean().optional(),
   provider: StoredNameSchema.optional(),
@@ -599,7 +599,7 @@ export type ModelsConfig = z.infer<typeof ModelsConfigSchema>;
 /**
  * The `models` block as a cascade layer writes it: identical to the global block except that any definition may be `null`, which removes what the shallower layers set rather than replacing it. A profile, directory rule or committed `.agent-shim.json` carries this form.
  */
-const ModelsLayerSchema = z.strictObject({
+export const ModelsLayerSchema = z.strictObject({
   pickerLabelSpaces: z.boolean().optional(),
   virtual: z.record(z.string().min(1), z.union([VirtualModelSchema, z.null()])).optional(),
   tiers: z

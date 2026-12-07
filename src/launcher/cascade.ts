@@ -96,7 +96,6 @@ export function loadCascadeInput(params: LoadCascadeInputParams): LoadedCascade 
   }
 
   const input: CascadeInput = {
-    home: params.home,
     ...(globalConfig === undefined
       ? {}
       : { globalConfig: { config: globalConfig.config, entryOrder: globalConfig.entryOrder, filepath: globalConfig.filepath } }),

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ConfigFileNotJsonError, ConfigValidationError } from "../config/load";
 import type { Identity } from "../config/schema";
 import type { CascadeInput } from "../resolve/walk";
-import { FAKE_HOME, fakeFs, paths } from "../test-helpers";
+import { fakeFs, paths } from "../test-helpers";
 import { identityReader } from "./identity";
 import type { UnreadableProvider } from "../usage/poolPick";
 import { memberProviderResolver, type MemberProviderParams } from "./memberProvider";
@@ -17,7 +17,7 @@ const identity = (name: string, rest: Partial<Identity> = {}): Record<string, un
 
 /** A cascade whose layers select `provider` through `launch.provider`, or select nothing. */
 function cascadeSelecting(provider: string | undefined): CascadeInput {
-  return { home: FAKE_HOME, loadProfile: () => undefined, levels: [], ...(provider === undefined ? {} : { cliOverride: { launch: { provider } } }) };
+  return { loadProfile: () => undefined, levels: [], ...(provider === undefined ? {} : { cliOverride: { launch: { provider } } }) };
 }
 
 /** The unreadable-provider report a resolver gave, failing the test when it gave a name or nothing. */

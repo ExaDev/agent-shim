@@ -69,7 +69,7 @@ const CHECK: CheckReport = runCheck({
   env: {},
   nowMs: FAKE_NOW_MS,
   farmFs: createFakeFarmFs({ [`${FAKE_CLAUDE_HOME}/skills/commit/SKILL.md`]: "content" }),
-  cascade: { home: FAKE_HOME, loadProfile: () => undefined },
+  cascade: { loadProfile: () => undefined },
   classification: { defaults: shippedClassification },
   identitySource: "none",
   configProfileSource: "none",

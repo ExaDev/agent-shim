@@ -15,7 +15,6 @@ import { makeFacts } from "./test-helpers";
 /** A cascade with no configured layers at all — everything falls back to the shipped classification/category defaults. */
 function emptyCascade(overrides: Partial<CascadeInput> = {}): CascadeInput {
   return {
-    home: FAKE_HOME,
     loadProfile: () => undefined,
     ...overrides,
   };
