@@ -4,9 +4,12 @@
 
 use serde_json::{Map, Value};
 
+use crate::config_schema::is_pool_name;
+use crate::names::{MAX_NAME_BYTES, is_file_name, is_stored_name};
 use crate::resolve::conditions::{is_duration, shape_value};
 use crate::resolve::flatten::OVERRIDABLE_CATEGORIES;
 use crate::sanitise::is_js_space;
+use crate::statusline_settings::check_layer_places;
 
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
@@ -180,7 +183,7 @@ fn record(value: &Value, key: fn(&str) -> bool, member: Parser) -> Parsed {
 }
 
 /// The first option that accepts the value; failing that, the issues of the one option that did not abort, and an aborting issue at the union itself when there is no such option or more than one.
-fn union(value: &Value, options: &[Parser]) -> Parsed {
+fn union(value: &Value, options: &[&dyn Fn(&Value) -> Parsed]) -> Parsed {
     let mut open = Vec::new();
     for option in options {
         match option(value) {
@@ -255,13 +258,13 @@ fn predicate_tree(value: &Value) -> Parsed {
 ///
 /// The issues found in the value, as the `WhenSchema` schema reports them.
 pub fn parse_when(value: &Value) -> Parsed {
-    union(value, &[when_object, predicate_tree])
+    union(value, &[&when_object, &predicate_tree])
 }
 
 fn entry_value(value: &Value) -> Parsed {
     union(
         value,
-        &[boolean, |value| {
+        &[&boolean, &|value| {
             strict_object(
                 value,
                 &[required("value", boolean), required("when", parse_when)],
@@ -310,6 +313,373 @@ pub fn parse_category_map(value: &Value) -> Parsed {
         expanded.insert(name.clone(), flag.clone());
     }
     Ok(Value::Object(expanded))
+}
+
+/// The wrong-type issue of a value that must be `null`.
+fn null_only(value: &Value) -> Parsed {
+    if value.is_null() {
+        Ok(Value::Null)
+    } else {
+        Err(aborting())
+    }
+}
+
+/// The parser's value or `null`, as a union of the two.
+fn nullable(value: &Value, parse: &dyn Fn(&Value) -> Parsed) -> Parsed {
+    union(value, &[parse, &null_only])
+}
+
+/// A list whose members all parse, with at least `least` of them: too few is a failed check on the list itself.
+fn list(value: &Value, least: usize, member: &dyn Fn(&Value) -> Parsed) -> Parsed {
+    let Some(items) = value.as_array() else {
+        return Err(aborting());
+    };
+    let mut issues = Vec::new();
+    let mut parsed = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        match member(item) {
+            Ok(value) => parsed.push(value),
+            Err(found) => issues.extend(within(&index.to_string(), found)),
+        }
+    }
+    if items.len() < least {
+        issues.push(Issue {
+            path: Vec::new(),
+            aborts: false,
+        });
+    }
+    if issues.is_empty() {
+        Ok(Value::Array(parsed))
+    } else {
+        Err(issues)
+    }
+}
+
+/// A list of exactly two members that parse: any other length is an issue on the list itself, and the members that are there are still held to the parser.
+fn pair(value: &Value, member: &dyn Fn(&Value) -> Parsed) -> Parsed {
+    let Some(items) = value.as_array() else {
+        return Err(aborting());
+    };
+    let mut issues = Vec::new();
+    let mut parsed = Vec::new();
+    for (index, item) in items.iter().take(2).enumerate() {
+        match member(item) {
+            Ok(value) => parsed.push(value),
+            Err(found) => issues.extend(within(&index.to_string(), found)),
+        }
+    }
+    if items.len() != 2 {
+        issues.push(Issue {
+            path: Vec::new(),
+            aborts: true,
+        });
+    }
+    if issues.is_empty() {
+        Ok(Value::Array(parsed))
+    } else {
+        Err(issues)
+    }
+}
+
+fn one_of(value: &Value, names: &'static [&'static str]) -> Parsed {
+    match value.as_str() {
+        Some(name) if names.contains(&name) => Ok(value.clone()),
+        _ => Err(aborting()),
+    }
+}
+
+/// A number above zero: a number that is not one is the wrong type, and one at or below zero fails a check.
+fn positive_number(value: &Value) -> Parsed {
+    match value.as_f64() {
+        None => Err(aborting()),
+        Some(number) if number > 0.0 => Ok(value.clone()),
+        Some(_) => Err(failed_check()),
+    }
+}
+
+const SELECTION_MODES: &[&str] = &[
+    "ordered",
+    "most-allowance",
+    "soonest-reset",
+    "spread",
+    "adaptive",
+    "lowest-latency",
+    "highest-success",
+    "cheapest",
+];
+
+fn selection_mode(value: &Value) -> Parsed {
+    one_of(value, SELECTION_MODES)
+}
+
+fn virtual_model(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            required("mode", selection_mode),
+            required("members", |value| list(value, 1, &non_empty_text)),
+        ],
+    )
+}
+
+fn model_prices(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            required("input", positive_number),
+            required("output", positive_number),
+        ],
+    )
+}
+
+fn family_settings(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            optional("names", |value| list(value, 0, &non_empty_text)),
+            optional("mode", selection_mode),
+            optional("context", positive_integer),
+            optional("vision", boolean),
+            optional("tools", boolean),
+            optional("thinking", boolean),
+        ],
+    )
+}
+
+fn tier(value: &Value) -> Parsed {
+    nullable(value, &non_empty_text)
+}
+
+fn models_layer(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            optional("pickerLabelSpaces", boolean),
+            optional("virtual", |value| {
+                record(
+                    value,
+                    |key| !key.is_empty(),
+                    |member| nullable(member, &virtual_model),
+                )
+            }),
+            optional("tiers", |value| {
+                strict_object(
+                    value,
+                    &[
+                        optional("fable", tier),
+                        optional("opus", tier),
+                        optional("sonnet", tier),
+                        optional("haiku", tier),
+                    ],
+                )
+            }),
+            optional("prices", |value| {
+                record(
+                    value,
+                    |key| !key.is_empty(),
+                    |member| nullable(member, &model_prices),
+                )
+            }),
+            optional("hide", |value| list(value, 0, &non_empty_text)),
+            optional("show", |value| list(value, 0, &non_empty_text)),
+            optional("same", |value| {
+                list(value, 0, &|group| list(group, 2, &non_empty_text))
+            }),
+            optional("distinct", |value| {
+                list(value, 0, &|group| pair(group, &non_empty_text))
+            }),
+            optional("families", |value| {
+                record(
+                    value,
+                    |key| !key.is_empty(),
+                    |member| nullable(member, &family_settings),
+                )
+            }),
+        ],
+    )
+}
+
+fn is_stored_name_text(name: &str) -> bool {
+    !name.is_empty() && name.encode_utf16().count() <= MAX_NAME_BYTES && is_stored_name(name)
+}
+
+fn is_file_name_text(name: &str) -> bool {
+    !name.is_empty() && is_file_name(name)
+}
+
+fn is_identity_selector(selector: &str) -> bool {
+    !selector.is_empty()
+        && selector
+            .strip_prefix("pool:")
+            .map_or_else(|| is_file_name(selector), is_pool_name)
+}
+
+fn stored_name(value: &Value) -> Parsed {
+    text_where(value, is_stored_name_text)
+}
+
+fn file_name(value: &Value) -> Parsed {
+    text_where(value, is_file_name_text)
+}
+
+fn identity_selector(value: &Value) -> Parsed {
+    text_where(value, is_identity_selector)
+}
+
+fn claude_version(value: &Value) -> Parsed {
+    text_where(value, |version| {
+        !version.is_empty()
+            && version
+                .split('.')
+                .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+    })
+}
+
+fn proxy_bypass(value: &Value) -> Parsed {
+    list(value, 0, &|entry| {
+        text_where(entry, |host| {
+            crate::proxy_bypass::proxy_bypass_syntax_problem(host).is_none()
+        })
+    })
+}
+
+/// The statusline's settings for one layer: each place the layer check found a problem is an issue at that place.
+fn statusline_layer(value: &Value) -> Parsed {
+    check_layer_places(value).map_err(|places| {
+        places
+            .into_iter()
+            .map(|path| Issue { path, aborts: true })
+            .collect()
+    })
+}
+
+macro_rules! launch_parser {
+    ($name:ident, $provider:ident) => {
+        fn $name(value: &Value) -> Parsed {
+            strict_object(
+                value,
+                &[
+                    optional("skipPermissions", boolean),
+                    optional("remoteControl", boolean),
+                    optional("provider", $provider),
+                    optional("headroom", boolean),
+                    optional("trackUsage", boolean),
+                    optional("claudeVersion", claude_version),
+                    optional("delay", duration),
+                    optional("pause", boolean),
+                    optional("explain", boolean),
+                    optional("proxyBypass", proxy_bypass),
+                    optional("statusline", statusline_layer),
+                ],
+            )
+        }
+    };
+}
+
+launch_parser!(launch_of_stored, stored_name);
+launch_parser!(launch_of_file, file_name);
+
+fn category_map_member(value: &Value) -> Parsed {
+    parse_category_map(value)
+}
+
+fn names_of_stored(value: &Value) -> Parsed {
+    list(value, 0, &stored_name)
+}
+
+fn names_of_file(value: &Value) -> Parsed {
+    list(value, 0, &file_name)
+}
+
+/// The members every configuration source shares, with the check each source gives its `extends` and `launch`.
+fn source_members(extends: Parser, launch: Parser, describes: bool) -> Vec<Member> {
+    let mut members = vec![optional("$schema", text)];
+    if describes {
+        members.push(optional("description", text));
+    }
+    members.extend([
+        optional("extends", extends),
+        optional("categories", category_map_member),
+        optional("entries", parse_entries),
+        optional("launch", launch),
+        optional("models", models_layer),
+    ]);
+    members
+}
+
+/// A configuration profile.
+///
+/// # Errors
+///
+/// The issues found in the value, as the `ConfigProfileSchema` schema reports them.
+pub fn parse_config_profile(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &source_members(names_of_stored, launch_of_stored, true),
+    )
+}
+
+fn directory_rule(value: &Value) -> Parsed {
+    let mut members = source_members(names_of_stored, launch_of_stored, false);
+    members.extend([
+        required("path", non_empty_text),
+        optional("configProfile", stored_name),
+        optional("identity", identity_selector),
+        optional("when", parse_when),
+    ]);
+    strict_object(value, &members)
+}
+
+/// The directory rules file.
+///
+/// # Errors
+///
+/// The issues found in the value, as the `DirectoryRulesSchema` schema reports them.
+pub fn parse_directory_rules(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            optional("$schema", text),
+            required("rules", |value| list(value, 0, &directory_rule)),
+        ],
+    )
+}
+
+/// A project's portable configuration file: a profile that names files and not stored names, and cannot set the statusline's extra command, which runs a program and so only one's own files may set.
+///
+/// # Errors
+///
+/// The issues found in the value, as the `PortableConfigSchema` schema reports them.
+pub fn parse_portable_config(value: &Value) -> Parsed {
+    let mut members = source_members(names_of_file, launch_of_file, false);
+    members.extend([
+        optional("configProfile", file_name),
+        optional("identity", identity_selector),
+        optional("when", parse_when),
+    ]);
+    let parsed = strict_object(value, &members);
+    let runs_a_program = value
+        .get("launch")
+        .and_then(|launch| launch.get("statusline"))
+        .and_then(|statusline| statusline.get("extra"))
+        .is_some();
+    match parsed {
+        Ok(_) if runs_a_program => Err(vec![extra_command_issue()]),
+        Err(mut issues) if runs_a_program && issues.iter().all(|issue| !issue.aborts) => {
+            issues.push(extra_command_issue());
+            Err(issues)
+        }
+        other => other,
+    }
+}
+
+fn extra_command_issue() -> Issue {
+    Issue {
+        path: ["launch", "statusline", "extra"]
+            .map(str::to_owned)
+            .to_vec(),
+        aborts: false,
+    }
 }
 
 /// A parse as the corpus records it: `{ok: true, data}`, or `{ok: false, paths}` with each distinct path once, its keys joined by dots, in the order of UTF-16 code units.

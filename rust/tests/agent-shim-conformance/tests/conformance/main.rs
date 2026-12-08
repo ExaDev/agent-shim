@@ -256,6 +256,9 @@ fn registered(name: &str) -> bool {
             | "CategoryMapSchema.parse"
             | "CategoryMapSchema.parseResult"
             | "EntriesSchema.parseResult"
+            | "ConfigProfileSchema.parseResult"
+            | "DirectoryRulesSchema.parseResult"
+            | "PortableConfigSchema.parseResult"
             | "EntriesSchema.accepts"
             | "ConfigProfileSchema.accepts"
             | "DirectoryRulesSchema.accepts"
@@ -1618,6 +1621,15 @@ let policy =
         )),
         "EntriesSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
             agent_shim_core::config_parse::parse_entries(args.first()?),
+        )),
+        "ConfigProfileSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
+            agent_shim_core::config_parse::parse_config_profile(args.first()?),
+        )),
+        "DirectoryRulesSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
+            agent_shim_core::config_parse::parse_directory_rules(args.first()?),
+        )),
+        "PortableConfigSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
+            agent_shim_core::config_parse::parse_portable_config(args.first()?),
         )),
         "EntriesSchema.accepts" => Some(json!(agent_shim_core::config_schema::entries_accepted(
             args.first()?

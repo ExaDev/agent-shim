@@ -49,11 +49,7 @@
     "function/config-schema.json": {
       "cases": 6,
       "skip": {
-        "rust": [
-          "config-schema.parse-results.configprofile",
-          "config-schema.parse-results.directoryrules",
-          "config-schema.parse-results.portableconfig"
-        ],
+        "rust": [],
         "ts": []
       }
     },

@@ -415,6 +415,45 @@ pub fn check_layer(settings: &Value) -> Result<Value, SettingsError> {
     Ok(checked)
 }
 
+/// The keys, from the layer's root, a problem of `check_layer` is about: its text starts with where it is (`settings.bar.width`, `settings.layout.header[2]`), and the layer itself is `settings`.
+fn problem_path(problem: &str) -> Vec<String> {
+    let place = problem.split_once(": ").map_or(problem, |(place, _)| place);
+    let mut keys = Vec::new();
+    let mut current = String::new();
+    let mut inside = false;
+    for character in place.chars() {
+        match character {
+            '.' | '[' if !inside => {
+                if !current.is_empty() {
+                    keys.push(std::mem::take(&mut current));
+                }
+                inside = character == '[';
+            }
+            ']' if inside => {
+                keys.push(std::mem::take(&mut current));
+                inside = false;
+            }
+            other => current.push(other),
+        }
+    }
+    if !current.is_empty() {
+        keys.push(current);
+    }
+    keys.into_iter().skip(1).collect()
+}
+
+/// The settings of one layer, checked as `check_layer` does, or the keys from the layer's root of each place a problem was found.
+pub fn check_layer_places(settings: &Value) -> Result<Value, Vec<Vec<String>>> {
+    match check_layer(settings) {
+        Ok(checked) => Ok(checked),
+        Err(SettingsError::Invalid(problems)) => Err(problems
+            .iter()
+            .map(|problem| problem_path(problem))
+            .collect()),
+        Err(SettingsError::Range(_)) => Err(vec![Vec::new()]),
+    }
+}
+
 /// The numbers a threshold message names, written as JavaScript writes a whole number.
 fn written(value: &Value) -> String {
     value

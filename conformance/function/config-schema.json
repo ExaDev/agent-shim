@@ -4242,8 +4242,6 @@
       "from": "recorded: src/config/schema.ts (the value a configuration shape returns for a document it accepts and changes (a default added, a key dropped), and the paths it refuses a document at)",
       "id": "config-schema.parse-results.configprofile",
       "kind": "function",
-      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
@@ -5728,8 +5726,6 @@
       "from": "recorded: src/config/schema.ts (the value a configuration shape returns for a document it accepts and changes (a default added, a key dropped), and the paths it refuses a document at)",
       "id": "config-schema.parse-results.directoryrules",
       "kind": "function",
-      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
@@ -6419,8 +6415,6 @@
       "from": "recorded: src/config/schema.ts (the value a configuration shape returns for a document it accepts and changes (a default added, a key dropped), and the paths it refuses a document at)",
       "id": "config-schema.parse-results.portableconfig",
       "kind": "function",
-      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
