@@ -1,3 +1,9 @@
+## [15.0.10](https://github.com/ExaDev/agent-shim/compare/v15.0.9...v15.0.10) (2026-12-08)
+
+### Code Refactoring
+
+* take the category classifier from the Rust crate ([10b6f61](https://github.com/ExaDev/agent-shim/commit/10b6f61d294abe19b82b0faf13c89aef45cca648))
+
 ## [15.0.9](https://github.com/ExaDev/agent-shim/compare/v15.0.8...v15.0.9) (2026-12-08)
 
 ### Bug Fixes
