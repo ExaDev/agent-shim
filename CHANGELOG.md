@@ -1,3 +1,14 @@
+## [15.2.0](https://github.com/ExaDev/agent-shim/compare/v15.1.0...v15.2.0) (2026-12-08)
+
+### Features
+
+* parse identities and credentials in Rust with the paths Zod refuses them at ([d39a340](https://github.com/ExaDev/agent-shim/commit/d39a3403ee9863dcae1ae51349f9e4e09557b7cd)), references [#850](https://github.com/ExaDev/agent-shim/issues/850)
+* parse profiles, directory rules and project files in Rust with the paths Zod refuses them at ([034f343](https://github.com/ExaDev/agent-shim/commit/034f34321a1f254af49f1dfee0a1cf82b8197ee4)), references [#850](https://github.com/ExaDev/agent-shim/issues/850)
+
+### Tests
+
+* record where the composite configuration schemas refuse a document ([e9cd59c](https://github.com/ExaDev/agent-shim/commit/e9cd59cd9f5c3a52199048229b62950546f157a5)), references [#850](https://github.com/ExaDev/agent-shim/issues/850)
+
 ## [15.1.0](https://github.com/ExaDev/agent-shim/compare/v15.0.10...v15.1.0) (2026-12-08)
 
 ### Features
