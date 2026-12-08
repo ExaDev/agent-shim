@@ -40,9 +40,7 @@
     "function/config-schema-global.json": {
       "cases": 3,
       "skip": {
-        "rust": [
-          "config-schema.parse-results.globalconfig"
-        ],
+        "rust": [],
         "ts": []
       }
     },

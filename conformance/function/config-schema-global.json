@@ -7202,8 +7202,6 @@
       "from": "recorded: src/config/schema.ts (the value the global configuration and the identity shapes return for a document they accept and change, and the paths they refuse a document at)",
       "id": "config-schema.parse-results.globalconfig",
       "kind": "function",
-      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
-      "skip": "rust",
       "steps": [
         {
           "args": [

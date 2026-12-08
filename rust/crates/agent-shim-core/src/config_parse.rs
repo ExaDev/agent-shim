@@ -966,6 +966,289 @@ pub fn parse_identity(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed 
     Ok(Value::Object(identity))
 }
 
+/// The parse of a value, then the rules the schema adds beside its shape: they run only when the shape was not refused outright, as a Zod check does, and each rule that is broken is an issue of its own that does not abort.
+fn refine(parsed: Parsed, broken: impl FnOnce() -> Vec<Vec<&'static str>>) -> Parsed {
+    let rule_issues = |found: Vec<Vec<&'static str>>| -> Vec<Issue> {
+        found
+            .into_iter()
+            .map(|path| Issue {
+                path: path.into_iter().map(str::to_owned).collect(),
+                aborts: false,
+            })
+            .collect()
+    };
+    match parsed {
+        Ok(value) => {
+            let found = rule_issues(broken());
+            if found.is_empty() {
+                Ok(value)
+            } else {
+                Err(found)
+            }
+        }
+        Err(mut issues) if issues.iter().all(|issue| !issue.aborts) => {
+            issues.extend(rule_issues(broken()));
+            Err(issues)
+        }
+        other => other,
+    }
+}
+
+/// Whether the member of the object is the boolean `true`.
+fn is_on(value: &Value, name: &str) -> bool {
+    value.get(name).and_then(Value::as_bool) == Some(true)
+}
+
+fn pool_member(value: &Value) -> Parsed {
+    union(
+        value,
+        &[&identity_selector, &|value| {
+            strict_object(
+                value,
+                &[
+                    required("identity", &identity_selector),
+                    required("when", &parse_when),
+                ],
+            )
+        }],
+    )
+}
+
+fn pool_identities(value: &Value) -> Parsed {
+    let parsed = list(value, 1, &pool_member);
+    let names: Vec<&str> = value
+        .as_array()
+        .map(|members| {
+            members
+                .iter()
+                .filter_map(|entry| {
+                    entry
+                        .as_str()
+                        .or_else(|| entry.get("identity").and_then(Value::as_str))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let repeats = names
+        .iter()
+        .enumerate()
+        .any(|(at, name)| names[..at].contains(name));
+    match parsed {
+        Ok(_) if repeats => Err(failed_check()),
+        Err(mut issues) if repeats && issues.iter().all(|issue| !issue.aborts) => {
+            issues.extend(failed_check());
+            Err(issues)
+        }
+        other => other,
+    }
+}
+
+fn whole_percent(value: &Value) -> Parsed {
+    match positive_integer(value) {
+        Ok(_) if value.as_f64().is_some_and(|number| number <= 100.0) => Ok(value.clone()),
+        Ok(_) => Err(failed_check()),
+        other => other,
+    }
+}
+
+fn pool(value: &Value) -> Parsed {
+    let parsed = strict_object(
+        value,
+        &[
+            required("identities", &pool_identities),
+            optional("preference", &|preference| {
+                one_of(preference, &["score", "listed"])
+            }),
+            optional("resumeOnLimit", &boolean),
+            optional("compactBeforeLimit", &boolean),
+            optional("compactAtUtilisation", &whole_percent),
+        ],
+    );
+    refine(parsed, || {
+        let mut broken = Vec::new();
+        if is_on(value, "compactBeforeLimit") && !is_on(value, "resumeOnLimit") {
+            broken.push(vec!["compactBeforeLimit"]);
+        }
+        if value.get("compactAtUtilisation").is_some() && !is_on(value, "compactBeforeLimit") {
+            broken.push(vec!["compactAtUtilisation"]);
+        }
+        broken
+    })
+}
+
+fn duration_text(value: &Value) -> Parsed {
+    duration(value)
+}
+
+fn job(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
+    strict_object(
+        value,
+        &[
+            required("target", &|target| {
+                union(
+                    target,
+                    &[
+                        &|target| {
+                            strict_object(target, &[required("identity", &identity_selector)])
+                        },
+                        &|target| {
+                            strict_object(
+                                target,
+                                &[required("pool", &|name| text_where(name, is_pool_name))],
+                            )
+                        },
+                    ],
+                )
+            }),
+            required("trigger", &|trigger| {
+                union(
+                    trigger,
+                    &[
+                        &|trigger| {
+                            strict_object(
+                                trigger,
+                                &[required("at", &|at| anchors(at, is_time_zone))],
+                            )
+                        },
+                        &|trigger| {
+                            strict_object(
+                                trigger,
+                                &[
+                                    required("beforeReset", &|window| {
+                                        one_of(window, &["fiveHour", "sevenDay"])
+                                    }),
+                                    required("lead", &duration_text),
+                                ],
+                            )
+                        },
+                    ],
+                )
+            }),
+            required("prompt", &non_empty_text),
+            required("cwd", &non_empty_text),
+            required("timeout", &duration_text),
+            optional("model", &non_empty_text),
+            optional("allowedTools", &|tools| list(tools, 1, &non_empty_text)),
+        ],
+    )
+}
+
+/// The ratio of the original size a compression aims for: above zero and at most one.
+fn target_ratio(value: &Value) -> Parsed {
+    match value.as_f64() {
+        None => Err(aborting()),
+        Some(ratio) if ratio > 0.0 && ratio <= 1.0 => Ok(value.clone()),
+        Some(_) => Err(failed_check()),
+    }
+}
+
+fn headroom_global(value: &Value) -> Parsed {
+    let parsed = strict_object(
+        value,
+        &[
+            optional("source", &non_empty_text),
+            optional("idleShutdownMinutes", &positive_integer),
+            optional("mode", &|mode| one_of(mode, &["cache", "token"])),
+            optional("targetRatio", &target_ratio),
+            optional("ccr", &|mode| {
+                one_of(mode, &["default", "lossless", "none"])
+            }),
+            optional("rolloutChannel", &|channel| {
+                one_of(channel, &["beta", "canary", "dev"])
+            }),
+            optional("interceptToolResults", &boolean),
+            optional("readMaturation", &boolean),
+        ],
+    );
+    refine(parsed, || {
+        let channel = value
+            .get("rolloutChannel")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let mut broken = Vec::new();
+        if is_on(value, "interceptToolResults") && !["canary", "dev"].contains(&channel) {
+            broken.push(vec!["interceptToolResults"]);
+        }
+        if is_on(value, "readMaturation") && !["beta", "dev"].contains(&channel) {
+            broken.push(vec!["readMaturation"]);
+        }
+        broken
+    })
+}
+
+fn models_config(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            optional("pickerLabelSpaces", &boolean),
+            optional("virtual", &|value| {
+                record(value, |key| !key.is_empty(), &virtual_model)
+            }),
+            optional("tiers", &|value| {
+                strict_object(
+                    value,
+                    &[
+                        optional("fable", &non_empty_text),
+                        optional("opus", &non_empty_text),
+                        optional("sonnet", &non_empty_text),
+                        optional("haiku", &non_empty_text),
+                    ],
+                )
+            }),
+            optional("prices", &|value| {
+                record(value, |key| !key.is_empty(), &model_prices)
+            }),
+            optional("hide", &|value| list(value, 0, &non_empty_text)),
+            optional("show", &|value| list(value, 0, &non_empty_text)),
+            optional("same", &|value| {
+                list(value, 0, &|group| list(group, 2, &non_empty_text))
+            }),
+            optional("distinct", &|value| {
+                list(value, 0, &|group| pair(group, &non_empty_text))
+            }),
+            optional("families", &|value| {
+                record(value, |key| !key.is_empty(), &family_settings)
+            }),
+        ],
+    )
+}
+
+/// The global configuration file.
+///
+/// # Errors
+///
+/// The issues found in the value, as the `GlobalConfigSchema` schema reports them.
+pub fn parse_global_config(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
+    strict_object(
+        value,
+        &[
+            optional("$schema", &text),
+            optional("defaultConfigProfile", &stored_name),
+            optional("walkUpLimit", &non_empty_text),
+            optional("categories", &category_map_member),
+            optional("entries", &parse_entries),
+            optional("launch", &launch_of_stored),
+            optional("headroom", &headroom_global),
+            optional("frontdoor", &|value| {
+                strict_object(value, &[optional("idleShutdownMinutes", &positive_integer)])
+            }),
+            optional("update", &|value| {
+                strict_object(
+                    value,
+                    &[optional("mode", &|mode| {
+                        one_of(mode, &["off", "notify", "auto"])
+                    })],
+                )
+            }),
+            optional("pools", &|value| record(value, is_pool_name, &pool)),
+            optional("models", &models_config),
+            optional("jobs", &|value| {
+                record(value, is_pool_name, &|entry| job(entry, is_time_zone))
+            }),
+        ],
+    )
+}
+
 /// A parse as the corpus records it: `{ok: true, data}`, or `{ok: false, paths}` with each distinct path once, its keys joined by dots, in the order of UTF-16 code units.
 #[must_use]
 pub fn parse_result_json(parsed: Parsed) -> Value {
