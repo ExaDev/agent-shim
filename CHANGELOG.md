@@ -1,3 +1,13 @@
+## [15.1.0](https://github.com/ExaDev/agent-shim/compare/v15.0.10...v15.1.0) (2026-12-08)
+
+### Features
+
+* parse entries and category maps in Rust with the paths Zod refuses them at ([3125865](https://github.com/ExaDev/agent-shim/commit/3125865872748b34cab9c3d3d60731bd568590ec)), references [#850](https://github.com/ExaDev/agent-shim/issues/850)
+
+### Tests
+
+* record what the configuration schemas return and where they refuse ([d30a418](https://github.com/ExaDev/agent-shim/commit/d30a418cf4c256acd884cf5f33fb45df36e8d1a3))
+
 ## [15.0.10](https://github.com/ExaDev/agent-shim/compare/v15.0.9...v15.0.10) (2026-12-08)
 
 ### Code Refactoring
