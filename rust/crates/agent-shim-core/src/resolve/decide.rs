@@ -191,6 +191,7 @@ fn context_for(facts: &EntryFacts, fact: Option<&EntryFact>) -> ConditionContext
         branch: facts.branch.clone(),
         branch_detached: facts.branch_detached.unwrap_or(false),
         env: facts.env.clone(),
+        named: Vec::new(),
     }
 }
 

@@ -47,6 +47,99 @@ pub struct ConditionContext {
     pub branch: Option<String>,
     pub branch_detached: bool,
     pub env: Vec<(String, String)>,
+    /// The pool, request and provider facts, by the reference name a condition uses for each: the same namespace serves the cascade, a pool member's policy and a provider's routes. A later entry replaces an earlier one of the same name.
+    pub named: Vec<(String, NamedFact)>,
+}
+
+/// One fact a reference can name, of the kind it computes as.
+#[derive(Clone, Debug, PartialEq)]
+pub enum NamedFact {
+    Number(f64),
+    Text(String),
+    Boolean(bool),
+}
+
+const WINDOWS: [&str; 3] = ["fiveHour", "sevenDay", "extraUsage"];
+const WINDOW_FACTS: [&str; 3] = ["remaining", "utilization", "hoursUntilReset"];
+
+/// The reference names one set of windows answers under `prefix` (`quota`, or `provider.<name>`): `<window>.remaining`, `.utilization` and `.hoursUntilReset` for each window present, a fact left out when it is not a number.
+fn window_facts(prefix: &str, windows: &Value, into: &mut Vec<(String, NamedFact)>) {
+    for window in WINDOWS {
+        let Some(facts) = windows.get(window).filter(|facts| facts.is_object()) else {
+            continue;
+        };
+        for fact in WINDOW_FACTS {
+            if let Some(number) = facts.get(fact).and_then(Value::as_f64) {
+                into.push((
+                    format!("{prefix}.{window}.{fact}"),
+                    NamedFact::Number(number),
+                ));
+            }
+        }
+    }
+}
+
+impl ConditionContext {
+    /// The context a JSON object gives, in the shape the TypeScript evaluator reads: `{ nowMs, env, fact?, branch?, branchDetached?, pool?, request?, providerQuota? }`. None when `nowMs` or `env` is missing or of the wrong kind.
+    pub fn from_json(given: &Value) -> Option<Self> {
+        let fact = given.get("fact");
+        let mut named = Vec::new();
+        if let Some(pool) = given.get("pool").filter(|pool| pool.is_object()) {
+            window_facts("quota", pool, &mut named);
+            for (key, name) in [
+                ("burnPerHour", "quota.burnPerHour"),
+                ("lastPickHoursAgo", "session.lastPickHoursAgo"),
+            ] {
+                if let Some(number) = pool.get(key).and_then(Value::as_f64) {
+                    named.push((name.to_owned(), NamedFact::Number(number)));
+                }
+            }
+            if let Some(flag) = pool.get("resuming").and_then(Value::as_bool) {
+                named.push(("session.resuming".to_owned(), NamedFact::Boolean(flag)));
+            }
+        }
+        if let Some(request) = given.get("request").filter(|request| request.is_object()) {
+            if let Some(model) = request.get("model").and_then(Value::as_str) {
+                named.push((
+                    "request.model".to_owned(),
+                    NamedFact::Text(model.to_owned()),
+                ));
+            }
+            for key in ["hasImage", "toolsPresent", "thinking", "isCountTokens"] {
+                if let Some(flag) = request.get(key).and_then(Value::as_bool) {
+                    named.push((format!("request.{key}"), NamedFact::Boolean(flag)));
+                }
+            }
+            if let Some(number) = request.get("maxTokens").and_then(Value::as_f64) {
+                named.push(("request.maxTokens".to_owned(), NamedFact::Number(number)));
+            }
+        }
+        if let Some(providers) = given.get("providerQuota").and_then(Value::as_object) {
+            for (name, windows) in providers {
+                window_facts(&format!("provider.{name}"), windows, &mut named);
+            }
+        }
+        Some(Self {
+            now_ms: given.get("nowMs")?.as_f64()?,
+            latest_mtime_ms: fact.and_then(|fact| fact.get("latestMtimeMs")?.as_f64()),
+            total_size_bytes: fact.and_then(|fact| fact.get("totalSizeBytes")?.as_f64()),
+            branch: given
+                .get("branch")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            branch_detached: given
+                .get("branchDetached")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            env: given
+                .get("env")?
+                .as_object()?
+                .iter()
+                .filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned())))
+                .collect(),
+            named,
+        })
+    }
 }
 
 /// The result of evaluating one `when`.
@@ -109,12 +202,32 @@ impl SyncResolvers<()> for Facts<'_> {
             "repo.detached" => Some(ComputedValue::Boolean {
                 value: context.branch_detached,
             }),
-            other => other
-                .strip_prefix("env.")
-                .and_then(|name| context.env.iter().find(|(known, _)| known == name))
-                .map(|(_, value)| ComputedValue::Text {
-                    value: value.clone(),
-                }),
+            other => match other.strip_prefix("env.") {
+                Some(name) => {
+                    context
+                        .env
+                        .iter()
+                        .find(|(known, _)| known == name)
+                        .map(|(_, value)| ComputedValue::Text {
+                            value: value.clone(),
+                        })
+                }
+                None => context
+                    .named
+                    .iter()
+                    .rev()
+                    .find(|(known, _)| known == other)
+                    .map(|(_, fact)| match fact {
+                        NamedFact::Number(value) => ComputedValue::Number {
+                            value: *value,
+                            unit: None,
+                        },
+                        NamedFact::Text(value) => ComputedValue::Text {
+                            value: value.clone(),
+                        },
+                        NamedFact::Boolean(value) => ComputedValue::Boolean { value: *value },
+                    }),
+            },
         };
         Ok(found.map_or(
             Resolution::Absent {

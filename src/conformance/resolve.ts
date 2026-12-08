@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import categoriesDefaultJson from "../config/categories.default.json";
 import { CategoryClassificationSchema, isOverridableCategory, type ConfigProfile, type OverridableCategory, type WhenCondition } from "../config/schema";
-import { evaluateWhen, isDuration, matchBranch, parseDuration, type ConditionContext } from "../resolve/conditions";
+import { evaluateWhen, isDuration, matchBranch, parseDuration, referencesFact, type ConditionContext } from "../resolve/conditions";
 import { lineariseProfile, type ProfileLoader, type ProfileSource } from "../resolve/extends";
 import { flattenLayers } from "../resolve/flatten";
 import { canonicaliseEntryKey, isExactPattern, literalPrefixOf, normaliseRelative, patternCouldReachUnder } from "../resolve/match";
@@ -174,6 +174,7 @@ export const resolveTable: CaseTable = {
   isDuration: (value) => isDuration(text(value)),
   matchBranch: (pattern, branch, detached) => matchBranch(text(pattern), optionalText(branch), detached === true),
   evaluateWhen: (when, context) => evaluateWhen(WhenSchema.parse(when), ContextSchema.parse(context)),
+  referencesFact: (when, key) => referencesFact(WhenSchema.parse(when), text(key)),
   "evaluateWhen.reasonContains": (when, context, fragment) => {
     const result = evaluateWhen(WhenSchema.parse(when), ContextSchema.parse(context));
     return result.status === "indeterminate" && result.reason.includes(text(fragment));

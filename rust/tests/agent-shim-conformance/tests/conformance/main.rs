@@ -1250,20 +1250,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
             args.first()?.as_str()?
         ))),
         "evaluateWhen" | "evaluateWhen.reasonContains" => {
-            let given = args.get(1)?;
-            let fact = given.get("fact");
-            let context = resolve::conditions::ConditionContext {
-                now_ms: given["nowMs"].as_f64()?,
-                latest_mtime_ms: fact.and_then(|fact| fact["latestMtimeMs"].as_f64()),
-                total_size_bytes: fact.and_then(|fact| fact["totalSizeBytes"].as_f64()),
-                branch: given["branch"].as_str().map(str::to_owned),
-                branch_detached: given["branchDetached"].as_bool().unwrap_or(false),
-                env: given["env"]
-                    .as_object()?
-                    .iter()
-                    .filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned())))
-                    .collect(),
-            };
+            let context = resolve::conditions::ConditionContext::from_json(args.get(1)?)?;
             let when = args
                 .first()
                 .filter(|when| !when.get("$undefined").is_some_and(|flag| flag == true));
@@ -1341,20 +1328,7 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                 Ok(flattened) => flattened,
                 Err(error) => return Some(settings_result(Err(error))),
             };
-            let given = args.get(3)?;
-            let fact = given.get("fact");
-            let context = resolve::conditions::ConditionContext {
-                now_ms: given["nowMs"].as_f64()?,
-                latest_mtime_ms: fact.and_then(|fact| fact["latestMtimeMs"].as_f64()),
-                total_size_bytes: fact.and_then(|fact| fact["totalSizeBytes"].as_f64()),
-                branch: given["branch"].as_str().map(str::to_owned),
-                branch_detached: given["branchDetached"].as_bool().unwrap_or(false),
-                env: given["env"]
-                    .as_object()?
-                    .iter()
-                    .filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned())))
-                    .collect(),
-            };
+            let context = resolve::conditions::ConditionContext::from_json(args.get(3)?)?;
             let selection =
                 resolve::decide::select_rule(args.first()?.as_str()?, &flattened, &context);
             let mut result = json!({ "eliminated": selection.eliminated.iter().map(|entry| json!({ "rule": flattened.rules[entry.rule].1.to_json(), "failed": entry.failed })).collect::<Vec<_>>() });

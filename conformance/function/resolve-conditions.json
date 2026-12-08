@@ -1790,6 +1790,1779 @@
           ]
         }
       ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a pool window's utilisation is a fact a condition can compare)",
+      "id": "conditions.pool.window-utilization-holds",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.5
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.5
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a pool window's utilisation failing the comparison is a definite false)",
+      "id": "conditions.pool.window-utilization-fails",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.2
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.2
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (each of the three windows answers remaining, utilisation and hours until reset)",
+      "id": "conditions.pool.every-window-and-fact",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "allOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.sevenDay.remaining",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.2
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.extraUsage.hoursUntilReset",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 10
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.fiveHour.remaining",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.6
+                  }
+                }
+              ]
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "extraUsage": {
+                  "hoursUntilReset": 5,
+                  "remaining": 0.9,
+                  "utilization": 0.1
+                },
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                },
+                "sevenDay": {
+                  "hoursUntilReset": 100,
+                  "remaining": 0.4,
+                  "utilization": 0.6
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "allOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.sevenDay.remaining",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.2
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.extraUsage.hoursUntilReset",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 10
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.fiveHour.remaining",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.6
+                  }
+                }
+              ]
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "extraUsage": {
+                  "hoursUntilReset": 5,
+                  "remaining": 0.9,
+                  "utilization": 0.1
+                },
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                },
+                "sevenDay": {
+                  "hoursUntilReset": 100,
+                  "remaining": 0.4,
+                  "utilization": 0.6
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a window the pool does not have is a missing fact, not a false one)",
+      "id": "conditions.pool.absent-window-is-indeterminate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.5
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "sevenDay": {
+                  "hoursUntilReset": 100,
+                  "remaining": 0.4,
+                  "utilization": 0.6
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": "indeterminate"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.5
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "sevenDay": {
+                  "hoursUntilReset": 100,
+                  "remaining": 0.4,
+                  "utilization": 0.6
+                }
+              }
+            },
+            "quota.fiveHour.utilization"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen.reasonContains"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a condition on pool facts with no pool in the context is undecided)",
+      "id": "conditions.pool.no-pool-is-indeterminate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.5
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000
+            }
+          ],
+          "expect": {
+            "value": "indeterminate"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.5
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000
+            },
+            "quota.fiveHour.utilization"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen.reasonContains"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (the burn rate, the resuming flag and the hours since the last pick are facts of the pool)",
+      "id": "conditions.pool.derived-facts",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "allOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.burnPerHour",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.1
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "session.resuming",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "session.lastPickHoursAgo",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 3
+                  }
+                }
+              ]
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "burnPerHour": 0.05,
+                "lastPickHoursAgo": 4,
+                "resuming": true
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "allOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.burnPerHour",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.1
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "session.resuming",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "session.lastPickHoursAgo",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 3
+                  }
+                }
+              ]
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "burnPerHour": 0.05,
+                "lastPickHoursAgo": 4,
+                "resuming": true
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a derived fact the pool leaves unset is missing)",
+      "id": "conditions.pool.unset-derived-fact-is-indeterminate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.burnPerHour",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.1
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": "indeterminate"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "quota.burnPerHour",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.1
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                }
+              }
+            },
+            "quota.burnPerHour"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen.reasonContains"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (the request's model is a text fact)",
+      "id": "conditions.request.model-equals",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "equals",
+              "right": {
+                "kind": "textLiteral",
+                "value": "claude-opus-4"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "equals",
+              "right": {
+                "kind": "textLiteral",
+                "value": "claude-opus-4"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a model that differs is a definite false)",
+      "id": "conditions.request.model-differs",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "equals",
+              "right": {
+                "kind": "textLiteral",
+                "value": "claude-opus-4"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-haiku-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "equals",
+              "right": {
+                "kind": "textLiteral",
+                "value": "claude-opus-4"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-haiku-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (the image, tools, thinking and count-tokens flags are booleans and the output limit a number)",
+      "id": "conditions.request.flags-and-limit",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "allOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.hasImage",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.toolsPresent",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.thinking",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.isCountTokens",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.maxTokens",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 4096
+                  }
+                }
+              ]
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "hasImage": true,
+                "isCountTokens": true,
+                "maxTokens": 8192,
+                "thinking": true,
+                "toolsPresent": true
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "allOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.hasImage",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.toolsPresent",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.thinking",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.isCountTokens",
+                    "kind": "reference"
+                  },
+                  "op": "eq",
+                  "right": {
+                    "kind": "booleanLiteral",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "request.maxTokens",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 4096
+                  }
+                }
+              ]
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "hasImage": true,
+                "isCountTokens": true,
+                "maxTokens": 8192,
+                "thinking": true,
+                "toolsPresent": true
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a request fact the request does not carry is missing)",
+      "id": "conditions.request.absent-fact-is-indeterminate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "equals",
+              "right": {
+                "kind": "textLiteral",
+                "value": "claude-opus-4"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "hasImage": false
+              }
+            }
+          ],
+          "expect": {
+            "value": "indeterminate"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "equals",
+              "right": {
+                "kind": "textLiteral",
+                "value": "claude-opus-4"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "hasImage": false
+              }
+            },
+            "request.model"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen.reasonContains"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a condition on request facts with no request in the context is undecided)",
+      "id": "conditions.request.no-request-is-indeterminate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "request.hasImage",
+                "kind": "reference"
+              },
+              "op": "eq",
+              "right": {
+                "kind": "booleanLiteral",
+                "value": true
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000
+            }
+          ],
+          "expect": {
+            "value": "indeterminate"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "request.hasImage",
+                "kind": "reference"
+              },
+              "op": "eq",
+              "right": {
+                "kind": "booleanLiteral",
+                "value": true
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000
+            },
+            "request.hasImage"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen.reasonContains"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a provider's window is named by the provider)",
+      "id": "conditions.provider-quota.window-fact",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "provider.fast.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.8
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "providerQuota": {
+                "fast": {
+                  "fiveHour": {
+                    "hoursUntilReset": 1,
+                    "remaining": 0.5,
+                    "utilization": 0.5
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "provider.fast.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.8
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "providerQuota": {
+                "fast": {
+                  "fiveHour": {
+                    "hoursUntilReset": 1,
+                    "remaining": 0.5,
+                    "utilization": 0.5
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a provider whose name holds a dot is still found by its whole name)",
+      "id": "conditions.provider-quota.provider-name-with-dots",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "provider.a.b.sevenDay.remaining",
+                "kind": "reference"
+              },
+              "op": "gte",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.3
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "providerQuota": {
+                "a.b": {
+                  "sevenDay": {
+                    "hoursUntilReset": 50,
+                    "remaining": 0.4,
+                    "utilization": 0.6
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "provider.a.b.sevenDay.remaining",
+                "kind": "reference"
+              },
+              "op": "gte",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.3
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "providerQuota": {
+                "a.b": {
+                  "sevenDay": {
+                    "hoursUntilReset": 50,
+                    "remaining": 0.4,
+                    "utilization": 0.6
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a provider the usage snapshot does not hold is missing)",
+      "id": "conditions.provider-quota.absent-provider-is-indeterminate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "provider.slow.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.8
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "providerQuota": {
+                "fast": {
+                  "fiveHour": {
+                    "hoursUntilReset": 1,
+                    "remaining": 0.5,
+                    "utilization": 0.5
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": "indeterminate"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "provider.slow.fiveHour.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.8
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "providerQuota": {
+                "fast": {
+                  "fiveHour": {
+                    "hoursUntilReset": 1,
+                    "remaining": 0.5,
+                    "utilization": 0.5
+                  }
+                }
+              }
+            },
+            "provider.slow.fiveHour.utilization"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen.reasonContains"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a window the provider's snapshot lacks is missing)",
+      "id": "conditions.provider-quota.absent-window-is-indeterminate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "provider.fast.sevenDay.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.8
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "providerQuota": {
+                "fast": {
+                  "fiveHour": {
+                    "hoursUntilReset": 1,
+                    "remaining": 0.5,
+                    "utilization": 0.5
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": "indeterminate"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "compare",
+              "left": {
+                "key": "provider.fast.sevenDay.utilization",
+                "kind": "reference"
+              },
+              "op": "lt",
+              "right": {
+                "kind": "numberLiteral",
+                "value": 0.8
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "providerQuota": {
+                "fast": {
+                  "fiveHour": {
+                    "hoursUntilReset": 1,
+                    "remaining": 0.5,
+                    "utilization": 0.5
+                  }
+                }
+              }
+            },
+            "provider.fast.sevenDay.utilization"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen.reasonContains"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (the three fact families answer in one condition)",
+      "id": "conditions.facts.pool-request-and-provider-together",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "allOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.fiveHour.utilization",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "textCompare",
+                  "left": {
+                    "key": "request.model",
+                    "kind": "reference"
+                  },
+                  "op": "equals",
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "m"
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "provider.p.fiveHour.utilization",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.9
+                  }
+                }
+              ]
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                }
+              },
+              "providerQuota": {
+                "p": {
+                  "fiveHour": {
+                    "hoursUntilReset": 1,
+                    "remaining": 0.2,
+                    "utilization": 0.8
+                  }
+                }
+              },
+              "request": {
+                "model": "m"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "allOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.fiveHour.utilization",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "textCompare",
+                  "left": {
+                    "key": "request.model",
+                    "kind": "reference"
+                  },
+                  "op": "equals",
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "m"
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "provider.p.fiveHour.utilization",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.9
+                  }
+                }
+              ]
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "pool": {
+                "fiveHour": {
+                  "hoursUntilReset": 2,
+                  "remaining": 0.7,
+                  "utilization": 0.3
+                }
+              },
+              "providerQuota": {
+                "p": {
+                  "fiveHour": {
+                    "hoursUntilReset": 1,
+                    "remaining": 0.2,
+                    "utilization": 0.8
+                  }
+                }
+              },
+              "request": {
+                "model": "m"
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a reference nested under any and not is found)",
+      "id": "conditions.references-fact.finds-a-key-anywhere-in-the-tree",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "anyOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.fiveHour.utilization",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "not",
+                  "operand": {
+                    "kind": "textCompare",
+                    "left": {
+                      "key": "request.model",
+                      "kind": "reference"
+                    },
+                    "op": "equals",
+                    "right": {
+                      "kind": "textLiteral",
+                      "value": "m"
+                    }
+                  }
+                }
+              ]
+            },
+            "request.model"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "referencesFact"
+        },
+        {
+          "args": [
+            {
+              "kind": "anyOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.fiveHour.utilization",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "not",
+                  "operand": {
+                    "kind": "textCompare",
+                    "left": {
+                      "key": "request.model",
+                      "kind": "reference"
+                    },
+                    "op": "equals",
+                    "right": {
+                      "kind": "textLiteral",
+                      "value": "m"
+                    }
+                  }
+                }
+              ]
+            },
+            "quota.fiveHour.utilization"
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "referencesFact"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a key no node names is not referenced)",
+      "id": "conditions.references-fact.misses-a-key-the-tree-does-not-name",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "anyOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.fiveHour.utilization",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "not",
+                  "operand": {
+                    "kind": "textCompare",
+                    "left": {
+                      "key": "request.model",
+                      "kind": "reference"
+                    },
+                    "op": "equals",
+                    "right": {
+                      "kind": "textLiteral",
+                      "value": "m"
+                    }
+                  }
+                }
+              ]
+            },
+            "request.hasImage"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "referencesFact"
+        },
+        {
+          "args": [
+            {
+              "kind": "anyOf",
+              "operands": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "key": "quota.fiveHour.utilization",
+                    "kind": "reference"
+                  },
+                  "op": "lt",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "not",
+                  "operand": {
+                    "kind": "textCompare",
+                    "left": {
+                      "key": "request.model",
+                      "kind": "reference"
+                    },
+                    "op": "equals",
+                    "right": {
+                      "kind": "textLiteral",
+                      "value": "m"
+                    }
+                  }
+                }
+              ]
+            },
+            "quota.fiveHour"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "referencesFact"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (the object form reads entry and repository facts, never a named reference)",
+      "id": "conditions.references-fact.object-form-references-nothing",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "branch": "main"
+            },
+            "repo.branch"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "referencesFact"
+        },
+        {
+          "args": [
+            {
+              "newerThan": "1d"
+            },
+            "entry.latestMtimeMs"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "referencesFact"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (no condition names no key)",
+      "id": "conditions.references-fact.no-condition-references-nothing",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            "request.model"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "referencesFact"
+        }
+      ]
     }
   ]
 }

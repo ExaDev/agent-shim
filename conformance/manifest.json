@@ -157,7 +157,7 @@
       }
     },
     "function/resolve-conditions.json": {
-      "cases": 29,
+      "cases": 50,
       "skip": {
         "rust": [],
         "ts": []
