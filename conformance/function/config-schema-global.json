@@ -4304,6 +4304,3139 @@
           "fn": "IdentitySchema.accepts"
         }
       ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the value the global configuration and the identity shapes return for a document they accept and change, and the paths they refuse a document at)",
+      "id": "config-schema.global-and-identity.parse-results",
+      "kind": "function",
+      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            {
+              "defaultConfigProfile": ""
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "defaultConfigProfile"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "walkUpLimit": ""
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "walkUpLimit"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "all": true
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "categories": {
+                  "history": true,
+                  "knowledge": true,
+                  "settings": true
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "provider": "a/b"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch.provider"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "unknown": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "headroom": {
+                "source": ""
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "headroom.source"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "headroom": {
+                "idleShutdownMinutes": 0
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "headroom.idleShutdownMinutes"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "headroom": {
+                "mode": "other"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "headroom.mode"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "headroom": {
+                "targetRatio": 0
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "headroom.targetRatio"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "headroom": {
+                "rolloutChannel": "stable"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "headroom.rolloutChannel"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "headroom": {
+                "interceptToolResults": true
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "headroom.interceptToolResults"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "headroom": {
+                "readMaturation": true
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "headroom.readMaturation"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "headroom": {
+                "extra": 1
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "headroom"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "frontdoor": {
+                "idleShutdownMinutes": -3
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "frontdoor.idleShutdownMinutes"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "update": {
+                "mode": "never"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "update.mode"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "": {
+                  "identities": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools."
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "-x": {
+                  "identities": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools.-x"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "subs": {
+                  "identities": []
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools.subs.identities"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "subs": {
+                  "identities": [
+                    {
+                      "identity": "a"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools.subs.identities.0"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "subs": {
+                  "identities": [
+                    "a",
+                    "b"
+                  ],
+                  "preference": "random"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools.subs.preference"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "subs": {
+                  "compactBeforeLimit": true,
+                  "identities": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools.subs.compactBeforeLimit"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "subs": {
+                  "compactAtUtilisation": 80,
+                  "identities": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools.subs.compactAtUtilisation"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "subs": {
+                  "extra": 1,
+                  "identities": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools.subs"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs."
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "pool": ""
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.target.pool"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "a/b"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.target.identity"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {},
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.target"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "beforeReset": "weekly",
+                    "lead": "10m"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "beforeReset": "sevenDay",
+                    "lead": "10"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger.lead"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": []
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger.at"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.prompt"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.cwd"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.timeout"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "model": "",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.model"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "allowedTools": [],
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.allowedTools"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "allowedTools": [
+                    ""
+                  ],
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.allowedTools.0"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "extra": 1,
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger.at.0.days"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "24:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger.at.0.time"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00",
+                        "timeZone": "Nowhere/Atlantis"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger.at.0.timeZone"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "extra": 1,
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger.at.0"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "virtual": {
+                  "fast": null
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.virtual.fast"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "tiers": {
+                  "opus": null
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.tiers.opus"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "prices": {
+                  "a/b": null
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.prices.a/b"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "families": {
+                  "x": null
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.families.x"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "name": "work"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "allowAmbientCredential": "yes",
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "allowAmbientCredential"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "name"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "agent": "codex",
+              "name": "c"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "agent": "codex",
+                "allowAmbientCredential": false,
+                "name": "c"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "agent": "gemini",
+              "name": "c"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "agent"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  "x"
+                ],
+                [
+                  "name",
+                  "w"
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "$object": [
+                  [
+                    "$schema",
+                    "x"
+                  ],
+                  [
+                    "name",
+                    "w"
+                  ],
+                  [
+                    "allowAmbientCredential",
+                    false
+                  ]
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "label": "Work",
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "label": "Work",
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "label": "",
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "label"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "defaultConfigProfile": "strict",
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "defaultConfigProfile": "strict",
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "defaultConfigProfile": "a/b",
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "defaultConfigProfile"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "name": "w",
+              "provider": "z.ai"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "name": "w",
+                "provider": "z.ai"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "name": "w",
+              "provider": ""
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "provider"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "name": "w",
+              "unknown": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "label": 5,
+              "name": "w",
+              "unknown": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "",
+                "label"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "TOKEN"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "TOKEN"
+                    }
+                  ],
+                  "target": "bearer"
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "TOKEN"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ],
+                "target": "oauthToken"
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "TOKEN"
+                    }
+                  ],
+                  "target": "oauthToken"
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ],
+                "target": "other"
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.target"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": []
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": ""
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.env"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "file": "~/token"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "file": "~/token"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "file": "/etc/token"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "file": "/etc/token"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "file": "token"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.file"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read"
+                    ]
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "command": [
+                        "op",
+                        "read"
+                      ]
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "command": []
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      ""
+                    ]
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.command.0"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "a",
+                      ""
+                    ]
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "command": [
+                        "a",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "a"
+                    ],
+                    "interactive": true,
+                    "timeoutMs": 5000
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "command": [
+                        "a"
+                      ],
+                      "interactive": true,
+                      "timeoutMs": 5000
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "a"
+                    ],
+                    "timeoutMs": 0
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.timeoutMs"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "op": "op://vault/item/field"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "op": "op://vault/item/field"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "op": "vault/item"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.op"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "interactive": true,
+                    "op": "op://"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "interactive": true,
+                      "op": "op://"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "keychain": {
+                      "service": "s"
+                    }
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "keychain": {
+                        "service": "s"
+                      }
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "keychain": {
+                      "account": "a",
+                      "service": "s"
+                    }
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "keychain": {
+                        "account": "a",
+                        "service": "s"
+                      }
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "keychain": {
+                      "service": ""
+                    }
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.keychain.service"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "keychain": {
+                      "extra": 1,
+                      "service": "s"
+                    }
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.keychain"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "keychain": {
+                      "service": "s"
+                    },
+                    "timeoutMs": 100
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "keychain": {
+                        "service": "s"
+                      },
+                      "timeoutMs": 100
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "x"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "literal": "x"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "literal": ""
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.literal"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "A"
+                  },
+                  {
+                    "file": "/b"
+                  },
+                  {
+                    "command": [
+                      "c"
+                    ]
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "A"
+                    },
+                    {
+                      "file": "/b"
+                    },
+                    {
+                      "command": [
+                        "c"
+                      ]
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "cache": {},
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "cache": {},
+                  "sources": [
+                    {
+                      "env": "TOKEN"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "TOKEN"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "cache": {
+                  "ttl": "12"
+                },
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.cache.ttl"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "cache": {
+                  "ttl": "5m"
+                },
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "cache": {
+                    "ttl": "5m"
+                  },
+                  "sources": [
+                    {
+                      "env": "TOKEN"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "cache": {
+                  "ttl": "5s"
+                },
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "cache": {
+                    "ttl": "5s"
+                  },
+                  "sources": [
+                    {
+                      "env": "TOKEN"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "cache": {
+                  "ttl": "5d"
+                },
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "cache": {
+                    "ttl": "5d"
+                  },
+                  "sources": [
+                    {
+                      "env": "TOKEN"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "cache": {
+                  "store": "memory"
+                },
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.cache.store"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "cache": {
+                  "extra": 1
+                },
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.cache"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "extra": 1,
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "artifacts"
+                  ],
+                  "to": "other"
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "grants": [
+                  {
+                    "features": [
+                      "artifacts"
+                    ],
+                    "to": "other"
+                  }
+                ],
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control",
+                    "artifacts",
+                    "connectors",
+                    "server-tools"
+                  ],
+                  "to": "other"
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "grants": [
+                  {
+                    "features": [
+                      "remote-control",
+                      "artifacts",
+                      "connectors",
+                      "server-tools"
+                    ],
+                    "to": "other"
+                  }
+                ],
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "grants"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [],
+                  "to": "other"
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "grants.0.features"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "bogus"
+                  ],
+                  "to": "other"
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "grants.0.features.0"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "artifacts"
+                  ],
+                  "to": ""
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "grants.0.to"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "extra": 1,
+                  "features": [
+                    "artifacts"
+                  ],
+                  "to": "other"
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "grants.0"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "name": "w",
+              "toolLogins": {
+                "design": "lender"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "name": "w",
+                "toolLogins": {
+                  "design": "lender"
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "name": "w",
+              "toolLogins": {
+                "claude-test": "lender",
+                "pages": "lender",
+                "triggers": "lender",
+                "web-fetch": "lender",
+                "web-search": "lender"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "name": "w",
+                "toolLogins": {
+                  "claude-test": "lender",
+                  "pages": "lender",
+                  "triggers": "lender",
+                  "web-fetch": "lender",
+                  "web-search": "lender"
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "name": "w",
+              "toolLogins": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "name": "w",
+                "toolLogins": {}
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "name": "w",
+              "toolLogins": {
+                "other": "lender"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "toolLogins"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "name": "w",
+              "toolLogins": {
+                "design": ""
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "toolLogins.design"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "anchors": [
+                {
+                  "days": [
+                    "mon"
+                  ],
+                  "time": "06:00"
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "anchors": [
+                  {
+                    "days": [
+                      "mon"
+                    ],
+                    "time": "06:00"
+                  }
+                ],
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "anchors": [],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "anchors"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "anchors": [
+                {
+                  "days": [],
+                  "time": "06:00"
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "anchors.0.days"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "anchors": [
+                {
+                  "days": [
+                    "mon"
+                  ],
+                  "time": "06:00",
+                  "timeZone": "Nowhere/Atlantis"
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "anchors.0.timeZone"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "anchors": [
+                {
+                  "days": [
+                    "mon"
+                  ],
+                  "time": "06:00",
+                  "timeZone": "Asia/Tokyo"
+                }
+              ],
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "anchors": [
+                  {
+                    "days": [
+                      "mon"
+                    ],
+                    "time": "06:00",
+                    "timeZone": "Asia/Tokyo"
+                  }
+                ],
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": "all",
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "grants": [
+                  {
+                    "features": [
+                      "remote-control"
+                    ],
+                    "sessions": "all",
+                    "to": "partner"
+                  }
+                ],
+                "name": "work"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": [
+                    "s1",
+                    "s2"
+                  ],
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "grants": [
+                  {
+                    "features": [
+                      "remote-control"
+                    ],
+                    "sessions": [
+                      "s1",
+                      "s2"
+                    ],
+                    "to": "partner"
+                  }
+                ],
+                "name": "work"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": [],
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "grants.0.sessions"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control"
+                  ],
+                  "sessions": [
+                    ""
+                  ],
+                  "to": "partner"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "grants.0.sessions.0"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "grants": [
+                {
+                  "features": [
+                    "remote-control",
+                    "artifacts"
+                  ],
+                  "sessions": [
+                    "a"
+                  ],
+                  "to": "p"
+                },
+                {
+                  "features": [
+                    "connectors"
+                  ],
+                  "to": "q"
+                }
+              ],
+              "name": "work"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "grants": [
+                  {
+                    "features": [
+                      "remote-control",
+                      "artifacts"
+                    ],
+                    "sessions": [
+                      "a"
+                    ],
+                    "to": "p"
+                  },
+                  {
+                    "features": [
+                      "connectors"
+                    ],
+                    "to": "q"
+                  }
+                ],
+                "name": "work"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        }
+      ]
     }
   ]
 }

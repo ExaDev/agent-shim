@@ -81,7 +81,24 @@ function classificationOptionsOf(value: unknown): { readonly defaults: ReturnTyp
   return given.overlay === undefined ? { defaults } : { defaults, overlay: CategoryClassificationOverlaySchema.parse(given.overlay) };
 }
 
+/** What a schema makes of a document, as a case records it: the value it returns, or the paths it refuses it at (each issue's path joined with dots, the root as the empty text, the set sorted), and never an issue's wording. */
+function parseResultOf(schema: { readonly safeParse: (value: unknown) => z.ZodSafeParseResult<unknown> }, value: unknown): unknown {
+  const result = schema.safeParse(value);
+  if (result.success) {
+    const data: unknown = JSON.parse(JSON.stringify(result.data));
+    return { ok: true, data };
+  }
+  return { ok: false, paths: [...new Set(result.error.issues.map((issue) => issue.path.map(String).join(".")))].sort() };
+}
+
 export const configTable: CaseTable = {
+  "CategoryMapSchema.parseResult": (value) => parseResultOf(CategoryMapSchema, value),
+  "EntriesSchema.parseResult": (value) => parseResultOf(EntriesSchema, value),
+  "ConfigProfileSchema.parseResult": (value) => parseResultOf(ConfigProfileSchema, value),
+  "DirectoryRulesSchema.parseResult": (value) => parseResultOf(DirectoryRulesSchema, value),
+  "GlobalConfigSchema.parseResult": (value) => parseResultOf(GlobalConfigSchema, value),
+  "IdentitySchema.parseResult": (value) => parseResultOf(IdentitySchema, value),
+  "PortableConfigSchema.parseResult": (value) => parseResultOf(PortableConfigSchema, value),
   classifyEntries: (names, options) => {
     const result = classifyEntries(z.array(z.string()).parse(names), classificationOptionsOf(options));
     return { classification: [...result.classification], unclassified: result.unclassified };

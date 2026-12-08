@@ -2215,6 +2215,1110 @@
           "fn": "PortableConfigSchema.accepts"
         }
       ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the value a configuration shape returns for a document it accepts and changes (a default added, a key dropped), and the paths it refuses a document at)",
+      "id": "config-schema.parse-results",
+      "kind": "function",
+      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            {
+              "all": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": true,
+                "knowledge": true,
+                "settings": true
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": false,
+                "knowledge": false,
+                "runtime": false,
+                "settings": false
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": true,
+              "runtime": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": true,
+                "knowledge": true,
+                "runtime": true,
+                "settings": true
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": false,
+              "history": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": true,
+                "knowledge": false,
+                "runtime": false,
+                "settings": false
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": "yes"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "all"
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "secret": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "runtime"
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": true,
+              "history": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": false,
+                "knowledge": true,
+                "settings": true
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "skills/x": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "skills/x"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "Knowledge/x": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "Knowledge/x"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge//x": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge//x"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/ x": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/ x"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/x ": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/x "
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/\tx": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/\tx"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "other/x": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "other/x"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/x\ny": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/x\ny"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": "yes"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "newerThan": "1.5d"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when.newerThan"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "maxSizeBytes": 0
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when.maxSizeBytes"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "branch": ""
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when.branch"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "unknown": 1
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "extends": [
+                "../x"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "extends.0"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "extends": "base"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "extends"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "all": true
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "categories": {
+                  "history": true,
+                  "knowledge": true,
+                  "settings": true
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "secret": true
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "categories"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "entries": {
+                "bad": true
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "entries.bad"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "claudeVersion": "latest"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch.claudeVersion"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "delay": "5"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch.delay"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "provider": ""
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch.provider"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "unknown": 1
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "proxyBypass": [
+                  "localhost",
+                  "*.example.com"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch.proxyBypass.1"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "proxyBypass": [
+                  ""
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch.proxyBypass.0"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "statusline": {
+                  "preset": "nope"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch.statusline.preset"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "virtual": {
+                  "fast": {
+                    "members": [
+                      "a"
+                    ],
+                    "mode": "bogus"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.virtual.fast"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "virtual": {
+                  "fast": {
+                    "members": [],
+                    "mode": "ordered"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.virtual.fast.members"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "tiers": {
+                  "other": "x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.tiers"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "prices": {
+                  "a/b": {
+                    "input": 0,
+                    "output": 2
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.prices.a/b.input"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "same": [
+                  [
+                    "a"
+                  ]
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.same.0"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "distinct": [
+                  [
+                    "a"
+                  ]
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.distinct.0"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "families": {
+                  "x": {
+                    "context": 0
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.families.x.context"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "models": {
+                "hide": [
+                  ""
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "models.hide.0"
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "unknown": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ConfigProfileSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "path": ""
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "rules.0.path"
+              ]
+            }
+          },
+          "fn": "DirectoryRulesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "description": "d",
+                  "path": "/w"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "rules.0"
+              ]
+            }
+          },
+          "fn": "DirectoryRulesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "identity": "pool:",
+                  "path": "/w"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "rules.0.identity"
+              ]
+            }
+          },
+          "fn": "DirectoryRulesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "configProfile": "",
+                  "path": "/w"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "rules.0.configProfile"
+              ]
+            }
+          },
+          "fn": "DirectoryRulesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "path": "/w",
+                  "when": {
+                    "key": "now",
+                    "kind": "reference"
+                  }
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "rules.0.when"
+              ]
+            }
+          },
+          "fn": "DirectoryRulesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "rules": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "rules"
+              ]
+            }
+          },
+          "fn": "DirectoryRulesSchema.parseResult"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "DirectoryRulesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "extends": [
+                "../x"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "extends.0"
+              ]
+            }
+          },
+          "fn": "PortableConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "configProfile": "a b"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "configProfile"
+              ]
+            }
+          },
+          "fn": "PortableConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "provider": "a b"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch.provider"
+              ]
+            }
+          },
+          "fn": "PortableConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "launch": {
+                "statusline": {
+                  "extra": {
+                    "command": [
+                      "x"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "launch.statusline.extra"
+              ]
+            }
+          },
+          "fn": "PortableConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "description": "d"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "PortableConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "categories": {
+                "all": true
+              },
+              "entries": {
+                "knowledge/a": true
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "categories": {
+                  "history": true,
+                  "knowledge": true,
+                  "settings": true
+                },
+                "entries": {
+                  "knowledge/a": true
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "PortableConfigSchema.parseResult"
+        }
+      ]
     }
   ]
 }

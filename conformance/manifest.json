@@ -38,16 +38,20 @@
       }
     },
     "function/config-schema-global.json": {
-      "cases": 1,
+      "cases": 2,
       "skip": {
-        "rust": [],
+        "rust": [
+          "config-schema.global-and-identity.parse-results"
+        ],
         "ts": []
       }
     },
     "function/config-schema.json": {
-      "cases": 1,
+      "cases": 2,
       "skip": {
-        "rust": [],
+        "rust": [
+          "config-schema.parse-results"
+        ],
         "ts": []
       }
     },
