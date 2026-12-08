@@ -1,3 +1,9 @@
+## [15.0.7](https://github.com/ExaDev/agent-shim/compare/v15.0.6...v15.0.7) (2026-12-08)
+
+### Code Refactoring
+
+* take the profile chain and the reconciliation plan from the Rust crate ([860f22d](https://github.com/ExaDev/agent-shim/commit/860f22d1abcfb2aa5c9b6b037c252d20afcf7f2b))
+
 ## [15.0.6](https://github.com/ExaDev/agent-shim/compare/v15.0.5...v15.0.6) (2026-12-07)
 
 ### Code Refactoring
