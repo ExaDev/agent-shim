@@ -1,3 +1,13 @@
+## [15.0.9](https://github.com/ExaDev/agent-shim/compare/v15.0.8...v15.0.9) (2026-12-08)
+
+### Bug Fixes
+
+* record the walk policy against a home the corpus scrub accepts ([38f56b6](https://github.com/ExaDev/agent-shim/commit/38f56b61a6ad3de86944cdd9c0adc0f99677e1b7))
+
+### Code Refactoring
+
+* take the walk policy from the Rust crate ([de4142b](https://github.com/ExaDev/agent-shim/commit/de4142b9f381867c156461c8007b9c6cedfdb991))
+
 ## [15.0.8](https://github.com/ExaDev/agent-shim/compare/v15.0.7...v15.0.8) (2026-12-08)
 
 ### Code Refactoring
