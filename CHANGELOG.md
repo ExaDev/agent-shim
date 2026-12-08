@@ -1,3 +1,9 @@
+## [15.5.0](https://github.com/ExaDev/agent-shim/compare/v15.4.0...v15.5.0) (2026-12-08)
+
+### Features
+
+* validate a configuration document through the wasm build ([f38fa36](https://github.com/ExaDev/agent-shim/commit/f38fa3619a35ac1534b5a76667921ce27dbc12da)), references [#850](https://github.com/ExaDev/agent-shim/issues/850)
+
 ## [15.4.0](https://github.com/ExaDev/agent-shim/compare/v15.3.0...v15.4.0) (2026-12-08)
 
 ### Features
