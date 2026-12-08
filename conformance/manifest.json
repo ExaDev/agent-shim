@@ -38,10 +38,10 @@
       }
     },
     "function/config-schema-global.json": {
-      "cases": 2,
+      "cases": 3,
       "skip": {
         "rust": [
-          "config-schema.global-and-identity.parse-results"
+          "config-schema.parse-results.globalconfig"
         ],
         "ts": []
       }

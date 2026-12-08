@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value};
 
-use crate::config_schema::is_pool_name;
+use crate::config_schema::{TimeZoneCheck, is_pool_name};
 use crate::names::{MAX_NAME_BYTES, is_file_name, is_stored_name};
 use crate::resolve::conditions::{is_duration, shape_value};
 use crate::resolve::flatten::OVERRIDABLE_CATEGORIES;
@@ -26,7 +26,7 @@ pub struct Issue {
 pub type Parsed = Result<Value, Vec<Issue>>;
 
 /// A parser of one member of a document.
-type Parser = fn(&Value) -> Parsed;
+type Parser<'a> = &'a dyn Fn(&Value) -> Parsed;
 
 fn aborting() -> Vec<Issue> {
     vec![Issue {
@@ -58,7 +58,7 @@ fn boolean(value: &Value) -> Parsed {
     }
 }
 
-fn text_where(value: &Value, accepts: fn(&str) -> bool) -> Parsed {
+fn text_where(value: &Value, accepts: impl Fn(&str) -> bool) -> Parsed {
     match value.as_str() {
         None => Err(aborting()),
         Some(text) if accepts(text) => Ok(value.clone()),
@@ -93,13 +93,13 @@ fn positive_integer(value: &Value) -> Parsed {
 }
 
 /// One member of an object shape.
-struct Member {
+struct Member<'a> {
     name: &'static str,
     required: bool,
-    parse: Parser,
+    parse: Parser<'a>,
 }
 
-const fn required(name: &'static str, parse: Parser) -> Member {
+const fn required<'a>(name: &'static str, parse: Parser<'a>) -> Member<'a> {
     Member {
         name,
         required: true,
@@ -107,7 +107,7 @@ const fn required(name: &'static str, parse: Parser) -> Member {
     }
 }
 
-const fn optional(name: &'static str, parse: Parser) -> Member {
+const fn optional<'a>(name: &'static str, parse: Parser<'a>) -> Member<'a> {
     Member {
         name,
         required: false,
@@ -116,7 +116,7 @@ const fn optional(name: &'static str, parse: Parser) -> Member {
 }
 
 /// An object with these members and no others: an unrecognised key is an issue at the object itself that does not abort.
-fn strict_object(value: &Value, members: &[Member]) -> Parsed {
+fn strict_object(value: &Value, members: &[Member<'_>]) -> Parsed {
     let Some(object) = value.as_object() else {
         return Err(aborting());
     };
@@ -154,7 +154,7 @@ fn strict_object(value: &Value, members: &[Member]) -> Parsed {
 }
 
 /// An object with any keys the key check accepts, every member held to the parser: a key it refuses is an aborting issue at that key.
-fn record(value: &Value, key: fn(&str) -> bool, member: Parser) -> Parsed {
+fn record(value: &Value, key: impl Fn(&str) -> bool, member: Parser<'_>) -> Parsed {
     let Some(object) = value.as_object() else {
         return Err(aborting());
     };
@@ -183,7 +183,7 @@ fn record(value: &Value, key: fn(&str) -> bool, member: Parser) -> Parsed {
 }
 
 /// The first option that accepts the value; failing that, the issues of the one option that did not abort, and an aborting issue at the union itself when there is no such option or more than one.
-fn union(value: &Value, options: &[&dyn Fn(&Value) -> Parsed]) -> Parsed {
+fn union(value: &Value, options: &[Parser<'_>]) -> Parsed {
     let mut open = Vec::new();
     for option in options {
         match option(value) {
@@ -222,18 +222,18 @@ pub fn is_entry_key(key: &str) -> bool {
 }
 
 fn env_record(value: &Value) -> Parsed {
-    record(value, |key| !key.is_empty(), text)
+    record(value, |key| !key.is_empty(), &text)
 }
 
 fn when_object(value: &Value) -> Parsed {
     strict_object(
         value,
         &[
-            optional("newerThan", duration),
-            optional("olderThan", duration),
-            optional("maxSizeBytes", positive_integer),
-            optional("branch", non_empty_text),
-            optional("env", env_record),
+            optional("newerThan", &duration),
+            optional("olderThan", &duration),
+            optional("maxSizeBytes", &positive_integer),
+            optional("branch", &non_empty_text),
+            optional("env", &env_record),
         ],
     )
 }
@@ -267,7 +267,7 @@ fn entry_value(value: &Value) -> Parsed {
         &[&boolean, &|value| {
             strict_object(
                 value,
-                &[required("value", boolean), required("when", parse_when)],
+                &[required("value", &boolean), required("when", &parse_when)],
             )
         }],
     )
@@ -279,7 +279,7 @@ fn entry_value(value: &Value) -> Parsed {
 ///
 /// The issues found in the value, as the `EntriesSchema` schema reports them.
 pub fn parse_entries(value: &Value) -> Parsed {
-    record(value, is_entry_key, entry_value)
+    record(value, is_entry_key, &entry_value)
 }
 
 /// A category map as the files write it, with `all` expanded: `all: true` opens every category but the runtime ones, `all: false` closes every one, and a category named beside it keeps its own flag.
@@ -291,11 +291,11 @@ pub fn parse_category_map(value: &Value) -> Parsed {
     let members = strict_object(
         value,
         &[
-            optional("all", boolean),
-            optional("runtime", boolean),
-            optional("history", boolean),
-            optional("knowledge", boolean),
-            optional("settings", boolean),
+            optional("all", &boolean),
+            optional("runtime", &boolean),
+            optional("history", &boolean),
+            optional("knowledge", &boolean),
+            optional("settings", &boolean),
         ],
     )?;
     let Value::Object(given) = members else {
@@ -416,8 +416,8 @@ fn virtual_model(value: &Value) -> Parsed {
     strict_object(
         value,
         &[
-            required("mode", selection_mode),
-            required("members", |value| list(value, 1, &non_empty_text)),
+            required("mode", &selection_mode),
+            required("members", &|value| list(value, 1, &non_empty_text)),
         ],
     )
 }
@@ -426,8 +426,8 @@ fn model_prices(value: &Value) -> Parsed {
     strict_object(
         value,
         &[
-            required("input", positive_number),
-            required("output", positive_number),
+            required("input", &positive_number),
+            required("output", &positive_number),
         ],
     )
 }
@@ -436,12 +436,12 @@ fn family_settings(value: &Value) -> Parsed {
     strict_object(
         value,
         &[
-            optional("names", |value| list(value, 0, &non_empty_text)),
-            optional("mode", selection_mode),
-            optional("context", positive_integer),
-            optional("vision", boolean),
-            optional("tools", boolean),
-            optional("thinking", boolean),
+            optional("names", &|value| list(value, 0, &non_empty_text)),
+            optional("mode", &selection_mode),
+            optional("context", &positive_integer),
+            optional("vision", &boolean),
+            optional("tools", &boolean),
+            optional("thinking", &boolean),
         ],
     )
 }
@@ -454,46 +454,40 @@ fn models_layer(value: &Value) -> Parsed {
     strict_object(
         value,
         &[
-            optional("pickerLabelSpaces", boolean),
-            optional("virtual", |value| {
-                record(
-                    value,
-                    |key| !key.is_empty(),
-                    |member| nullable(member, &virtual_model),
-                )
+            optional("pickerLabelSpaces", &boolean),
+            optional("virtual", &|value| {
+                record(value, |key| !key.is_empty(), &|member| {
+                    nullable(member, &virtual_model)
+                })
             }),
-            optional("tiers", |value| {
+            optional("tiers", &|value| {
                 strict_object(
                     value,
                     &[
-                        optional("fable", tier),
-                        optional("opus", tier),
-                        optional("sonnet", tier),
-                        optional("haiku", tier),
+                        optional("fable", &tier),
+                        optional("opus", &tier),
+                        optional("sonnet", &tier),
+                        optional("haiku", &tier),
                     ],
                 )
             }),
-            optional("prices", |value| {
-                record(
-                    value,
-                    |key| !key.is_empty(),
-                    |member| nullable(member, &model_prices),
-                )
+            optional("prices", &|value| {
+                record(value, |key| !key.is_empty(), &|member| {
+                    nullable(member, &model_prices)
+                })
             }),
-            optional("hide", |value| list(value, 0, &non_empty_text)),
-            optional("show", |value| list(value, 0, &non_empty_text)),
-            optional("same", |value| {
+            optional("hide", &|value| list(value, 0, &non_empty_text)),
+            optional("show", &|value| list(value, 0, &non_empty_text)),
+            optional("same", &|value| {
                 list(value, 0, &|group| list(group, 2, &non_empty_text))
             }),
-            optional("distinct", |value| {
+            optional("distinct", &|value| {
                 list(value, 0, &|group| pair(group, &non_empty_text))
             }),
-            optional("families", |value| {
-                record(
-                    value,
-                    |key| !key.is_empty(),
-                    |member| nullable(member, &family_settings),
-                )
+            optional("families", &|value| {
+                record(value, |key| !key.is_empty(), &|member| {
+                    nullable(member, &family_settings)
+                })
             }),
         ],
     )
@@ -559,17 +553,17 @@ macro_rules! launch_parser {
             strict_object(
                 value,
                 &[
-                    optional("skipPermissions", boolean),
-                    optional("remoteControl", boolean),
-                    optional("provider", $provider),
-                    optional("headroom", boolean),
-                    optional("trackUsage", boolean),
-                    optional("claudeVersion", claude_version),
-                    optional("delay", duration),
-                    optional("pause", boolean),
-                    optional("explain", boolean),
-                    optional("proxyBypass", proxy_bypass),
-                    optional("statusline", statusline_layer),
+                    optional("skipPermissions", &boolean),
+                    optional("remoteControl", &boolean),
+                    optional("provider", &$provider),
+                    optional("headroom", &boolean),
+                    optional("trackUsage", &boolean),
+                    optional("claudeVersion", &claude_version),
+                    optional("delay", &duration),
+                    optional("pause", &boolean),
+                    optional("explain", &boolean),
+                    optional("proxyBypass", &proxy_bypass),
+                    optional("statusline", &statusline_layer),
                 ],
             )
         }
@@ -592,17 +586,17 @@ fn names_of_file(value: &Value) -> Parsed {
 }
 
 /// The members every configuration source shares, with the check each source gives its `extends` and `launch`.
-fn source_members(extends: Parser, launch: Parser, describes: bool) -> Vec<Member> {
-    let mut members = vec![optional("$schema", text)];
+fn source_members<'a>(extends: Parser<'a>, launch: Parser<'a>, describes: bool) -> Vec<Member<'a>> {
+    let mut members = vec![optional("$schema", &text)];
     if describes {
-        members.push(optional("description", text));
+        members.push(optional("description", &text));
     }
     members.extend([
         optional("extends", extends),
-        optional("categories", category_map_member),
-        optional("entries", parse_entries),
+        optional("categories", &category_map_member),
+        optional("entries", &parse_entries),
         optional("launch", launch),
-        optional("models", models_layer),
+        optional("models", &models_layer),
     ]);
     members
 }
@@ -615,17 +609,17 @@ fn source_members(extends: Parser, launch: Parser, describes: bool) -> Vec<Membe
 pub fn parse_config_profile(value: &Value) -> Parsed {
     strict_object(
         value,
-        &source_members(names_of_stored, launch_of_stored, true),
+        &source_members(&names_of_stored, &launch_of_stored, true),
     )
 }
 
 fn directory_rule(value: &Value) -> Parsed {
-    let mut members = source_members(names_of_stored, launch_of_stored, false);
+    let mut members = source_members(&names_of_stored, &launch_of_stored, false);
     members.extend([
-        required("path", non_empty_text),
-        optional("configProfile", stored_name),
-        optional("identity", identity_selector),
-        optional("when", parse_when),
+        required("path", &non_empty_text),
+        optional("configProfile", &stored_name),
+        optional("identity", &identity_selector),
+        optional("when", &parse_when),
     ]);
     strict_object(value, &members)
 }
@@ -639,8 +633,8 @@ pub fn parse_directory_rules(value: &Value) -> Parsed {
     strict_object(
         value,
         &[
-            optional("$schema", text),
-            required("rules", |value| list(value, 0, &directory_rule)),
+            optional("$schema", &text),
+            required("rules", &|value| list(value, 0, &directory_rule)),
         ],
     )
 }
@@ -651,11 +645,11 @@ pub fn parse_directory_rules(value: &Value) -> Parsed {
 ///
 /// The issues found in the value, as the `PortableConfigSchema` schema reports them.
 pub fn parse_portable_config(value: &Value) -> Parsed {
-    let mut members = source_members(names_of_file, launch_of_file, false);
+    let mut members = source_members(&names_of_file, &launch_of_file, false);
     members.extend([
-        optional("configProfile", file_name),
-        optional("identity", identity_selector),
-        optional("when", parse_when),
+        optional("configProfile", &file_name),
+        optional("identity", &identity_selector),
+        optional("when", &parse_when),
     ]);
     let parsed = strict_object(value, &members);
     let runs_a_program = value
@@ -680,6 +674,296 @@ fn extra_command_issue() -> Issue {
             .to_vec(),
         aborts: false,
     }
+}
+
+/// A list with at least `least` members, each parsed, in which no member repeats: a repeat is a failed check on the list, run only when no member was refused.
+fn distinct_list(value: &Value, least: usize, member: Parser<'_>) -> Parsed {
+    let parsed = list(value, least, member);
+    let Some(items) = value.as_array() else {
+        return parsed;
+    };
+    let repeats = items
+        .iter()
+        .enumerate()
+        .any(|(at, item)| items[..at].contains(item));
+    match parsed {
+        Ok(_) if !repeats => parsed,
+        Ok(_) => Err(failed_check()),
+        Err(mut issues) if repeats && issues.iter().all(|issue| !issue.aborts) => {
+            issues.push(Issue {
+                path: Vec::new(),
+                aborts: false,
+            });
+            Err(issues)
+        }
+        Err(_) => parsed,
+    }
+}
+
+const WEEKDAYS: &[&str] = &["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+fn weekday(value: &Value) -> Parsed {
+    one_of(value, WEEKDAYS)
+}
+
+/// A 24-hour time written `HH:MM`.
+fn is_time_of_day(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    bytes.len() == 5
+        && bytes[2] == b':'
+        && matches!(bytes[0], b'0' | b'1' | b'2')
+        && bytes[1].is_ascii_digit()
+        && (bytes[0] != b'2' || bytes[1] <= b'3')
+        && (b'0'..=b'5').contains(&bytes[3])
+        && bytes[4].is_ascii_digit()
+}
+
+fn anchor(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
+    strict_object(
+        value,
+        &[
+            required("days", &|days| distinct_list(days, 1, &weekday)),
+            required("time", &|time| text_where(time, is_time_of_day)),
+            optional("timeZone", &|zone| text_where(zone, is_time_zone)),
+        ],
+    )
+}
+
+fn anchors(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
+    list(value, 1, &|entry| anchor(entry, is_time_zone))
+}
+
+fn interactive(value: &Value) -> Parsed {
+    boolean(value)
+}
+
+/// The members a source that runs a command shares.
+fn command_options<'a>() -> [Member<'a>; 2] {
+    [
+        optional("interactive", &interactive),
+        optional("timeoutMs", &positive_integer),
+    ]
+}
+
+/// The program, which is named, and its arguments, which may be none.
+fn argv(value: &Value) -> Parsed {
+    let Some(parts) = value.as_array() else {
+        return Err(aborting());
+    };
+    let mut issues = Vec::new();
+    let mut parsed = Vec::new();
+    for (index, part) in parts.iter().enumerate() {
+        let member = if index == 0 {
+            non_empty_text(part)
+        } else {
+            text(part)
+        };
+        match member {
+            Ok(value) => parsed.push(value),
+            Err(found) => issues.extend(within(&index.to_string(), found)),
+        }
+    }
+    if parts.is_empty() {
+        issues.push(Issue {
+            path: Vec::new(),
+            aborts: true,
+        });
+    }
+    if issues.is_empty() {
+        Ok(Value::Array(parsed))
+    } else {
+        Err(issues)
+    }
+}
+
+fn credential_file(value: &Value) -> Parsed {
+    text_where(value, |path| {
+        !path.is_empty() && (path.starts_with("~/") || path.starts_with('/'))
+    })
+}
+
+/// The member that names a source that runs a command, with the options such a source shares.
+fn with_options(own: Member<'_>) -> Vec<Member<'_>> {
+    let mut members = vec![own];
+    members.extend(command_options());
+    members
+}
+
+fn credential_source(value: &Value) -> Parsed {
+    union(
+        value,
+        &[
+            &|value| strict_object(value, &[required("env", &non_empty_text)]),
+            &|value| strict_object(value, &[required("file", &credential_file)]),
+            &|value| strict_object(value, &with_options(required("command", &argv))),
+            &|value| {
+                strict_object(
+                    value,
+                    &with_options(required("op", &|reference| {
+                        text_where(reference, |text| text.starts_with("op://"))
+                    })),
+                )
+            },
+            &|value| {
+                strict_object(
+                    value,
+                    &with_options(required("keychain", &|keychain| {
+                        strict_object(
+                            keychain,
+                            &[
+                                required("service", &non_empty_text),
+                                optional("account", &non_empty_text),
+                            ],
+                        )
+                    })),
+                )
+            },
+            &|value| strict_object(value, &[required("literal", &non_empty_text)]),
+        ],
+    )
+}
+
+fn credential_ttl(value: &Value) -> Parsed {
+    text_where(value, |text| {
+        let digits = text.len().saturating_sub(1);
+        text.len() >= 2
+            && text.as_bytes()[..digits].iter().all(u8::is_ascii_digit)
+            && !text.starts_with('0')
+            && "smhd".contains(&text[digits..])
+    })
+}
+
+fn credential(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            required("sources", &|sources| list(sources, 1, &credential_source)),
+            optional("target", &|target| {
+                one_of(target, &["bearer", "apiKey", "oauthToken"])
+            }),
+            optional("cache", &|cache| {
+                strict_object(
+                    cache,
+                    &[
+                        optional("ttl", &credential_ttl),
+                        optional("store", &|store| one_of(store, &["keychain", "file"])),
+                    ],
+                )
+            }),
+        ],
+    )
+}
+
+fn identity_label(value: &Value) -> Parsed {
+    text_where(value, |label| {
+        !label.is_empty()
+            && label.encode_utf16().count() <= MAX_NAME_BYTES
+            && label == label.trim_matches(is_js_space)
+            && !label.chars().any(|character| {
+                character.is_control() || matches!(character, '\u{2028}' | '\u{2029}')
+            })
+    })
+}
+
+fn grant_sessions(value: &Value) -> Parsed {
+    union(
+        value,
+        &[&|value| one_of(value, &["all"]), &|value| {
+            list(value, 1, &non_empty_text)
+        }],
+    )
+}
+
+fn identity_grant(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            required("to", &file_name),
+            required("features", &|features| {
+                list(features, 1, &|feature| {
+                    one_of(
+                        feature,
+                        &["remote-control", "artifacts", "connectors", "server-tools"],
+                    )
+                })
+            }),
+            optional("sessions", &grant_sessions),
+        ],
+    )
+}
+
+/// An object that may hold any of the named keys, each parsed, and no others: a key it does not name is one issue on the object itself.
+fn partial_record(value: &Value, keys: &[&str], member: Parser<'_>) -> Parsed {
+    let Some(object) = value.as_object() else {
+        return Err(aborting());
+    };
+    let mut issues = Vec::new();
+    let mut parsed = Map::new();
+    for (name, found) in object {
+        if !keys.contains(&name.as_str()) {
+            continue;
+        }
+        match member(found) {
+            Ok(value) => {
+                parsed.insert(name.clone(), value);
+            }
+            Err(found) => issues.extend(within(name, found)),
+        }
+    }
+    if object.keys().any(|name| !keys.contains(&name.as_str())) {
+        issues.extend(failed_check());
+    }
+    if issues.is_empty() {
+        Ok(Value::Object(parsed))
+    } else {
+        Err(issues)
+    }
+}
+
+fn tool_logins(value: &Value) -> Parsed {
+    partial_record(
+        value,
+        &[
+            "design",
+            "claude-test",
+            "pages",
+            "triggers",
+            "web-search",
+            "web-fetch",
+        ],
+        &file_name,
+    )
+}
+
+/// An identity's own `identity.json`, with `allowAmbientCredential` defaulted to false as the schema does.
+///
+/// # Errors
+///
+/// The issues found in the value, as the `IdentitySchema` schema reports them.
+pub fn parse_identity(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
+    let parsed = strict_object(
+        value,
+        &[
+            optional("agent", &|agent| one_of(agent, &["claude", "codex"])),
+            optional("$schema", &text),
+            required("name", &file_name),
+            optional("label", &identity_label),
+            optional("defaultConfigProfile", &stored_name),
+            optional("provider", &stored_name),
+            optional("allowAmbientCredential", &boolean),
+            optional("credential", &credential),
+            optional("grants", &|grants| list(grants, 1, &identity_grant)),
+            optional("toolLogins", &tool_logins),
+            optional("anchors", &|entries| anchors(entries, is_time_zone)),
+        ],
+    )?;
+    let Value::Object(mut identity) = parsed else {
+        return Err(aborting());
+    };
+    identity
+        .entry("allowAmbientCredential")
+        .or_insert(Value::Bool(false));
+    Ok(Value::Object(identity))
 }
 
 /// A parse as the corpus records it: `{ok: true, data}`, or `{ok: false, paths}` with each distinct path once, its keys joined by dots, in the order of UTF-16 code units.

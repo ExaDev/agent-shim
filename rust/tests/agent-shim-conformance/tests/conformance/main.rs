@@ -259,6 +259,7 @@ fn registered(name: &str) -> bool {
             | "ConfigProfileSchema.parseResult"
             | "DirectoryRulesSchema.parseResult"
             | "PortableConfigSchema.parseResult"
+            | "IdentitySchema.parseResult"
             | "EntriesSchema.accepts"
             | "ConfigProfileSchema.accepts"
             | "DirectoryRulesSchema.accepts"
@@ -1661,6 +1662,12 @@ let policy =
                 args.first()?,
                 &agent_shim_host::is_time_zone
             )
+        )),
+        "IdentitySchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
+            agent_shim_core::config_parse::parse_identity(
+                args.first()?,
+                &agent_shim_host::is_time_zone,
+            ),
         )),
         "IdentitySchema.accepts" => Some(json!(agent_shim_core::config_schema::identity_accepted(
             args.first()?,
@@ -3394,7 +3401,7 @@ fn satisfies(expect: &Value, actual: &Value) -> bool {
         return name_matches && message_matches;
     }
     actual.get("$throws").is_none()
-        && numbers_as_floats(expect["value"].clone()) == numbers_as_floats(actual.clone())
+        && numbers_as_floats(decode(&expect["value"], None)) == numbers_as_floats(actual.clone())
 }
 
 /// `value` with every number held as a float, so that `4` read from the corpus and `4.0` computed here are the same value.
