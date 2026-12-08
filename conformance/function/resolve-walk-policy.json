@@ -12,7 +12,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -29,7 +29,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -46,7 +46,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -63,7 +63,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -80,7 +80,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -97,7 +97,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -114,10 +114,10 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -131,10 +131,10 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -148,10 +148,10 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -165,7 +165,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -182,7 +182,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -199,7 +199,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -216,7 +216,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -233,7 +233,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -250,7 +250,7 @@
                 "categories": {},
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -276,7 +276,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -295,7 +295,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -314,7 +314,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -333,7 +333,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -352,7 +352,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -371,7 +371,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -390,10 +390,10 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -409,10 +409,10 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -428,10 +428,10 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -447,7 +447,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -466,7 +466,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -485,7 +485,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -504,7 +504,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -523,7 +523,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -542,7 +542,7 @@
                 },
                 "entries": {}
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -568,7 +568,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -587,7 +587,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -606,7 +606,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -625,7 +625,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -644,7 +644,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -663,7 +663,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -682,10 +682,10 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -701,10 +701,10 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -720,10 +720,10 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -739,7 +739,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -758,7 +758,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -777,7 +777,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -796,7 +796,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -815,7 +815,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -834,7 +834,7 @@
                   "knowledge/skills/commit": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -862,7 +862,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -883,7 +883,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -904,7 +904,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -925,7 +925,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -946,7 +946,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -967,7 +967,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -988,10 +988,10 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -1009,10 +1009,10 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -1030,10 +1030,10 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -1051,7 +1051,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -1072,7 +1072,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -1093,7 +1093,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -1114,7 +1114,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -1135,7 +1135,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -1156,7 +1156,7 @@
                   "knowledge/skills/commit/scripts": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -1182,7 +1182,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -1201,7 +1201,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -1220,7 +1220,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -1239,7 +1239,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -1258,7 +1258,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -1277,7 +1277,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -1296,10 +1296,10 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -1315,10 +1315,10 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -1334,10 +1334,10 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -1353,7 +1353,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -1372,7 +1372,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -1391,7 +1391,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -1410,7 +1410,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -1429,7 +1429,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -1448,7 +1448,7 @@
                   "knowledge/skills": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -1471,10 +1471,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -1490,10 +1490,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -1509,10 +1509,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -1528,10 +1528,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -1547,10 +1547,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -1566,16 +1566,16 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -1585,13 +1585,13 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -1604,13 +1604,13 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -1623,13 +1623,13 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -1642,10 +1642,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -1661,10 +1661,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -1680,10 +1680,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -1699,10 +1699,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -1718,10 +1718,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -1737,10 +1737,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-w*": false
+                  "history/projects/~/w*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -1766,7 +1766,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -1785,7 +1785,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -1804,7 +1804,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -1823,7 +1823,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -1842,7 +1842,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -1861,7 +1861,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -1880,10 +1880,10 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -1899,10 +1899,10 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -1918,10 +1918,10 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -1937,7 +1937,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -1956,7 +1956,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -1975,7 +1975,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -1994,7 +1994,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -2013,7 +2013,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -2032,7 +2032,7 @@
                   "knowledge/skills/*/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -2058,7 +2058,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -2077,7 +2077,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -2096,7 +2096,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -2115,7 +2115,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -2134,7 +2134,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -2153,7 +2153,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -2172,10 +2172,10 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": true
@@ -2191,10 +2191,10 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": true
@@ -2210,10 +2210,10 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": true
@@ -2229,7 +2229,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -2248,7 +2248,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -2267,7 +2267,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -2286,7 +2286,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -2305,7 +2305,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -2324,7 +2324,7 @@
                   "knowledge/**/SKILL.md": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -2350,7 +2350,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -2369,7 +2369,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -2388,7 +2388,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -2407,7 +2407,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -2426,7 +2426,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -2445,7 +2445,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -2464,10 +2464,10 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": true
@@ -2483,10 +2483,10 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": true
@@ -2502,10 +2502,10 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": true
@@ -2521,7 +2521,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -2540,7 +2540,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -2559,7 +2559,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -2578,7 +2578,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -2597,7 +2597,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -2616,7 +2616,7 @@
                   "knowledge/{skills/commit,skills/review}": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -2643,7 +2643,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -2663,7 +2663,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -2683,7 +2683,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -2703,7 +2703,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -2723,7 +2723,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -2743,7 +2743,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -2763,10 +2763,10 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -2783,10 +2783,10 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -2803,10 +2803,10 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -2823,7 +2823,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -2843,7 +2843,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -2863,7 +2863,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -2883,7 +2883,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -2903,7 +2903,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -2923,7 +2923,7 @@
                   "knowledge/skills/commit": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -2954,7 +2954,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -2978,7 +2978,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -3002,7 +3002,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -3026,7 +3026,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -3050,7 +3050,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -3074,7 +3074,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -3098,10 +3098,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": true
@@ -3122,10 +3122,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": true
@@ -3146,10 +3146,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": true
@@ -3170,7 +3170,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -3194,7 +3194,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -3218,7 +3218,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -3242,7 +3242,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -3266,7 +3266,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -3290,7 +3290,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -3323,7 +3323,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -3349,7 +3349,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -3375,7 +3375,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -3401,7 +3401,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -3427,7 +3427,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -3453,7 +3453,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -3479,10 +3479,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -3505,10 +3505,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -3531,10 +3531,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -3557,7 +3557,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -3583,7 +3583,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -3609,7 +3609,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -3635,7 +3635,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -3661,7 +3661,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -3687,7 +3687,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -3720,7 +3720,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -3746,7 +3746,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -3772,7 +3772,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -3798,7 +3798,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -3824,7 +3824,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -3850,7 +3850,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -3876,10 +3876,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -3902,10 +3902,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -3928,10 +3928,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -3954,7 +3954,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -3980,7 +3980,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -4006,7 +4006,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -4032,7 +4032,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -4058,7 +4058,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -4084,7 +4084,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -4116,7 +4116,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -4141,7 +4141,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -4166,7 +4166,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -4191,7 +4191,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -4216,7 +4216,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -4241,7 +4241,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -4266,10 +4266,10 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -4291,10 +4291,10 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -4316,10 +4316,10 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -4341,7 +4341,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -4366,7 +4366,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -4391,7 +4391,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -4416,7 +4416,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -4441,7 +4441,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -4466,7 +4466,7 @@
                   "knowledge/skills/review": true
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -4497,7 +4497,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -4521,7 +4521,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -4545,7 +4545,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -4569,7 +4569,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -4593,7 +4593,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -4617,7 +4617,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -4641,10 +4641,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": true
@@ -4665,10 +4665,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": true
@@ -4689,10 +4689,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": true
@@ -4713,7 +4713,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -4737,7 +4737,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -4761,7 +4761,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -4785,7 +4785,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -4809,7 +4809,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -4833,7 +4833,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -4856,7 +4856,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -4864,13 +4864,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -4880,7 +4880,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -4888,13 +4888,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -4904,7 +4904,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -4912,13 +4912,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -4928,7 +4928,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -4936,13 +4936,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -4952,7 +4952,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -4960,13 +4960,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -4976,7 +4976,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -4984,13 +4984,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -5000,7 +5000,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -5008,13 +5008,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -5024,7 +5024,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -5032,13 +5032,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -5048,7 +5048,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -5056,13 +5056,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -5072,7 +5072,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -5080,13 +5080,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -5096,7 +5096,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -5104,13 +5104,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -5120,7 +5120,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -5128,13 +5128,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -5144,7 +5144,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -5152,13 +5152,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -5168,7 +5168,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -5176,13 +5176,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -5192,7 +5192,7 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": {
+                  "history/projects/~/work": {
                     "value": false,
                     "when": {
                       "olderThan": "30d"
@@ -5200,13 +5200,13 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         }
@@ -5240,7 +5240,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -5273,7 +5273,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -5306,7 +5306,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -5339,7 +5339,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -5372,7 +5372,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -5405,7 +5405,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -5438,10 +5438,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": true
@@ -5471,10 +5471,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": true
@@ -5504,10 +5504,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": true
@@ -5537,7 +5537,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -5570,7 +5570,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -5603,7 +5603,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -5636,7 +5636,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -5669,7 +5669,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -5702,7 +5702,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -5728,7 +5728,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -5747,7 +5747,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -5766,7 +5766,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -5785,7 +5785,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -5804,7 +5804,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -5823,7 +5823,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -5842,10 +5842,10 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": true
@@ -5861,10 +5861,10 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": true
@@ -5880,10 +5880,10 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": true
@@ -5899,7 +5899,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -5918,7 +5918,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -5937,7 +5937,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -5956,7 +5956,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -5975,7 +5975,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -5994,7 +5994,7 @@
                   "knowledge/*/commit/**": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -6020,7 +6020,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -6039,7 +6039,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -6058,7 +6058,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -6077,7 +6077,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -6096,7 +6096,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -6115,7 +6115,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -6134,10 +6134,10 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -6153,10 +6153,10 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -6172,10 +6172,10 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -6191,7 +6191,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -6210,7 +6210,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -6229,7 +6229,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -6248,7 +6248,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -6267,7 +6267,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -6286,7 +6286,7 @@
                   "knowledge/skills/@(commit|review)": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -6312,7 +6312,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -6331,7 +6331,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -6350,7 +6350,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -6369,7 +6369,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -6388,7 +6388,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -6407,7 +6407,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -6426,10 +6426,10 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -6445,10 +6445,10 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -6464,10 +6464,10 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -6483,7 +6483,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -6502,7 +6502,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -6521,7 +6521,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -6540,7 +6540,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -6559,7 +6559,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -6578,299 +6578,7 @@
                   "knowledge/s*": false
                 }
               },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "agents"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        }
-      ]
-    },
-    {
-      "from": "recorded: src/resolve/walkPolicy.ts (whether the walk enters each directory for a home-rooted project glob)",
-      "id": "walk-policy.a-home-rooted-project-glob",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            ""
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "skills"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "skills/commit"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "skills/commit/scripts"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "skills/review"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "projects"
-          ],
-          "expect": {
-            "value": true
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "projects/-home-testuser-work"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "projects/-home-testuser-work/sub"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "projects/-home-testuser-other"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "plugins"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "plugins/cache"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "plugins/cache/x"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "jobs"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
-              "profiles": {}
-            },
-            "jobs/one"
-          ],
-          "expect": {
-            "value": false
-          },
-          "fn": "descendPolicyFor.enters"
-        },
-        {
-          "args": [
-            {
-              "cliOverride": {
-                "categories": {},
-                "entries": {
-                  "history/projects/~/w*": false
-                }
-              },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -6896,7 +6604,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -6915,7 +6623,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -6934,7 +6642,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -6953,7 +6661,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -6972,7 +6680,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -6991,7 +6699,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -7010,10 +6718,10 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -7029,10 +6737,10 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -7048,10 +6756,10 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -7067,7 +6775,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -7086,7 +6794,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -7105,7 +6813,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -7124,7 +6832,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -7143,7 +6851,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -7162,7 +6870,7 @@
                   "history/projects/~/work": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -7193,7 +6901,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -7217,7 +6925,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -7241,7 +6949,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -7265,7 +6973,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -7289,7 +6997,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -7313,7 +7021,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
@@ -7337,10 +7045,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": true
@@ -7361,10 +7069,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": true
@@ -7385,10 +7093,10 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": true
@@ -7409,7 +7117,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -7433,7 +7141,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -7457,7 +7165,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -7481,7 +7189,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -7505,7 +7213,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -7529,7 +7237,7 @@
                   }
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "agents"
@@ -7542,8 +7250,8 @@
       ]
     },
     {
-      "from": "recorded: src/resolve/walkPolicy.ts (whether the walk enters each directory for a key under projects that is neither home-rooted nor absolute)",
-      "id": "walk-policy.a-key-under-projects-that-is-neither-home-rooted-nor-absolute",
+      "from": "recorded: src/resolve/walkPolicy.ts (whether the walk enters each directory for a home-rooted project glob that reaches deeper)",
+      "id": "walk-policy.a-home-rooted-project-glob-that-reaches-deeper",
       "kind": "function",
       "steps": [
         {
@@ -7552,10 +7260,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             ""
@@ -7571,10 +7279,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills"
@@ -7590,10 +7298,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit"
@@ -7609,10 +7317,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/commit/scripts"
@@ -7628,10 +7336,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "skills/review"
@@ -7647,16 +7355,16 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "projects"
           ],
           "expect": {
-            "value": false
+            "value": true
           },
           "fn": "descendPolicyFor.enters"
         },
@@ -7666,13 +7374,13 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work"
+            "projects/-h-work"
           ],
           "expect": {
             "value": false
@@ -7685,13 +7393,13 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-work/sub"
+            "projects/-h-work/sub"
           ],
           "expect": {
             "value": false
@@ -7704,13 +7412,13 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
-            "projects/-home-testuser-other"
+            "projects/-h-other"
           ],
           "expect": {
             "value": false
@@ -7723,10 +7431,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins"
@@ -7742,10 +7450,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache"
@@ -7761,10 +7469,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "plugins/cache/x"
@@ -7780,10 +7488,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs"
@@ -7799,10 +7507,10 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
               "profiles": {}
             },
             "jobs/one"
@@ -7818,10 +7526,302 @@
               "cliOverride": {
                 "categories": {},
                 "entries": {
-                  "history/projects/-home-testuser-work": false
+                  "history/projects/~/work/*": false
                 }
               },
-              "home": "/home/testuser",
+              "home": "/h",
+              "profiles": {}
+            },
+            "agents"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/walkPolicy.ts (whether the walk enters each directory for a project key that is neither home-rooted nor absolute)",
+      "id": "walk-policy.a-project-key-that-is-neither-home-rooted-nor-absolute",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            ""
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "skills"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "skills/commit"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "skills/commit/scripts"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "skills/review"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "projects"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "projects/-h-work"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "projects/-h-work/sub"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "projects/-h-other"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "plugins"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "plugins/cache"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "plugins/cache/x"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "jobs"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
+              "profiles": {}
+            },
+            "jobs/one"
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "descendPolicyFor.enters"
+        },
+        {
+          "args": [
+            {
+              "cliOverride": {
+                "categories": {},
+                "entries": {
+                  "history/projects/-h-work": false
+                }
+              },
+              "home": "/h",
               "profiles": {}
             },
             "agents"
