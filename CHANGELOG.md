@@ -1,3 +1,9 @@
+## [15.3.0](https://github.com/ExaDev/agent-shim/compare/v15.2.0...v15.3.0) (2026-12-08)
+
+### Features
+
+* parse the global configuration in Rust with the paths Zod refuses it at ([ce8d9f3](https://github.com/ExaDev/agent-shim/commit/ce8d9f36d1094ef2786a6421d0b5407799c3bec0)), references [#850](https://github.com/ExaDev/agent-shim/issues/850)
+
 ## [15.2.0](https://github.com/ExaDev/agent-shim/compare/v15.1.0...v15.2.0) (2026-12-08)
 
 ### Features
