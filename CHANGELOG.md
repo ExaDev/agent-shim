@@ -1,3 +1,9 @@
+## [15.4.0](https://github.com/ExaDev/agent-shim/compare/v15.3.0...v15.4.0) (2026-12-08)
+
+### Features
+
+* parse providers in Rust with the paths Zod refuses them at ([f20755f](https://github.com/ExaDev/agent-shim/commit/f20755f2b36b82ecb139e574dabaaca85b71a0df)), references [#850](https://github.com/ExaDev/agent-shim/issues/850)
+
 ## [15.3.0](https://github.com/ExaDev/agent-shim/compare/v15.2.0...v15.3.0) (2026-12-08)
 
 ### Features
