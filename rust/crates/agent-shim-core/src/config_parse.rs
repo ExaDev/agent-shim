@@ -1268,13 +1268,25 @@ const MODEL_ENV_VARIABLES: &[&str] = &[
 ];
 const MAX_TIMER_DELAY_MS: f64 = 2_147_483_647.0;
 
+/// What the host's URL parser reports of a text it accepts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParsedUrl {
+    /// The scheme in lower case, without the colon (`https`).
+    pub scheme: String,
+    /// The port as `URL.port` gives it: empty for the scheme's default port, else the digits.
+    pub port: String,
+}
+
+/// The host's URL parser: the parts of a text that parses as a URL, and nothing for one that does not. The URL constructor of JavaScript is the reference, so the wasm build asks the host's own, and the native build the `url` crate, which the corpus holds to it.
+pub type UrlParser<'a> = &'a dyn Fn(&str) -> Option<ParsedUrl>;
+
 /// What `z.url()` returns for a text: the text without the white space at either end and without tabs and line breaks, when the URL parser accepts it; a text that does not parse fails a check.
-fn url_text(value: &Value) -> Parsed {
+fn url_text(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
     let Some(text) = value.as_str() else {
         return Err(aborting());
     };
     let trimmed = text.trim_matches(is_js_space);
-    if url::Url::parse(trimmed).is_err() {
+    if parse_url(trimmed).is_none() {
         return Err(failed_check());
     }
     Ok(Value::String(
@@ -1286,12 +1298,12 @@ fn url_text(value: &Value) -> Parsed {
 }
 
 /// An http provider's base URL: a URL with the scheme http or https, whose port is not zero.
-fn http_base_url(value: &Value) -> Parsed {
-    let parsed = url_text(value)?;
+fn http_base_url(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
+    let parsed = url_text(value, parse_url)?;
     let broken = parsed
         .as_str()
-        .and_then(|text| url::Url::parse(text).ok())
-        .is_some_and(|url| !matches!(url.scheme(), "http" | "https") || url.port() == Some(0));
+        .and_then(parse_url)
+        .is_some_and(|url| !matches!(url.scheme.as_str(), "http" | "https") || url.port == "0");
     if broken {
         Err(failed_check())
     } else {
@@ -1355,14 +1367,14 @@ fn picker_models(value: &Value) -> Parsed {
     }
 }
 
-fn catalogue(value: &Value) -> Parsed {
+fn catalogue(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
     strict_object(
         value,
         &[
             required("tier", &|tier| one_of(tier, CLAUDE_TIERS)),
             optional("include", &|names| list(names, 1, &non_empty_text)),
             optional("exclude", &|names| list(names, 1, &non_empty_text)),
-            optional("url", &url_text),
+            optional("url", &|url| url_text(url, parse_url)),
         ],
     )
 }
@@ -1386,21 +1398,23 @@ fn connect_timeout(value: &Value) -> Parsed {
     }
 }
 
-fn http_provider(value: &Value) -> Parsed {
+fn http_provider(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
     strict_object(
         value,
         &[
             optional("$schema", &text),
             optional("kind", &|kind| one_of(kind, &["http"])),
             required("displayName", &non_empty_text),
-            required("baseUrl", &http_base_url),
+            required("baseUrl", &|url| http_base_url(url, parse_url)),
             optional("connectTimeoutMs", &connect_timeout),
             required("credential", &|credential| {
                 credential_with(credential, &["bearer", "apiKey"])
             }),
             optional("env", &provider_env),
             optional("pickerModels", &picker_models),
-            optional("catalogue", &catalogue),
+            optional("catalogue", &|catalogue_value| {
+                catalogue(catalogue_value, parse_url)
+            }),
             optional("routes", &|routes| list(routes, 0, &provider_route)),
             optional("serverTools", &|mode| one_of(mode, &["forward", "drop"])),
             optional("toolReferences", &|mode| one_of(mode, &["forward", "text"])),
@@ -1441,7 +1455,7 @@ fn antigravity_model_target(value: &Value) -> Parsed {
     )
 }
 
-fn antigravity_config(value: &Value) -> Parsed {
+fn antigravity_config(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
     strict_object(
         value,
         &[
@@ -1458,7 +1472,7 @@ fn antigravity_config(value: &Value) -> Parsed {
                 strict_object(
                     cloud,
                     &[
-                        optional("endpoint", &url_text),
+                        optional("endpoint", &|url| url_text(url, parse_url)),
                         optional("projectId", &non_empty_text),
                         optional("location", &non_empty_text),
                     ],
@@ -1482,14 +1496,14 @@ fn antigravity_config(value: &Value) -> Parsed {
 /// # Errors
 ///
 /// The issues found in the value, as the `ProviderSchema` schema reports them.
-pub fn parse_provider(value: &Value) -> Parsed {
+pub fn parse_provider(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
     let Some(object) = value.as_object() else {
         return Err(aborting());
     };
     let provider_credential =
         |credential: &Value| credential_with(credential, &["bearer", "apiKey"]);
     match object.get("kind").map(|kind| kind.as_str()) {
-        None | Some(Some("http")) => http_provider(value),
+        None | Some(Some("http")) => http_provider(value, parse_url),
         Some(Some("codex")) => strict_object(
             value,
             &[
@@ -1511,7 +1525,9 @@ pub fn parse_provider(value: &Value) -> Parsed {
                 required("credential", &provider_credential),
                 optional("env", &provider_env),
                 optional("pickerModels", &picker_models),
-                optional("antigravity", &antigravity_config),
+                optional("antigravity", &|config| {
+                    antigravity_config(config, parse_url)
+                }),
             ],
         ),
         Some(Some("router")) => strict_object(

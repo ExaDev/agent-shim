@@ -15,7 +15,6 @@ trilean-eval = "=3.3.1"
 trilean-json-shape = "=3.3.1"
 serde_json = { workspace = true }
 unicode-segmentation = "1"
-url = { version = "2", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true

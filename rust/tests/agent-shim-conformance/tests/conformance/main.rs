@@ -1666,7 +1666,10 @@ let policy =
             )
         )),
         "ProviderSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
-            agent_shim_core::config_parse::parse_provider(args.first()?),
+            agent_shim_core::config_parse::parse_provider(
+                args.first()?,
+                &agent_shim_host::parse_url,
+            ),
         )),
         "GlobalConfigSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
             agent_shim_core::config_parse::parse_global_config(

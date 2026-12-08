@@ -509,6 +509,64 @@ pub fn evaluate_when_js(when: &JsValue, context: &JsValue) -> Result<JsValue, Js
     )
 }
 
+/// Parses a configuration document as the named schema, as the Zod schema of the same name does: `{ ok: true, data }` with the value it returns, or `{ ok: false, paths }` with each distinct place it refuses the document at, its keys joined by dots.
+///
+/// `schema` is `CategoryMapSchema`, `EntriesSchema`, `ConfigProfileSchema`, `DirectoryRulesSchema`, `PortableConfigSchema`, `IdentitySchema`, `GlobalConfigSchema` or `ProviderSchema`. `is_time_zone` takes a text and answers whether it names an IANA time zone, which only the host's time zone data can say; `parse_url` takes a text and answers `{ protocol, port }` of the host's own `URL` for it, or nothing when it does not parse, so the answers are the ones the URL constructor gives. A schema that holds neither never calls them.
+///
+/// # Errors
+/// An `Error` when `schema` names no configuration schema or `value` is not JSON.
+#[wasm_bindgen(js_name = validateConfig)]
+pub fn validate_config_js(
+    schema: &str,
+    value: &JsValue,
+    is_time_zone: &js_sys::Function,
+    parse_url: &js_sys::Function,
+) -> Result<JsValue, JsValue> {
+    use agent_shim_core::config_parse as parse;
+    let value = json_of(value)?;
+    let time_zone = |name: &str| {
+        is_time_zone
+            .call1(&JsValue::NULL, &JsValue::from_str(name))
+            .ok()
+            .and_then(|answer| answer.as_bool())
+            .unwrap_or(false)
+    };
+    let url_parts = |text: &str| -> Option<parse::ParsedUrl> {
+        let answer = parse_url
+            .call1(&JsValue::NULL, &JsValue::from_str(text))
+            .ok()?;
+        if answer.is_null() || answer.is_undefined() {
+            return None;
+        }
+        let protocol = js_sys::Reflect::get(&answer, &JsValue::from_str("protocol"))
+            .ok()?
+            .as_string()?;
+        let port = js_sys::Reflect::get(&answer, &JsValue::from_str("port"))
+            .ok()?
+            .as_string()?;
+        Some(parse::ParsedUrl {
+            scheme: protocol.trim_end_matches(':').to_owned(),
+            port,
+        })
+    };
+    let parsed = match schema {
+        "CategoryMapSchema" => parse::parse_category_map(&value),
+        "EntriesSchema" => parse::parse_entries(&value),
+        "ConfigProfileSchema" => parse::parse_config_profile(&value),
+        "DirectoryRulesSchema" => parse::parse_directory_rules(&value),
+        "PortableConfigSchema" => parse::parse_portable_config(&value),
+        "IdentitySchema" => parse::parse_identity(&value, &time_zone),
+        "GlobalConfigSchema" => parse::parse_global_config(&value, &time_zone),
+        "ProviderSchema" => parse::parse_provider(&value, &url_parts),
+        other => {
+            return Err(
+                js_sys::Error::new(&format!("no configuration schema is called {other}")).into(),
+            );
+        }
+    };
+    JSON::parse(&parse::parse_result_json(parsed).to_string())
+}
+
 /// Whether a predicate-tree `when` names the reference `key`; the object form and no condition name none.
 ///
 /// # Errors

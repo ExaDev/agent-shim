@@ -28,6 +28,6 @@ deny = [
     { crate = "trilean-eval", wrappers = ["agent-shim-core"] },
     { crate = "trilean-json-shape", wrappers = ["agent-shim-core", "trilean-eval"] },
     { crate = "unicode-segmentation", wrappers = ["agent-shim-core"] },
-    { crate = "url", wrappers = ["agent-shim-core"] },
+    { crate = "url", wrappers = ["agent-shim-host"] },
     { crate = "unicode-width", wrappers = ["agent-shim-core"] },
 ]

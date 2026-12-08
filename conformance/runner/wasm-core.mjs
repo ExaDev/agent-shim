@@ -32,6 +32,39 @@ function same(left, right) {
  * @typedef {{ executed: number, skipped: number, failures: string[] }} Outcome
  */
 
+/** Whether a text names an IANA time zone, as the host's own time zone data says. */
+function isTimeZone(name) {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The parts of a text the host's own URL constructor reports, and nothing for one it refuses. */
+function parseUrl(text) {
+  try {
+    const url = new URL(text);
+    return { protocol: url.protocol, port: url.port };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The export that answers a `<Schema>.parseResult` step: the one `validateConfig`, told which schema, and the host's time zone and URL checks. Such a function name is not an export of its own, so a step that names one runs through it.
+ * @param {Readonly<Record<string, unknown>>} exports
+ * @param {string} name
+ * @returns {((value: unknown) => unknown) | undefined}
+ */
+function configParser(exports, name) {
+  const suffix = ".parseResult";
+  if (!name.endsWith(suffix) || typeof exports.validateConfig !== "function") return undefined;
+  const schema = name.slice(0, -suffix.length);
+  return (value) => exports.validateConfig(schema, value, isTimeZone, parseUrl);
+}
+
 /**
  * Binds the corpus, so a runner reads it once and runs it against the exports of a package it has loaded.
  * @param {readonly { file: string, cases: readonly unknown[] }[]} files The parsed `function` files, in corpus order.
@@ -43,7 +76,7 @@ export function prepare(files) {
     for (const { file, cases } of files) {
       for (const entry of cases) {
         for (const [index, step] of entry.steps.entries()) {
-          const fn = Object.hasOwn(exports, step.fn) ? exports[step.fn] : undefined;
+          const fn = Object.hasOwn(exports, step.fn) ? exports[step.fn] : configParser(exports, step.fn);
           // A case the Rust implementation skips is skipped in every build of it, this one included (the corpus README: the axis is the implementation, never the host).
           if (typeof fn !== "function" || entry.skip === "rust" || entry.files !== undefined || "throws" in step.expect) {
             outcome.skipped += 1;
