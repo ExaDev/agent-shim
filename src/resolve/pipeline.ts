@@ -1,8 +1,8 @@
-import { resolveDecisions as resolveDecisionsInRust } from "../wasm";
+import { descendPolicyFor as descendPolicyForInRust, resolveDecisions as resolveDecisionsInRust } from "../wasm";
 import type { CategoryClassification, CategoryClassificationOverlay } from "../config/schema";
-import { flattenedOf, flattenLayers } from "./flatten";
-import { descendPolicy, type DescendPolicy } from "./walkPolicy";
-import { assembleCascade, assembledCascadeOf, cascadeSpecOf, profileSourceFor, type AssembledCascade, type CascadeInput } from "./walk";
+import { flattenedOf } from "./flatten";
+import type { DescendPolicy } from "./walkPolicy";
+import { assembledCascadeOf, cascadeSpecOf, profileSourceFor, type AssembledCascade, type CascadeInput } from "./walk";
 import type { Decision, Diagnostic, EntryFacts, FarmPlan, FlattenedCascade } from "./types";
 import { decisionOf, diagnosticsOf, farmPlanOf, isRecord, member, pairsOf } from "./wire";
 
@@ -36,7 +36,8 @@ export function topLevelNames(facts: EntryFacts): string[] {
 
 /** The walk policy `buildEntryFacts` needs for `cascade`: which directories of `~/.claude` the fact walk must enter, derived from the flattened rules (see `descendPolicy`). */
 export function descendPolicyFor(cascade: CascadeInput, home: string): DescendPolicy {
-  return descendPolicy(flattenLayers(assembleCascade(cascade).layers, { home }).rules.values());
+  const policy = descendPolicyForInRust(cascadeSpecOf(cascade), home, profileSourceFor(cascade));
+  return (dirRel) => policy.enters(dirRel);
 }
 
 /**

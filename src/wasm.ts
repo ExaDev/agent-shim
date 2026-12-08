@@ -296,3 +296,16 @@ export function referencesFact(when: object | undefined, key: string): boolean {
   return binding.referencesFact(when, key);
 }
 
+/** The walk policy of one cascade, kept in the wasm module: whether the walk that builds the entry facts must enter a directory. */
+export interface WalkPolicy {
+  readonly enters: (dirRel: string) => boolean;
+}
+
+/**
+ * The walk policy of the cascade `spec` describes, with `home` the real home directory. `spec` is `{ globalConfig?, baseConfigProfile?, levels?, cliOverride?, profiles? }` and the profiles come from `spec.profiles` or `loadProfile`, which answers a profile's name with `{ profile, entryOrder?, filepath? }`, or `undefined` when there is none. Throws what the statusline settings raise: an `Error` named `ZodError` for settings that are not valid, a `RangeError` for settings that cannot be drawn together.
+ */
+export function descendPolicyFor(spec: object, home: string, loadProfile?: (name: string) => unknown): WalkPolicy {
+  const policy = binding.descendPolicyFor(spec, home, loadProfile);
+  return { enters: (dirRel) => policy.enters(dirRel) };
+}
+

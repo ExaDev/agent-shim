@@ -168,6 +168,7 @@ fn registered(name: &str) -> bool {
             | "walkDirectoryAncestors"
             | "walkDirectoryAncestors.last"
             | "assembleCascade"
+            | "descendPolicyFor.enters"
             | "assembleCascade.layerField"
             | "assembleCascade.diagnosticCodes"
             | "assembleCascade.lastLayer"
@@ -942,6 +943,16 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
                     .last()
                     .map_or_else(|| json!({ "$undefined": true }), |last| json!(last))
             })
+        }
+        "descendPolicyFor.enters" => {
+            let spec = args.first()?;
+            let load = profile_loader(&spec["profiles"]);
+let policy =
+                match resolve::json::descend_policy_for(spec, spec["home"].as_str()?, &load) {
+                    Ok(policy) => policy,
+                    Err(error) => return Some(settings_result(Err(error))),
+                };
+            Some(json!(policy.enters(args.get(1)?.as_str()?)))
         }
         "assembleCascade"
         | "assembleCascade.layerField"

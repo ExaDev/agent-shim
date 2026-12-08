@@ -12,3 +12,4 @@ pub mod projects;
 pub mod reconcile;
 pub mod types;
 pub mod walk;
+pub mod walk_policy;

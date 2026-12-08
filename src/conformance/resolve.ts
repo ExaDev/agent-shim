@@ -6,7 +6,7 @@ import { evaluateWhen, isDuration, matchBranch, parseDuration, referencesFact, t
 import { lineariseProfile, type ProfileLoader, type ProfileSource } from "../resolve/extends";
 import { flattenLayers } from "../resolve/flatten";
 import { canonicaliseEntryKey, isExactPattern, literalPrefixOf, normaliseRelative, patternCouldReachUnder } from "../resolve/match";
-import { resolveDecisions, topLevelNames, type ResolvedState } from "../resolve/pipeline";
+import { descendPolicyFor, resolveDecisions, topLevelNames, type ResolvedState } from "../resolve/pipeline";
 import { detectEncodingAmbiguity, encodeProjectPath, encodeProjectPattern, expandHome, splitOnWildcards } from "../resolve/projects";
 import { planReconciliation, type ReconcileParams } from "../resolve/reconcile";
 import type { CompiledRule, Decision, EntryFact, EntryFacts, FlattenedCascade, Layer } from "../resolve/types";
@@ -199,6 +199,7 @@ export const resolveTable: CaseTable = {
   },
   "walkDirectoryAncestors.last": (cwd, options) => walkDirectoryAncestors(text(cwd), { home: WalkOptionsSchema.parse(options).home }).at(-1),
   assembleCascade: (input) => assembleCascade(cascadeOf(input)),
+  "descendPolicyFor.enters": (spec, dirRel) => descendPolicyFor(cascadeOf(spec), CascadeSchema.parse(spec).home)(text(dirRel)),
   "assembleCascade.layerField": (input, field) => assembleCascade(cascadeOf(input)).layers.map((layer) => at(layer, text(field))),
   "assembleCascade.diagnosticCodes": (input) => assembleCascade(cascadeOf(input)).diagnostics.map((diagnostic) => diagnostic.code),
   "assembleCascade.lastLayer": (input) => assembleCascade(cascadeOf(input)).layers.at(-1),

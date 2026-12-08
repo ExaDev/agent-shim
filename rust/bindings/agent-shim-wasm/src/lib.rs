@@ -13,8 +13,8 @@ use agent_shim_core::resolve::conditions::{
 };
 use agent_shim_core::resolve::extends::{ProfileLoader, ProfileSource};
 use agent_shim_core::resolve::json::{
-    assembled_cascade_json, cascade_input, layers_from_json, linearised_profiles_json,
-    profile_source, reconciliation_plan, resolve_decisions_state,
+    assembled_cascade_json, cascade_input, descend_policy_for, layers_from_json,
+    linearised_profiles_json, profile_source, reconciliation_plan, resolve_decisions_state,
 };
 use agent_shim_core::resolve::matching::{
     EntryKeyReason, canonical_key_json, canonicalise_entry_key, is_exact_pattern,
@@ -523,4 +523,40 @@ fn optional_json(value: &JsValue) -> Result<Option<Value>, JsValue> {
         return Ok(None);
     }
     json_of(value).map(Some)
+}
+
+/// Which directories of `~/.claude` the walk that builds the entry facts must enter, for one cascade. The rules live in the wasm module, so a query is one call that carries a directory name and nothing else.
+#[wasm_bindgen]
+pub struct DescendPolicy {
+    policy: agent_shim_core::resolve::walk_policy::DescendPolicy,
+}
+
+#[wasm_bindgen]
+impl DescendPolicy {
+    /// Whether the walk must enter the directory at `dir_rel`, relative to `~/.claude`.
+    #[wasm_bindgen(js_name = enters)]
+    #[must_use]
+    pub fn enters(&self, dir_rel: &str) -> bool {
+        self.policy.enters(dir_rel)
+    }
+}
+
+/// The walk policy of the cascade `spec` describes, with `home` the real home directory: the cascade is assembled and flattened inside the module and its rules go straight to the policy.
+///
+/// `spec` is `{ globalConfig?, baseConfigProfile?, levels?, cliOverride?, profiles? }` as for `assembleCascade`; the profiles come from `spec.profiles` or `load_profile`, not both.
+///
+/// # Errors
+/// An `Error` when `spec` is not JSON or both profile sources are given; the exception `load_profile` throws, unchanged; the error named `ZodError` or `RangeError` the statusline settings raise.
+#[wasm_bindgen(js_name = descendPolicyFor)]
+pub fn descend_policy_for_js(
+    spec: &JsValue,
+    home: &str,
+    load_profile: Option<js_sys::Function>,
+) -> Result<DescendPolicy, JsValue> {
+    let spec = json_of(spec)?;
+    let policy = with_profile_loader(&spec, load_profile.as_ref(), |load| {
+        descend_policy_for(&spec, home, load)
+    })?
+    .map_err(|error| settings_error(&error))?;
+    Ok(DescendPolicy { policy })
 }

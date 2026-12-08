@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::statusline_settings::SettingsError;
 
-use super::{decide, extends, pipeline, reconcile, types, walk};
+use super::{decide, extends, flatten, pipeline, reconcile, types, walk, walk_policy};
 
 /// A configuration source as a case gives it: `{ config, entryOrder?, filepath }`, or `{ rule, entryOrder?, filepath }` for a directory rule.
 pub fn config_source(value: &Value, key: &str) -> Option<walk::ConfigSource> {
@@ -211,4 +211,17 @@ pub fn linearised_profiles_json(root: &str, load: extends::ProfileLoader<'_>) ->
         "order": linearised.order,
         "diagnostics": linearised.diagnostics.iter().map(types::Diagnostic::to_json).collect::<Vec<_>>(),
     })
+}
+
+/// The walk policy a cascade gives: the cascade assembled and flattened inside the crate, its rules handed to the policy, so no rule crosses a boundary. `spec` is the cascade input as for `cascade_input`.
+pub fn descend_policy_for(
+    spec: &Value,
+    home: &str,
+    load: extends::ProfileLoader<'_>,
+) -> Result<walk_policy::DescendPolicy, SettingsError> {
+    let assembled = walk::assemble_cascade(&cascade_input(spec, load));
+    let flattened = flatten::flatten_layers(&assembled.layers, home)?;
+    Ok(walk_policy::descend_policy(
+        flattened.rules.into_iter().map(|(_, rule)| rule).collect(),
+    ))
 }

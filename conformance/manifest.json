@@ -281,6 +281,13 @@
         "ts": []
       }
     },
+    "function/resolve-walk-policy.json": {
+      "cases": 24,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/resolve-walk.json": {
       "cases": 16,
       "skip": {
