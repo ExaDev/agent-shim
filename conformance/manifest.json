@@ -47,10 +47,12 @@
       }
     },
     "function/config-schema.json": {
-      "cases": 2,
+      "cases": 6,
       "skip": {
         "rust": [
-          "config-schema.parse-results"
+          "config-schema.parse-results.configprofile",
+          "config-schema.parse-results.directoryrules",
+          "config-schema.parse-results.portableconfig"
         ],
         "ts": []
       }

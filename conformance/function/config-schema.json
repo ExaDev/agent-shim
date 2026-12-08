@@ -2217,11 +2217,9 @@
       ]
     },
     {
-      "from": "recorded: src/config/schema.ts (the value a configuration shape returns for a document it accepts and changes (a default added, a key dropped), and the paths it refuses a document at)",
-      "id": "config-schema.parse-results",
+      "from": "recorded: src/config/schema.ts (the value CategoryMapSchema returns for a document it accepts, and the paths it refuses a document at)",
+      "id": "config-schema.parse-results.category-map",
       "kind": "function",
-      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
@@ -2367,6 +2365,225 @@
           },
           "fn": "CategoryMapSchema.parseResult"
         },
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            5
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": true,
+              "secret": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": 2,
+              "runtime": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "runtime"
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "all"
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": true,
+              "bogus": 1,
+              "other": 2
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge": true,
+              "settings": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge": true,
+                "settings": false
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "runtime": false
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": true,
+              "runtime": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "runtime"
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "bogus": 1,
+              "runtime": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "",
+                "runtime"
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "all": "x",
+              "bogus": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "",
+                "all"
+              ]
+            }
+          },
+          "fn": "CategoryMapSchema.parseResult"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the value EntriesSchema returns for a document it accepts, and the paths it refuses a document at)",
+      "id": "config-schema.parse-results.entries",
+      "kind": "function",
+      "steps": [
         {
           "args": [
             {
@@ -2643,6 +2860,1391 @@
           },
           "fn": "EntriesSchema.parseResult"
         },
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {
+              "data": {},
+              "ok": true
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "when": {}
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": "x",
+                "when": {
+                  "newerThan": "1d"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "newerThan": "1.5d",
+                  "olderThan": "x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when.newerThan",
+                "knowledge/a.when.olderThan"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "bogus"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "compare",
+                  "op": "gte"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "env": {
+                    "": "x"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "env": {
+                    "A": 1
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": 5
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": "x"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": null
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": []
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "bad": true,
+              "knowledge/b": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "bad",
+                "knowledge/b"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "extra": 1,
+                "value": true,
+                "when": {
+                  "newerThan": "1d"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "newerThan": "1d"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge/a": {
+                  "value": true,
+                  "when": {
+                    "newerThan": "1d"
+                  }
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "branch": "main",
+                  "env": {
+                    "A": "b"
+                  },
+                  "maxSizeBytes": 5,
+                  "olderThan": "30d"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge/a": {
+                  "value": true,
+                  "when": {
+                    "branch": "main",
+                    "env": {
+                      "A": "b"
+                    },
+                    "maxSizeBytes": 5,
+                    "olderThan": "30d"
+                  }
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {}
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge/a": {
+                  "value": true,
+                  "when": {}
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "allOf",
+                  "operands": []
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge/a": {
+                  "value": true,
+                  "when": {
+                    "kind": "allOf",
+                    "operands": []
+                  }
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "not",
+                  "operand": {
+                    "kind": "bogus"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "compare",
+                  "left": {
+                    "key": "now",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge/a": {
+                  "value": true,
+                  "when": {
+                    "kind": "compare",
+                    "left": {
+                      "key": "now",
+                      "kind": "reference"
+                    },
+                    "op": "gte",
+                    "right": {
+                      "kind": "numberLiteral",
+                      "value": 1
+                    }
+                  }
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "compare",
+                  "newerThan": "1d"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "maxSizeBytes": 1.5
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "maxSizeBytes": "5"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "branch": 5
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history/projects/x": true,
+              "knowledge/a": true,
+              "knowledge/b": false
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history/projects/x": true,
+                "knowledge/a": true,
+                "knowledge/b": false
+              },
+              "ok": true
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "secret/x": true
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "secret/x": true
+              },
+              "ok": true
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "bad": "x"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "bad"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "bad": {
+                "value": true,
+                "when": {
+                  "newerThan": "1.5d"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "bad"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "bad key": true,
+              "knowledge/a": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "bad key",
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "key": "",
+                  "kind": "reference"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "key": 5,
+                  "kind": "reference"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "reference"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "stringLiteral"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "allOf",
+                  "operands": [
+                    {
+                      "kind": "bogus"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "allOf"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "allOf",
+                  "operands": 5
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "compare",
+                  "left": {
+                    "key": "",
+                    "kind": "reference"
+                  },
+                  "op": "gte",
+                  "right": {
+                    "kind": "numberLiteral",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge/a": {
+                  "value": true,
+                  "when": {
+                    "kind": "compare",
+                    "left": {
+                      "key": "",
+                      "kind": "reference"
+                    },
+                    "op": "gte",
+                    "right": {
+                      "kind": "numberLiteral",
+                      "value": 1
+                    }
+                  }
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "compare",
+                  "left": {
+                    "key": "a",
+                    "kind": "reference"
+                  },
+                  "op": "bogus",
+                  "right": {
+                    "key": "b",
+                    "kind": "reference"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "compare",
+                  "left": {
+                    "key": "a",
+                    "kind": "reference"
+                  },
+                  "op": "gte"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "not"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "extra": 1,
+                  "kind": "not",
+                  "operand": {
+                    "key": "a",
+                    "kind": "reference"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "numberLiteral",
+                  "value": "x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "matches",
+                  "left": {
+                    "key": "a",
+                    "kind": "reference"
+                  },
+                  "pattern": "("
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "flags": "q",
+                  "kind": "matches",
+                  "left": {
+                    "key": "a",
+                    "kind": "reference"
+                  },
+                  "pattern": "a"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": 5
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "not",
+                  "operand": {
+                    "key": "a",
+                    "kind": "reference"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "kind": "anyOf",
+                  "operands": [
+                    {
+                      "key": "a",
+                      "kind": "reference"
+                    },
+                    {
+                      "kind": "bogus"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "extra": 1,
+                  "key": "a",
+                  "kind": "reference"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "newerThan": 5
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "branch": "",
+                  "maxSizeBytes": 0,
+                  "newerThan": "1d"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when.branch",
+                "knowledge/a.when.maxSizeBytes"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "maxSizeBytes": 1.5,
+                  "newerThan": "1d"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "branch": 5,
+                  "newerThan": "x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": true,
+                "when": {
+                  "env": {
+                    "A": "b"
+                  },
+                  "olderThan": "q"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a.when.olderThan"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "extra": 1,
+                "value": true,
+                "when": {
+                  "newerThan": "x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a",
+                "knowledge/a.when.newerThan"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge/a": {
+                "value": 1,
+                "when": {
+                  "newerThan": "x"
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge/a"
+              ]
+            }
+          },
+          "fn": "EntriesSchema.parseResult"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the value a configuration shape returns for a document it accepts and changes (a default added, a key dropped), and the paths it refuses a document at)",
+      "id": "config-schema.parse-results.configprofile",
+      "kind": "function",
+      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
+      "skip": "rust",
+      "steps": [
         {
           "args": [
             {
@@ -3060,7 +4662,16 @@
             }
           },
           "fn": "ConfigProfileSchema.parseResult"
-        },
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the value a configuration shape returns for a document it accepts and changes (a default added, a key dropped), and the paths it refuses a document at)",
+      "id": "config-schema.parse-results.directoryrules",
+      "kind": "function",
+      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
+      "skip": "rust",
+      "steps": [
         {
           "args": [
             {
@@ -3197,7 +4808,16 @@
             }
           },
           "fn": "DirectoryRulesSchema.parseResult"
-        },
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the value a configuration shape returns for a document it accepts and changes (a default added, a key dropped), and the paths it refuses a document at)",
+      "id": "config-schema.parse-results.portableconfig",
+      "kind": "function",
+      "reason": "The Rust crate checks these documents with hand-written yes or no acceptance checks and has no validator that returns the parsed value or the paths it refuses, which is step 2 of #850. Revisit when the Rust validators land.",
+      "skip": "rust",
+      "steps": [
         {
           "args": [
             {

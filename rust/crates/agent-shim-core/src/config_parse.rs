@@ -1,0 +1,327 @@
+//! Parsing a configuration document as one of its shapes with the answers the Zod schemas give: the value a document that is accepted comes out as, and the paths a refused one is refused at.
+//!
+//! An issue carries whether it aborts, as Zod's `continue: false` does, because a union reports the issues of its one option that did not abort and a bare `invalid_union` at its own path when none or several did not. A wrong type or a missing member aborts; a failed check on a value of the right type (a pattern, a lower bound) and an unrecognised key do not.
+
+use serde_json::{Map, Value};
+
+use crate::resolve::conditions::{is_duration, shape_value};
+use crate::resolve::flatten::OVERRIDABLE_CATEGORIES;
+use crate::sanitise::is_js_space;
+
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
+/// One reason a document was refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Issue {
+    /// The keys from the document's root down to the member the issue is about; empty for the root itself.
+    pub path: Vec<String>,
+    /// Whether an enclosing union stops preferring the option this issue came from.
+    pub aborts: bool,
+}
+
+/// The value a document parses to, or every issue found in it.
+pub type Parsed = Result<Value, Vec<Issue>>;
+
+/// A parser of one member of a document.
+type Parser = fn(&Value) -> Parsed;
+
+fn aborting() -> Vec<Issue> {
+    vec![Issue {
+        path: Vec::new(),
+        aborts: true,
+    }]
+}
+
+fn failed_check() -> Vec<Issue> {
+    vec![Issue {
+        path: Vec::new(),
+        aborts: false,
+    }]
+}
+
+/// The issues of a member, with the member's key put in front of each path.
+fn within(key: &str, issues: Vec<Issue>) -> impl Iterator<Item = Issue> + '_ {
+    issues.into_iter().map(move |mut issue| {
+        issue.path.insert(0, key.to_owned());
+        issue
+    })
+}
+
+fn boolean(value: &Value) -> Parsed {
+    if value.is_boolean() {
+        Ok(value.clone())
+    } else {
+        Err(aborting())
+    }
+}
+
+fn text_where(value: &Value, accepts: fn(&str) -> bool) -> Parsed {
+    match value.as_str() {
+        None => Err(aborting()),
+        Some(text) if accepts(text) => Ok(value.clone()),
+        Some(_) => Err(failed_check()),
+    }
+}
+
+fn text(value: &Value) -> Parsed {
+    text_where(value, |_| true)
+}
+
+fn non_empty_text(value: &Value) -> Parsed {
+    text_where(value, |text| !text.is_empty())
+}
+
+fn duration(value: &Value) -> Parsed {
+    text_where(value, is_duration)
+}
+
+/// A whole number within the range a double holds exactly, above zero: a number that is not whole, or out of range, is the wrong type, and one at or below zero fails a check.
+fn positive_integer(value: &Value) -> Parsed {
+    let Some(number) = value.as_f64() else {
+        return Err(aborting());
+    };
+    if number.fract() != 0.0 || number.abs() > MAX_SAFE_INTEGER {
+        Err(aborting())
+    } else if number > 0.0 {
+        Ok(value.clone())
+    } else {
+        Err(failed_check())
+    }
+}
+
+/// One member of an object shape.
+struct Member {
+    name: &'static str,
+    required: bool,
+    parse: Parser,
+}
+
+const fn required(name: &'static str, parse: Parser) -> Member {
+    Member {
+        name,
+        required: true,
+        parse,
+    }
+}
+
+const fn optional(name: &'static str, parse: Parser) -> Member {
+    Member {
+        name,
+        required: false,
+        parse,
+    }
+}
+
+/// An object with these members and no others: an unrecognised key is an issue at the object itself that does not abort.
+fn strict_object(value: &Value, members: &[Member]) -> Parsed {
+    let Some(object) = value.as_object() else {
+        return Err(aborting());
+    };
+    let mut issues = Vec::new();
+    let mut parsed = Map::new();
+    for member in members {
+        match object.get(member.name) {
+            Some(found) => match (member.parse)(found) {
+                Ok(value) => {
+                    parsed.insert(member.name.to_owned(), value);
+                }
+                Err(found) => issues.extend(within(member.name, found)),
+            },
+            None if member.required => issues.push(Issue {
+                path: vec![member.name.to_owned()],
+                aborts: true,
+            }),
+            None => {}
+        }
+    }
+    if object
+        .keys()
+        .any(|key| members.iter().all(|member| member.name != key))
+    {
+        issues.push(Issue {
+            path: Vec::new(),
+            aborts: false,
+        });
+    }
+    if issues.is_empty() {
+        Ok(Value::Object(parsed))
+    } else {
+        Err(issues)
+    }
+}
+
+/// An object with any keys the key check accepts, every member held to the parser: a key it refuses is an aborting issue at that key.
+fn record(value: &Value, key: fn(&str) -> bool, member: Parser) -> Parsed {
+    let Some(object) = value.as_object() else {
+        return Err(aborting());
+    };
+    let mut issues = Vec::new();
+    let mut parsed = Map::new();
+    for (name, found) in object {
+        if !key(name) {
+            issues.push(Issue {
+                path: vec![name.clone()],
+                aborts: true,
+            });
+            continue;
+        }
+        match member(found) {
+            Ok(value) => {
+                parsed.insert(name.clone(), value);
+            }
+            Err(found) => issues.extend(within(name, found)),
+        }
+    }
+    if issues.is_empty() {
+        Ok(Value::Object(parsed))
+    } else {
+        Err(issues)
+    }
+}
+
+/// The first option that accepts the value; failing that, the issues of the one option that did not abort, and an aborting issue at the union itself when there is no such option or more than one.
+fn union(value: &Value, options: &[Parser]) -> Parsed {
+    let mut open = Vec::new();
+    for option in options {
+        match option(value) {
+            Ok(parsed) => return Ok(parsed),
+            Err(issues) if issues.iter().all(|issue| !issue.aborts) => open.push(issues),
+            Err(_) => {}
+        }
+    }
+    match <[Vec<Issue>; 1]>::try_from(open) {
+        Ok([issues]) => Err(issues),
+        Err(_) => Err(aborting()),
+    }
+}
+
+/// The key of an entries object: one of the categories, a slash, and a path that does not start with a slash and has no white space at either end or a line break within it.
+#[must_use]
+pub fn is_entry_key(key: &str) -> bool {
+    let Some(rest) = ["secret", "runtime", "history", "knowledge", "settings"]
+        .iter()
+        .find_map(|category| {
+            key.strip_prefix(category)
+                .and_then(|after| after.strip_prefix('/'))
+        })
+    else {
+        return false;
+    };
+    let (Some(first), Some(last)) = (rest.chars().next(), rest.chars().next_back()) else {
+        return false;
+    };
+    first != '/'
+        && !is_js_space(first)
+        && !is_js_space(last)
+        && !rest
+            .chars()
+            .any(|character| matches!(character, '\n' | '\r' | '\u{2028}' | '\u{2029}'))
+}
+
+fn env_record(value: &Value) -> Parsed {
+    record(value, |key| !key.is_empty(), text)
+}
+
+fn when_object(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            optional("newerThan", duration),
+            optional("olderThan", duration),
+            optional("maxSizeBytes", positive_integer),
+            optional("branch", non_empty_text),
+            optional("env", env_record),
+        ],
+    )
+}
+
+/// A trilean predicate tree, as the value the tree's schema reads it as.
+fn predicate_tree(value: &Value) -> Parsed {
+    if value.get("kind").is_none() {
+        return Err(aborting());
+    }
+    match trilean_eval::schemas::read("PredicateNodeSchema", &shape_value(value)) {
+        Some(Ok(read)) => serde_json::to_string(&read)
+            .ok()
+            .and_then(|written| serde_json::from_str(&written).ok())
+            .ok_or_else(aborting),
+        _ => Err(aborting()),
+    }
+}
+
+/// A `when`: the object form with its five optional fields, or a predicate tree.
+///
+/// # Errors
+///
+/// The issues found in the value, as the `WhenSchema` schema reports them.
+pub fn parse_when(value: &Value) -> Parsed {
+    union(value, &[when_object, predicate_tree])
+}
+
+fn entry_value(value: &Value) -> Parsed {
+    union(
+        value,
+        &[boolean, |value| {
+            strict_object(
+                value,
+                &[required("value", boolean), required("when", parse_when)],
+            )
+        }],
+    )
+}
+
+/// An entries object: each key one the rules read, each value a flag or a flag with a condition.
+///
+/// # Errors
+///
+/// The issues found in the value, as the `EntriesSchema` schema reports them.
+pub fn parse_entries(value: &Value) -> Parsed {
+    record(value, is_entry_key, entry_value)
+}
+
+/// A category map as the files write it, with `all` expanded: `all: true` opens every category but the runtime ones, `all: false` closes every one, and a category named beside it keeps its own flag.
+///
+/// # Errors
+///
+/// The issues found in the value, as the `CategoryMapSchema` schema reports them.
+pub fn parse_category_map(value: &Value) -> Parsed {
+    let members = strict_object(
+        value,
+        &[
+            optional("all", boolean),
+            optional("runtime", boolean),
+            optional("history", boolean),
+            optional("knowledge", boolean),
+            optional("settings", boolean),
+        ],
+    )?;
+    let Value::Object(given) = members else {
+        return Err(aborting());
+    };
+    let mut expanded = Map::new();
+    if let Some(all) = given.get("all").and_then(Value::as_bool) {
+        for category in OVERRIDABLE_CATEGORIES {
+            if !all || category != "runtime" {
+                expanded.insert(category.to_owned(), Value::Bool(all));
+            }
+        }
+    }
+    for (name, flag) in given.iter().filter(|(name, _)| name.as_str() != "all") {
+        expanded.insert(name.clone(), flag.clone());
+    }
+    Ok(Value::Object(expanded))
+}
+
+/// A parse as the corpus records it: `{ok: true, data}`, or `{ok: false, paths}` with each distinct path once, its keys joined by dots, in the order of UTF-16 code units.
+#[must_use]
+pub fn parse_result_json(parsed: Parsed) -> Value {
+    match parsed {
+        Ok(data) => serde_json::json!({ "ok": true, "data": data }),
+        Err(issues) => {
+            let mut paths: Vec<String> = issues.iter().map(|issue| issue.path.join(".")).collect();
+            paths.sort_by_key(|path| path.encode_utf16().collect::<Vec<u16>>());
+            paths.dedup();
+            serde_json::json!({ "ok": false, "paths": paths })
+        }
+    }
+}

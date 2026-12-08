@@ -1,14 +1,12 @@
 //! The shapes the configuration files are read as: a configuration profile, the directory rules, a project's portable file, an entries object and a category map, each answering which documents it accepts exactly as the TypeScript schemas do.
 
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 
+use crate::config_parse::{parse_category_map, parse_entries, parse_when};
 use crate::names::{MAX_NAME_BYTES, is_file_name, is_stored_name};
 use crate::resolve::conditions::is_duration;
-use crate::resolve::flatten::OVERRIDABLE_CATEGORIES;
 use crate::sanitise::is_js_space;
 use crate::statusline_settings::check_layer;
-
-type Object = Map<String, Value>;
 
 /// A check of one member of a document.
 type Check<'a> = &'a dyn Fn(&Value) -> bool;
@@ -117,92 +115,19 @@ fn record(value: &Value, key: impl Fn(&str) -> bool, member: impl Fn(&Value) -> 
         .is_some_and(|object| object.iter().all(|(name, item)| key(name) && member(item)))
 }
 
-/// The key of an entries object: one of the categories, a slash, and a path that does not start with a slash and has no white space at either end or a line break within it.
-fn is_entry_key(key: &str) -> bool {
-    let Some(rest) = ["secret", "runtime", "history", "knowledge", "settings"]
-        .iter()
-        .find_map(|category| {
-            key.strip_prefix(category)
-                .and_then(|after| after.strip_prefix('/'))
-        })
-    else {
-        return false;
-    };
-    let (Some(first), Some(last)) = (rest.chars().next(), rest.chars().next_back()) else {
-        return false;
-    };
-    first != '/'
-        && !is_js_space(first)
-        && !is_js_space(last)
-        && !rest
-            .chars()
-            .any(|character| matches!(character, '\n' | '\r' | '\u{2028}' | '\u{2029}'))
-}
-
 /// A `when`: the object form with its five optional fields, or a trilean predicate tree.
 fn when_condition(value: &Value) -> bool {
-    let object_form = strict(
-        value,
-        &[
-            ("newerThan", &|member| {
-                member.as_str().is_some_and(is_duration)
-            }),
-            ("olderThan", &|member| {
-                member.as_str().is_some_and(is_duration)
-            }),
-            ("maxSizeBytes", &positive_integer),
-            ("branch", &non_empty),
-            ("env", &|member| record(member, |key| !key.is_empty(), text)),
-        ],
-        &[],
-    );
-    object_form
-        || (value.get("kind").is_some()
-            && trilean_eval::schemas::read_predicate(&crate::resolve::conditions::shape_value(
-                value,
-            ))
-            .is_ok())
-}
-
-fn entry_value(value: &Value) -> bool {
-    boolean(value)
-        || strict(
-            value,
-            &[("value", &boolean), ("when", &when_condition)],
-            &["value", "when"],
-        )
+    parse_when(value).is_ok()
 }
 
 /// An entries object: each key one the rules read, each value a flag or a flag with a condition.
 pub fn entries_accepted(value: &Value) -> bool {
-    record(value, is_entry_key, entry_value)
+    parse_entries(value).is_ok()
 }
 
-/// A category map as the files write it, with `all` expanded: `all: true` opens every category but the runtime ones, `all: false` closes every one, and a category named beside it wins. None when the document is not a category map.
+/// A category map as the files write it, with `all` expanded: `all: true` opens every category but the runtime ones, `all: false` closes every one, and a category named beside it keeps its own flag.
 pub fn category_map(value: &Value) -> Option<Value> {
-    let fields: [(&str, Check<'_>); 5] = [
-        ("all", &boolean),
-        ("runtime", &boolean),
-        ("history", &boolean),
-        ("knowledge", &boolean),
-        ("settings", &boolean),
-    ];
-    if !strict(value, &fields, &[]) {
-        return None;
-    }
-    let object = value.as_object()?;
-    let mut expanded = Object::new();
-    if let Some(all) = object.get("all").and_then(Value::as_bool) {
-        for category in OVERRIDABLE_CATEGORIES {
-            if !all || category != "runtime" {
-                expanded.insert(category.to_owned(), json!(all));
-            }
-        }
-    }
-    for (name, member) in object.iter().filter(|(name, _)| name.as_str() != "all") {
-        expanded.insert(name.clone(), member.clone());
-    }
-    Some(Value::Object(expanded))
+    parse_category_map(value).ok()
 }
 
 fn launch_fields() -> Vec<(&'static str, Boxed)> {

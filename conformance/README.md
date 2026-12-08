@@ -247,6 +247,7 @@ A test deleted without a case is a row here, in the same table form, with the re
 | config/classify.test.ts | isExactPattern > treats a[bc] as a glob | removed with the TypeScript pattern compiler: the classifier is the Rust crate's, and what a literal or a glob name decides is pinned by the classifyEntries cases of the corpus |
 | config/classify.test.ts | isExactPattern > treats {a,b} as a glob | removed with the TypeScript pattern compiler: the classifier is the Rust crate's, and what a literal or a glob name decides is pinned by the classifyEntries cases of the corpus |
 | config/classify.test.ts | compileClassificationPatterns > compiles every shipped pattern plus every overlay pattern with distinct ordinals | removed with the TypeScript pattern compiler: the ordinal tie-break is pinned by the deterministic-ambiguity classifyEntries case of the corpus |
+| conformance.repo.test.ts | the conformance corpus > function/config-schema.json: config-schema.parse-results | renamed in the same file: the case held the recorded parse results of every schema in one place, and is now one case per schema (`config-schema.parse-results.category-map`, `.entries`, `.configprofile`, `.directoryrules`, `.portableconfig`) so a schema the Rust crate parses runs there while the others stay skipped |
 
 ## The deleted-test check
 

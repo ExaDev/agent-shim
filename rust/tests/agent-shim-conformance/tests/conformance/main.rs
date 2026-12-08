@@ -254,6 +254,8 @@ fn registered(name: &str) -> bool {
             | "ignoresCase"
             | "extraSegment"
             | "CategoryMapSchema.parse"
+            | "CategoryMapSchema.parseResult"
+            | "EntriesSchema.parseResult"
             | "EntriesSchema.accepts"
             | "ConfigProfileSchema.accepts"
             | "DirectoryRulesSchema.accepts"
@@ -1611,6 +1613,12 @@ let policy =
                 |data| json!({ "data": data }),
             ),
         ),
+        "CategoryMapSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
+            agent_shim_core::config_parse::parse_category_map(args.first()?),
+        )),
+        "EntriesSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
+            agent_shim_core::config_parse::parse_entries(args.first()?),
+        )),
         "EntriesSchema.accepts" => Some(json!(agent_shim_core::config_schema::entries_accepted(
             args.first()?
         ))),

@@ -9,6 +9,7 @@ pub mod cascade_loader;
 pub mod classify;
 pub mod colour;
 pub mod config_counts;
+pub mod config_parse;
 pub mod config_read;
 pub mod config_schema;
 pub mod config_store;
