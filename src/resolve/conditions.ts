@@ -1,9 +1,8 @@
-import { createSyncEvaluator, type PredicateNode, type Resolution, type SyncResolvers } from "trilean";
+import { z } from "zod";
 
-import { type WhenCondition, type WhenConditionObject } from "../config/schema";
+import { type WhenCondition } from "../config/schema";
 import type { EntryFact } from "./types";
-import { ownEntry } from "../ownEntry";
-import { isDuration as durationText, matchBranch as branchMatched, parseDuration as parsedDuration } from "../wasm";
+import { evaluateWhen as evaluateWhenInRust, isDuration as durationText, matchBranch as branchMatched, parseDuration as parsedDuration, referencesFact as referencesFactInRust } from "../wasm";
 
 /** Parses a duration literal like `90d` or `500ms` into milliseconds. Throws on anything the schema's own regex would already have rejected, so a malformed value can never be silently treated as zero. */
 export function parseDuration(value: string): number {
@@ -59,93 +58,11 @@ export function matchBranch(pattern: string, branch: string | undefined, detache
   return branchMatched(pattern, branch, detached);
 }
 
-/** The evaluator every `when` runs through: the trilean package's own synchronous one, so OR, NOT and missing-fact indeterminacy are its semantics rather than a re-derivation. */
-const evaluator = createSyncEvaluator({});
-
-/** The reference names one set of windows answers, under `prefix` (`quota`, or `provider.<name>`): `<window>.remaining`, `.utilization` and `.hoursUntilReset` for each window present. */
-function windowValues(prefix: string, windows: { readonly fiveHour?: PoolWindowFacts; readonly sevenDay?: PoolWindowFacts; readonly extraUsage?: PoolWindowFacts } | undefined): Record<string, number> {
-  const values: Record<string, number> = {};
-  for (const name of ["fiveHour", "sevenDay", "extraUsage"] as const) {
-    const facts = windows?.[name];
-    if (facts !== undefined) {
-      values[`${prefix}.${name}.remaining`] = facts.remaining;
-      values[`${prefix}.${name}.utilization`] = facts.utilization;
-      values[`${prefix}.${name}.hoursUntilReset`] = facts.hoursUntilReset;
-    }
-  }
-  return values;
-}
-
-/** One resolver over the condition context's facts, keyed by the reference names the `when` forms document: `now` (epoch milliseconds), `entry.latestMtimeMs`, `entry.totalSizeBytes`, `repo.branch`, `repo.detached`, and `env.<NAME>` for every environment variable. A name the context cannot answer resolves not-found, which the evaluator carries as indeterminate, the unknown semantics itself. */
-function resolversOf(context: ConditionContext): SyncResolvers {
-  const pool = context.pool;
-  const values: Readonly<Record<string, number | string | boolean>> = {
-    now: context.nowMs,
-    ...(context.fact?.latestMtimeMs === undefined ? {} : { "entry.latestMtimeMs": context.fact.latestMtimeMs }),
-    ...(context.fact?.totalSizeBytes === undefined ? {} : { "entry.totalSizeBytes": context.fact.totalSizeBytes }),
-    ...(context.branch === undefined ? {} : { "repo.branch": context.branch }),
-    "repo.detached": context.branchDetached ?? false,
-    ...windowValues("quota", pool),
-    ...(pool?.burnPerHour === undefined ? {} : { "quota.burnPerHour": pool.burnPerHour }),
-    ...(pool?.resuming === undefined ? {} : { "session.resuming": pool.resuming }),
-    ...(pool?.lastPickHoursAgo === undefined ? {} : { "session.lastPickHoursAgo": pool.lastPickHoursAgo }),
-    ...(context.request?.model === undefined ? {} : { "request.model": context.request.model }),
-    ...(context.request?.hasImage === undefined ? {} : { "request.hasImage": context.request.hasImage }),
-    ...(context.request?.toolsPresent === undefined ? {} : { "request.toolsPresent": context.request.toolsPresent }),
-    ...(context.request?.thinking === undefined ? {} : { "request.thinking": context.request.thinking }),
-    ...(context.request?.maxTokens === undefined ? {} : { "request.maxTokens": context.request.maxTokens }),
-    ...(context.request?.isCountTokens === undefined ? {} : { "request.isCountTokens": context.request.isCountTokens }),
-    ...(context.providerQuota === undefined
-      ? {}
-      : Object.fromEntries(
-          Object.entries(context.providerQuota).flatMap(([name, windows]) => Object.entries(windowValues("provider." + name, windows))),
-        )),
-  };
-  return {
-    resolveValue: (key): Resolution => {
-      // A computed value is tagged by its own kind, so each fact resolves as what it is: a number, a text or a boolean, never a bare primitive the evaluator would have to guess about.
-      const wrap = (value: number | string | boolean): Resolution => ({ found: true, value: typeof value === "number" ? { kind: "number", value } : typeof value === "string" ? { kind: "text", value } : { kind: "boolean", value } });
-      if (typeof key !== "string") {
-        return { found: false };
-      }
-      if (key.startsWith("env.")) {
-        const value = ownEntry(context.env, key.slice("env.".length));
-        return value === undefined ? { found: false } : wrap(value);
-      }
-      const value = ownEntry(values, key);
-      return value === undefined ? { found: false } : wrap(value);
-    },
-    // This embedding provides the reference namespace only: a tree that asks for a lookup or a collection finds neither, which the evaluator carries as indeterminate rather than letting the tree pretend an answer.
-    resolveLookup: () => ({ found: false }),
-    resolveCollection: () => [],
-  };
-}
-
-/** The predicate one field of the object form maps onto. Each is stated once here, so the object form and the predicate form cannot drift apart in semantics. */
-function fieldPredicate(field: keyof WhenConditionObject, when: WhenConditionObject, context: ConditionContext): PredicateNode {
-  switch (field) {
-    case "newerThan": {
-      const window = parseDuration(when.newerThan ?? "");
-      return { kind: "compare", op: "gte", left: { kind: "reference", key: "entry.latestMtimeMs" }, right: { kind: "numberLiteral", value: context.nowMs - window } };
-    }
-    case "olderThan": {
-      const window = parseDuration(when.olderThan ?? "");
-      return { kind: "compare", op: "lt", left: { kind: "reference", key: "entry.latestMtimeMs" }, right: { kind: "numberLiteral", value: context.nowMs - window } };
-    }
-    case "maxSizeBytes":
-      return { kind: "compare", op: "lte", left: { kind: "reference", key: "entry.totalSizeBytes" }, right: { kind: "numberLiteral", value: when.maxSizeBytes ?? 0 } };
-    case "branch":
-      // A detached HEAD never matches however its branch string reads, which is `matchBranch`'s own rule, so the pattern match is guarded by the detached fact beside it rather than losing that nuance in the mapping.
-      return { kind: "allOf", operands: [{ kind: "textCompare", op: "portableMatches", left: { kind: "reference", key: "repo.branch" }, right: { kind: "textLiteral", value: when.branch ?? "" } }, { kind: "compare", op: "eq", left: { kind: "reference", key: "repo.detached" }, right: { kind: "booleanLiteral", value: false } }] };
-    case "env": {
-      const entries = Object.entries(when.env ?? {});
-      // Every named variable must equal its expected value, so the fields AND together; an unset variable resolves not-found and the whole conjunction reports it indeterminate.
-      return { kind: "allOf", operands: entries.map(([name, expected]) => ({ kind: "textCompare", op: "equals", left: { kind: "reference", key: `env.${name}` }, right: { kind: "textLiteral", value: expected } })) };
-    }
-  }
-  // The switch is exhaustive over WhenConditionObject's own keys; the caller loops only fields that are present, so no field arrives unhandled. The empty conjunction is the matching vacuous truth for a case that cannot run.
-  return { kind: "allOf", operands: [] };
-}
+/** The evaluation the Rust resolver returned, checked: a failure naming the binding when it is neither a definite nor an indeterminate result. */
+const WhenEvaluationSchema = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("definite"), passed: z.boolean(), checked: z.array(z.string()), failed: z.array(z.string()) }),
+  z.strictObject({ status: z.literal("indeterminate"), reason: z.string(), checked: z.array(z.string()) }),
+]);
 
 /**
  * Evaluates a `when`, in either of its two forms.
@@ -157,52 +74,10 @@ function fieldPredicate(field: keyof WhenConditionObject, when: WhenConditionObj
  * `newerThan`, `olderThan`, and `maxSizeBytes` read the subtree-aggregated facts (`latestMtimeMs`, `totalSizeBytes`), never the entry's own inode stat: a directory's own mtime does not change when a file three levels beneath it is rewritten, and its own size is a ~4KB inode figure that says nothing about what it contains.
  */
 export function evaluateWhen(when: WhenCondition | undefined, context: ConditionContext): WhenEvaluation {
-  if (when === undefined) {
-    return { status: "definite", passed: true, checked: [], failed: [] };
-  }
-
-  if ("kind" in when) {
-    const result = evaluator.evaluatePredicate(when, undefined, resolversOf(context));
-    return result.status === "indeterminate"
-      ? { status: "indeterminate", reason: result.reason.message, checked: ["predicate"] }
-      : { status: "definite", passed: result.value, checked: ["predicate"], failed: result.value ? [] : ["predicate"] };
-  }
-
-  const checked: string[] = [];
-  const failed: string[] = [];
-  for (const field of ["newerThan", "olderThan", "maxSizeBytes", "branch", "env"] as const) {
-    if (when[field] === undefined) {
-      continue;
-    }
-    checked.push(field);
-    const result = evaluator.evaluatePredicate(fieldPredicate(field, when, context), undefined, resolversOf(context));
-    if (result.status === "indeterminate") {
-      // The first field that cannot be decided decides the whole conjunction, and names what was missing: the rest are not evaluated, exactly as an AND that has already met an undecided operand.
-      return { status: "indeterminate", reason: result.reason.message, checked };
-    }
-    if (!result.value) {
-      failed.push(field);
-    }
-  }
-  return { status: "definite", passed: failed.length === 0, checked, failed };
+  return WhenEvaluationSchema.parse(evaluateWhenInRust(when, context));
 }
 
 /** Whether a `when` references the named fact, by walking the predicate tree for reference nodes with that key. The object form references no request fact (its fields read entry and repo facts), so it answers false for those. The routing layer uses this to decide how far a request must be scanned: a condition that names `request.hasImage` needs the whole body, because an image anywhere in the conversation is the fact, and the head cannot see it. */
 export function referencesFact(when: WhenCondition | undefined, key: string): boolean {
-  if (when === undefined || !("kind" in when)) {
-    return false;
-  }
-  const walk = (node: unknown): boolean => {
-    if (Array.isArray(node)) {
-      return node.some(walk);
-    }
-    if (typeof node !== "object" || node === null) {
-      return false;
-    }
-    if ("kind" in node && node.kind === "reference" && "key" in node && node.key === key) {
-      return true;
-    }
-    return Object.values(node).some(walk);
-  };
-  return walk(when);
+  return referencesFactInRust(when, key);
 }

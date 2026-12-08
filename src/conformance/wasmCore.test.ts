@@ -35,6 +35,13 @@ describe("the runtime-neutral core of the wasm conformance run", () => {
     expect(only.executed + only.skipped).toBe(both.executed + both.skipped);
   });
 
+  it("skips every step of a case the Rust implementation skips, even for a function the entry exports", () => {
+    const skipped = { id: "a.skipped", skip: "rust", reason: "r", steps: [{ fn: "isFileName", args: ["a"], expect: { value: false } }] };
+    const kept = { id: "a.kept", steps: [{ fn: "isFileName", args: ["a"], expect: { value: true } }] };
+    const outcome = prepare([{ file: "a.json", cases: [skipped, kept] }])({ isFileName: () => true });
+    expect(outcome).toEqual({ executed: 1, skipped: 1, failures: [] });
+  });
+
   it("reports a failure naming the step when a function gives the wrong answer", () => {
     const outcome = prepare(corpusFiles())({ isFileName: () => true, isStoredName });
     expect(outcome.failures.length).toBeGreaterThan(0);

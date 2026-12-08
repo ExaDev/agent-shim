@@ -44,7 +44,8 @@ export function prepare(files) {
       for (const entry of cases) {
         for (const [index, step] of entry.steps.entries()) {
           const fn = Object.hasOwn(exports, step.fn) ? exports[step.fn] : undefined;
-          if (typeof fn !== "function" || entry.files !== undefined || "throws" in step.expect) {
+          // A case the Rust implementation skips is skipped in every build of it, this one included (the corpus README: the axis is the implementation, never the host).
+          if (typeof fn !== "function" || entry.skip === "rust" || entry.files !== undefined || "throws" in step.expect) {
             outcome.skipped += 1;
             continue;
           }

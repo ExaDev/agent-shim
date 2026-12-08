@@ -282,3 +282,17 @@ export function planReconciliation(given: object): unknown {
   return binding.planReconciliation(given);
 }
 
+/**
+ * Whether a `when` holds against what is known: `{ status: "definite", passed, checked, failed }`, or `{ status: "indeterminate", reason, checked }` when a fact it needs is missing. `when` is the object form or a predicate tree, or `undefined` for no condition; `context` is `{ nowMs, env, fact?, branch?, branchDetached?, pool?, request?, providerQuota? }`. A `matches` pattern is tested with this runtime's own `RegExp`.
+ *
+ * The result is returned as the binding gives it, for the caller to check.
+ */
+export function evaluateWhen(when: object | undefined, context: object): unknown {
+  return binding.evaluateWhen(when, context);
+}
+
+/** Whether a predicate-tree `when` names the reference `key`; the object form and no condition name none. */
+export function referencesFact(when: object | undefined, key: string): boolean {
+  return binding.referencesFact(when, key);
+}
+

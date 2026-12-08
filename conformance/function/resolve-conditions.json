@@ -3563,6 +3563,884 @@
           "fn": "referencesFact"
         }
       ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (the host's regular expression reads . as any character but a line terminator, so .* matches a model name)",
+      "id": "conditions.matches.dot-star-matches-any-model",
+      "kind": "function",
+      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a dot and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": ".*"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": ".*"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a dot does not match a line feed, so a pattern anchored round one fails on a text that holds it)",
+      "id": "conditions.matches.dot-stops-at-a-line-terminator",
+      "kind": "function",
+      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a dot and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.c$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a\nc"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.c$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a\nc"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a carriage return, U+2028 and U+2029 are line terminators as well)",
+      "id": "conditions.matches.dot-stops-at-every-line-terminator",
+      "kind": "function",
+      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a dot and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.c$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a\rc"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.c$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a\rc"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.c$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a c"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.c$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a c"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.c$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a c"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.c$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a c"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a dot matches one UTF-16 code unit, not one code point, so it does not match an astral character on its own)",
+      "id": "conditions.matches.dot-is-one-code-unit",
+      "kind": "function",
+      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a dot and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^.$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "😀"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^.$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "😀"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a lookahead is part of the host's regular expression language)",
+      "id": "conditions.matches.lookahead-is-read",
+      "kind": "function",
+      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a lookahead and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^(?=claude)claude-.*$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^(?=claude)claude-.*$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a backreference is part of the host's regular expression language)",
+      "id": "conditions.matches.backreference-is-read",
+      "kind": "function",
+      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a backreference and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^(a)\\1$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "aa"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^(a)\\1$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "aa"
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (\\s is every white-space character of the host's language, including a no-break space)",
+      "id": "conditions.matches.space-class-is-read",
+      "kind": "function",
+      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses the \\s class and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
+      "skip": "rust",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a\\sb$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a b"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a\\sb$"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "a b"
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a pattern with no anchor matches anywhere in the text)",
+      "id": "conditions.matches.unanchored-matches-anywhere",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "opus"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "opus"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (matching is case-sensitive, with no flags)",
+      "id": "conditions.matches.case-sensitive",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "OPUS"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "OPUS"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (notMatches holds when the pattern does not match)",
+      "id": "conditions.not-matches.negates",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "notMatches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "haiku"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "definite"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        },
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "notMatches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "haiku"
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (a pattern the host cannot compile leaves the condition undecided and )",
+      "id": "conditions.matches.invalid-pattern-is-indeterminate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "matches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "("
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "indeterminate"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/resolve/conditions.ts (notMatches of a pattern the host cannot compile is undecided too)",
+      "id": "conditions.not-matches.invalid-pattern-is-indeterminate",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "kind": "textCompare",
+              "left": {
+                "key": "request.model",
+                "kind": "reference"
+              },
+              "op": "notMatches",
+              "right": {
+                "kind": "textLiteral",
+                "value": "["
+              }
+            },
+            {
+              "env": {},
+              "nowMs": 1768478400000,
+              "request": {
+                "model": "claude-opus-4"
+              }
+            }
+          ],
+          "expect": {
+            "value": "indeterminate"
+          },
+          "fn": "evaluateWhen",
+          "select": [
+            "status"
+          ]
+        }
+      ]
     }
   ]
 }

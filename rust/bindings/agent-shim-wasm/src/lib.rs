@@ -8,7 +8,9 @@ use std::collections::BTreeMap;
 use agent_shim_core::legacy::{alias_legacy_env, alias_legacy_wire_headers, is_invoked_as_claude};
 use agent_shim_core::names::{is_file_name, is_stored_name};
 use agent_shim_core::paths::{HOME_DIRNAME, LEGACY_HOME_DIRNAME, SEGMENTS, choose_agent_shim_home};
-use agent_shim_core::resolve::conditions::{is_duration, parse_duration};
+use agent_shim_core::resolve::conditions::{
+    ConditionContext, HostRegExp, evaluate_when_with, is_duration, parse_duration, references_fact,
+};
 use agent_shim_core::resolve::extends::{ProfileLoader, ProfileSource};
 use agent_shim_core::resolve::json::{
     assembled_cascade_json, cascade_input, layers_from_json, linearised_profiles_json,
@@ -464,4 +466,61 @@ pub fn linearise_profile_js(root: &str, profiles: &JsValue) -> Result<JsValue, J
     let linearised =
         with_profile_loader(&spec, function, |load| linearised_profiles_json(root, load))?;
     JSON::parse(&linearised.to_string())
+}
+
+/// The regular-expression engine of the host: `new RegExp(pattern)` with no flags, tested with `.test(text)`, as the TypeScript evaluator reads a `matches` pattern. It constructs and calls through `Reflect`, never through code built from a string, which a Cloudflare Worker forbids.
+struct HostRegExpEngine;
+
+impl HostRegExp for HostRegExpEngine {
+    fn test(&self, pattern: &str, text: &str) -> Option<bool> {
+        let constructor = Reflect::get(&js_sys::global(), &JsValue::from_str("RegExp")).ok()?;
+        let constructor: js_sys::Function = constructor.dyn_into().ok()?;
+        let arguments = js_sys::Array::of1(&JsValue::from_str(pattern));
+        let expression = Reflect::construct(&constructor, &arguments).ok()?;
+        let test: js_sys::Function = Reflect::get(&expression, &JsValue::from_str("test"))
+            .ok()?
+            .dyn_into()
+            .ok()?;
+        test.call1(&expression, &JsValue::from_str(text))
+            .ok()?
+            .as_bool()
+    }
+}
+
+/// Whether a `when` holds against what is known: `{ status: "definite", passed, checked, failed }`, or `{ status: "indeterminate", reason, checked }` when a fact it needs is missing. A `matches` or `notMatches` pattern is tested with the host's own `RegExp`, so a pattern means here what it means to the TypeScript evaluator.
+///
+/// `when` is the object form or a predicate tree, or `undefined` for no condition. `context` is `{ nowMs, env, fact?, branch?, branchDetached?, pool?, request?, providerQuota? }`, `fact` carrying the entry's `latestMtimeMs` and `totalSizeBytes`.
+///
+/// # Errors
+/// An `Error` when `when` or `context` is not JSON, or `context` lacks a numeric `nowMs` or an `env` object.
+#[wasm_bindgen(js_name = evaluateWhen)]
+pub fn evaluate_when_js(when: &JsValue, context: &JsValue) -> Result<JsValue, JsValue> {
+    let when = optional_json(when)?;
+    let context = ConditionContext::from_json(&json_of(context)?).ok_or_else(|| {
+        JsValue::from(js_sys::Error::new(
+            "context needs a numeric nowMs and an env object",
+        ))
+    })?;
+    JSON::parse(
+        &evaluate_when_with(when.as_ref(), &context, &HostRegExpEngine)
+            .to_json()
+            .to_string(),
+    )
+}
+
+/// Whether a predicate-tree `when` names the reference `key`; the object form and no condition name none.
+///
+/// # Errors
+/// An `Error` when `when` is not JSON.
+#[wasm_bindgen(js_name = referencesFact)]
+pub fn references_fact_js(when: &JsValue, key: &str) -> Result<bool, JsValue> {
+    Ok(references_fact(optional_json(when)?.as_ref(), key))
+}
+
+/// The JSON value a JavaScript value stringifies to, or None for `undefined`.
+fn optional_json(value: &JsValue) -> Result<Option<Value>, JsValue> {
+    if value.is_undefined() {
+        return Ok(None);
+    }
+    json_of(value).map(Some)
 }

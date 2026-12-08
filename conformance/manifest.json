@@ -157,9 +157,17 @@
       }
     },
     "function/resolve-conditions.json": {
-      "cases": 50,
+      "cases": 62,
       "skip": {
-        "rust": [],
+        "rust": [
+          "conditions.matches.backreference-is-read",
+          "conditions.matches.dot-is-one-code-unit",
+          "conditions.matches.dot-star-matches-any-model",
+          "conditions.matches.dot-stops-at-a-line-terminator",
+          "conditions.matches.dot-stops-at-every-line-terminator",
+          "conditions.matches.lookahead-is-read",
+          "conditions.matches.space-class-is-read"
+        ],
         "ts": []
       }
     },

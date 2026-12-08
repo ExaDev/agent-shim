@@ -83,7 +83,6 @@ export const WhenConditionObjectSchema = z.strictObject({
  * A `when` condition, in either form. The object form is the original sugar (every present field must hold); the predicate form is a trilean predicate tree, which expresses OR and NOT and reports a missing fact as indeterminate rather than failed. The two are one union, not a migration: every existing configuration keeps parsing, and `evaluateWhen` gives the object form the same semantics it always had by mapping it onto the equivalent predicates.
  */
 export const WhenSchema = z.union([WhenConditionObjectSchema, PredicateNodeSchema]);
-export type WhenConditionObject = z.output<typeof WhenConditionObjectSchema>;
 export type WhenCondition = z.output<typeof WhenSchema>;
 
 /** An entries value: a flat boolean, or a boolean guarded by a `when` condition. */

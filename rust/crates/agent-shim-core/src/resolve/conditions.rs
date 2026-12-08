@@ -1,7 +1,9 @@
 //! Evaluating the `when` of an entries rule: a few fields every one of which must hold, or a predicate tree of trilean, over the facts about the entry and the repository.
 
 use serde_json::{Map, Value, json};
-use trilean_eval::evaluate::{Evaluation, Evaluator, Resolution, SyncResolvers};
+use trilean_eval::evaluate::{
+    EcmaScriptRegex, EcmaScriptSubset, Evaluation, Evaluator, Resolution, SyncResolvers,
+};
 use trilean_eval::{ComputedValue, IndeterminateReason, JsonValue, PredicateNode, schemas};
 use trilean_json_shape::Value as ShapeValue;
 
@@ -270,13 +272,29 @@ pub fn shape_value(value: &Value) -> ShapeValue {
     }
 }
 
-fn evaluate_tree(tree: &Value, context: &ConditionContext) -> Result<bool, IndeterminateReason> {
+/// A regular-expression engine the evaluator borrows, so one engine serves every field of a condition.
+struct Borrowed<'a>(&'a dyn EcmaScriptRegex);
+
+impl EcmaScriptRegex for Borrowed<'_> {
+    fn test(&self, pattern: &str, text: &str) -> Result<bool, IndeterminateReason> {
+        self.0.test(pattern, text)
+    }
+}
+
+fn evaluate_tree(
+    tree: &Value,
+    context: &ConditionContext,
+    regex: &dyn EcmaScriptRegex,
+) -> Result<bool, IndeterminateReason> {
     let node: PredicateNode =
         schemas::read_predicate(&shape_value(tree)).map_err(|issues| IndeterminateReason {
             code: trilean_eval::IndeterminateCode::WrongType,
             message: format!("{} problem(s) in the tree", issues.len()),
         })?;
-    match Evaluator::new().evaluate_predicate(&node, &(), &Facts(context)) {
+    match Evaluator::new()
+        .with_regex(Borrowed(regex))
+        .evaluate_predicate(&node, &(), &Facts(context))
+    {
         Ok(Evaluation::Definite(passed)) => Ok(passed),
         Ok(Evaluation::Indeterminate(reason)) => Err(reason),
         Err(_) => unreachable!("the facts never fail and no function is registered"),
@@ -319,6 +337,43 @@ fn field_predicate(field: &str, when: &Map<String, Value>, context: &ConditionCo
 
 /// Evaluates a `when`, in either form. The object form needs every field it has to hold, in the order `newerThan`, `olderThan`, `maxSizeBytes`, `branch`, `env`, and stops at the first field that cannot be decided. The predicate form is a trilean tree, evaluated over the same facts.
 pub fn evaluate_when(when: Option<&Value>, context: &ConditionContext) -> WhenEvaluation {
+    evaluate_when_using(when, context, &EcmaScriptSubset)
+}
+
+/// The regular-expression engine of a host that has a full one, as a condition's `matches` and `notMatches` read it: `new RegExp(pattern)` with no flags, tested with `.test(text)`. The portable subset the default engine reads refuses `.` and `\s`, which an engine of the host's own answers.
+pub trait HostRegExp {
+    /// Whether `pattern` matches somewhere in `text`, or None when the host cannot compile `pattern`.
+    fn test(&self, pattern: &str, text: &str) -> Option<bool>;
+}
+
+/// A host's engine as the evaluator reads one, saying what it says when the host cannot compile a pattern.
+struct HostEngine<'a>(&'a dyn HostRegExp);
+
+impl EcmaScriptRegex for HostEngine<'_> {
+    fn test(&self, pattern: &str, text: &str) -> Result<bool, IndeterminateReason> {
+        self.0
+            .test(pattern, text)
+            .ok_or_else(|| IndeterminateReason {
+                code: trilean_eval::IndeterminateCode::WrongType,
+                message: format!("'{pattern}' is not a valid regular expression pattern"),
+            })
+    }
+}
+
+/// `evaluate_when` with the host's own regular-expression engine for a `matches` or `notMatches` pattern.
+pub fn evaluate_when_with(
+    when: Option<&Value>,
+    context: &ConditionContext,
+    regex: &dyn HostRegExp,
+) -> WhenEvaluation {
+    evaluate_when_using(when, context, &HostEngine(regex))
+}
+
+fn evaluate_when_using(
+    when: Option<&Value>,
+    context: &ConditionContext,
+    regex: &dyn EcmaScriptRegex,
+) -> WhenEvaluation {
     let Some(when) = when else {
         return WhenEvaluation::Definite {
             passed: true,
@@ -333,7 +388,7 @@ pub fn evaluate_when(when: Option<&Value>, context: &ConditionContext) -> WhenEv
         };
     };
     if object.contains_key("kind") {
-        return match evaluate_tree(when, context) {
+        return match evaluate_tree(when, context, regex) {
             Ok(passed) => WhenEvaluation::Definite {
                 passed,
                 checked: vec!["predicate".to_owned()],
@@ -356,7 +411,7 @@ pub fn evaluate_when(when: Option<&Value>, context: &ConditionContext) -> WhenEv
             continue;
         }
         checked.push(field.to_owned());
-        match evaluate_tree(&field_predicate(field, object, context), context) {
+        match evaluate_tree(&field_predicate(field, object, context), context, regex) {
             Err(reason) => {
                 return WhenEvaluation::Indeterminate {
                     reason: reason.message,
