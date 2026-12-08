@@ -1,6 +1,10 @@
+import { z } from "zod";
+
+import categoriesDefaultJson from "../config/categories.default.json";
+import { classifyEntries } from "../config/classify";
 import { FileNameSchema, profileFilePath, providerFilePath, requireNewProviderName, StoredNameSchema } from "../config/names";
 import { isFileName, isStoredName } from "../wasm";
-import { CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, EntriesSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema } from "../config/schema";
+import { CategoryClassificationOverlaySchema, CategoryClassificationSchema, CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, EntriesSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema } from "../config/schema";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -70,7 +74,18 @@ function ignoredOf(value: unknown): IgnoredKeys[] {
     : [];
 }
 
+/** What a case gives for the options of `classifyEntries`: `defaults`, the shipped map when absent, and a local `overlay`. */
+function classificationOptionsOf(value: unknown): { readonly defaults: ReturnType<typeof CategoryClassificationSchema.parse>; readonly overlay?: ReturnType<typeof CategoryClassificationOverlaySchema.parse> } {
+  const given = isPlainObject(value) ? value : {};
+  const defaults = CategoryClassificationSchema.parse(given.defaults ?? categoriesDefaultJson);
+  return given.overlay === undefined ? { defaults } : { defaults, overlay: CategoryClassificationOverlaySchema.parse(given.overlay) };
+}
+
 export const configTable: CaseTable = {
+  classifyEntries: (names, options) => {
+    const result = classifyEntries(z.array(z.string()).parse(names), classificationOptionsOf(options));
+    return { classification: [...result.classification], unclassified: result.unclassified };
+  },
   isFileName: (name) => isFileName(text(name)),
   isStoredName: (name) => isStoredName(text(name)),
   "FileNameSchema.accepts": (name) => FileNameSchema.safeParse(name).success,

@@ -13,8 +13,9 @@ use agent_shim_core::resolve::conditions::{
 };
 use agent_shim_core::resolve::extends::{ProfileLoader, ProfileSource};
 use agent_shim_core::resolve::json::{
-    assembled_cascade_json, cascade_input, descend_policy_for, layers_from_json,
-    linearised_profiles_json, profile_source, reconciliation_plan, resolve_decisions_state,
+    assembled_cascade_json, cascade_input, classification_json, descend_policy_for,
+    layers_from_json, linearised_profiles_json, profile_source, reconciliation_plan,
+    resolve_decisions_state,
 };
 use agent_shim_core::resolve::matching::{
     EntryKeyReason, canonical_key_json, canonicalise_entry_key, is_exact_pattern,
@@ -559,4 +560,16 @@ pub fn descend_policy_for_js(
     })?
     .map_err(|error| settings_error(&error))?;
     Ok(DescendPolicy { policy })
+}
+
+/// The category of each top-level `~/.claude` entry name: `{ classification, unclassified }`, the classification as `[name, category or null]` pairs in the order the names were given, a name nothing recognises being `null` and listed in `unclassified`.
+///
+/// `options` is `{ defaults?, overlay? }`: the category map the names are classified against, the shipped one when absent, and a local overlay of the user's own answers.
+///
+/// # Errors
+/// An `Error` when `options` is not JSON.
+#[wasm_bindgen(js_name = classifyEntries)]
+pub fn classify_entries_js(names: Vec<String>, options: &JsValue) -> Result<JsValue, JsValue> {
+    let options = optional_json(options)?.unwrap_or(Value::Null);
+    JSON::parse(&classification_json(&names, &options).to_string())
 }

@@ -1,0 +1,1273 @@
+{
+  "cases": [
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies .credentials.json as secret",
+      "id": "classify.shipped.1",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              ".credentials.json"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  ".credentials.json",
+                  "secret"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies backups as secret",
+      "id": "classify.shipped.2",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "backups"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "backups",
+                  "secret"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies projects as history",
+      "id": "classify.shipped.3",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "projects"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "projects",
+                  "history"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies todos as history",
+      "id": "classify.shipped.4",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "todos"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "todos",
+                  "history"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies skills as knowledge",
+      "id": "classify.shipped.5",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "skills"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "skills",
+                  "knowledge"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies output-styles as knowledge",
+      "id": "classify.shipped.6",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "output-styles"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "output-styles",
+                  "knowledge"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies CLAUDE.md as knowledge",
+      "id": "classify.shipped.7",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "CLAUDE.md"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "CLAUDE.md",
+                  "knowledge"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies settings.json as settings",
+      "id": "classify.shipped.8",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "settings.json"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "settings.json",
+                  "settings"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies settings.local.json as settings",
+      "id": "classify.shipped.9",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "settings.local.json"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "settings.local.json",
+                  "settings"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies shell-snapshots as runtime",
+      "id": "classify.shipped.10",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "shell-snapshots"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "shell-snapshots",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies ide as runtime",
+      "id": "classify.shipped.11",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "ide"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "ide",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies codex-quota.json as runtime",
+      "id": "classify.shipped.12",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "codex-quota.json"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "codex-quota.json",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies policy-limits.json as runtime",
+      "id": "classify.shipped.13",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "policy-limits.json"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "policy-limits.json",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies policy-limits.json.stamp.json as runtime",
+      "id": "classify.shipped.14",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "policy-limits.json.stamp.json"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "policy-limits.json.stamp.json",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies remote-settings.json as runtime",
+      "id": "classify.shipped.15",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "remote-settings.json"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "remote-settings.json",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies remote-settings.json.synced-at as runtime",
+      "id": "classify.shipped.16",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "remote-settings.json.synced-at"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "remote-settings.json.synced-at",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies state as runtime",
+      "id": "classify.shipped.17",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "state"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "state",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies file-transfers as runtime",
+      "id": "classify.shipped.18",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "file-transfers"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "file-transfers",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies bridge-spawn as runtime",
+      "id": "classify.shipped.19",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "bridge-spawn"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "bridge-spawn",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies child-logs as runtime",
+      "id": "classify.shipped.20",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "child-logs"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "child-logs",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies settings.json.bak-20260930103659 as secret",
+      "id": "classify.shipped.21",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "settings.json.bak-20260930103659"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "settings.json.bak-20260930103659",
+                  "secret"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > classifies settings.json.bak.20260529-214321 as secret",
+      "id": "classify.shipped.22",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "settings.json.bak.20260529-214321"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "settings.json.bak.20260529-214321",
+                  "secret"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > matches a glob pattern such as daemon* and .git*",
+      "id": "classify.shipped.glob-patterns",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "daemon.log",
+              "daemon",
+              ".gitignore"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "daemon.log",
+                  "runtime"
+                ],
+                [
+                  "daemon",
+                  "runtime"
+                ],
+                [
+                  ".gitignore",
+                  "runtime"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > reports an unrecognised entry as null rather than guessing a category",
+      "id": "classify.shipped.unrecognised-is-null",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "some-brand-new-thing"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "some-brand-new-thing",
+                  null
+                ]
+              ],
+              "unclassified": [
+                "some-brand-new-thing"
+              ]
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classifyEntries against the shipped map > matches case-sensitively regardless of the host filesystem's own case behaviour",
+      "id": "classify.shipped.case-sensitive",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "Skills",
+              "skills"
+            ],
+            {}
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "Skills",
+                  null
+                ],
+                [
+                  "skills",
+                  "knowledge"
+                ]
+              ],
+              "unclassified": [
+                "Skills"
+              ]
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > classifies the literal filename notes[1].txt without matching a different name",
+      "id": "classify.precedence.literal.1",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "notes[1].txt",
+              "notes1.txt",
+              "question1.txt",
+              "star-other.txt",
+              "backslash.txt"
+            ],
+            {
+              "overlay": {
+                "runtime": [
+                  "notes\\[1\\].txt"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "notes[1].txt",
+                  "runtime"
+                ],
+                [
+                  "notes1.txt",
+                  null
+                ],
+                [
+                  "question1.txt",
+                  null
+                ],
+                [
+                  "star-other.txt",
+                  null
+                ],
+                [
+                  "backslash.txt",
+                  null
+                ]
+              ],
+              "unclassified": [
+                "notes1.txt",
+                "question1.txt",
+                "star-other.txt",
+                "backslash.txt"
+              ]
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > classifies the literal filename question?.txt without matching a different name",
+      "id": "classify.precedence.literal.2",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "question?.txt",
+              "notes1.txt",
+              "question1.txt",
+              "star-other.txt",
+              "backslash.txt"
+            ],
+            {
+              "overlay": {
+                "runtime": [
+                  "question\\?.txt"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "question?.txt",
+                  "runtime"
+                ],
+                [
+                  "notes1.txt",
+                  null
+                ],
+                [
+                  "question1.txt",
+                  null
+                ],
+                [
+                  "star-other.txt",
+                  null
+                ],
+                [
+                  "backslash.txt",
+                  null
+                ]
+              ],
+              "unclassified": [
+                "notes1.txt",
+                "question1.txt",
+                "star-other.txt",
+                "backslash.txt"
+              ]
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > classifies the literal filename star*.txt without matching a different name",
+      "id": "classify.precedence.literal.3",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "star*.txt",
+              "notes1.txt",
+              "question1.txt",
+              "star-other.txt",
+              "backslash.txt"
+            ],
+            {
+              "overlay": {
+                "runtime": [
+                  "star\\*.txt"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "star*.txt",
+                  "runtime"
+                ],
+                [
+                  "notes1.txt",
+                  null
+                ],
+                [
+                  "question1.txt",
+                  null
+                ],
+                [
+                  "star-other.txt",
+                  null
+                ],
+                [
+                  "backslash.txt",
+                  null
+                ]
+              ],
+              "unclassified": [
+                "notes1.txt",
+                "question1.txt",
+                "star-other.txt",
+                "backslash.txt"
+              ]
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > classifies the literal filename back\\slash.txt without matching a different name",
+      "id": "classify.precedence.literal.4",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "back\\slash.txt",
+              "notes1.txt",
+              "question1.txt",
+              "star-other.txt",
+              "backslash.txt"
+            ],
+            {
+              "overlay": {
+                "runtime": [
+                  "back\\slash.txt"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "back\\slash.txt",
+                  "runtime"
+                ],
+                [
+                  "notes1.txt",
+                  null
+                ],
+                [
+                  "question1.txt",
+                  null
+                ],
+                [
+                  "star-other.txt",
+                  null
+                ],
+                [
+                  "backslash.txt",
+                  null
+                ]
+              ],
+              "unclassified": [
+                "notes1.txt",
+                "question1.txt",
+                "star-other.txt",
+                "backslash.txt"
+              ]
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > classifies the literal filename back\\\\slash.txt without matching a different name",
+      "id": "classify.precedence.literal.5",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "back\\\\slash.txt",
+              "notes1.txt",
+              "question1.txt",
+              "star-other.txt",
+              "backslash.txt"
+            ],
+            {
+              "overlay": {
+                "runtime": [
+                  "back\\\\slash.txt"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "back\\\\slash.txt",
+                  "runtime"
+                ],
+                [
+                  "notes1.txt",
+                  null
+                ],
+                [
+                  "question1.txt",
+                  null
+                ],
+                [
+                  "star-other.txt",
+                  null
+                ],
+                [
+                  "backslash.txt",
+                  null
+                ]
+              ],
+              "unclassified": [
+                "notes1.txt",
+                "question1.txt",
+                "star-other.txt",
+                "backslash.txt"
+              ]
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > classifies the literal filename back\\*.txt without matching a different name",
+      "id": "classify.precedence.literal.6",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "back\\*.txt",
+              "notes1.txt",
+              "question1.txt",
+              "star-other.txt",
+              "backslash.txt"
+            ],
+            {
+              "overlay": {
+                "runtime": [
+                  "back\\\\\\*.txt"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "back\\*.txt",
+                  "runtime"
+                ],
+                [
+                  "notes1.txt",
+                  null
+                ],
+                [
+                  "question1.txt",
+                  null
+                ],
+                [
+                  "star-other.txt",
+                  null
+                ],
+                [
+                  "backslash.txt",
+                  null
+                ]
+              ],
+              "unclassified": [
+                "notes1.txt",
+                "question1.txt",
+                "star-other.txt",
+                "backslash.txt"
+              ]
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > lets an exact literal beat a glob",
+      "id": "classify.precedence.exact-beats-glob",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "daemon-notes"
+            ],
+            {
+              "defaults": {
+                "history": [
+                  "projects",
+                  "sessions",
+                  "session-env",
+                  "teams",
+                  "tasks",
+                  "todos",
+                  "history.jsonl",
+                  "transcripts",
+                  "paste-cache",
+                  "file-history",
+                  "plans",
+                  "workflows",
+                  "jobs",
+                  "debug",
+                  "downloads",
+                  "chrome"
+                ],
+                "knowledge": [
+                  "skills",
+                  "output-styles",
+                  "agents",
+                  "rules",
+                  "memory",
+                  "commands",
+                  "plugins",
+                  "hooks",
+                  "AGENTS.md",
+                  "CLAUDE.md",
+                  "README.md",
+                  "daemon-notes"
+                ],
+                "runtime": [
+                  "daemon*",
+                  ".git*",
+                  ".DS_Store",
+                  "mcp-needs-auth-cache.json",
+                  "codex-quota.json",
+                  "file-transfers",
+                  "bridge-spawn",
+                  "child-logs",
+                  "shell-snapshots",
+                  "statsig",
+                  "telemetry",
+                  "stats-cache.json",
+                  "usage-data",
+                  "ide",
+                  "cache",
+                  "scheduled_tasks.lock",
+                  "policy-limits.json*",
+                  "remote-settings.json*",
+                  "state"
+                ],
+                "secret": [
+                  ".credentials.json",
+                  "backups",
+                  "settings.json.bak*"
+                ],
+                "settings": [
+                  "settings.json",
+                  "settings.local.json"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "daemon-notes",
+                  "knowledge"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > lets a local overlay entry beat a shipped default of equal exactness",
+      "id": "classify.precedence.local-beats-default",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "projects"
+            ],
+            {
+              "overlay": {
+                "knowledge": [
+                  "projects"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "projects",
+                  "knowledge"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > never lets a broad local glob reclassify a path the shipped map names exactly",
+      "id": "classify.precedence.broad-local-glob",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              ".credentials.json"
+            ],
+            {
+              "overlay": {
+                "knowledge": [
+                  "*"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  ".credentials.json",
+                  "secret"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > still lets a local exact answer win over a shipped glob",
+      "id": "classify.precedence.local-exact-beats-shipped-glob",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "daemon-archive"
+            ],
+            {
+              "overlay": {
+                "history": [
+                  "daemon-archive"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "daemon-archive",
+                  "history"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    },
+    {
+      "from": "config/classify.test.ts: classification precedence > is deterministic when two equally-ranked patterns both match",
+      "id": "classify.precedence.deterministic",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "ambiguous"
+            ],
+            {
+              "overlay": {
+                "history": [
+                  "ambiguous"
+                ],
+                "knowledge": [
+                  "ambiguous"
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "classification": [
+                [
+                  "ambiguous",
+                  "knowledge"
+                ]
+              ],
+              "unclassified": []
+            }
+          },
+          "fn": "classifyEntries"
+        }
+      ]
+    }
+  ]
+}

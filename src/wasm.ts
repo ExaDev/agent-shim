@@ -309,3 +309,12 @@ export function descendPolicyFor(spec: object, home: string, loadProfile?: (name
   return { enters: (dirRel) => policy.enters(dirRel) };
 }
 
+/**
+ * The category of each top-level `~/.claude` entry name: `{ classification, unclassified }`, the classification as `[name, category or null]` pairs in the order the names were given, a name nothing recognises being `null` and listed in `unclassified`. `options` is `{ defaults?, overlay? }`: the category map the names are classified against, the shipped one when absent, and a local overlay of the user's own answers.
+ *
+ * The result is returned as the binding gives it, for the caller to check.
+ */
+export function classifyEntries(names: readonly string[], options: object): unknown {
+  return binding.classifyEntries([...names], options);
+}
+

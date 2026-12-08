@@ -7,6 +7,13 @@
         "ts": []
       }
     },
+    "function/classify.json": {
+      "cases": 36,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/cli-help.json": {
       "cases": 1,
       "skip": {

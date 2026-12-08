@@ -225,3 +225,21 @@ pub fn descend_policy_for(
         flattened.rules.into_iter().map(|(_, rule)| rule).collect(),
     ))
 }
+
+/// The classification of `names` as JSON: `{ classification, unclassified }`, the classification as `[name, category or null]` pairs in the order the names were given.
+///
+/// `options` is `{ defaults?, overlay? }`: the category map the names are classified against, the shipped one when absent, and a local overlay of the user's own answers.
+pub fn classification_json(names: &[String], options: &Value) -> Value {
+    let shipped = crate::classify::shipped_map();
+    let defaults = options.get("defaults").unwrap_or(&shipped);
+    let overlay = options.get("overlay").filter(|overlay| !overlay.is_null());
+    let classified = crate::classify::classify_entries(names, defaults, overlay);
+    serde_json::json!({
+        "classification": classified
+            .classification
+            .iter()
+            .map(|(name, category)| serde_json::json!([name, category]))
+            .collect::<Vec<_>>(),
+        "unclassified": classified.unclassified,
+    })
+}

@@ -169,6 +169,7 @@ fn registered(name: &str) -> bool {
             | "walkDirectoryAncestors.last"
             | "assembleCascade"
             | "descendPolicyFor.enters"
+            | "classifyEntries"
             | "assembleCascade.layerField"
             | "assembleCascade.diagnosticCodes"
             | "assembleCascade.lastLayer"
@@ -953,6 +954,15 @@ let policy =
                     Err(error) => return Some(settings_result(Err(error))),
                 };
             Some(json!(policy.enters(args.get(1)?.as_str()?)))
+        }
+        "classifyEntries" => {
+            let names: Vec<String> = args
+                .first()?
+                .as_array()?
+                .iter()
+                .map(|name| name.as_str().map(str::to_owned))
+                .collect::<Option<_>>()?;
+            Some(resolve::json::classification_json(&names, args.get(1)?))
         }
         "assembleCascade"
         | "assembleCascade.layerField"
