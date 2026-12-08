@@ -833,14 +833,13 @@ fn credential_ttl(value: &Value) -> Parsed {
     })
 }
 
-fn credential(value: &Value) -> Parsed {
+/// The credential block, with the targets the owner of the credential may name.
+fn credential_with(value: &Value, targets: &'static [&'static str]) -> Parsed {
     strict_object(
         value,
         &[
             required("sources", &|sources| list(sources, 1, &credential_source)),
-            optional("target", &|target| {
-                one_of(target, &["bearer", "apiKey", "oauthToken"])
-            }),
+            optional("target", &|target| one_of(target, targets)),
             optional("cache", &|cache| {
                 strict_object(
                     cache,
@@ -852,6 +851,10 @@ fn credential(value: &Value) -> Parsed {
             }),
         ],
     )
+}
+
+fn credential(value: &Value) -> Parsed {
+    credential_with(value, &["bearer", "apiKey", "oauthToken"])
 }
 
 fn identity_label(value: &Value) -> Parsed {
@@ -1247,6 +1250,283 @@ pub fn parse_global_config(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Pa
             }),
         ],
     )
+}
+
+const CLAUDE_TIERS: &[&str] = &["fable", "opus", "sonnet", "haiku"];
+const RESERVED_PROVIDER_ENV_KEYS: &[&str] = &[
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_API_KEY",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+];
+const MODEL_ENV_VARIABLES: &[&str] = &[
+    "ANTHROPIC_MODEL",
+    "ANTHROPIC_SMALL_FAST_MODEL",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+];
+const MAX_TIMER_DELAY_MS: f64 = 2_147_483_647.0;
+
+/// What `z.url()` returns for a text: the text without the white space at either end and without tabs and line breaks, when the URL parser accepts it; a text that does not parse fails a check.
+fn url_text(value: &Value) -> Parsed {
+    let Some(text) = value.as_str() else {
+        return Err(aborting());
+    };
+    let trimmed = text.trim_matches(is_js_space);
+    if url::Url::parse(trimmed).is_err() {
+        return Err(failed_check());
+    }
+    Ok(Value::String(
+        trimmed
+            .chars()
+            .filter(|character| !matches!(character, '\t' | '\n' | '\r'))
+            .collect(),
+    ))
+}
+
+/// An http provider's base URL: a URL with the scheme http or https, whose port is not zero.
+fn http_base_url(value: &Value) -> Parsed {
+    let parsed = url_text(value)?;
+    let broken = parsed
+        .as_str()
+        .and_then(|text| url::Url::parse(text).ok())
+        .is_some_and(|url| !matches!(url.scheme(), "http" | "https") || url.port() == Some(0));
+    if broken {
+        Err(failed_check())
+    } else {
+        Ok(parsed)
+    }
+}
+
+fn provider_env(value: &Value) -> Parsed {
+    let parsed = record(value, |key| !key.is_empty(), &text);
+    refine(parsed, || {
+        let Some(env) = value.as_object() else {
+            return Vec::new();
+        };
+        let reserved = env
+            .keys()
+            .any(|key| RESERVED_PROVIDER_ENV_KEYS.contains(&key.as_str()));
+        let names_nothing = MODEL_ENV_VARIABLES.iter().any(|key| {
+            env.get(*key)
+                .and_then(Value::as_str)
+                .is_some_and(|model| !model.is_empty() && !crate::models::names_a_model(model))
+        });
+        if reserved || names_nothing {
+            vec![Vec::new()]
+        } else {
+            Vec::new()
+        }
+    })
+}
+
+fn picker_model(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            required("model", &non_empty_text),
+            required("tier", &|tier| one_of(tier, CLAUDE_TIERS)),
+            optional("label", &non_empty_text),
+            optional("description", &non_empty_text),
+        ],
+    )
+}
+
+fn picker_models(value: &Value) -> Parsed {
+    let parsed = list(value, 0, &picker_model);
+    let repeats = value.as_array().is_some_and(|models| {
+        let names: Vec<&Value> = models
+            .iter()
+            .filter_map(|entry| entry.get("model"))
+            .collect();
+        names
+            .iter()
+            .enumerate()
+            .any(|(at, name)| names[..at].contains(name))
+    });
+    match parsed {
+        Ok(_) if repeats => Err(failed_check()),
+        Err(mut issues) if repeats && issues.iter().all(|issue| !issue.aborts) => {
+            issues.extend(failed_check());
+            Err(issues)
+        }
+        other => other,
+    }
+}
+
+fn catalogue(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            required("tier", &|tier| one_of(tier, CLAUDE_TIERS)),
+            optional("include", &|names| list(names, 1, &non_empty_text)),
+            optional("exclude", &|names| list(names, 1, &non_empty_text)),
+            optional("url", &url_text),
+        ],
+    )
+}
+
+fn provider_route(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            required("when", &parse_when),
+            required("provider", &stored_name),
+            optional("model", &non_empty_text),
+        ],
+    )
+}
+
+fn connect_timeout(value: &Value) -> Parsed {
+    let parsed = positive_integer(value);
+    match parsed {
+        Ok(_) if value.as_f64().is_some_and(|ms| ms > MAX_TIMER_DELAY_MS) => Err(failed_check()),
+        other => other,
+    }
+}
+
+fn http_provider(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            optional("$schema", &text),
+            optional("kind", &|kind| one_of(kind, &["http"])),
+            required("displayName", &non_empty_text),
+            required("baseUrl", &http_base_url),
+            optional("connectTimeoutMs", &connect_timeout),
+            required("credential", &|credential| {
+                credential_with(credential, &["bearer", "apiKey"])
+            }),
+            optional("env", &provider_env),
+            optional("pickerModels", &picker_models),
+            optional("catalogue", &catalogue),
+            optional("routes", &|routes| list(routes, 0, &provider_route)),
+            optional("serverTools", &|mode| one_of(mode, &["forward", "drop"])),
+            optional("toolReferences", &|mode| one_of(mode, &["forward", "text"])),
+        ],
+    )
+}
+
+fn codex_config(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            optional("defaultModel", &non_empty_text),
+            optional("models", &|models| {
+                strict_object(
+                    models,
+                    &[
+                        optional("fable", &non_empty_text),
+                        optional("opus", &non_empty_text),
+                        optional("sonnet", &non_empty_text),
+                        optional("haiku", &non_empty_text),
+                    ],
+                )
+            }),
+            optional("effort", &|effort| {
+                one_of(effort, &["none", "low", "medium", "high"])
+            }),
+            optional("login", &|login| {
+                one_of(login, &["codex-cli", "chatgpt-sign-in"])
+            }),
+        ],
+    )
+}
+
+fn antigravity_model_target(value: &Value) -> Parsed {
+    union(
+        value,
+        &[&non_empty_text, &|value| list(value, 1, &non_empty_text)],
+    )
+}
+
+fn antigravity_config(value: &Value) -> Parsed {
+    strict_object(
+        value,
+        &[
+            optional("mode", &|mode| one_of(mode, &["cloud", "local"])),
+            optional("defaultModel", &non_empty_text),
+            optional("models", &|models| {
+                record(models, |key| !key.is_empty(), &antigravity_model_target)
+            }),
+            optional("degradeDownTiers", &boolean),
+            optional("effort", &|effort| {
+                one_of(effort, &["none", "low", "medium", "high", "xhigh", "max"])
+            }),
+            optional("cloud", &|cloud| {
+                strict_object(
+                    cloud,
+                    &[
+                        optional("endpoint", &url_text),
+                        optional("projectId", &non_empty_text),
+                        optional("location", &non_empty_text),
+                    ],
+                )
+            }),
+            optional("local", &|local| {
+                strict_object(
+                    local,
+                    &[
+                        optional("command", &|command| list(command, 1, &non_empty_text)),
+                        optional("socketPath", &non_empty_text),
+                    ],
+                )
+            }),
+        ],
+    )
+}
+
+/// A provider: the shape its `kind` names, an http provider when it names none.
+///
+/// # Errors
+///
+/// The issues found in the value, as the `ProviderSchema` schema reports them.
+pub fn parse_provider(value: &Value) -> Parsed {
+    let Some(object) = value.as_object() else {
+        return Err(aborting());
+    };
+    let provider_credential =
+        |credential: &Value| credential_with(credential, &["bearer", "apiKey"]);
+    match object.get("kind").map(|kind| kind.as_str()) {
+        None | Some(Some("http")) => http_provider(value),
+        Some(Some("codex")) => strict_object(
+            value,
+            &[
+                optional("$schema", &text),
+                required("kind", &|kind| one_of(kind, &["codex"])),
+                required("displayName", &non_empty_text),
+                required("credential", &provider_credential),
+                optional("env", &provider_env),
+                optional("pickerModels", &picker_models),
+                optional("codex", &codex_config),
+            ],
+        ),
+        Some(Some("antigravity")) => strict_object(
+            value,
+            &[
+                optional("$schema", &text),
+                required("kind", &|kind| one_of(kind, &["antigravity"])),
+                required("displayName", &non_empty_text),
+                required("credential", &provider_credential),
+                optional("env", &provider_env),
+                optional("pickerModels", &picker_models),
+                optional("antigravity", &antigravity_config),
+            ],
+        ),
+        Some(Some("router")) => strict_object(
+            value,
+            &[
+                optional("$schema", &text),
+                required("kind", &|kind| one_of(kind, &["router"])),
+                required("displayName", &non_empty_text),
+            ],
+        ),
+        Some(_) => Err(vec![Issue {
+            path: vec!["kind".to_owned()],
+            aborts: true,
+        }]),
+    }
 }
 
 /// A parse as the corpus records it: `{ok: true, data}`, or `{ok: false, paths}` with each distinct path once, its keys joined by dots, in the order of UTF-16 code units.

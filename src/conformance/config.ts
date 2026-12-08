@@ -4,7 +4,7 @@ import categoriesDefaultJson from "../config/categories.default.json";
 import { classifyEntries } from "../config/classify";
 import { FileNameSchema, profileFilePath, providerFilePath, requireNewProviderName, StoredNameSchema } from "../config/names";
 import { isFileName, isStoredName } from "../wasm";
-import { CategoryClassificationOverlaySchema, CategoryClassificationSchema, CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, EntriesSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema } from "../config/schema";
+import { CategoryClassificationOverlaySchema, CategoryClassificationSchema, CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, EntriesSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema, ProviderSchema } from "../config/schema";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -99,6 +99,7 @@ export const configTable: CaseTable = {
   "GlobalConfigSchema.parseResult": (value) => parseResultOf(GlobalConfigSchema, value),
   "IdentitySchema.parseResult": (value) => parseResultOf(IdentitySchema, value),
   "PortableConfigSchema.parseResult": (value) => parseResultOf(PortableConfigSchema, value),
+  "ProviderSchema.parseResult": (value) => parseResultOf(ProviderSchema, value),
   classifyEntries: (names, options) => {
     const result = classifyEntries(z.array(z.string()).parse(names), classificationOptionsOf(options));
     return { classification: [...result.classification], unclassified: result.unclassified };

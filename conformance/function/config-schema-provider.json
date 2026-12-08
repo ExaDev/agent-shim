@@ -1,0 +1,5556 @@
+{
+  "cases": [
+    {
+      "from": "recorded: src/config/schema.ts (the value ProviderSchema returns for a document it accepts, and the paths it refuses a document at, with every base URL kept so a parser is held to what new URL accepts)",
+      "id": "config-schema.parse-results.provider",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "baseUrl": "not a url",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "ftp://example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "file:///x",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://example.com:0",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://example.com:0/",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "HTTP://EXAMPLE.COM",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "HTTP://EXAMPLE.COM",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "Z"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://[::1]:8080",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "http://[::1]:8080",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "Z"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://localhost",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "http://localhost",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "Z"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://a b",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "//example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://exa mple.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://example.com:99999",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://user:pw@example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://user:pw@example.com",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "Z"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "javascript:alert(1)",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://xn--nxasmq6b.example",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://xn--nxasmq6b.example",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "Z"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://exämple.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://exämple.com",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "Z"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://127.0.0.1:65535/x?y=1#z",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "http://127.0.0.1:65535/x?y=1#z",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "Z"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://256.1.1.1",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "mailto:a@b.c",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://example.com/%zz",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://example.com/%zz",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "Z"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "Z",
+              "kind": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "kind"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "Z",
+              "kind": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "kind"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "Z",
+              "kind": ""
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "kind"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "Z",
+              "kind": "HTTP"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "kind"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "Z",
+              "kind": "grpc"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "kind"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "Z",
+              "kind": "router "
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "kind"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "Z",
+              "kind": [
+                "http"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "kind"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "Z",
+              "kind": {}
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "kind"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            0
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            5
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            true
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            false
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            [
+              {}
+            ]
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z",
+              "env": {
+                "ANTHROPIC_AUTH_TOKEN": "x"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "env"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z",
+              "env": {
+                "ANTHROPIC_MODEL": "context-1m"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "Z",
+                "env": {
+                  "ANTHROPIC_MODEL": "context-1m"
+                }
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z",
+              "pickerModels": [
+                {
+                  "model": "m",
+                  "tier": "sonnet"
+                },
+                {
+                  "model": "m",
+                  "tier": "opus"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pickerModels"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "connectTimeoutMs": 2147483648,
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "connectTimeoutMs"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "K"
+                  }
+                ],
+                "target": "oauthToken"
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.target"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R",
+              "kind": "router"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "displayName": "R",
+                "kind": "router"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl",
+                "credential",
+                "displayName"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": "R"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl",
+                "credential"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "displayName": null,
+              "kind": "router"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "displayName"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": null,
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {},
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  null
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com",
+              "credential": {
+                "sources": [
+                  {
+                    "env": ""
+                  }
+                ]
+              },
+              "displayName": "Z"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.env"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "codex": {
+                  "defaultModel": "m",
+                  "effort": "low",
+                  "login": "codex-cli",
+                  "models": {
+                    "fable": "a",
+                    "haiku": "d",
+                    "opus": "b",
+                    "sonnet": "c"
+                  }
+                },
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "C",
+                "env": {},
+                "kind": "codex",
+                "pickerModels": []
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "",
+                "baseUrl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "codex": {
+                  "defaultModel": "m",
+                  "effort": "low",
+                  "login": "codex-cli",
+                  "models": {
+                    "fable": "a",
+                    "haiku": "d",
+                    "opus": "b",
+                    "sonnet": "c"
+                  }
+                },
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "C",
+                "kind": "codex",
+                "pickerModels": []
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {
+                "zzUnknown": 1
+              },
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "env.zzUnknown"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "codex": {
+                  "defaultModel": "m",
+                  "effort": "low",
+                  "login": "codex-cli",
+                  "models": {
+                    "fable": "a",
+                    "haiku": "d",
+                    "opus": "b",
+                    "sonnet": "c"
+                  }
+                },
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "C",
+                "env": {},
+                "kind": "codex"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": null,
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "codex"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "C",
+                "env": {},
+                "kind": "codex",
+                "pickerModels": []
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": null,
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "codex.defaultModel"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": null
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "codex.models"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": null,
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "codex.models.fable"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": null,
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "codex.models.opus"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": null
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "codex.models.sonnet"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": null,
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "codex.models.haiku"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": null,
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "codex.effort"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": null,
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "kind": "codex",
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "codex.login"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "antigravity": {
+                  "cloud": {
+                    "endpoint": "https://e.example.com",
+                    "location": "l",
+                    "projectId": "p"
+                  },
+                  "defaultModel": "m",
+                  "degradeDownTiers": true,
+                  "effort": "high",
+                  "local": {
+                    "command": [
+                      "x",
+                      "y"
+                    ],
+                    "socketPath": "/s"
+                  },
+                  "mode": "local",
+                  "models": {
+                    "x": "a",
+                    "y": [
+                      "a",
+                      "b"
+                    ]
+                  }
+                },
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "A",
+                "kind": "antigravity"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": null,
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    }
+                  ]
+                },
+                "displayName": "A",
+                "kind": "antigravity"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": null,
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.mode"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": null,
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.defaultModel"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": null
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.models"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ],
+                  "zzUnknown": 1
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.models.zzUnknown"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": null,
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.models.x"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": null
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.models.y"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.models.y.0"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": null,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.degradeDownTiers"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": null,
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.effort"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": null,
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.cloud"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": null,
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.cloud.endpoint"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": null
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.cloud.projectId"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": null,
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.cloud.location"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": null,
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.local"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": null,
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.local.command"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    null,
+                    "y"
+                  ],
+                  "socketPath": "/s"
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.local.command.0"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "antigravity": {
+                "cloud": {
+                  "endpoint": "https://e.example.com",
+                  "location": "l",
+                  "projectId": "p"
+                },
+                "defaultModel": "m",
+                "degradeDownTiers": true,
+                "effort": "high",
+                "local": {
+                  "command": [
+                    "x",
+                    "y"
+                  ],
+                  "socketPath": null
+                },
+                "mode": "local",
+                "models": {
+                  "x": "a",
+                  "y": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "A",
+              "kind": "antigravity"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "antigravity.local.socketPath"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com:8443/v1",
+                "catalogue": {
+                  "exclude": [
+                    "b"
+                  ],
+                  "include": [
+                    "a"
+                  ],
+                  "tier": "haiku",
+                  "url": "https://api.example.com/models"
+                },
+                "connectTimeoutMs": 2000,
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    },
+                    {
+                      "file": "~/k"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "displayName": "Z",
+                "env": {
+                  "A": "1",
+                  "ANTHROPIC_MODEL": "glm-4.6"
+                },
+                "kind": "http",
+                "pickerModels": [
+                  {
+                    "description": "d",
+                    "label": "M",
+                    "model": "m",
+                    "tier": "sonnet"
+                  }
+                ],
+                "routes": [
+                  {
+                    "model": "m",
+                    "provider": "other",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ],
+                "serverTools": "drop",
+                "toolReferences": "text"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com:8443/v1",
+                "catalogue": {
+                  "exclude": [
+                    "b"
+                  ],
+                  "include": [
+                    "a"
+                  ],
+                  "tier": "haiku",
+                  "url": "https://api.example.com/models"
+                },
+                "connectTimeoutMs": 2000,
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    },
+                    {
+                      "file": "~/k"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "displayName": "Z",
+                "env": {
+                  "A": "1",
+                  "ANTHROPIC_MODEL": "glm-4.6"
+                },
+                "pickerModels": [
+                  {
+                    "description": "d",
+                    "label": "M",
+                    "model": "m",
+                    "tier": "sonnet"
+                  }
+                ],
+                "routes": [
+                  {
+                    "model": "m",
+                    "provider": "other",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ],
+                "serverTools": "drop",
+                "toolReferences": "text"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com:8443/v1",
+                "catalogue": {
+                  "exclude": [
+                    "b"
+                  ],
+                  "include": [
+                    "a"
+                  ],
+                  "tier": "haiku",
+                  "url": "https://api.example.com/models"
+                },
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    },
+                    {
+                      "file": "~/k"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "displayName": "Z",
+                "env": {
+                  "A": "1",
+                  "ANTHROPIC_MODEL": "glm-4.6"
+                },
+                "kind": "http",
+                "pickerModels": [
+                  {
+                    "description": "d",
+                    "label": "M",
+                    "model": "m",
+                    "tier": "sonnet"
+                  }
+                ],
+                "routes": [
+                  {
+                    "model": "m",
+                    "provider": "other",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ],
+                "serverTools": "drop",
+                "toolReferences": "text"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "x"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.1.file"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": null,
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.cache"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": null
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.cache.ttl"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": null,
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.cache.store"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com:8443/v1",
+                "catalogue": {
+                  "exclude": [
+                    "b"
+                  ],
+                  "include": [
+                    "a"
+                  ],
+                  "tier": "haiku",
+                  "url": "https://api.example.com/models"
+                },
+                "connectTimeoutMs": 2000,
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    },
+                    {
+                      "file": "~/k"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "displayName": "Z",
+                "kind": "http",
+                "pickerModels": [
+                  {
+                    "description": "d",
+                    "label": "M",
+                    "model": "m",
+                    "tier": "sonnet"
+                  }
+                ],
+                "routes": [
+                  {
+                    "model": "m",
+                    "provider": "other",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ],
+                "serverTools": "drop",
+                "toolReferences": "text"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": null,
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "env.A"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": null
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "env.ANTHROPIC_MODEL"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com:8443/v1",
+                "catalogue": {
+                  "exclude": [
+                    "b"
+                  ],
+                  "include": [
+                    "a"
+                  ],
+                  "tier": "haiku",
+                  "url": "https://api.example.com/models"
+                },
+                "connectTimeoutMs": 2000,
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    },
+                    {
+                      "file": "~/k"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "displayName": "Z",
+                "env": {
+                  "A": "1",
+                  "ANTHROPIC_MODEL": "glm-4.6"
+                },
+                "kind": "http",
+                "routes": [
+                  {
+                    "model": "m",
+                    "provider": "other",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ],
+                "serverTools": "drop",
+                "toolReferences": "text"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                null
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pickerModels.0"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {}
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pickerModels.0.model",
+                "pickerModels.0.tier"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": null,
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pickerModels.0.model"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": null
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pickerModels.0.tier"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": null,
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pickerModels.0.label"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": null,
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pickerModels.0.description"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": null,
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "catalogue"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {},
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "catalogue.tier"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com:8443/v1",
+                "connectTimeoutMs": 2000,
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    },
+                    {
+                      "file": "~/k"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "displayName": "Z",
+                "env": {
+                  "A": "1",
+                  "ANTHROPIC_MODEL": "glm-4.6"
+                },
+                "kind": "http",
+                "pickerModels": [
+                  {
+                    "description": "d",
+                    "label": "M",
+                    "model": "m",
+                    "tier": "sonnet"
+                  }
+                ],
+                "routes": [
+                  {
+                    "model": "m",
+                    "provider": "other",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ],
+                "serverTools": "drop",
+                "toolReferences": "text"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": null,
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "catalogue.include"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  null
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "catalogue.include.0"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": null,
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "catalogue.exclude"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  null
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "catalogue.exclude.0"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": null
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "catalogue.url"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": null,
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "routes"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com:8443/v1",
+                "catalogue": {
+                  "exclude": [
+                    "b"
+                  ],
+                  "include": [
+                    "a"
+                  ],
+                  "tier": "haiku",
+                  "url": "https://api.example.com/models"
+                },
+                "connectTimeoutMs": 2000,
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    },
+                    {
+                      "file": "~/k"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "displayName": "Z",
+                "env": {
+                  "A": "1",
+                  "ANTHROPIC_MODEL": "glm-4.6"
+                },
+                "kind": "http",
+                "pickerModels": [
+                  {
+                    "description": "d",
+                    "label": "M",
+                    "model": "m",
+                    "tier": "sonnet"
+                  }
+                ],
+                "serverTools": "drop",
+                "toolReferences": "text"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                null
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "routes.0"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {}
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "routes.0.provider",
+                "routes.0.when"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": null
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "routes.0.when"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": ""
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "routes.0.when.branch"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": null,
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "routes.0.provider"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": null,
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "routes.0.model"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": null,
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "serverTools"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com:8443/v1",
+                "catalogue": {
+                  "exclude": [
+                    "b"
+                  ],
+                  "include": [
+                    "a"
+                  ],
+                  "tier": "haiku",
+                  "url": "https://api.example.com/models"
+                },
+                "connectTimeoutMs": 2000,
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    },
+                    {
+                      "file": "~/k"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "displayName": "Z",
+                "env": {
+                  "A": "1",
+                  "ANTHROPIC_MODEL": "glm-4.6"
+                },
+                "kind": "http",
+                "pickerModels": [
+                  {
+                    "description": "d",
+                    "label": "M",
+                    "model": "m",
+                    "tier": "sonnet"
+                  }
+                ],
+                "routes": [
+                  {
+                    "model": "m",
+                    "provider": "other",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ],
+                "toolReferences": "text"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "toolReferences"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": "main"
+                  }
+                }
+              ],
+              "serverTools": "drop"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "baseUrl": "https://api.example.com:8443/v1",
+                "catalogue": {
+                  "exclude": [
+                    "b"
+                  ],
+                  "include": [
+                    "a"
+                  ],
+                  "tier": "haiku",
+                  "url": "https://api.example.com/models"
+                },
+                "connectTimeoutMs": 2000,
+                "credential": {
+                  "cache": {
+                    "store": "file",
+                    "ttl": "12h"
+                  },
+                  "sources": [
+                    {
+                      "env": "Z_KEY"
+                    },
+                    {
+                      "file": "~/k"
+                    }
+                  ],
+                  "target": "apiKey"
+                },
+                "displayName": "Z",
+                "env": {
+                  "A": "1",
+                  "ANTHROPIC_MODEL": "glm-4.6"
+                },
+                "kind": "http",
+                "pickerModels": [
+                  {
+                    "description": "d",
+                    "label": "M",
+                    "model": "m",
+                    "tier": "sonnet"
+                  }
+                ],
+                "routes": [
+                  {
+                    "model": "m",
+                    "provider": "other",
+                    "when": {
+                      "branch": "main"
+                    }
+                  }
+                ],
+                "serverTools": "drop"
+              },
+              "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        }
+      ]
+    }
+  ]
+}

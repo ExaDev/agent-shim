@@ -261,6 +261,7 @@ fn registered(name: &str) -> bool {
             | "PortableConfigSchema.parseResult"
             | "IdentitySchema.parseResult"
             | "GlobalConfigSchema.parseResult"
+            | "ProviderSchema.parseResult"
             | "EntriesSchema.accepts"
             | "ConfigProfileSchema.accepts"
             | "DirectoryRulesSchema.accepts"
@@ -1663,6 +1664,9 @@ let policy =
                 args.first()?,
                 &agent_shim_host::is_time_zone
             )
+        )),
+        "ProviderSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
+            agent_shim_core::config_parse::parse_provider(args.first()?),
         )),
         "GlobalConfigSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
             agent_shim_core::config_parse::parse_global_config(

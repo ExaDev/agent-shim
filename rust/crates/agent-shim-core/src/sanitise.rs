@@ -69,7 +69,7 @@ fn tag_sequence_length(chars: &[char]) -> Option<usize> {
     }
     let letters = chars[1..]
         .iter()
-        .take_while(|ch| (FIRST_TAG..=LAST_TAG_LETTER).contains(ch))
+        .take_while(|ch| (FIRST_TAG..=LAST_TAG_LETTER).contains(*ch))
         .count();
     (letters > 0 && chars.get(1 + letters) == Some(&CANCEL_TAG)).then_some(letters + 2)
 }
