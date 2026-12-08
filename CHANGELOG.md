@@ -1,3 +1,13 @@
+## [15.0.8](https://github.com/ExaDev/agent-shim/compare/v15.0.7...v15.0.8) (2026-12-08)
+
+### Code Refactoring
+
+* take the condition evaluator from the Rust crate, with the host's regular expressions ([b792e91](https://github.com/ExaDev/agent-shim/commit/b792e91956c3c87d4b7314334bc78afdb6082f76))
+
+### Tests
+
+* record the pool, request and provider facts of a condition, and decode them in Rust ([5dcbc82](https://github.com/ExaDev/agent-shim/commit/5dcbc82256c463008e67e6695dad7f9dd3e6623e))
+
 ## [15.0.7](https://github.com/ExaDev/agent-shim/compare/v15.0.6...v15.0.7) (2026-12-08)
 
 ### Code Refactoring
