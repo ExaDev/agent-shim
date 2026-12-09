@@ -593,93 +593,8 @@ fn anchors(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
     list(value, 1, &|entry| anchor(entry, is_time_zone))
 }
 
-fn credential(value: &Value) -> Parsed {
-    crate::config_shapes::identity_credential_result(value)
-}
-
 fn provider_credential(value: &Value) -> Parsed {
     crate::config_shapes::provider_credential_result(value)
-}
-
-fn identity_label(value: &Value) -> Parsed {
-    text_where(value, |label| {
-        !label.is_empty()
-            && label.encode_utf16().count() <= MAX_NAME_BYTES
-            && label == label.trim_matches(is_js_space)
-            && !label.chars().any(|character| {
-                character.is_control() || matches!(character, '\u{2028}' | '\u{2029}')
-            })
-    })
-}
-
-fn grant_sessions(value: &Value) -> Parsed {
-    union(
-        value,
-        &[&|value| one_of(value, &["all"]), &|value| {
-            list(value, 1, &non_empty_text)
-        }],
-    )
-}
-
-fn identity_grant(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            required("to", &file_name),
-            required("features", &|features| {
-                list(features, 1, &|feature| {
-                    one_of(
-                        feature,
-                        &["remote-control", "artifacts", "connectors", "server-tools"],
-                    )
-                })
-            }),
-            optional("sessions", &grant_sessions),
-        ],
-    )
-}
-
-/// An object that may hold any of the named keys, each parsed, and no others: a key it does not name is one issue on the object itself.
-fn partial_record(value: &Value, keys: &[&str], member: Parser<'_>) -> Parsed {
-    let Some(object) = value.as_object() else {
-        return Err(aborting());
-    };
-    let mut issues = Vec::new();
-    let mut parsed = Map::new();
-    for (name, found) in object {
-        if !keys.contains(&name.as_str()) {
-            continue;
-        }
-        match member(found) {
-            Ok(value) => {
-                parsed.insert(name.clone(), value);
-            }
-            Err(found) => issues.extend(within(name, found)),
-        }
-    }
-    if object.keys().any(|name| !keys.contains(&name.as_str())) {
-        issues.extend(failed_check());
-    }
-    if issues.is_empty() {
-        Ok(Value::Object(parsed))
-    } else {
-        Err(issues)
-    }
-}
-
-fn tool_logins(value: &Value) -> Parsed {
-    partial_record(
-        value,
-        &[
-            "design",
-            "claude-test",
-            "pages",
-            "triggers",
-            "web-search",
-            "web-fetch",
-        ],
-        &file_name,
-    )
 }
 
 /// An identity's own `identity.json`, with `allowAmbientCredential` defaulted to false as the schema does.
@@ -688,29 +603,7 @@ fn tool_logins(value: &Value) -> Parsed {
 ///
 /// The issues found in the value, as the `IdentitySchema` schema reports them.
 pub fn parse_identity(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
-    let parsed = strict_object(
-        value,
-        &[
-            optional("agent", &|agent| one_of(agent, &["claude", "codex"])),
-            optional("$schema", &text),
-            required("name", &file_name),
-            optional("label", &identity_label),
-            optional("defaultConfigProfile", &stored_name),
-            optional("provider", &stored_name),
-            optional("allowAmbientCredential", &boolean),
-            optional("credential", &credential),
-            optional("grants", &|grants| list(grants, 1, &identity_grant)),
-            optional("toolLogins", &tool_logins),
-            optional("anchors", &|entries| anchors(entries, is_time_zone)),
-        ],
-    )?;
-    let Value::Object(mut identity) = parsed else {
-        return Err(aborting());
-    };
-    identity
-        .entry("allowAmbientCredential")
-        .or_insert(Value::Bool(false));
-    Ok(Value::Object(identity))
+    crate::config_shapes::identity_result(value, is_time_zone)
 }
 
 /// The parse of a value, then the rules the schema adds beside its shape: they run only when the shape was not refused outright, as a Zod check does, and each rule that is broken is an issue of its own that does not abort.

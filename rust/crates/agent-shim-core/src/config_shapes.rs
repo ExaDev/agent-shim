@@ -445,6 +445,150 @@ pub struct ProviderCredential {
     pub cache: Option<CredentialCache>,
 }
 
+/// A name a project file may use, and a new profile, provider or identity may be given: a letter or digit first, then letters, digits, dots, dashes, underscores and at signs, within the longest a name may be. The count in the pattern is `MAX_NAME_BYTES` less the first character, which a test holds to the constant.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum FileName {
+    Name(#[shape(pattern = "^[A-Za-z0-9][A-Za-z0-9._@-]{0,196}$")] String),
+}
+
+/// A name in the person's own configuration, which may be one stored under an older rule but must stay inside its directory: not `.` or `..`, no path separator or NUL, at most as many bytes as the longest a name may be.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum StoredName {
+    Name(
+        #[shape(
+            pattern = "^(?:[^./\\\\\0][^/\\\\\0]*|\\.[^./\\\\\0][^/\\\\\0]*|\\.\\.[^/\\\\\0]+)$",
+            max_length_utf16 = 197,
+            max_length_utf8 = 197
+        )]
+        String,
+    ),
+}
+
+/// An identity's display label: single-line text with no control characters, line or paragraph separators, or white space at either end, within the longest a name may be in UTF-16 code units.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum IdentityLabel {
+    Text(
+        #[shape(
+            pattern = "^[^\u{0}-\u{1f}\u{7f}-\u{9f}\u{2028}\u{2029} \u{a0}\u{1680}\u{2000}-\u{200a}\u{202f}\u{205f}\u{3000}\u{feff}](?:[^\u{0}-\u{1f}\u{7f}-\u{9f}\u{2028}\u{2029}]*[^\u{0}-\u{1f}\u{7f}-\u{9f}\u{2028}\u{2029} \u{a0}\u{1680}\u{2000}-\u{200a}\u{202f}\u{205f}\u{3000}\u{feff}])?$",
+            max_length_utf16 = 197
+        )]
+        String,
+    ),
+}
+
+/// The agents an identity can belong to.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum Agent {
+    Claude,
+    Codex,
+}
+
+/// What a grant lets the grantee do with a session.
+#[derive(Shape)]
+#[serde(rename_all = "kebab-case")]
+pub enum GrantFeature {
+    RemoteControl,
+    Artifacts,
+    Connectors,
+    ServerTools,
+}
+
+/// Every session of the identity.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum AllSessions {
+    All,
+}
+
+/// Which sessions a grant covers: all of them, or the named ones.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum GrantSessions {
+    All(AllSessions),
+    Named(#[shape(min_items = 1)] Vec<NonEmptyText>),
+}
+
+/// Another identity's right to use a feature of this one.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityGrant {
+    pub to: FileName,
+    #[shape(min_items = 1)]
+    pub features: Vec<GrantFeature>,
+    pub sessions: Option<GrantSessions>,
+}
+
+/// The login each tool surface uses, by the name of the identity that holds it.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct ToolLogins {
+    pub design: Option<FileName>,
+    #[serde(rename = "claude-test")]
+    pub claude_test: Option<FileName>,
+    pub pages: Option<FileName>,
+    pub triggers: Option<FileName>,
+    #[serde(rename = "web-search")]
+    pub web_search: Option<FileName>,
+    #[serde(rename = "web-fetch")]
+    pub web_fetch: Option<FileName>,
+}
+
+/// The days of the week, as `--anchor` takes them.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum Weekday {
+    Mon,
+    Tue,
+    Wed,
+    Thu,
+    Fri,
+    Sat,
+    Sun,
+}
+
+/// A wall-clock time on some weekdays. A `timeZone` is checked against the host's zone database, which a shape cannot hold, so the parse that reads this type does it afterwards.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Anchor {
+    #[shape(min_items = 1, unique_items)]
+    pub days: Vec<Weekday>,
+    #[shape(pattern = "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")]
+    pub time: String,
+    #[serde(rename = "timeZone")]
+    #[shape(min_length = 1)]
+    pub time_zone: Option<String>,
+}
+
+/// An identity's own `identity.json`.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Identity {
+    pub agent: Option<Agent>,
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    pub name: FileName,
+    pub label: Option<IdentityLabel>,
+    #[serde(rename = "defaultConfigProfile")]
+    pub default_config_profile: Option<StoredName>,
+    pub provider: Option<StoredName>,
+    #[serde(rename = "allowAmbientCredential")]
+    pub allow_ambient_credential: Option<bool>,
+    pub credential: Option<IdentityCredential>,
+    #[shape(min_items = 1)]
+    pub grants: Option<Vec<IdentityGrant>>,
+    #[serde(rename = "toolLogins")]
+    pub tool_logins: Option<ToolLogins>,
+    #[shape(min_items = 1)]
+    pub anchors: Option<Vec<Anchor>>,
+}
+
+static IDENTITY: LazyLock<(Definitions, ShapeDef)> =
+    LazyLock::new(|| (Definitions::of::<Identity>(), Identity::definition()));
+
 static IDENTITY_CREDENTIAL: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
     (
         Definitions::of::<IdentityCredential>(),
@@ -519,4 +663,54 @@ pub fn identity_credential_result(value: &Value) -> Parsed {
 /// The issues found in the value.
 pub fn provider_credential_result(value: &Value) -> Parsed {
     read_as(&PROVIDER_CREDENTIAL, value)
+}
+
+/// The places an anchor's `timeZone` is a string the host does not know as a zone: the check is the host's, so it runs over the value as given, whatever else is wrong with it.
+fn unknown_time_zones(
+    value: &Value,
+    is_time_zone: crate::config_schema::TimeZoneCheck<'_>,
+) -> Vec<Issue> {
+    let Some(anchors) = value.get("anchors").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    anchors
+        .iter()
+        .enumerate()
+        .filter_map(|(position, anchor)| {
+            let zone = anchor.get("timeZone")?.as_str()?;
+            (!is_time_zone(zone)).then(|| Issue {
+                path: vec![
+                    "anchors".to_owned(),
+                    position.to_string(),
+                    "timeZone".to_owned(),
+                ],
+                aborts: false,
+            })
+        })
+        .collect()
+}
+
+/// An identity's own `identity.json`, with `allowAmbientCredential` defaulted to false.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn identity_result(
+    value: &Value,
+    is_time_zone: crate::config_schema::TimeZoneCheck<'_>,
+) -> Parsed {
+    let zones = unknown_time_zones(value, is_time_zone);
+    match read_as(&IDENTITY, value) {
+        Ok(Value::Object(mut identity)) if zones.is_empty() => {
+            identity
+                .entry("allowAmbientCredential")
+                .or_insert(Value::Bool(false));
+            Ok(Value::Object(identity))
+        }
+        Ok(_) => Err(zones),
+        Err(mut issues) => {
+            issues.extend(zones);
+            Err(issues)
+        }
+    }
 }

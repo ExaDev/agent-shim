@@ -42,7 +42,7 @@
       "skip": {
         "rust": [],
         "ts": [
-          "config-schema.parse-results.identity-credential-paths"
+          "config-schema.parse-results.identity-key-paths"
         ]
       }
     },
