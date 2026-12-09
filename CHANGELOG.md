@@ -1,3 +1,9 @@
+## [15.6.0](https://github.com/ExaDev/agent-shim/compare/v15.5.0...v15.6.0) (2026-12-09)
+
+### Features
+
+* define the category map and entries as json-shape types ([95dc55d](https://github.com/ExaDev/agent-shim/commit/95dc55d3215520e0c8575b240b543c3a03090a81)), references [#850](https://github.com/ExaDev/agent-shim/issues/850) [#850](https://github.com/ExaDev/agent-shim/issues/850)
+
 ## [15.5.0](https://github.com/ExaDev/agent-shim/compare/v15.4.0...v15.5.0) (2026-12-08)
 
 ### Features
