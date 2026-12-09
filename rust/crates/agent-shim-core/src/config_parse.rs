@@ -5,7 +5,6 @@
 use serde_json::{Map, Value};
 
 use crate::config_schema::TimeZoneCheck;
-use crate::names::{MAX_NAME_BYTES, is_stored_name};
 use crate::resolve::conditions::{is_duration, shape_value};
 use crate::resolve::flatten::OVERRIDABLE_CATEGORIES;
 use crate::sanitise::is_js_space;
@@ -319,47 +318,6 @@ pub(crate) fn expand_categories(given: &Map<String, Value>) -> Value {
     Value::Object(expanded)
 }
 
-/// A list whose members all parse, with at least `least` of them: too few is a failed check on the list itself.
-fn list(value: &Value, least: usize, member: &dyn Fn(&Value) -> Parsed) -> Parsed {
-    let Some(items) = value.as_array() else {
-        return Err(aborting());
-    };
-    let mut issues = Vec::new();
-    let mut parsed = Vec::new();
-    for (index, item) in items.iter().enumerate() {
-        match member(item) {
-            Ok(value) => parsed.push(value),
-            Err(found) => issues.extend(within(&index.to_string(), found)),
-        }
-    }
-    if items.len() < least {
-        issues.push(Issue {
-            path: Vec::new(),
-            aborts: false,
-        });
-    }
-    if issues.is_empty() {
-        Ok(Value::Array(parsed))
-    } else {
-        Err(issues)
-    }
-}
-
-fn one_of(value: &Value, names: &'static [&'static str]) -> Parsed {
-    match value.as_str() {
-        Some(name) if names.contains(&name) => Ok(value.clone()),
-        _ => Err(aborting()),
-    }
-}
-
-fn is_stored_name_text(name: &str) -> bool {
-    !name.is_empty() && name.encode_utf16().count() <= MAX_NAME_BYTES && is_stored_name(name)
-}
-
-fn stored_name(value: &Value) -> Parsed {
-    text_where(value, is_stored_name_text)
-}
-
 /// A configuration profile.
 ///
 /// # Errors
@@ -387,10 +345,6 @@ pub fn parse_portable_config(value: &Value) -> Parsed {
     crate::config_shapes::portable_config_result(value)
 }
 
-fn provider_credential(value: &Value) -> Parsed {
-    crate::config_shapes::provider_credential_result(value)
-}
-
 /// An identity's own `identity.json`, with `allowAmbientCredential` defaulted to false as the schema does.
 ///
 /// # Errors
@@ -398,34 +352,6 @@ fn provider_credential(value: &Value) -> Parsed {
 /// The issues found in the value, as the `IdentitySchema` schema reports them.
 pub fn parse_identity(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
     crate::config_shapes::identity_result(value, is_time_zone)
-}
-
-/// The parse of a value, then the rules the schema adds beside its shape: they run only when the shape was not refused outright, as a Zod check does, and each rule that is broken is an issue of its own that does not abort.
-fn refine(parsed: Parsed, broken: impl FnOnce() -> Vec<Vec<&'static str>>) -> Parsed {
-    let rule_issues = |found: Vec<Vec<&'static str>>| -> Vec<Issue> {
-        found
-            .into_iter()
-            .map(|path| Issue {
-                path: path.into_iter().map(str::to_owned).collect(),
-                aborts: false,
-            })
-            .collect()
-    };
-    match parsed {
-        Ok(value) => {
-            let found = rule_issues(broken());
-            if found.is_empty() {
-                Ok(value)
-            } else {
-                Err(found)
-            }
-        }
-        Err(mut issues) if issues.iter().all(|issue| !issue.aborts) => {
-            issues.extend(rule_issues(broken()));
-            Err(issues)
-        }
-        other => other,
-    }
 }
 
 /// The global configuration file.
@@ -436,22 +362,6 @@ fn refine(parsed: Parsed, broken: impl FnOnce() -> Vec<Vec<&'static str>>) -> Pa
 pub fn parse_global_config(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
     crate::config_shapes::global_config_result(value, is_time_zone)
 }
-
-const CLAUDE_TIERS: &[&str] = &["fable", "opus", "sonnet", "haiku"];
-const RESERVED_PROVIDER_ENV_KEYS: &[&str] = &[
-    "ANTHROPIC_AUTH_TOKEN",
-    "ANTHROPIC_API_KEY",
-    "CLAUDE_CODE_OAUTH_TOKEN",
-];
-const MODEL_ENV_VARIABLES: &[&str] = &[
-    "ANTHROPIC_MODEL",
-    "ANTHROPIC_SMALL_FAST_MODEL",
-    "ANTHROPIC_DEFAULT_FABLE_MODEL",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL",
-];
-const MAX_TIMER_DELAY_MS: f64 = 2_147_483_647.0;
 
 /// What the host's URL parser reports of a text it accepts.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -465,265 +375,13 @@ pub struct ParsedUrl {
 /// The host's URL parser: the parts of a text that parses as a URL, and nothing for one that does not. The URL constructor of JavaScript is the reference, so the wasm build asks the host's own, and the native build the `url` crate, which the corpus holds to it.
 pub type UrlParser<'a> = &'a dyn Fn(&str) -> Option<ParsedUrl>;
 
-/// What `z.url()` returns for a text: the text without the white space at either end and without tabs and line breaks, when the URL parser accepts it; a text that does not parse fails a check.
-fn url_text(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
-    let Some(text) = value.as_str() else {
-        return Err(aborting());
-    };
-    let trimmed = text.trim_matches(is_js_space);
-    if parse_url(trimmed).is_none() {
-        return Err(failed_check());
-    }
-    Ok(Value::String(
-        trimmed
-            .chars()
-            .filter(|character| !matches!(character, '\t' | '\n' | '\r'))
-            .collect(),
-    ))
-}
-
-/// An http provider's base URL: a URL with the scheme http or https, whose port is not zero.
-fn http_base_url(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
-    let parsed = url_text(value, parse_url)?;
-    let broken = parsed
-        .as_str()
-        .and_then(parse_url)
-        .is_some_and(|url| !matches!(url.scheme.as_str(), "http" | "https") || url.port == "0");
-    if broken {
-        Err(failed_check())
-    } else {
-        Ok(parsed)
-    }
-}
-
-fn provider_env(value: &Value) -> Parsed {
-    let parsed = record(value, |key| !key.is_empty(), &text);
-    refine(parsed, || {
-        let Some(env) = value.as_object() else {
-            return Vec::new();
-        };
-        let reserved = env
-            .keys()
-            .any(|key| RESERVED_PROVIDER_ENV_KEYS.contains(&key.as_str()));
-        let names_nothing = MODEL_ENV_VARIABLES.iter().any(|key| {
-            env.get(*key)
-                .and_then(Value::as_str)
-                .is_some_and(|model| !model.is_empty() && !crate::models::names_a_model(model))
-        });
-        if reserved || names_nothing {
-            vec![Vec::new()]
-        } else {
-            Vec::new()
-        }
-    })
-}
-
-fn picker_model(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            required("model", &non_empty_text),
-            required("tier", &|tier| one_of(tier, CLAUDE_TIERS)),
-            optional("label", &non_empty_text),
-            optional("description", &non_empty_text),
-        ],
-    )
-}
-
-fn picker_models(value: &Value) -> Parsed {
-    let parsed = list(value, 0, &picker_model);
-    let repeats = value.as_array().is_some_and(|models| {
-        let names: Vec<&Value> = models
-            .iter()
-            .filter_map(|entry| entry.get("model"))
-            .collect();
-        names
-            .iter()
-            .enumerate()
-            .any(|(at, name)| names[..at].contains(name))
-    });
-    match parsed {
-        Ok(_) if repeats => Err(failed_check()),
-        Err(mut issues) if repeats && issues.iter().all(|issue| !issue.aborts) => {
-            issues.extend(failed_check());
-            Err(issues)
-        }
-        other => other,
-    }
-}
-
-fn catalogue(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
-    strict_object(
-        value,
-        &[
-            required("tier", &|tier| one_of(tier, CLAUDE_TIERS)),
-            optional("include", &|names| list(names, 1, &non_empty_text)),
-            optional("exclude", &|names| list(names, 1, &non_empty_text)),
-            optional("url", &|url| url_text(url, parse_url)),
-        ],
-    )
-}
-
-fn provider_route(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            required("when", &parse_when),
-            required("provider", &stored_name),
-            optional("model", &non_empty_text),
-        ],
-    )
-}
-
-fn connect_timeout(value: &Value) -> Parsed {
-    let parsed = positive_integer(value);
-    match parsed {
-        Ok(_) if value.as_f64().is_some_and(|ms| ms > MAX_TIMER_DELAY_MS) => Err(failed_check()),
-        other => other,
-    }
-}
-
-fn http_provider(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
-    strict_object(
-        value,
-        &[
-            optional("$schema", &text),
-            optional("kind", &|kind| one_of(kind, &["http"])),
-            required("displayName", &non_empty_text),
-            required("baseUrl", &|url| http_base_url(url, parse_url)),
-            optional("connectTimeoutMs", &connect_timeout),
-            required("credential", &provider_credential),
-            optional("env", &provider_env),
-            optional("pickerModels", &picker_models),
-            optional("catalogue", &|catalogue_value| {
-                catalogue(catalogue_value, parse_url)
-            }),
-            optional("routes", &|routes| list(routes, 0, &provider_route)),
-            optional("serverTools", &|mode| one_of(mode, &["forward", "drop"])),
-            optional("toolReferences", &|mode| one_of(mode, &["forward", "text"])),
-        ],
-    )
-}
-
-fn codex_config(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            optional("defaultModel", &non_empty_text),
-            optional("models", &|models| {
-                strict_object(
-                    models,
-                    &[
-                        optional("fable", &non_empty_text),
-                        optional("opus", &non_empty_text),
-                        optional("sonnet", &non_empty_text),
-                        optional("haiku", &non_empty_text),
-                    ],
-                )
-            }),
-            optional("effort", &|effort| {
-                one_of(effort, &["none", "low", "medium", "high"])
-            }),
-            optional("login", &|login| {
-                one_of(login, &["codex-cli", "chatgpt-sign-in"])
-            }),
-        ],
-    )
-}
-
-fn antigravity_model_target(value: &Value) -> Parsed {
-    union(
-        value,
-        &[&non_empty_text, &|value| list(value, 1, &non_empty_text)],
-    )
-}
-
-fn antigravity_config(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
-    strict_object(
-        value,
-        &[
-            optional("mode", &|mode| one_of(mode, &["cloud", "local"])),
-            optional("defaultModel", &non_empty_text),
-            optional("models", &|models| {
-                record(models, |key| !key.is_empty(), &antigravity_model_target)
-            }),
-            optional("degradeDownTiers", &boolean),
-            optional("effort", &|effort| {
-                one_of(effort, &["none", "low", "medium", "high", "xhigh", "max"])
-            }),
-            optional("cloud", &|cloud| {
-                strict_object(
-                    cloud,
-                    &[
-                        optional("endpoint", &|url| url_text(url, parse_url)),
-                        optional("projectId", &non_empty_text),
-                        optional("location", &non_empty_text),
-                    ],
-                )
-            }),
-            optional("local", &|local| {
-                strict_object(
-                    local,
-                    &[
-                        optional("command", &|command| list(command, 1, &non_empty_text)),
-                        optional("socketPath", &non_empty_text),
-                    ],
-                )
-            }),
-        ],
-    )
-}
-
 /// A provider: the shape its `kind` names, an http provider when it names none.
 ///
 /// # Errors
 ///
 /// The issues found in the value, as the `ProviderSchema` schema reports them.
 pub fn parse_provider(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
-    let Some(object) = value.as_object() else {
-        return Err(aborting());
-    };
-    match object.get("kind").map(|kind| kind.as_str()) {
-        None | Some(Some("http")) => http_provider(value, parse_url),
-        Some(Some("codex")) => strict_object(
-            value,
-            &[
-                optional("$schema", &text),
-                required("kind", &|kind| one_of(kind, &["codex"])),
-                required("displayName", &non_empty_text),
-                required("credential", &provider_credential),
-                optional("env", &provider_env),
-                optional("pickerModels", &picker_models),
-                optional("codex", &codex_config),
-            ],
-        ),
-        Some(Some("antigravity")) => strict_object(
-            value,
-            &[
-                optional("$schema", &text),
-                required("kind", &|kind| one_of(kind, &["antigravity"])),
-                required("displayName", &non_empty_text),
-                required("credential", &provider_credential),
-                optional("env", &provider_env),
-                optional("pickerModels", &picker_models),
-                optional("antigravity", &|config| {
-                    antigravity_config(config, parse_url)
-                }),
-            ],
-        ),
-        Some(Some("router")) => strict_object(
-            value,
-            &[
-                optional("$schema", &text),
-                required("kind", &|kind| one_of(kind, &["router"])),
-                required("displayName", &non_empty_text),
-            ],
-        ),
-        Some(_) => Err(vec![Issue {
-            path: vec!["kind".to_owned()],
-            aborts: true,
-        }]),
-    }
+    crate::config_shapes::provider_result(value, parse_url)
 }
 
 /// A parse as the corpus records it: `{ok: true, data}`, or `{ok: false, paths}` with each distinct path once, its keys joined by dots, in the order of UTF-16 code units.

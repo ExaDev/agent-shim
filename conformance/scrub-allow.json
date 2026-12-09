@@ -157,7 +157,7 @@
     {
       "class": "host-name",
       "file": "function/config-schema-provider.json",
-      "pointer": "/cases/0/steps/84/expect/value/paths/0",
+      "pointer": "/cases/0/steps/83/expect/value/paths/0",
       "reason": "A path in a refused document, naming the local member of the antigravity block, not a host name.",
       "sha256": "eb8cb96bfc87ec495a91fdd8064799e058a8edf38df1ce99f6c02af0a34a2a0f"
     }

@@ -960,6 +960,321 @@ static GLOBAL_CONFIG: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
     )
 });
 
+/// The tiers a provider's models are filed under.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum ClaudeTier {
+    Fable,
+    Opus,
+    Sonnet,
+    Haiku,
+}
+
+/// A model a provider offers in the picker. That no model is listed twice is checked after the shape.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct PickerModel {
+    #[shape(min_length = 1)]
+    pub model: String,
+    pub tier: ClaudeTier,
+    #[shape(min_length = 1)]
+    pub label: Option<String>,
+    #[shape(min_length = 1)]
+    pub description: Option<String>,
+}
+
+/// A source the model list is fetched from. The URL is parsed by the host after the shape.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Catalogue {
+    pub tier: ClaudeTier,
+    #[shape(min_items = 1)]
+    pub include: Option<Vec<NonEmptyText>>,
+    #[shape(min_items = 1)]
+    pub exclude: Option<Vec<NonEmptyText>>,
+    pub url: Option<String>,
+}
+
+/// A rule that sends a request to another provider when a condition holds.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct ProviderRoute {
+    pub when: When,
+    pub provider: StoredName,
+    #[shape(min_length = 1)]
+    pub model: Option<String>,
+}
+
+/// What happens to the server's own tools.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum ServerTools {
+    Forward,
+    Drop,
+}
+
+/// What happens to tool references.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum ToolReferences {
+    Forward,
+    Text,
+}
+
+/// The only value of an http provider's `kind`.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum HttpKind {
+    Http,
+}
+
+/// The only value of a codex provider's `kind`.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum CodexKind {
+    Codex,
+}
+
+/// The only value of an antigravity provider's `kind`.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum AntigravityKind {
+    Antigravity,
+}
+
+/// The only value of a router's `kind`.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum RouterKind {
+    Router,
+}
+
+/// A provider that speaks the messages protocol over HTTP: the kind a provider is when it names none. Its base URL, and that the environment names no reserved variable and no model that does not exist, are checked after the shape.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct HttpProvider {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    pub kind: Option<HttpKind>,
+    #[serde(rename = "displayName")]
+    #[shape(min_length = 1)]
+    pub display_name: String,
+    #[serde(rename = "baseUrl")]
+    pub base_url: String,
+    #[serde(rename = "connectTimeoutMs")]
+    #[shape(min = 1, max = 2147483647)]
+    pub connect_timeout_ms: Option<u32>,
+    pub credential: ProviderCredential,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub env: Option<Map<String>>,
+    #[serde(rename = "pickerModels")]
+    pub picker_models: Option<Vec<PickerModel>>,
+    pub catalogue: Option<Catalogue>,
+    pub routes: Option<Vec<ProviderRoute>>,
+    #[serde(rename = "serverTools")]
+    pub server_tools: Option<ServerTools>,
+    #[serde(rename = "toolReferences")]
+    pub tool_references: Option<ToolReferences>,
+}
+
+/// How hard a codex model thinks.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum CodexEffort {
+    None,
+    Low,
+    Medium,
+    High,
+}
+
+/// How a codex provider signs in.
+#[derive(Shape)]
+#[serde(rename_all = "kebab-case")]
+pub enum CodexLogin {
+    CodexCli,
+    ChatgptSignIn,
+}
+
+/// The codex model each tier uses.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CodexModels {
+    #[shape(min_length = 1)]
+    pub fable: Option<String>,
+    #[shape(min_length = 1)]
+    pub opus: Option<String>,
+    #[shape(min_length = 1)]
+    pub sonnet: Option<String>,
+    #[shape(min_length = 1)]
+    pub haiku: Option<String>,
+}
+
+/// A codex provider's own settings.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CodexConfig {
+    #[serde(rename = "defaultModel")]
+    #[shape(min_length = 1)]
+    pub default_model: Option<String>,
+    pub models: Option<CodexModels>,
+    pub effort: Option<CodexEffort>,
+    pub login: Option<CodexLogin>,
+}
+
+/// A provider that runs on the codex CLI.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CodexProvider {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    pub kind: CodexKind,
+    #[serde(rename = "displayName")]
+    #[shape(min_length = 1)]
+    pub display_name: String,
+    pub credential: ProviderCredential,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub env: Option<Map<String>>,
+    #[serde(rename = "pickerModels")]
+    pub picker_models: Option<Vec<PickerModel>>,
+    pub codex: Option<CodexConfig>,
+}
+
+/// Where an antigravity provider runs.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum AntigravityMode {
+    Cloud,
+    Local,
+}
+
+/// How hard an antigravity model thinks.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum AntigravityEffort {
+    None,
+    Low,
+    Medium,
+    High,
+    Xhigh,
+    Max,
+}
+
+/// The model, or the models tried in order, a tier maps to.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum AntigravityModelTarget {
+    One(NonEmptyText),
+    Several(#[shape(min_items = 1)] Vec<NonEmptyText>),
+}
+
+/// An antigravity provider's cloud settings. The endpoint is parsed by the host after the shape.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct AntigravityCloud {
+    pub endpoint: Option<String>,
+    #[serde(rename = "projectId")]
+    #[shape(min_length = 1)]
+    pub project_id: Option<String>,
+    #[shape(min_length = 1)]
+    pub location: Option<String>,
+}
+
+/// An antigravity provider's local settings.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct AntigravityLocal {
+    #[shape(min_items = 1)]
+    pub command: Option<Vec<NonEmptyText>>,
+    #[serde(rename = "socketPath")]
+    #[shape(min_length = 1)]
+    pub socket_path: Option<String>,
+}
+
+/// An antigravity provider's own settings.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct AntigravityConfig {
+    pub mode: Option<AntigravityMode>,
+    #[serde(rename = "defaultModel")]
+    #[shape(min_length = 1)]
+    pub default_model: Option<String>,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub models: Option<Map<AntigravityModelTarget>>,
+    #[serde(rename = "degradeDownTiers")]
+    pub degrade_down_tiers: Option<bool>,
+    pub effort: Option<AntigravityEffort>,
+    pub cloud: Option<AntigravityCloud>,
+    pub local: Option<AntigravityLocal>,
+}
+
+/// A provider that runs on antigravity.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct AntigravityProvider {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    pub kind: AntigravityKind,
+    #[serde(rename = "displayName")]
+    #[shape(min_length = 1)]
+    pub display_name: String,
+    pub credential: ProviderCredential,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub env: Option<Map<String>>,
+    #[serde(rename = "pickerModels")]
+    pub picker_models: Option<Vec<PickerModel>>,
+    pub antigravity: Option<AntigravityConfig>,
+}
+
+/// A provider that only routes to others.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct RouterProvider {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    pub kind: RouterKind,
+    #[serde(rename = "displayName")]
+    #[shape(min_length = 1)]
+    pub display_name: String,
+}
+
+/// A provider: the shape its `kind` names, an http provider when it names none. A document is read as the one shape its `kind` names, and not as the union of them, so a refusal names the field that is wrong and not the document.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum Provider {
+    Http(HttpProvider),
+    Codex(CodexProvider),
+    Antigravity(AntigravityProvider),
+    Router(RouterProvider),
+}
+
+static HTTP_PROVIDER: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<HttpProvider>(),
+        HttpProvider::definition(),
+    )
+});
+
+static CODEX_PROVIDER: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<CodexProvider>(),
+        CodexProvider::definition(),
+    )
+});
+
+static ANTIGRAVITY_PROVIDER: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<AntigravityProvider>(),
+        AntigravityProvider::definition(),
+    )
+});
+
+static ROUTER_PROVIDER: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<RouterProvider>(),
+        RouterProvider::definition(),
+    )
+});
+
 static IDENTITY: LazyLock<(Definitions, ShapeDef)> =
     LazyLock::new(|| (Definitions::of::<Identity>(), Identity::definition()));
 
@@ -1173,9 +1488,19 @@ fn read_source(
         raw,
         sources,
         &launches,
-        Vec::new(),
-        when_unrefused.into_iter().collect(),
+        Extras {
+            rules: when_unrefused.into_iter().collect(),
+            ..Extras::default()
+        },
     )
+}
+
+/// What runs over the value as given beside its shape: issues that are reported whatever else is wrong (`always`, the checks of a single field), issues that apply only when no part was refused outright (`rules`, the checks between fields), and the values a check rewrites (`fixes`, applied when the document is accepted).
+#[derive(Default)]
+struct Extras {
+    always: Vec<Issue>,
+    rules: Vec<Issue>,
+    fixes: Vec<(Place, Value)>,
 }
 
 /// A document read as its shape, where `sources` are the places a block of the source members sits (whose `categories` is written with `all` expanded) and `launches` the places a launch block sits.
@@ -1184,11 +1509,12 @@ fn read_launched(
     raw: &Value,
     sources: &[Place],
     launches: &[Place],
-    always: Vec<Issue>,
-    when_unrefused: Vec<Issue>,
+    extras: Extras,
 ) -> Parsed {
-    let (mut issues, fixes) = launch_checks(raw, launches);
-    issues.extend(always);
+    let (mut issues, mut fixes) = launch_checks(raw, launches);
+    issues.extend(extras.always);
+    fixes.extend(extras.fixes);
+    let when_unrefused = extras.rules;
     match read_as(shape, raw) {
         Ok(mut data) if issues.is_empty() && when_unrefused.is_empty() => {
             for (at, checked) in fixes {
@@ -1278,7 +1604,7 @@ pub fn portable_config_result(value: &Value) -> Parsed {
 ///
 /// The issues found in the value.
 pub fn launch_result(value: &Value) -> Parsed {
-    read_launched(&LAUNCH, value, &[], &[Vec::new()], Vec::new(), Vec::new())
+    read_launched(&LAUNCH, value, &[], &[Vec::new()], Extras::default())
 }
 
 /// The rules a global configuration adds beside its shape, each an issue at the field it is about, which apply only when no part of the document was refused outright: a pool that compacts must resume and a utilisation needs compacting, a pool names an identity once, and a rollout channel allows only the options built for it.
@@ -1371,8 +1697,154 @@ pub fn global_config_result(
         value,
         &[Vec::new()],
         &[vec!["launch".to_owned()]],
-        zones,
-        global_rules(value),
+        Extras {
+            always: zones,
+            rules: global_rules(value),
+            fixes: Vec::new(),
+        },
+    )
+}
+
+/// Where each URL of a provider sits, and whether it must be an http URL.
+const PROVIDER_URLS: [(&[&str], bool); 3] = [
+    (&["baseUrl"], true),
+    (&["catalogue", "url"], false),
+    (&["antigravity", "cloud", "endpoint"], false),
+];
+
+/// What the host's URL parser decides about each URL of a provider, and the text each is kept as: with the white space at either end and the tabs and line breaks inside removed. A URL that does not parse, or a base URL that is not http or https or names port zero, is an issue at its field.
+fn provider_urls(
+    raw: &Value,
+    parse_url: crate::config_parse::UrlParser<'_>,
+) -> (Vec<Issue>, Vec<(Place, Value)>) {
+    let mut issues = Vec::new();
+    let mut fixes = Vec::new();
+    for (keys, must_be_http) in PROVIDER_URLS {
+        let Some(text) = keys
+            .iter()
+            .try_fold(raw, |at, key| at.get(*key))
+            .and_then(Value::as_str)
+        else {
+            continue;
+        };
+        let path: Place = keys.iter().map(|key| (*key).to_owned()).collect();
+        let trimmed = text.trim_matches(crate::sanitise::is_js_space);
+        match parse_url(trimmed) {
+            None => issues.push(Issue {
+                path,
+                aborts: false,
+            }),
+            Some(url)
+                if must_be_http
+                    && (!matches!(url.scheme.as_str(), "http" | "https") || url.port == "0") =>
+            {
+                issues.push(Issue {
+                    path,
+                    aborts: false,
+                });
+            }
+            Some(_) => fixes.push((
+                path,
+                Value::String(
+                    trimmed
+                        .chars()
+                        .filter(|character| !matches!(character, '\t' | '\n' | '\r'))
+                        .collect(),
+                ),
+            )),
+        }
+    }
+    (issues, fixes)
+}
+
+/// The variables a provider's environment may not set, since the launcher sets and clears them itself.
+const RESERVED_PROVIDER_ENV_KEYS: [&str; 3] = [
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_API_KEY",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+];
+
+/// The variables that name a model.
+const MODEL_ENV_VARIABLES: [&str; 6] = [
+    "ANTHROPIC_MODEL",
+    "ANTHROPIC_SMALL_FAST_MODEL",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+];
+
+/// The rules a provider adds beside its shape, each an issue at the field it is about, which apply only when no part of the document was refused outright: the environment names no reserved variable and no model that does not exist, and no model is listed twice in the picker.
+fn provider_rules(raw: &Value) -> Vec<Issue> {
+    let at = |key: &str| Issue {
+        path: vec![key.to_owned()],
+        aborts: false,
+    };
+    let mut broken = Vec::new();
+    if let Some(env) = raw.get("env").and_then(Value::as_object) {
+        let reserved = env
+            .keys()
+            .any(|key| RESERVED_PROVIDER_ENV_KEYS.contains(&key.as_str()));
+        let names_nothing = MODEL_ENV_VARIABLES.iter().any(|key| {
+            env.get(*key)
+                .and_then(Value::as_str)
+                .is_some_and(|model| !model.is_empty() && !crate::models::names_a_model(model))
+        });
+        if reserved || names_nothing {
+            broken.push(at("env"));
+        }
+    }
+    if let Some(models) = raw.get("pickerModels").and_then(Value::as_array) {
+        let names: Vec<&Value> = models
+            .iter()
+            .filter_map(|entry| entry.get("model"))
+            .collect();
+        if names
+            .iter()
+            .enumerate()
+            .any(|(position, name)| names[..position].contains(name))
+        {
+            broken.push(at("pickerModels"));
+        }
+    }
+    broken
+}
+
+/// A provider: the shape its `kind` names, an http provider when it names none.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn provider_result(value: &Value, parse_url: crate::config_parse::UrlParser<'_>) -> Parsed {
+    let Some(object) = value.as_object() else {
+        return Err(vec![Issue {
+            path: Vec::new(),
+            aborts: true,
+        }]);
+    };
+    let shape = match object.get("kind").map(Value::as_str) {
+        None | Some(Some("http")) => &HTTP_PROVIDER,
+        Some(Some("codex")) => &CODEX_PROVIDER,
+        Some(Some("antigravity")) => &ANTIGRAVITY_PROVIDER,
+        Some(Some("router")) => &ROUTER_PROVIDER,
+        Some(_) => {
+            return Err(vec![Issue {
+                path: vec!["kind".to_owned()],
+                aborts: true,
+            }]);
+        }
+    };
+    let (always, fixes) = provider_urls(value, parse_url);
+    read_launched(
+        shape,
+        value,
+        &[],
+        &[],
+        Extras {
+            always,
+            rules: provider_rules(value),
+            fixes,
+        },
     )
 }
 

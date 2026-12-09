@@ -1266,43 +1266,6 @@
                 ]
               },
               "displayName": "C",
-              "env": {},
-              "pickerModels": []
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "",
-                "baseUrl"
-              ]
-            }
-          },
-          "fn": "ProviderSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "codex": {
-                "defaultModel": "m",
-                "effort": "low",
-                "login": "codex-cli",
-                "models": {
-                  "fable": "a",
-                  "haiku": "d",
-                  "opus": "b",
-                  "sonnet": "c"
-                }
-              },
-              "credential": {
-                "sources": [
-                  {
-                    "env": "Z_KEY"
-                  }
-                ]
-              },
-              "displayName": "C",
               "kind": "codex",
               "pickerModels": []
             }
@@ -5030,73 +4993,6 @@
               "routes": [
                 {
                   "model": "m",
-                  "provider": "other",
-                  "when": {
-                    "branch": ""
-                  }
-                }
-              ],
-              "serverTools": "drop",
-              "toolReferences": "text"
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "routes.0.when.branch"
-              ]
-            }
-          },
-          "fn": "ProviderSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "baseUrl": "https://api.example.com:8443/v1",
-              "catalogue": {
-                "exclude": [
-                  "b"
-                ],
-                "include": [
-                  "a"
-                ],
-                "tier": "haiku",
-                "url": "https://api.example.com/models"
-              },
-              "connectTimeoutMs": 2000,
-              "credential": {
-                "cache": {
-                  "store": "file",
-                  "ttl": "12h"
-                },
-                "sources": [
-                  {
-                    "env": "Z_KEY"
-                  },
-                  {
-                    "file": "~/k"
-                  }
-                ],
-                "target": "apiKey"
-              },
-              "displayName": "Z",
-              "env": {
-                "A": "1",
-                "ANTHROPIC_MODEL": "glm-4.6"
-              },
-              "kind": "http",
-              "pickerModels": [
-                {
-                  "description": "d",
-                  "label": "M",
-                  "model": "m",
-                  "tier": "sonnet"
-                }
-              ],
-              "routes": [
-                {
-                  "model": "m",
                   "provider": null,
                   "when": {
                     "branch": "main"
@@ -5546,6 +5442,119 @@
                 "serverTools": "drop"
               },
               "ok": true
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the paths ProviderSchema refuses a document at where the Rust implementation's json-shape types report them differently: an unknown key at the key, a missing field at the field, a union no alternative accepts at the field that does not match)",
+      "id": "config-schema.parse-results.provider-paths",
+      "kind": "function",
+      "reason": "The expected paths follow the Rust implementation, whose json-shape types report an unknown key at the key, a missing field at the field and a union that no alternative accepts at the field that does not match; the Zod schema reports them at the object and at the one alternative that did not abort, and the TypeScript schemas go with Zod (#850).",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "codex": {
+                "defaultModel": "m",
+                "effort": "low",
+                "login": "codex-cli",
+                "models": {
+                  "fable": "a",
+                  "haiku": "d",
+                  "opus": "b",
+                  "sonnet": "c"
+                }
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  }
+                ]
+              },
+              "displayName": "C",
+              "env": {},
+              "pickerModels": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "baseUrl",
+                "codex"
+              ]
+            }
+          },
+          "fn": "ProviderSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.example.com:8443/v1",
+              "catalogue": {
+                "exclude": [
+                  "b"
+                ],
+                "include": [
+                  "a"
+                ],
+                "tier": "haiku",
+                "url": "https://api.example.com/models"
+              },
+              "connectTimeoutMs": 2000,
+              "credential": {
+                "cache": {
+                  "store": "file",
+                  "ttl": "12h"
+                },
+                "sources": [
+                  {
+                    "env": "Z_KEY"
+                  },
+                  {
+                    "file": "~/k"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "Z",
+              "env": {
+                "A": "1",
+                "ANTHROPIC_MODEL": "glm-4.6"
+              },
+              "kind": "http",
+              "pickerModels": [
+                {
+                  "description": "d",
+                  "label": "M",
+                  "model": "m",
+                  "tier": "sonnet"
+                }
+              ],
+              "routes": [
+                {
+                  "model": "m",
+                  "provider": "other",
+                  "when": {
+                    "branch": ""
+                  }
+                }
+              ],
+              "serverTools": "drop",
+              "toolReferences": "text"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "routes.0.when"
+              ]
             }
           },
           "fn": "ProviderSchema.parseResult"

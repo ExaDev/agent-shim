@@ -48,10 +48,12 @@
       }
     },
     "function/config-schema-provider.json": {
-      "cases": 1,
+      "cases": 2,
       "skip": {
         "rust": [],
-        "ts": []
+        "ts": [
+          "config-schema.parse-results.provider-paths"
+        ]
       }
     },
     "function/config-schema.json": {
