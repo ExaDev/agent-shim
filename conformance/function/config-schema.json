@@ -4318,7 +4318,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "categories"
+                "categories.secret"
               ]
             }
           },
@@ -4408,7 +4408,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "launch"
+                "launch.unknown"
               ]
             }
           },
@@ -4662,7 +4662,7 @@
             "value": {
               "ok": false,
               "paths": [
-                ""
+                "unknown"
               ]
             }
           },
@@ -5759,27 +5759,6 @@
             {
               "rules": [
                 {
-                  "description": "d",
-                  "path": "/w"
-                }
-              ]
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "rules.0"
-              ]
-            }
-          },
-          "fn": "DirectoryRulesSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "rules": [
-                {
                   "identity": "pool:",
                   "path": "/w"
                 }
@@ -6378,43 +6357,6 @@
             }
           },
           "fn": "DirectoryRulesSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "rules": [
-                {
-                  "categories": {
-                    "history": false
-                  },
-                  "configProfile": "strict",
-                  "entries": {
-                    "knowledge/a": true
-                  },
-                  "extends": [
-                    "base"
-                  ],
-                  "identity": "work",
-                  "launch": {
-                    "skipPermissions": true
-                  },
-                  "path": "~/work",
-                  "when": {
-                    "branch": ""
-                  }
-                }
-              ]
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "rules.0.when.branch"
-              ]
-            }
-          },
-          "fn": "DirectoryRulesSchema.parseResult"
         }
       ]
     },
@@ -6494,22 +6436,6 @@
               "ok": false,
               "paths": [
                 "launch.statusline.extra"
-              ]
-            }
-          },
-          "fn": "PortableConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "description": "d"
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                ""
               ]
             }
           },
@@ -6634,24 +6560,6 @@
               "ok": false,
               "paths": [
                 "when"
-              ]
-            }
-          },
-          "fn": "PortableConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "when": {
-                "branch": ""
-              }
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "when.branch"
               ]
             }
           },
@@ -6894,6 +6802,107 @@
               "ok": false,
               "paths": [
                 "entries.knowledge/a"
+              ]
+            }
+          },
+          "fn": "PortableConfigSchema.parseResult"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the paths DirectoryRulesSchema and PortableConfigSchema refuse a document at where the Rust implementation's json-shape types report them differently: an unknown key at the key, a union no alternative accepts at the field that does not match)",
+      "id": "config-schema.parse-results.source-paths",
+      "kind": "function",
+      "reason": "The expected paths follow the Rust implementation, whose json-shape types report an unknown key at the key and a union that no alternative accepts at the field that does not match; the Zod schema reports them at the object and at the one alternative that did not abort, and the TypeScript schemas go with Zod (#850).",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "description": "d",
+                  "path": "/w"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "rules.0.description"
+              ]
+            }
+          },
+          "fn": "DirectoryRulesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "rules": [
+                {
+                  "categories": {
+                    "history": false
+                  },
+                  "configProfile": "strict",
+                  "entries": {
+                    "knowledge/a": true
+                  },
+                  "extends": [
+                    "base"
+                  ],
+                  "identity": "work",
+                  "launch": {
+                    "skipPermissions": true
+                  },
+                  "path": "~/work",
+                  "when": {
+                    "branch": ""
+                  }
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "rules.0.when"
+              ]
+            }
+          },
+          "fn": "DirectoryRulesSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "description": "d"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "description"
+              ]
+            }
+          },
+          "fn": "PortableConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "when": {
+                "branch": ""
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "when"
               ]
             }
           },

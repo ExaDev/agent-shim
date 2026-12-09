@@ -9,7 +9,6 @@ use crate::names::{MAX_NAME_BYTES, is_file_name, is_stored_name};
 use crate::resolve::conditions::{is_duration, shape_value};
 use crate::resolve::flatten::OVERRIDABLE_CATEGORIES;
 use crate::sanitise::is_js_space;
-use crate::statusline_settings::check_layer_places;
 
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
@@ -357,10 +356,6 @@ fn is_stored_name_text(name: &str) -> bool {
     !name.is_empty() && name.encode_utf16().count() <= MAX_NAME_BYTES && is_stored_name(name)
 }
 
-fn is_file_name_text(name: &str) -> bool {
-    !name.is_empty() && is_file_name(name)
-}
-
 fn is_identity_selector(selector: &str) -> bool {
     !selector.is_empty()
         && selector
@@ -372,93 +367,16 @@ fn stored_name(value: &Value) -> Parsed {
     text_where(value, is_stored_name_text)
 }
 
-fn file_name(value: &Value) -> Parsed {
-    text_where(value, is_file_name_text)
-}
-
 fn identity_selector(value: &Value) -> Parsed {
     text_where(value, is_identity_selector)
 }
 
-fn claude_version(value: &Value) -> Parsed {
-    text_where(value, |version| {
-        !version.is_empty()
-            && version
-                .split('.')
-                .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
-    })
+fn launch_of_stored(value: &Value) -> Parsed {
+    crate::config_shapes::launch_result(value)
 }
-
-fn proxy_bypass(value: &Value) -> Parsed {
-    list(value, 0, &|entry| {
-        text_where(entry, |host| {
-            crate::proxy_bypass::proxy_bypass_syntax_problem(host).is_none()
-        })
-    })
-}
-
-/// The statusline's settings for one layer: each place the layer check found a problem is an issue at that place.
-fn statusline_layer(value: &Value) -> Parsed {
-    check_layer_places(value).map_err(|places| {
-        places
-            .into_iter()
-            .map(|path| Issue { path, aborts: true })
-            .collect()
-    })
-}
-
-macro_rules! launch_parser {
-    ($name:ident, $provider:ident) => {
-        fn $name(value: &Value) -> Parsed {
-            strict_object(
-                value,
-                &[
-                    optional("skipPermissions", &boolean),
-                    optional("remoteControl", &boolean),
-                    optional("provider", &$provider),
-                    optional("headroom", &boolean),
-                    optional("trackUsage", &boolean),
-                    optional("claudeVersion", &claude_version),
-                    optional("delay", &duration),
-                    optional("pause", &boolean),
-                    optional("explain", &boolean),
-                    optional("proxyBypass", &proxy_bypass),
-                    optional("statusline", &statusline_layer),
-                ],
-            )
-        }
-    };
-}
-
-launch_parser!(launch_of_stored, stored_name);
-launch_parser!(launch_of_file, file_name);
 
 fn category_map_member(value: &Value) -> Parsed {
     parse_category_map(value)
-}
-
-fn names_of_stored(value: &Value) -> Parsed {
-    list(value, 0, &stored_name)
-}
-
-fn names_of_file(value: &Value) -> Parsed {
-    list(value, 0, &file_name)
-}
-
-/// The members every configuration source shares, with the check each source gives its `extends` and `launch`.
-fn source_members<'a>(extends: Parser<'a>, launch: Parser<'a>, describes: bool) -> Vec<Member<'a>> {
-    let mut members = vec![optional("$schema", &text)];
-    if describes {
-        members.push(optional("description", &text));
-    }
-    members.extend([
-        optional("extends", extends),
-        optional("categories", &category_map_member),
-        optional("entries", &parse_entries),
-        optional("launch", launch),
-        optional("models", &crate::config_shapes::models_layer_result),
-    ]);
-    members
 }
 
 /// A configuration profile.
@@ -467,21 +385,7 @@ fn source_members<'a>(extends: Parser<'a>, launch: Parser<'a>, describes: bool) 
 ///
 /// The issues found in the value, as the `ConfigProfileSchema` schema reports them.
 pub fn parse_config_profile(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &source_members(&names_of_stored, &launch_of_stored, true),
-    )
-}
-
-fn directory_rule(value: &Value) -> Parsed {
-    let mut members = source_members(&names_of_stored, &launch_of_stored, false);
-    members.extend([
-        required("path", &non_empty_text),
-        optional("configProfile", &stored_name),
-        optional("identity", &identity_selector),
-        optional("when", &parse_when),
-    ]);
-    strict_object(value, &members)
+    crate::config_shapes::config_profile_result(value)
 }
 
 /// The directory rules file.
@@ -490,13 +394,7 @@ fn directory_rule(value: &Value) -> Parsed {
 ///
 /// The issues found in the value, as the `DirectoryRulesSchema` schema reports them.
 pub fn parse_directory_rules(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            optional("$schema", &text),
-            required("rules", &|value| list(value, 0, &directory_rule)),
-        ],
-    )
+    crate::config_shapes::directory_rules_result(value)
 }
 
 /// A project's portable configuration file: a profile that names files and not stored names, and cannot set the statusline's extra command, which runs a program and so only one's own files may set.
@@ -505,35 +403,7 @@ pub fn parse_directory_rules(value: &Value) -> Parsed {
 ///
 /// The issues found in the value, as the `PortableConfigSchema` schema reports them.
 pub fn parse_portable_config(value: &Value) -> Parsed {
-    let mut members = source_members(&names_of_file, &launch_of_file, false);
-    members.extend([
-        optional("configProfile", &file_name),
-        optional("identity", &identity_selector),
-        optional("when", &parse_when),
-    ]);
-    let parsed = strict_object(value, &members);
-    let runs_a_program = value
-        .get("launch")
-        .and_then(|launch| launch.get("statusline"))
-        .and_then(|statusline| statusline.get("extra"))
-        .is_some();
-    match parsed {
-        Ok(_) if runs_a_program => Err(vec![extra_command_issue()]),
-        Err(mut issues) if runs_a_program && issues.iter().all(|issue| !issue.aborts) => {
-            issues.push(extra_command_issue());
-            Err(issues)
-        }
-        other => other,
-    }
-}
-
-fn extra_command_issue() -> Issue {
-    Issue {
-        path: ["launch", "statusline", "extra"]
-            .map(str::to_owned)
-            .to_vec(),
-        aborts: false,
-    }
+    crate::config_shapes::portable_config_result(value)
 }
 
 /// A list with at least `least` members, each parsed, in which no member repeats: a repeat is a failed check on the list, run only when no member was refused.

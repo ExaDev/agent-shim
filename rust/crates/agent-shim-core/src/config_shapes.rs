@@ -7,7 +7,8 @@ use std::sync::LazyLock;
 use serde_json::{Map as PlainMap, Value};
 use trilean_eval::PredicateNode;
 use trilean_json_shape::{
-    Definitions, Kind, Map, PathSegment, Shape, ShapeDef, Value as ShapeValue, check, normalise,
+    Definitions, Kind, Map, OpenObject, PathSegment, Shape, ShapeDef, Value as ShapeValue, check,
+    normalise,
 };
 
 use crate::config_parse::{Issue, Parsed, expand_categories};
@@ -586,6 +587,149 @@ pub struct Identity {
     pub anchors: Option<Vec<Anchor>>,
 }
 
+/// What a directory rule, a project file or the active-identity file may name: a concrete identity, or `pool:` and the name of a pool, which has the identity alphabet less the at sign.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum IdentitySelector {
+    Selector(
+        #[shape(
+            pattern = "^(?:pool:[A-Za-z0-9][A-Za-z0-9._-]*|[A-Za-z0-9][A-Za-z0-9._@-]{0,196})$"
+        )]
+        String,
+    ),
+}
+
+/// The members every configuration source shares: a profile, a directory rule and a project file.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct SourceBase {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    pub categories: Option<CategoryMap>,
+    #[shape(
+        property_names = "^(?:secret|runtime|history|knowledge|settings)/[^/\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}](?:.*[^\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}])?$"
+    )]
+    pub entries: Option<Map<EntryValue>>,
+    pub models: Option<ModelsLayer>,
+}
+
+/// The launch flags that do not name a provider.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct LaunchBase {
+    #[serde(rename = "skipPermissions")]
+    pub skip_permissions: Option<bool>,
+    #[serde(rename = "remoteControl")]
+    pub remote_control: Option<bool>,
+    pub headroom: Option<bool>,
+    #[serde(rename = "trackUsage")]
+    pub track_usage: Option<bool>,
+    #[serde(rename = "claudeVersion")]
+    #[shape(pattern = "^[0-9]+(?:\\.[0-9]+)*$")]
+    pub claude_version: Option<String>,
+    #[shape(pattern = "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$")]
+    pub delay: Option<String>,
+    pub pause: Option<bool>,
+    pub explain: Option<bool>,
+    /// Each entry's syntax is checked after the shape, by the proxy bypass rules.
+    #[serde(rename = "proxyBypass")]
+    pub proxy_bypass: Option<Vec<String>>,
+    /// Checked after the shape by the statusline's own layer check.
+    pub statusline: Option<OpenObject>,
+}
+
+/// Launch flags as the global configuration and the stored files write them: the provider is a stored name.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Launch {
+    pub provider: Option<StoredName>,
+    #[serde(flatten)]
+    pub flags: LaunchBase,
+}
+
+/// Launch flags as a project file writes them: the provider is a file name.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct PortableLaunch {
+    pub provider: Option<FileName>,
+    #[serde(flatten)]
+    pub flags: LaunchBase,
+}
+
+/// A configuration profile.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct ConfigProfile {
+    #[serde(flatten)]
+    pub source: SourceBase,
+    pub description: Option<String>,
+    pub extends: Option<Vec<StoredName>>,
+    pub launch: Option<Launch>,
+}
+
+/// One rule of the directory rules file.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct DirectoryRule {
+    #[serde(flatten)]
+    pub source: SourceBase,
+    pub extends: Option<Vec<StoredName>>,
+    pub launch: Option<Launch>,
+    #[shape(min_length = 1)]
+    pub path: String,
+    #[serde(rename = "configProfile")]
+    pub config_profile: Option<StoredName>,
+    pub identity: Option<IdentitySelector>,
+    pub when: Option<When>,
+}
+
+/// The directory rules file.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct DirectoryRules {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    pub rules: Vec<DirectoryRule>,
+}
+
+/// A project's portable configuration file: a profile that names files and not stored names.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct PortableConfig {
+    #[serde(flatten)]
+    pub source: SourceBase,
+    pub extends: Option<Vec<FileName>>,
+    pub launch: Option<PortableLaunch>,
+    #[serde(rename = "configProfile")]
+    pub config_profile: Option<FileName>,
+    pub identity: Option<IdentitySelector>,
+    pub when: Option<When>,
+}
+
+static LAUNCH: LazyLock<(Definitions, ShapeDef)> =
+    LazyLock::new(|| (Definitions::of::<Launch>(), Launch::definition()));
+
+static CONFIG_PROFILE: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<ConfigProfile>(),
+        ConfigProfile::definition(),
+    )
+});
+
+static DIRECTORY_RULES: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<DirectoryRules>(),
+        DirectoryRules::definition(),
+    )
+});
+
+static PORTABLE_CONFIG: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<PortableConfig>(),
+        PortableConfig::definition(),
+    )
+});
+
 static IDENTITY: LazyLock<(Definitions, ShapeDef)> =
     LazyLock::new(|| (Definitions::of::<Identity>(), Identity::definition()));
 
@@ -712,5 +856,228 @@ pub fn identity_result(
             issues.extend(zones);
             Err(issues)
         }
+    }
+}
+
+/// The keys from the root of a document to a block that holds launch flags.
+type Place = Vec<String>;
+
+/// The places in a launch block that no shape can check: each proxy bypass entry's syntax, which is the proxy bypass rules', and the statusline, which its own layer check reads and may rewrite (a language written in a short tag is kept as the canonical one). Run over the value as given, so a place is reported whatever else is wrong with the document.
+fn launch_checks(raw: &Value, places: &[Place]) -> (Vec<Issue>, Vec<(Place, Value)>) {
+    let mut issues = Vec::new();
+    let mut fixes = Vec::new();
+    for place in places {
+        let Some(launch) = place.iter().try_fold(raw, |at, key| match at {
+            Value::Array(items) => key.parse::<usize>().ok().and_then(|index| items.get(index)),
+            other => other.get(key),
+        }) else {
+            continue;
+        };
+        if let Some(entries) = launch.get("proxyBypass").and_then(Value::as_array) {
+            for (position, entry) in entries.iter().enumerate() {
+                if entry.as_str().is_some_and(|host| {
+                    crate::proxy_bypass::proxy_bypass_syntax_problem(host).is_some()
+                }) {
+                    let mut path = place.clone();
+                    path.extend(["proxyBypass".to_owned(), position.to_string()]);
+                    issues.push(Issue {
+                        path,
+                        aborts: false,
+                    });
+                }
+            }
+        }
+        if let Some(statusline) = launch.get("statusline") {
+            let mut at = place.clone();
+            at.push("statusline".to_owned());
+            match crate::statusline_settings::check_layer_places(statusline) {
+                Ok(checked) => fixes.push((at, checked)),
+                Err(places) => issues.extend(places.into_iter().map(|inside| {
+                    let mut path = at.clone();
+                    path.extend(inside);
+                    Issue { path, aborts: true }
+                })),
+            }
+        }
+    }
+    (issues, fixes)
+}
+
+/// `value` with `replacement` at the place the keys name, which exists because the shape accepted the document.
+fn put(value: &mut Value, keys: &[String], replacement: Value) {
+    let Some((first, rest)) = keys.split_first() else {
+        *value = replacement;
+        return;
+    };
+    let inner = match value {
+        Value::Array(items) => first
+            .parse::<usize>()
+            .ok()
+            .and_then(|index| items.get_mut(index)),
+        other => other.get_mut(first),
+    };
+    if let Some(inner) = inner {
+        put(inner, rest, replacement);
+    }
+}
+
+/// A document read as its shape, with the launch checks and one more rule that only applies when no other part of the document was refused outright.
+fn read_source(
+    shape: &(Definitions, ShapeDef),
+    raw: &Value,
+    sources: &[Place],
+    when_unrefused: Option<Issue>,
+) -> Parsed {
+    let launches: Vec<Place> = sources
+        .iter()
+        .map(|source| [source.as_slice(), &["launch".to_owned()]].concat())
+        .collect();
+    read_launched(shape, raw, sources, &launches, when_unrefused)
+}
+
+/// A document read as its shape, where `sources` are the places a block of the source members sits (whose `categories` is written with `all` expanded) and `launches` the places a launch block sits.
+fn read_launched(
+    shape: &(Definitions, ShapeDef),
+    raw: &Value,
+    sources: &[Place],
+    launches: &[Place],
+    when_unrefused: Option<Issue>,
+) -> Parsed {
+    let (mut issues, fixes) = launch_checks(raw, launches);
+    match read_as(shape, raw) {
+        Ok(mut data) if issues.is_empty() && when_unrefused.is_none() => {
+            for (at, checked) in fixes {
+                put(&mut data, &at, checked);
+            }
+            for source in sources {
+                let mut at = source.clone();
+                at.push("categories".to_owned());
+                let expanded = at
+                    .iter()
+                    .try_fold(&data, |here, key| match here {
+                        Value::Array(items) => {
+                            key.parse::<usize>().ok().and_then(|index| items.get(index))
+                        }
+                        other => other.get(key),
+                    })
+                    .and_then(Value::as_object)
+                    .map(expand_categories);
+                if let Some(expanded) = expanded {
+                    put(&mut data, &at, expanded);
+                }
+            }
+            Ok(data)
+        }
+        Ok(_) => {
+            issues.extend(when_unrefused);
+            Err(issues)
+        }
+        Err(mut found) => {
+            found.extend(issues);
+            if found.iter().all(|issue| !issue.aborts) {
+                found.extend(when_unrefused);
+            }
+            Err(found)
+        }
+    }
+}
+
+/// A configuration profile.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn config_profile_result(value: &Value) -> Parsed {
+    read_source(&CONFIG_PROFILE, value, &[Vec::new()], None)
+}
+
+/// The directory rules file.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn directory_rules_result(value: &Value) -> Parsed {
+    let rules = value
+        .get("rules")
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len);
+    let sources: Vec<Place> = (0..rules)
+        .map(|position| vec!["rules".to_owned(), position.to_string()])
+        .collect();
+    read_source(&DIRECTORY_RULES, value, &sources, None)
+}
+
+/// A project's portable configuration file: it cannot set the statusline's extra command, which would run a program from a file anyone who clones the project controls.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn portable_config_result(value: &Value) -> Parsed {
+    let runs_a_program = value
+        .get("launch")
+        .and_then(|launch| launch.get("statusline"))
+        .and_then(|statusline| statusline.get("extra"))
+        .is_some();
+    let extra = runs_a_program.then(|| Issue {
+        path: ["launch", "statusline", "extra"]
+            .map(str::to_owned)
+            .to_vec(),
+        aborts: false,
+    });
+    read_source(&PORTABLE_CONFIG, value, &[Vec::new()], extra)
+}
+
+/// Launch flags as the global configuration writes them, checked as a configuration profile's are.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn launch_result(value: &Value) -> Parsed {
+    read_launched(&LAUNCH, value, &[], &[Vec::new()], None)
+}
+
+#[cfg(test)]
+mod pattern_constants {
+    use trilean_json_shape::{SchemaOptions, schema_of};
+
+    use super::*;
+    use crate::names::MAX_NAME_BYTES;
+
+    fn written<T: Shape>(name: &str) -> String {
+        schema_of::<T>(name, &SchemaOptions::default()).to_string()
+    }
+
+    /// A pattern attribute takes a literal, so the numbers in the name shapes are written out, and these tests hold them to the constant they follow.
+    #[test]
+    fn a_name_pattern_counts_as_far_as_the_longest_name() {
+        let rest = MAX_NAME_BYTES - 1;
+        for schema in [
+            written::<FileName>("FileName"),
+            written::<IdentitySelector>("IdentitySelector"),
+        ] {
+            assert!(schema.contains(&format!("{{0,{rest}}}")), "{schema}");
+        }
+    }
+
+    #[test]
+    fn a_name_is_limited_to_the_longest_name_in_bytes_or_units() {
+        let limit = format!("\"maxLength\":{MAX_NAME_BYTES}");
+        for schema in [
+            written::<StoredName>("StoredName"),
+            written::<IdentityLabel>("IdentityLabel"),
+        ] {
+            assert!(schema.contains(&limit), "{schema}");
+        }
+    }
+
+    /// The entries of a source are keyed as the entries root is, which is written once as a literal and once from its parts.
+    #[test]
+    fn a_source_keys_its_entries_as_the_entries_root_does() {
+        let key = format!(
+            "^(?:secret|runtime|history|knowledge|settings)/[^/{WHITESPACE}](?:.*[^{WHITESPACE}])?$"
+        );
+        let schema = written::<SourceBase>("SourceBase");
+        let quoted = serde_json::to_string(&key).expect("a pattern is text");
+        assert!(schema.contains(&quoted), "{schema}");
     }
 }
