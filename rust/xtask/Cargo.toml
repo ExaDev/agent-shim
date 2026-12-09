@@ -9,6 +9,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+agent-shim-core = { path = "../crates/agent-shim-core" }
 serde_json.workspace = true
 # The package generator every repository that ships a wasm package takes by git revision, so a packaging fix is made once. The revision is the merge of the change that lets the caller name the package's directory.
 wasm-npm = { git = "https://github.com/ExaDev/trilean", rev = "1dbd22d9f86a98c0bc822e61188c10d58b8cddaf" }

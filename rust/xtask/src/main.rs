@@ -5,12 +5,14 @@
 //!   identifier, address or home-directory path.
 //! - `corpus scrub-suggest` prints the exceptions the current findings of an allowable class would need.
 //! - `corpus scrub-classes` prints the list of classes the corpus README holds between its markers.
+//! - `schema` writes the published `schema/*.schema.json` files from the types that read the configuration; `schema --check` fails when the files held in the repository are not what the types write, and `schema --out <directory>` writes them elsewhere.
 //! - `npm` builds the wasm files of the package from the binding crate, into `wasm/` at the repository root.
 
 mod error;
 mod lint_config;
 mod npm;
 mod numbers;
+mod schemas;
 mod scrub;
 mod sha256;
 
@@ -28,9 +30,12 @@ fn main() -> ExitCode {
         ["corpus", "scrub-suggest"] => return print_lines(scrub::suggest()),
         ["corpus", "scrub-classes"] => return print_lines(Ok(scrub::class_lines())),
         ["npm"] => npm::run(),
+        ["schema"] => schemas::run(&schemas::Mode::Write),
+        ["schema", "--check"] => schemas::run(&schemas::Mode::Check),
+        ["schema", "--out", directory] => schemas::run(&schemas::Mode::WriteTo(directory.into())),
         _ => {
             eprintln!(
-                "usage: xtask lint-config | corpus scrub-check | corpus scrub-suggest | corpus scrub-classes | npm"
+                "usage: xtask lint-config | corpus scrub-check | corpus scrub-suggest | corpus scrub-classes | npm | schema [--check | --out <directory>]"
             );
             return ExitCode::from(USAGE_OR_FAULT);
         }

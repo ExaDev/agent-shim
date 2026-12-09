@@ -27,6 +27,12 @@ fn parse_data(text: &str) -> Value {
 static SCHEMA: LazyLock<Value> =
     LazyLock::new(|| parse_data(include_str!("../data/statusline-settings.schema.json")));
 
+/// The JSON Schema of what a configuration layer may set for the statusline, with the description of each key, which is the published schemas' account of the `launch.statusline` block.
+#[must_use]
+pub fn settings_schema() -> &'static Value {
+    &SCHEMA
+}
+
 /// What the statusline draws when no layer sets a key.
 static DEFAULTS: LazyLock<Value> =
     LazyLock::new(|| parse_data(include_str!("../data/statusline-defaults.json")));

@@ -895,6 +895,7 @@ dependencies = [
 name = "xtask"
 version = "0.0.0"
 dependencies = [
+ "agent-shim-core",
  "serde_json",
  "wasm-npm",
 ]
