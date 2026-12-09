@@ -306,6 +306,159 @@ pub struct ModelsConfig {
     pub families: Option<Map<FamilySettings>>,
 }
 
+/// The sources of a credential block repeat the command options (`interactive`, `timeoutMs`) on each type that runs a command, since a shape has no inheritance.
+/// Where the credential comes from, tried in the order a block lists them: the first that yields a token wins.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum CredentialSource {
+    Env(CredentialEnv),
+    File(CredentialFile),
+    Command(CredentialCommand),
+    Op(CredentialOp),
+    Keychain(CredentialKeychain),
+    Literal(CredentialLiteral),
+}
+
+/// A token read from an environment variable.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CredentialEnv {
+    #[shape(min_length = 1)]
+    pub env: String,
+}
+
+/// A token read from a file: an absolute path, or one under the home directory.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CredentialFile {
+    #[shape(pattern = "^(?:~/|/).*$")]
+    pub file: String,
+}
+
+/// A token a command prints: the program first, which is named, then its arguments, which may be empty.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CredentialCommand {
+    #[shape(min_items = 1, prefix_items(NonEmptyText))]
+    pub command: Vec<String>,
+    pub interactive: Option<bool>,
+    #[serde(rename = "timeoutMs")]
+    #[shape(min = 1)]
+    pub timeout_ms: Option<u64>,
+}
+
+/// A token read from a 1Password reference.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CredentialOp {
+    #[shape(pattern = "^op://.*$")]
+    pub op: String,
+    pub interactive: Option<bool>,
+    #[serde(rename = "timeoutMs")]
+    #[shape(min = 1)]
+    pub timeout_ms: Option<u64>,
+}
+
+/// An item of the macOS keychain.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct KeychainItem {
+    #[shape(min_length = 1)]
+    pub service: String,
+    #[shape(min_length = 1)]
+    pub account: Option<String>,
+}
+
+/// A token read from the keychain.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CredentialKeychain {
+    pub keychain: KeychainItem,
+    pub interactive: Option<bool>,
+    #[serde(rename = "timeoutMs")]
+    #[shape(min = 1)]
+    pub timeout_ms: Option<u64>,
+}
+
+/// A token written into the file itself, for a local proxy that needs none.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CredentialLiteral {
+    #[shape(min_length = 1)]
+    pub literal: String,
+}
+
+/// Where a cached token is kept.
+#[derive(Shape)]
+#[serde(rename_all = "kebab-case")]
+pub enum CacheStore {
+    Keychain,
+    File,
+}
+
+/// How long a token is kept before the sources are asked again.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CredentialCache {
+    #[shape(pattern = "^[1-9][0-9]*[smhd]$")]
+    pub ttl: Option<String>,
+    pub store: Option<CacheStore>,
+}
+
+/// What the credential is sent as, for an identity.
+#[derive(Shape)]
+pub enum IdentityTarget {
+    #[serde(rename = "bearer")]
+    Bearer,
+    #[serde(rename = "apiKey")]
+    ApiKey,
+    #[serde(rename = "oauthToken")]
+    OauthToken,
+}
+
+/// What the credential is sent as, for a provider.
+#[derive(Shape)]
+pub enum ProviderTarget {
+    #[serde(rename = "bearer")]
+    Bearer,
+    #[serde(rename = "apiKey")]
+    ApiKey,
+}
+
+/// An identity's credential block.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityCredential {
+    #[shape(min_items = 1)]
+    pub sources: Vec<CredentialSource>,
+    pub target: Option<IdentityTarget>,
+    pub cache: Option<CredentialCache>,
+}
+
+/// A provider's credential block.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct ProviderCredential {
+    #[shape(min_items = 1)]
+    pub sources: Vec<CredentialSource>,
+    pub target: Option<ProviderTarget>,
+    pub cache: Option<CredentialCache>,
+}
+
+static IDENTITY_CREDENTIAL: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<IdentityCredential>(),
+        IdentityCredential::definition(),
+    )
+});
+
+static PROVIDER_CREDENTIAL: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<ProviderCredential>(),
+        ProviderCredential::definition(),
+    )
+});
+
 static MODELS_LAYER: LazyLock<(Definitions, ShapeDef)> =
     LazyLock::new(|| (Definitions::of::<ModelsLayer>(), ModelsLayer::definition()));
 
@@ -348,4 +501,22 @@ pub fn models_layer_result(value: &Value) -> Parsed {
 /// The issues found in the value.
 pub fn models_config_result(value: &Value) -> Parsed {
     read_as(&MODELS_CONFIG, value)
+}
+
+/// An identity's credential block.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn identity_credential_result(value: &Value) -> Parsed {
+    read_as(&IDENTITY_CREDENTIAL, value)
+}
+
+/// A provider's credential block.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn provider_credential_result(value: &Value) -> Parsed {
+    read_as(&PROVIDER_CREDENTIAL, value)
 }

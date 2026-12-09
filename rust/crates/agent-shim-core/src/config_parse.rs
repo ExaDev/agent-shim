@@ -593,128 +593,12 @@ fn anchors(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Parsed {
     list(value, 1, &|entry| anchor(entry, is_time_zone))
 }
 
-fn interactive(value: &Value) -> Parsed {
-    boolean(value)
-}
-
-/// The members a source that runs a command shares.
-fn command_options<'a>() -> [Member<'a>; 2] {
-    [
-        optional("interactive", &interactive),
-        optional("timeoutMs", &positive_integer),
-    ]
-}
-
-/// The program, which is named, and its arguments, which may be none.
-fn argv(value: &Value) -> Parsed {
-    let Some(parts) = value.as_array() else {
-        return Err(aborting());
-    };
-    let mut issues = Vec::new();
-    let mut parsed = Vec::new();
-    for (index, part) in parts.iter().enumerate() {
-        let member = if index == 0 {
-            non_empty_text(part)
-        } else {
-            text(part)
-        };
-        match member {
-            Ok(value) => parsed.push(value),
-            Err(found) => issues.extend(within(&index.to_string(), found)),
-        }
-    }
-    if parts.is_empty() {
-        issues.push(Issue {
-            path: Vec::new(),
-            aborts: true,
-        });
-    }
-    if issues.is_empty() {
-        Ok(Value::Array(parsed))
-    } else {
-        Err(issues)
-    }
-}
-
-fn credential_file(value: &Value) -> Parsed {
-    text_where(value, |path| {
-        !path.is_empty() && (path.starts_with("~/") || path.starts_with('/'))
-    })
-}
-
-/// The member that names a source that runs a command, with the options such a source shares.
-fn with_options(own: Member<'_>) -> Vec<Member<'_>> {
-    let mut members = vec![own];
-    members.extend(command_options());
-    members
-}
-
-fn credential_source(value: &Value) -> Parsed {
-    union(
-        value,
-        &[
-            &|value| strict_object(value, &[required("env", &non_empty_text)]),
-            &|value| strict_object(value, &[required("file", &credential_file)]),
-            &|value| strict_object(value, &with_options(required("command", &argv))),
-            &|value| {
-                strict_object(
-                    value,
-                    &with_options(required("op", &|reference| {
-                        text_where(reference, |text| text.starts_with("op://"))
-                    })),
-                )
-            },
-            &|value| {
-                strict_object(
-                    value,
-                    &with_options(required("keychain", &|keychain| {
-                        strict_object(
-                            keychain,
-                            &[
-                                required("service", &non_empty_text),
-                                optional("account", &non_empty_text),
-                            ],
-                        )
-                    })),
-                )
-            },
-            &|value| strict_object(value, &[required("literal", &non_empty_text)]),
-        ],
-    )
-}
-
-fn credential_ttl(value: &Value) -> Parsed {
-    text_where(value, |text| {
-        let digits = text.len().saturating_sub(1);
-        text.len() >= 2
-            && text.as_bytes()[..digits].iter().all(u8::is_ascii_digit)
-            && !text.starts_with('0')
-            && "smhd".contains(&text[digits..])
-    })
-}
-
-/// The credential block, with the targets the owner of the credential may name.
-fn credential_with(value: &Value, targets: &'static [&'static str]) -> Parsed {
-    strict_object(
-        value,
-        &[
-            required("sources", &|sources| list(sources, 1, &credential_source)),
-            optional("target", &|target| one_of(target, targets)),
-            optional("cache", &|cache| {
-                strict_object(
-                    cache,
-                    &[
-                        optional("ttl", &credential_ttl),
-                        optional("store", &|store| one_of(store, &["keychain", "file"])),
-                    ],
-                )
-            }),
-        ],
-    )
-}
-
 fn credential(value: &Value) -> Parsed {
-    credential_with(value, &["bearer", "apiKey", "oauthToken"])
+    crate::config_shapes::identity_credential_result(value)
+}
+
+fn provider_credential(value: &Value) -> Parsed {
+    crate::config_shapes::provider_credential_result(value)
 }
 
 fn identity_label(value: &Value) -> Parsed {
@@ -1230,9 +1114,7 @@ fn http_provider(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
             required("displayName", &non_empty_text),
             required("baseUrl", &|url| http_base_url(url, parse_url)),
             optional("connectTimeoutMs", &connect_timeout),
-            required("credential", &|credential| {
-                credential_with(credential, &["bearer", "apiKey"])
-            }),
+            required("credential", &provider_credential),
             optional("env", &provider_env),
             optional("pickerModels", &picker_models),
             optional("catalogue", &|catalogue_value| {
@@ -1323,8 +1205,6 @@ pub fn parse_provider(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
     let Some(object) = value.as_object() else {
         return Err(aborting());
     };
-    let provider_credential =
-        |credential: &Value| credential_with(credential, &["bearer", "apiKey"]);
     match object.get("kind").map(|kind| kind.as_str()) {
         None | Some(Some("http")) => http_provider(value, parse_url),
         Some(Some("codex")) => strict_object(

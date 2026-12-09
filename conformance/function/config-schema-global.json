@@ -4900,29 +4900,6 @@
               "credential": {
                 "sources": [
                   {
-                    "command": []
-                  }
-                ]
-              },
-              "name": "w"
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "credential.sources.0"
-              ]
-            }
-          },
-          "fn": "IdentitySchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "credential": {
-                "sources": [
-                  {
                     "command": [
                       ""
                     ]
@@ -5223,32 +5200,6 @@
               "ok": false,
               "paths": [
                 "credential.sources.0.keychain.service"
-              ]
-            }
-          },
-          "fn": "IdentitySchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "credential": {
-                "sources": [
-                  {
-                    "keychain": {
-                      "extra": 1,
-                      "service": "s"
-                    }
-                  }
-                ]
-              },
-              "name": "w"
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "credential.sources.0.keychain"
               ]
             }
           },
@@ -5622,56 +5573,6 @@
               "ok": false,
               "paths": [
                 "credential.cache.store"
-              ]
-            }
-          },
-          "fn": "IdentitySchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "credential": {
-                "cache": {
-                  "extra": 1
-                },
-                "sources": [
-                  {
-                    "env": "TOKEN"
-                  }
-                ]
-              },
-              "name": "w"
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "credential.cache"
-              ]
-            }
-          },
-          "fn": "IdentitySchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "credential": {
-                "extra": 1,
-                "sources": [
-                  {
-                    "env": "TOKEN"
-                  }
-                ]
-              },
-              "name": "w"
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "credential"
               ]
             }
           },
@@ -6831,32 +6732,6 @@
               "credential": {
                 "sources": [
                   {
-                    "keychain": {
-                      "service": "s",
-                      "zzUnknown": 1
-                    }
-                  }
-                ]
-              },
-              "name": "w"
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "credential.sources.0.keychain"
-              ]
-            }
-          },
-          "fn": "IdentitySchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "credential": {
-                "sources": [
-                  {
                     "op": "x"
                   }
                 ]
@@ -7191,6 +7066,140 @@
               "ok": false,
               "paths": [
                 "toolLogins.web-search"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the paths IdentitySchema refuses a credential block at, as the Rust implementation's json-shape types report them)",
+      "id": "config-schema.parse-results.identity-credential-paths",
+      "kind": "function",
+      "reason": "The expected paths follow the Rust implementation, whose json-shape types report an unknown key at the key and a list that is too short at the field; the Zod schema reports them at the object, and the TypeScript schemas go with Zod (#850).",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "command": []
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.command"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "keychain": {
+                      "extra": 1,
+                      "service": "s"
+                    }
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.keychain.extra"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "cache": {
+                  "extra": 1
+                },
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.cache.extra"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "extra": 1,
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.extra"
+              ]
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "keychain": {
+                      "service": "s",
+                      "zzUnknown": 1
+                    }
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "credential.sources.0.keychain.zzUnknown"
               ]
             }
           },

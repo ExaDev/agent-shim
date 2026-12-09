@@ -38,10 +38,12 @@
       }
     },
     "function/config-schema-global.json": {
-      "cases": 3,
+      "cases": 4,
       "skip": {
         "rust": [],
-        "ts": []
+        "ts": [
+          "config-schema.parse-results.identity-credential-paths"
+        ]
       }
     },
     "function/config-schema-provider.json": {
