@@ -1,3 +1,9 @@
+## [15.12.0](https://github.com/ExaDev/agent-shim/compare/v15.11.0...v15.12.0) (2026-12-09)
+
+### Features
+
+* define providers as json-shape types ([e29cf8b](https://github.com/ExaDev/agent-shim/commit/e29cf8b8985cf820b55313858cca8f8f205686b2))
+
 ## [15.11.0](https://github.com/ExaDev/agent-shim/compare/v15.10.0...v15.11.0) (2026-12-09)
 
 ### Features
