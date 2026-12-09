@@ -1,3 +1,9 @@
+## [15.10.0](https://github.com/ExaDev/agent-shim/compare/v15.9.0...v15.10.0) (2026-12-09)
+
+### Features
+
+* define profiles, directory rules and project files as json-shape types ([b049517](https://github.com/ExaDev/agent-shim/commit/b049517f11aa64c669e7840ceabe43f67badff5e))
+
 ## [15.9.0](https://github.com/ExaDev/agent-shim/compare/v15.8.0...v15.9.0) (2026-12-09)
 
 ### Features
