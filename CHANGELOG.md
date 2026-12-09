@@ -1,3 +1,9 @@
+## [15.13.0](https://github.com/ExaDev/agent-shim/compare/v15.12.0...v15.13.0) (2026-12-09)
+
+### Features
+
+* write the configuration schemas from the types that read them ([186c904](https://github.com/ExaDev/agent-shim/commit/186c904e468c71c5af11f076b179311b7bb684d8))
+
 ## [15.12.0](https://github.com/ExaDev/agent-shim/compare/v15.11.0...v15.12.0) (2026-12-09)
 
 ### Features
