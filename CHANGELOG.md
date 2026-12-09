@@ -1,3 +1,9 @@
+## [15.11.0](https://github.com/ExaDev/agent-shim/compare/v15.10.0...v15.11.0) (2026-12-09)
+
+### Features
+
+* define the global configuration as json-shape types ([557b65d](https://github.com/ExaDev/agent-shim/commit/557b65debe0b3984dddb7e030c19bf54c7de9b8c))
+
 ## [15.10.0](https://github.com/ExaDev/agent-shim/compare/v15.9.0...v15.10.0) (2026-12-09)
 
 ### Features
