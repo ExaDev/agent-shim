@@ -11,8 +11,8 @@ publish = false
 [dependencies]
 globset = { version = "=0.4.22", default-features = false }
 memchr = "2"
-trilean-eval = "=3.3.1"
-trilean-json-shape = "=3.3.1"
+trilean-eval = "=3.4.0"
+trilean-json-shape = "=3.4.0"
 serde_json = { workspace = true }
 unicode-segmentation = "1"
 
