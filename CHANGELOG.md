@@ -1,3 +1,9 @@
+## [15.8.0](https://github.com/ExaDev/agent-shim/compare/v15.7.0...v15.8.0) (2026-12-09)
+
+### Features
+
+* define the credential blocks as json-shape types ([5f283a6](https://github.com/ExaDev/agent-shim/commit/5f283a678a4b4837063c9ebea1bb0ba02028733c))
+
 ## [15.7.0](https://github.com/ExaDev/agent-shim/compare/v15.6.0...v15.7.0) (2026-12-09)
 
 ### Features
