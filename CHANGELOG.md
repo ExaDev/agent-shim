@@ -1,3 +1,9 @@
+## [15.7.0](https://github.com/ExaDev/agent-shim/compare/v15.6.0...v15.7.0) (2026-12-09)
+
+### Features
+
+* define the models blocks as json-shape types ([b6b68b4](https://github.com/ExaDev/agent-shim/commit/b6b68b48741a32c3e9ba00fc1e834d832814e8ae)), references [#850](https://github.com/ExaDev/agent-shim/issues/850) [#850](https://github.com/ExaDev/agent-shim/issues/850)
+
 ## [15.6.0](https://github.com/ExaDev/agent-shim/compare/v15.5.0...v15.6.0) (2026-12-09)
 
 ### Features
