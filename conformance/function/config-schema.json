@@ -4247,6 +4247,8 @@
       "from": "recorded: src/config/schema.ts (the value a configuration shape returns for a document it accepts and changes (a default added, a key dropped), and the paths it refuses a document at)",
       "id": "config-schema.parse-results.configprofile",
       "kind": "function",
+      "reason": "The expected paths follow the Rust implementation, whose json-shape types report an unknown key at the key and a union that no alternative accepts at the field that does not match; the Zod schema reports them at the object and at the one alternative that did not abort, and the TypeScript schemas go with Zod (#850).",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -4492,7 +4494,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "models.virtual.fast"
+                "models.virtual.fast.mode"
               ]
             }
           },
@@ -4535,7 +4537,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "models.tiers"
+                "models.tiers.other"
               ]
             }
           },

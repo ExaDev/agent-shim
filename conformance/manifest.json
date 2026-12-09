@@ -57,6 +57,7 @@
         "rust": [],
         "ts": [
           "config-schema.parse-results.category-map",
+          "config-schema.parse-results.configprofile",
           "config-schema.parse-results.entries"
         ]
       }

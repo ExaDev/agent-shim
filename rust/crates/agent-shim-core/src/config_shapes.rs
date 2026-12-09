@@ -144,3 +144,208 @@ pub fn entries_result(value: &Value) -> Parsed {
         }]
     })
 }
+
+/// A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum NonEmptyText {
+    Text(#[shape(min_length = 1)] String),
+}
+
+/// The ways a virtual model picks among its members.
+#[derive(Shape)]
+#[serde(rename_all = "kebab-case")]
+pub enum SelectionMode {
+    Ordered,
+    MostAllowance,
+    SoonestReset,
+    Spread,
+    Adaptive,
+    LowestLatency,
+    HighestSuccess,
+    Cheapest,
+}
+
+/// A name that stands for several models, picked among by a mode.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct VirtualModel {
+    pub mode: SelectionMode,
+    #[shape(min_items = 1)]
+    pub members: Vec<NonEmptyText>,
+}
+
+/// What a model costs per million tokens, in and out.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct ModelPrices {
+    #[shape(exclusive_min = 0)]
+    pub input: f64,
+    #[shape(exclusive_min = 0)]
+    pub output: f64,
+}
+
+/// What a family of models is known to do, and which it picks among.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct FamilySettings {
+    pub names: Option<Vec<NonEmptyText>>,
+    pub mode: Option<SelectionMode>,
+    #[shape(min = 1)]
+    pub context: Option<u64>,
+    pub vision: Option<bool>,
+    pub tools: Option<bool>,
+    pub thinking: Option<bool>,
+}
+
+/// A virtual model, or `null`, which removes what a shallower layer set.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum VirtualModelOrRemoved {
+    Model(VirtualModel),
+    Removed,
+}
+
+/// A price list, or `null`.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum ModelPricesOrRemoved {
+    Prices(ModelPrices),
+    Removed,
+}
+
+/// A family's settings, or `null`.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum FamilySettingsOrRemoved {
+    Settings(FamilySettings),
+    Removed,
+}
+
+/// A model name, or `null`.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum TierOrRemoved {
+    Model(#[shape(min_length = 1)] String),
+    Removed,
+}
+
+/// Models that stand for one another: two at least.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum SameGroup {
+    Models(#[shape(min_items = 2)] Vec<NonEmptyText>),
+}
+
+/// Two models that are never the same.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum DistinctPair {
+    Models(#[shape(min_items = 2, max_items = 2)] Vec<NonEmptyText>),
+}
+
+/// The tiers of a layer: each a model name or `null`.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct TiersLayer {
+    pub fable: Option<TierOrRemoved>,
+    pub opus: Option<TierOrRemoved>,
+    pub sonnet: Option<TierOrRemoved>,
+    pub haiku: Option<TierOrRemoved>,
+}
+
+/// The models block of one layer: a definition may be `null`, which removes what a shallower layer set.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct ModelsLayer {
+    #[serde(rename = "pickerLabelSpaces")]
+    pub picker_label_spaces: Option<bool>,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub r#virtual: Option<Map<VirtualModelOrRemoved>>,
+    pub tiers: Option<TiersLayer>,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub prices: Option<Map<ModelPricesOrRemoved>>,
+    pub hide: Option<Vec<NonEmptyText>>,
+    pub show: Option<Vec<NonEmptyText>>,
+    pub same: Option<Vec<SameGroup>>,
+    pub distinct: Option<Vec<DistinctPair>>,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub families: Option<Map<FamilySettingsOrRemoved>>,
+}
+
+/// The tiers of the global configuration: each a model name.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Tiers {
+    #[shape(min_length = 1)]
+    pub fable: Option<String>,
+    #[shape(min_length = 1)]
+    pub opus: Option<String>,
+    #[shape(min_length = 1)]
+    pub sonnet: Option<String>,
+    #[shape(min_length = 1)]
+    pub haiku: Option<String>,
+}
+
+/// The models block of the global configuration.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct ModelsConfig {
+    #[serde(rename = "pickerLabelSpaces")]
+    pub picker_label_spaces: Option<bool>,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub r#virtual: Option<Map<VirtualModel>>,
+    pub tiers: Option<Tiers>,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub prices: Option<Map<ModelPrices>>,
+    pub hide: Option<Vec<NonEmptyText>>,
+    pub show: Option<Vec<NonEmptyText>>,
+    pub same: Option<Vec<SameGroup>>,
+    pub distinct: Option<Vec<DistinctPair>>,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub families: Option<Map<FamilySettings>>,
+}
+
+static MODELS_LAYER: LazyLock<(Definitions, ShapeDef)> =
+    LazyLock::new(|| (Definitions::of::<ModelsLayer>(), ModelsLayer::definition()));
+
+static MODELS_CONFIG: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<ModelsConfig>(),
+        ModelsConfig::definition(),
+    )
+});
+
+/// A value read as the shape: the value it parses to, or the places it is refused at.
+fn read_as(shape: &(Definitions, ShapeDef), value: &Value) -> Parsed {
+    let (definitions, root) = shape;
+    let given = shape_value(value);
+    let issues = check(definitions, root, &given);
+    if !issues.is_empty() {
+        return Err(refusals(issues));
+    }
+    plain(&normalise(definitions, root, &given)).ok_or_else(|| {
+        vec![Issue {
+            path: Vec::new(),
+            aborts: true,
+        }]
+    })
+}
+
+/// The models block of one layer.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn models_layer_result(value: &Value) -> Parsed {
+    read_as(&MODELS_LAYER, value)
+}
+
+/// The models block of the global configuration.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn models_config_result(value: &Value) -> Parsed {
+    read_as(&MODELS_CONFIG, value)
+}

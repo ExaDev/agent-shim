@@ -320,20 +320,6 @@ pub(crate) fn expand_categories(given: &Map<String, Value>) -> Value {
     Value::Object(expanded)
 }
 
-/// The wrong-type issue of a value that must be `null`.
-fn null_only(value: &Value) -> Parsed {
-    if value.is_null() {
-        Ok(Value::Null)
-    } else {
-        Err(aborting())
-    }
-}
-
-/// The parser's value or `null`, as a union of the two.
-fn nullable(value: &Value, parse: &dyn Fn(&Value) -> Parsed) -> Parsed {
-    union(value, &[parse, &null_only])
-}
-
 /// A list whose members all parse, with at least `least` of them: too few is a failed check on the list itself.
 fn list(value: &Value, least: usize, member: &dyn Fn(&Value) -> Parsed) -> Parsed {
     let Some(items) = value.as_array() else {
@@ -360,142 +346,11 @@ fn list(value: &Value, least: usize, member: &dyn Fn(&Value) -> Parsed) -> Parse
     }
 }
 
-/// A list of exactly two members that parse: any other length is an issue on the list itself, and the members that are there are still held to the parser.
-fn pair(value: &Value, member: &dyn Fn(&Value) -> Parsed) -> Parsed {
-    let Some(items) = value.as_array() else {
-        return Err(aborting());
-    };
-    let mut issues = Vec::new();
-    let mut parsed = Vec::new();
-    for (index, item) in items.iter().take(2).enumerate() {
-        match member(item) {
-            Ok(value) => parsed.push(value),
-            Err(found) => issues.extend(within(&index.to_string(), found)),
-        }
-    }
-    if items.len() != 2 {
-        issues.push(Issue {
-            path: Vec::new(),
-            aborts: true,
-        });
-    }
-    if issues.is_empty() {
-        Ok(Value::Array(parsed))
-    } else {
-        Err(issues)
-    }
-}
-
 fn one_of(value: &Value, names: &'static [&'static str]) -> Parsed {
     match value.as_str() {
         Some(name) if names.contains(&name) => Ok(value.clone()),
         _ => Err(aborting()),
     }
-}
-
-/// A number above zero: a number that is not one is the wrong type, and one at or below zero fails a check.
-fn positive_number(value: &Value) -> Parsed {
-    match value.as_f64() {
-        None => Err(aborting()),
-        Some(number) if number > 0.0 => Ok(value.clone()),
-        Some(_) => Err(failed_check()),
-    }
-}
-
-const SELECTION_MODES: &[&str] = &[
-    "ordered",
-    "most-allowance",
-    "soonest-reset",
-    "spread",
-    "adaptive",
-    "lowest-latency",
-    "highest-success",
-    "cheapest",
-];
-
-fn selection_mode(value: &Value) -> Parsed {
-    one_of(value, SELECTION_MODES)
-}
-
-fn virtual_model(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            required("mode", &selection_mode),
-            required("members", &|value| list(value, 1, &non_empty_text)),
-        ],
-    )
-}
-
-fn model_prices(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            required("input", &positive_number),
-            required("output", &positive_number),
-        ],
-    )
-}
-
-fn family_settings(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            optional("names", &|value| list(value, 0, &non_empty_text)),
-            optional("mode", &selection_mode),
-            optional("context", &positive_integer),
-            optional("vision", &boolean),
-            optional("tools", &boolean),
-            optional("thinking", &boolean),
-        ],
-    )
-}
-
-fn tier(value: &Value) -> Parsed {
-    nullable(value, &non_empty_text)
-}
-
-fn models_layer(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            optional("pickerLabelSpaces", &boolean),
-            optional("virtual", &|value| {
-                record(value, |key| !key.is_empty(), &|member| {
-                    nullable(member, &virtual_model)
-                })
-            }),
-            optional("tiers", &|value| {
-                strict_object(
-                    value,
-                    &[
-                        optional("fable", &tier),
-                        optional("opus", &tier),
-                        optional("sonnet", &tier),
-                        optional("haiku", &tier),
-                    ],
-                )
-            }),
-            optional("prices", &|value| {
-                record(value, |key| !key.is_empty(), &|member| {
-                    nullable(member, &model_prices)
-                })
-            }),
-            optional("hide", &|value| list(value, 0, &non_empty_text)),
-            optional("show", &|value| list(value, 0, &non_empty_text)),
-            optional("same", &|value| {
-                list(value, 0, &|group| list(group, 2, &non_empty_text))
-            }),
-            optional("distinct", &|value| {
-                list(value, 0, &|group| pair(group, &non_empty_text))
-            }),
-            optional("families", &|value| {
-                record(value, |key| !key.is_empty(), &|member| {
-                    nullable(member, &family_settings)
-                })
-            }),
-        ],
-    )
 }
 
 fn is_stored_name_text(name: &str) -> bool {
@@ -601,7 +456,7 @@ fn source_members<'a>(extends: Parser<'a>, launch: Parser<'a>, describes: bool) 
         optional("categories", &category_map_member),
         optional("entries", &parse_entries),
         optional("launch", launch),
-        optional("models", &models_layer),
+        optional("models", &crate::config_shapes::models_layer_result),
     ]);
     members
 }
@@ -1184,43 +1039,6 @@ fn headroom_global(value: &Value) -> Parsed {
     })
 }
 
-fn models_config(value: &Value) -> Parsed {
-    strict_object(
-        value,
-        &[
-            optional("pickerLabelSpaces", &boolean),
-            optional("virtual", &|value| {
-                record(value, |key| !key.is_empty(), &virtual_model)
-            }),
-            optional("tiers", &|value| {
-                strict_object(
-                    value,
-                    &[
-                        optional("fable", &non_empty_text),
-                        optional("opus", &non_empty_text),
-                        optional("sonnet", &non_empty_text),
-                        optional("haiku", &non_empty_text),
-                    ],
-                )
-            }),
-            optional("prices", &|value| {
-                record(value, |key| !key.is_empty(), &model_prices)
-            }),
-            optional("hide", &|value| list(value, 0, &non_empty_text)),
-            optional("show", &|value| list(value, 0, &non_empty_text)),
-            optional("same", &|value| {
-                list(value, 0, &|group| list(group, 2, &non_empty_text))
-            }),
-            optional("distinct", &|value| {
-                list(value, 0, &|group| pair(group, &non_empty_text))
-            }),
-            optional("families", &|value| {
-                record(value, |key| !key.is_empty(), &family_settings)
-            }),
-        ],
-    )
-}
-
 /// The global configuration file.
 ///
 /// # Errors
@@ -1249,7 +1067,7 @@ pub fn parse_global_config(value: &Value, is_time_zone: TimeZoneCheck<'_>) -> Pa
                 )
             }),
             optional("pools", &|value| record(value, is_pool_name, &pool)),
-            optional("models", &models_config),
+            optional("models", &crate::config_shapes::models_config_result),
             optional("jobs", &|value| {
                 record(value, is_pool_name, &|entry| job(entry, is_time_zone))
             }),
