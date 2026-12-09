@@ -550,8 +550,8 @@ pub fn validate_config_js(
         })
     };
     let parsed = match schema {
-        "CategoryMapSchema" => parse::parse_category_map(&value),
-        "EntriesSchema" => parse::parse_entries(&value),
+        "CategoryMapSchema" => agent_shim_core::config_shapes::category_map_result(&value),
+        "EntriesSchema" => agent_shim_core::config_shapes::entries_result(&value),
         "ConfigProfileSchema" => parse::parse_config_profile(&value),
         "DirectoryRulesSchema" => parse::parse_directory_rules(&value),
         "PortableConfigSchema" => parse::parse_portable_config(&value),

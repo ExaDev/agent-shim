@@ -12,6 +12,7 @@ pub mod config_counts;
 pub mod config_parse;
 pub mod config_read;
 pub mod config_schema;
+pub mod config_shapes;
 pub mod config_store;
 pub mod context_frame;
 pub mod cost;

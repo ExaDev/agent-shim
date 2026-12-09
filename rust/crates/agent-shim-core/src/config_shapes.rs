@@ -1,0 +1,146 @@
+//! The configuration shapes defined as json-shape types: one definition each for the validator, the JSON Schema and the TypeScript declarations, so the three cannot disagree.
+//!
+//! A shape here is checked by `trilean-json-shape`, so the places it reports a refusal at are that crate's: an unknown key is reported at the key, and a union that matches no alternative at the field that does not match. The shapes that have not moved here are still parsed by `config_parse`, with the conventions of the Zod schemas they replace.
+
+use std::sync::LazyLock;
+
+use serde_json::{Map as PlainMap, Value};
+use trilean_eval::PredicateNode;
+use trilean_json_shape::{
+    Definitions, Kind, Map, PathSegment, Shape, ShapeDef, Value as ShapeValue, check, normalise,
+};
+
+use crate::config_parse::{Issue, Parsed, expand_categories};
+use crate::resolve::conditions::shape_value;
+
+/// The category toggles as the files write them: `all` as shorthand for every shareable category at once, and the four categories a layer may switch. `secret` is never among them, since no layer may toggle it.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CategoryMap {
+    pub all: Option<bool>,
+    pub runtime: Option<bool>,
+    pub history: Option<bool>,
+    pub knowledge: Option<bool>,
+    pub settings: Option<bool>,
+}
+
+/// The object form of a condition: every field present must hold.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct WhenObject {
+    #[shape(pattern = "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$")]
+    #[serde(rename = "newerThan")]
+    pub newer_than: Option<String>,
+    #[shape(pattern = "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$")]
+    #[serde(rename = "olderThan")]
+    pub older_than: Option<String>,
+    #[shape(min = 1)]
+    #[serde(rename = "maxSizeBytes")]
+    pub max_size_bytes: Option<u64>,
+    #[shape(min_length = 1)]
+    pub branch: Option<String>,
+    #[shape(property_names = "^(?:.|[\n\r\u{2028}\u{2029}])+$")]
+    pub env: Option<Map<String>>,
+}
+
+/// A condition: the object form, or a trilean predicate tree.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum When {
+    Object(WhenObject),
+    Predicate(PredicateNode),
+}
+
+/// A flag with the condition it holds under.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Conditional {
+    pub value: bool,
+    pub when: When,
+}
+
+/// An entries value: a flag, or a flag with a condition.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum EntryValue {
+    Flag(bool),
+    Conditional(Conditional),
+}
+
+/// The characters a JavaScript `\s` matches, as a class body.
+const WHITESPACE: &str = "\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
+
+/// The entries object: each key one of the categories, a slash, and a path that starts and ends with something other than white space, with no line break inside it; each value an entries value. The keys are held by a pattern, which a derive cannot attach to a map that is the document itself, so the shape is built by hand from the derived entries value.
+static ENTRIES: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<EntryValue>(),
+        ShapeDef::new(Kind::Map {
+            values: Box::new(EntryValue::reference()),
+            min_properties: None,
+            key_pattern: Some(format!(
+                "^(?:secret|runtime|history|knowledge|settings)/[^/{WHITESPACE}](?:.*[^{WHITESPACE}])?$"
+            )),
+        }),
+    )
+});
+
+static CATEGORY_MAP: LazyLock<(Definitions, ShapeDef)> =
+    LazyLock::new(|| (Definitions::of::<CategoryMap>(), CategoryMap::definition()));
+
+/// The issues of a check as the keys from the document's root to each place, which is how every parse here reports them.
+fn refusals(issues: Vec<trilean_json_shape::Issue>) -> Vec<Issue> {
+    issues
+        .into_iter()
+        .map(|issue| Issue {
+            path: issue
+                .path
+                .iter()
+                .map(|segment| match segment {
+                    PathSegment::Key(key) => key.clone(),
+                    PathSegment::Index(index) => index.to_string(),
+                })
+                .collect(),
+            aborts: true,
+        })
+        .collect()
+}
+
+/// A json-shape value as plain JSON.
+fn plain(value: &ShapeValue) -> Option<Value> {
+    serde_json::from_str(&serde_json::to_string(value).ok()?).ok()
+}
+
+/// A category map as the files write it, with `all` expanded: the value it parses to, or the places it is refused at.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn category_map_result(value: &Value) -> Parsed {
+    let (definitions, shape) = &*CATEGORY_MAP;
+    let issues = check(definitions, shape, &shape_value(value));
+    if !issues.is_empty() {
+        return Err(refusals(issues));
+    }
+    let given: PlainMap<String, Value> = value.as_object().cloned().unwrap_or_default();
+    Ok(expand_categories(&given))
+}
+
+/// An entries object: the value it parses to, with a predicate tree as the schema of trilean reads it, or the places it is refused at.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn entries_result(value: &Value) -> Parsed {
+    let (definitions, shape) = &*ENTRIES;
+    let given = shape_value(value);
+    let issues = check(definitions, shape, &given);
+    if !issues.is_empty() {
+        return Err(refusals(issues));
+    }
+    plain(&normalise(definitions, shape, &given)).ok_or_else(|| {
+        vec![Issue {
+            path: Vec::new(),
+            aborts: true,
+        }]
+    })
+}

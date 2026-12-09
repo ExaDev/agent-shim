@@ -1620,10 +1620,10 @@ let policy =
             ),
         ),
         "CategoryMapSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
-            agent_shim_core::config_parse::parse_category_map(args.first()?),
+            agent_shim_core::config_shapes::category_map_result(args.first()?),
         )),
         "EntriesSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
-            agent_shim_core::config_parse::parse_entries(args.first()?),
+            agent_shim_core::config_shapes::entries_result(args.first()?),
         )),
         "ConfigProfileSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
             agent_shim_core::config_parse::parse_config_profile(args.first()?),
@@ -3177,6 +3177,19 @@ fn ignored_keys(value: &Value) -> Vec<agent_shim_core::config_store::IgnoredKeys
         .collect()
 }
 
+/// When `AGENT_SHIM_CORPUS_ACTUAL` names a file, a step that does not give its recorded answer appends a line there: the file, the case, the step's index and what the Rust implementation answered. A shape whose answers are decided by the Rust implementation is re-recorded from these lines, never by hand.
+fn record_actual(file: &str, case: &str, step: usize, actual: Option<&Value>) {
+    use std::io::Write;
+    let Ok(path) = std::env::var("AGENT_SHIM_CORPUS_ACTUAL") else {
+        return;
+    };
+    let Ok(mut out) = fs::OpenOptions::new().create(true).append(true).open(path) else {
+        return;
+    };
+    let line = json!({ "file": file, "case": case, "step": step, "actual": actual });
+    let _ = writeln!(out, "{line}");
+}
+
 /// A case's argument with the corpus encodings read back: `$TMP` at the start of a text becomes the case's directory, `{ "$object": [[name, value], ...] }` becomes an object without the members that are `$undefined`.
 fn decode(value: &Value, tmp: Option<&str>) -> Value {
     match value {
@@ -3488,7 +3501,7 @@ fn main() -> ExitCode {
             ran += 1;
             let tree = case.get("files").map(|files| materialise(files, &id));
             let tmp = tree.as_deref();
-            for step in steps {
+            for (index, step) in steps.iter().enumerate() {
                 let function = step["fn"].as_str().unwrap_or("");
                 let args: Vec<Value> = step["args"]
                     .as_array()
@@ -3503,6 +3516,7 @@ fn main() -> ExitCode {
                     .as_ref()
                     .is_some_and(|result| satisfies(&step["expect"], result))
                 {
+                    record_actual(&name, &id, index, actual.as_ref());
                     let shown =
                         actual.map_or_else(|| "nothing".to_owned(), |value| value.to_string());
                     let expected = step["expect"].to_string();

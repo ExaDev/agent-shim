@@ -2220,6 +2220,8 @@
       "from": "recorded: src/config/schema.ts (the value CategoryMapSchema returns for a document it accepts, and the paths it refuses a document at)",
       "id": "config-schema.parse-results.category-map",
       "kind": "function",
+      "reason": "The expected paths follow the Rust implementation, whose json-shape types report an unknown key at the key and a union that no alternative accepts at the field that does not match; the Zod schema reports them at the object and at the one alternative that did not abort, and the TypeScript schemas go with Zod (#850).",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2324,7 +2326,7 @@
             "value": {
               "ok": false,
               "paths": [
-                ""
+                "secret"
               ]
             }
           },
@@ -2432,7 +2434,7 @@
             "value": {
               "ok": false,
               "paths": [
-                ""
+                "secret"
               ]
             }
           },
@@ -2484,7 +2486,8 @@
             "value": {
               "ok": false,
               "paths": [
-                ""
+                "bogus",
+                "other"
               ]
             }
           },
@@ -2552,7 +2555,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "",
+                "bogus",
                 "runtime"
               ]
             }
@@ -2570,8 +2573,8 @@
             "value": {
               "ok": false,
               "paths": [
-                "",
-                "all"
+                "all",
+                "bogus"
               ]
             }
           },
@@ -2583,6 +2586,8 @@
       "from": "recorded: src/config/schema.ts (the value EntriesSchema returns for a document it accepts, and the paths it refuses a document at)",
       "id": "config-schema.parse-results.entries",
       "kind": "function",
+      "reason": "The expected paths follow the Rust implementation, whose json-shape types report an unknown key at the key and a union that no alternative accepts at the field that does not match; the Zod schema reports them at the object and at the one alternative that did not abort, and the TypeScript schemas go with Zod (#850).",
+      "skip": "ts",
       "steps": [
         {
           "args": [
@@ -2791,7 +2796,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a.when.newerThan"
+                "knowledge/a.when"
               ]
             }
           },
@@ -2812,7 +2817,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a.when.maxSizeBytes"
+                "knowledge/a.when"
               ]
             }
           },
@@ -2833,7 +2838,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a.when.branch"
+                "knowledge/a.when"
               ]
             }
           },
@@ -2981,7 +2986,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.value"
               ]
             }
           },
@@ -3003,8 +3008,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a.when.newerThan",
-                "knowledge/a.when.olderThan"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3070,7 +3074,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3093,7 +3097,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3112,7 +3116,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3131,7 +3135,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3150,7 +3154,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3169,7 +3173,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3241,7 +3245,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.extra"
               ]
             }
           },
@@ -3464,7 +3468,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3485,7 +3489,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3506,7 +3510,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -3579,7 +3583,8 @@
             "value": {
               "ok": false,
               "paths": [
-                "bad"
+                "bad",
+                "bad.when"
               ]
             }
           },
@@ -4094,7 +4099,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -4117,8 +4122,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a.when.branch",
-                "knowledge/a.when.maxSizeBytes"
+                "knowledge/a.when"
               ]
             }
           },
@@ -4140,7 +4144,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -4162,7 +4166,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.when"
               ]
             }
           },
@@ -4186,7 +4190,7 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a.when.olderThan"
+                "knowledge/a.when"
               ]
             }
           },
@@ -4208,8 +4212,8 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a",
-                "knowledge/a.when.newerThan"
+                "knowledge/a.extra",
+                "knowledge/a.when"
               ]
             }
           },
@@ -4230,7 +4234,8 @@
             "value": {
               "ok": false,
               "paths": [
-                "knowledge/a"
+                "knowledge/a.value",
+                "knowledge/a.when"
               ]
             }
           },

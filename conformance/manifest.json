@@ -55,7 +55,10 @@
       "cases": 6,
       "skip": {
         "rust": [],
-        "ts": []
+        "ts": [
+          "config-schema.parse-results.category-map",
+          "config-schema.parse-results.entries"
+        ]
       }
     },
     "function/config-store.json": {

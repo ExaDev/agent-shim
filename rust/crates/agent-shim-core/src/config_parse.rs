@@ -301,6 +301,11 @@ pub fn parse_category_map(value: &Value) -> Parsed {
     let Value::Object(given) = members else {
         return Err(aborting());
     };
+    Ok(expand_categories(&given))
+}
+
+/// The category toggles of a document that was accepted, with `all` expanded: `all: true` opens every category but the runtime ones, `all: false` closes every one, and a category named beside it keeps its own flag.
+pub(crate) fn expand_categories(given: &Map<String, Value>) -> Value {
     let mut expanded = Map::new();
     if let Some(all) = given.get("all").and_then(Value::as_bool) {
         for category in OVERRIDABLE_CATEGORIES {
@@ -312,7 +317,7 @@ pub fn parse_category_map(value: &Value) -> Parsed {
     for (name, flag) in given.iter().filter(|(name, _)| name.as_str() != "all") {
         expanded.insert(name.clone(), flag.clone());
     }
-    Ok(Value::Object(expanded))
+    Value::Object(expanded)
 }
 
 /// The wrong-type issue of a value that must be `null`.
