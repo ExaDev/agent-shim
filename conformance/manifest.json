@@ -38,10 +38,11 @@
       }
     },
     "function/config-schema-global.json": {
-      "cases": 4,
+      "cases": 5,
       "skip": {
         "rust": [],
         "ts": [
+          "config-schema.parse-results.globalconfig-paths",
           "config-schema.parse-results.identity-key-paths"
         ]
       }

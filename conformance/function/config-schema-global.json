@@ -7287,22 +7287,6 @@
         {
           "args": [
             {
-              "unknown": 1
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                ""
-              ]
-            }
-          },
-          "fn": "GlobalConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
               "headroom": {
                 "source": ""
               }
@@ -7421,24 +7405,6 @@
               "ok": false,
               "paths": [
                 "headroom.readMaturation"
-              ]
-            }
-          },
-          "fn": "GlobalConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "headroom": {
-                "extra": 1
-              }
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "headroom"
               ]
             }
           },
@@ -7645,30 +7611,6 @@
         {
           "args": [
             {
-              "pools": {
-                "subs": {
-                  "extra": 1,
-                  "identities": [
-                    "a",
-                    "b"
-                  ]
-                }
-              }
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "pools.subs"
-              ]
-            }
-          },
-          "fn": "GlobalConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
               "jobs": {
                 "": {
                   "cwd": "/work",
@@ -7799,35 +7741,6 @@
               "ok": false,
               "paths": [
                 "jobs.nightly.target"
-              ]
-            }
-          },
-          "fn": "GlobalConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "jobs": {
-                "nightly": {
-                  "cwd": "/work",
-                  "prompt": "hello",
-                  "target": {
-                    "identity": "work"
-                  },
-                  "timeout": "5m",
-                  "trigger": {
-                    "beforeReset": "weekly",
-                    "lead": "10m"
-                  }
-                }
-              }
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "jobs.nightly.trigger"
               ]
             }
           },
@@ -8111,42 +8024,6 @@
               "jobs": {
                 "nightly": {
                   "cwd": "/work",
-                  "extra": 1,
-                  "prompt": "hello",
-                  "target": {
-                    "identity": "work"
-                  },
-                  "timeout": "5m",
-                  "trigger": {
-                    "at": [
-                      {
-                        "days": [
-                          "mon"
-                        ],
-                        "time": "06:00"
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "jobs.nightly"
-              ]
-            }
-          },
-          "fn": "GlobalConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "jobs": {
-                "nightly": {
-                  "cwd": "/work",
                   "prompt": "hello",
                   "target": {
                     "identity": "work"
@@ -8240,42 +8117,6 @@
               "ok": false,
               "paths": [
                 "jobs.nightly.trigger.at.0.timeZone"
-              ]
-            }
-          },
-          "fn": "GlobalConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "jobs": {
-                "nightly": {
-                  "cwd": "/work",
-                  "prompt": "hello",
-                  "target": {
-                    "identity": "work"
-                  },
-                  "timeout": "5m",
-                  "trigger": {
-                    "at": [
-                      {
-                        "days": [
-                          "mon"
-                        ],
-                        "extra": 1,
-                        "time": "06:00"
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "jobs.nightly.trigger.at.0"
               ]
             }
           },
@@ -9506,34 +9347,6 @@
             {
               "pools": {
                 "subs": {
-                  "identities": [
-                    {
-                      "identity": "a",
-                      "when": {
-                        "branch": ""
-                      }
-                    },
-                    "pool:other"
-                  ]
-                }
-              }
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "pools.subs.identities.0.when.branch"
-              ]
-            }
-          },
-          "fn": "GlobalConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "pools": {
-                "subs": {
                   "compactAtUtilisation": null,
                   "compactBeforeLimit": true,
                   "identities": [
@@ -9870,42 +9683,6 @@
                   "trigger": {
                     "at": [
                       {
-                        "days": [
-                          "mon"
-                        ],
-                        "time": "06:00",
-                        "zzUnknown": 1
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          ],
-          "expect": {
-            "value": {
-              "ok": false,
-              "paths": [
-                "jobs.nightly.trigger.at.0"
-              ]
-            }
-          },
-          "fn": "GlobalConfigSchema.parseResult"
-        },
-        {
-          "args": [
-            {
-              "jobs": {
-                "nightly": {
-                  "cwd": "/work",
-                  "prompt": "hello",
-                  "target": {
-                    "pool": "subs"
-                  },
-                  "timeout": "5m",
-                  "trigger": {
-                    "at": [
-                      {
                         "days": [],
                         "time": "06:00"
                       }
@@ -10164,6 +9941,238 @@
               "ok": false,
               "paths": [
                 "jobs.nightly.model"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the paths GlobalConfigSchema refuses a document at where the Rust implementation's json-shape types report them differently: an unknown key at the key, a union no alternative accepts at the field that does not match)",
+      "id": "config-schema.parse-results.globalconfig-paths",
+      "kind": "function",
+      "reason": "The expected paths follow the Rust implementation, whose json-shape types report an unknown key at the key and a union that no alternative accepts at the field that does not match; the Zod schema reports them at the object and at the one alternative that did not abort, and the TypeScript schemas go with Zod (#850).",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "unknown": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "unknown"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "headroom": {
+                "extra": 1
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "headroom.extra"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "subs": {
+                  "extra": 1,
+                  "identities": [
+                    "a",
+                    "b"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools.subs.extra"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "beforeReset": "weekly",
+                    "lead": "10m"
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger.beforeReset"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "extra": 1,
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.extra"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "identity": "work"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "extra": 1,
+                        "time": "06:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger.at.0.extra"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "pools": {
+                "subs": {
+                  "identities": [
+                    {
+                      "identity": "a",
+                      "when": {
+                        "branch": ""
+                      }
+                    },
+                    "pool:other"
+                  ]
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "pools.subs.identities.0.when"
+              ]
+            }
+          },
+          "fn": "GlobalConfigSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "jobs": {
+                "nightly": {
+                  "cwd": "/work",
+                  "prompt": "hello",
+                  "target": {
+                    "pool": "subs"
+                  },
+                  "timeout": "5m",
+                  "trigger": {
+                    "at": [
+                      {
+                        "days": [
+                          "mon"
+                        ],
+                        "time": "06:00",
+                        "zzUnknown": 1
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "jobs.nightly.trigger.at.0.zzUnknown"
               ]
             }
           },

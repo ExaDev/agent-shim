@@ -730,6 +730,236 @@ static PORTABLE_CONFIG: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
     )
 });
 
+/// How an identity is picked from a pool.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum PoolPreference {
+    Score,
+    Listed,
+}
+
+/// A pool member that is picked only when a condition holds.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct ConditionalMember {
+    pub identity: IdentitySelector,
+    pub when: When,
+}
+
+/// A pool member: an identity (or another pool, as `pool:` and its name), or one with a condition.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum PoolMember {
+    Selector(IdentitySelector),
+    Conditional(ConditionalMember),
+}
+
+/// A named pool of identities. The rules between its settings (compacting needs resuming, a utilisation needs compacting) and that no identity is listed twice are checked after the shape.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Pool {
+    #[shape(min_items = 1)]
+    pub identities: Vec<PoolMember>,
+    pub preference: Option<PoolPreference>,
+    #[serde(rename = "resumeOnLimit")]
+    pub resume_on_limit: Option<bool>,
+    #[serde(rename = "compactBeforeLimit")]
+    pub compact_before_limit: Option<bool>,
+    #[serde(rename = "compactAtUtilisation")]
+    #[shape(min = 1, max = 100)]
+    pub compact_at_utilisation: Option<u32>,
+}
+
+/// What a job's session is started as: an identity, or a pool.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct JobIdentity {
+    pub identity: IdentitySelector,
+}
+
+/// A pool's name, as a job names the pool it runs against.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum PoolName {
+    Name(#[shape(pattern = "^[A-Za-z0-9][A-Za-z0-9._-]*$")] String),
+}
+
+/// A job runs against a pool.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct PoolTarget {
+    pub pool: PoolName,
+}
+
+/// What a job runs against.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum JobTarget {
+    Identity(JobIdentity),
+    Pool(PoolTarget),
+}
+
+/// A quota window a job can be tied to.
+#[derive(Shape)]
+pub enum QuotaWindow {
+    #[serde(rename = "fiveHour")]
+    FiveHour,
+    #[serde(rename = "sevenDay")]
+    SevenDay,
+}
+
+/// A job that runs at wall-clock times.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct AtTrigger {
+    #[shape(min_items = 1)]
+    pub at: Vec<Anchor>,
+}
+
+/// A job that runs a set time before a quota window resets.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct BeforeResetTrigger {
+    #[serde(rename = "beforeReset")]
+    pub before_reset: QuotaWindow,
+    #[shape(pattern = "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$")]
+    pub lead: String,
+}
+
+/// When a job runs.
+#[derive(Shape)]
+#[serde(untagged)]
+pub enum JobTrigger {
+    At(AtTrigger),
+    BeforeReset(BeforeResetTrigger),
+}
+
+/// A scheduled job.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Job {
+    pub target: JobTarget,
+    pub trigger: JobTrigger,
+    #[shape(min_length = 1)]
+    pub prompt: String,
+    #[shape(min_length = 1)]
+    pub cwd: String,
+    #[shape(pattern = "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$")]
+    pub timeout: String,
+    #[shape(min_length = 1)]
+    pub model: Option<String>,
+    #[serde(rename = "allowedTools")]
+    #[shape(min_items = 1)]
+    pub allowed_tools: Option<Vec<NonEmptyText>>,
+}
+
+/// How the compression trades size and cache hits.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum HeadroomMode {
+    Cache,
+    Token,
+}
+
+/// What the compression does with what it removes.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum Ccr {
+    Default,
+    Lossless,
+    None,
+}
+
+/// The release channel of the compression layer.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum RolloutChannel {
+    Beta,
+    Canary,
+    Dev,
+}
+
+/// The compression layer's settings. That a channel allows the options set is checked after the shape.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Headroom {
+    #[shape(min_length = 1)]
+    pub source: Option<String>,
+    #[serde(rename = "idleShutdownMinutes")]
+    #[shape(min = 1)]
+    pub idle_shutdown_minutes: Option<u64>,
+    pub mode: Option<HeadroomMode>,
+    #[serde(rename = "targetRatio")]
+    #[shape(exclusive_min = 0, max = 1)]
+    pub target_ratio: Option<f64>,
+    pub ccr: Option<Ccr>,
+    #[serde(rename = "rolloutChannel")]
+    pub rollout_channel: Option<RolloutChannel>,
+    #[serde(rename = "interceptToolResults")]
+    pub intercept_tool_results: Option<bool>,
+    #[serde(rename = "readMaturation")]
+    pub read_maturation: Option<bool>,
+}
+
+/// The front door's settings.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Frontdoor {
+    #[serde(rename = "idleShutdownMinutes")]
+    #[shape(min = 1)]
+    pub idle_shutdown_minutes: Option<u64>,
+}
+
+/// How updates are applied.
+#[derive(Shape)]
+#[serde(rename_all = "lowercase")]
+pub enum UpdateMode {
+    Off,
+    Notify,
+    Auto,
+}
+
+/// The updater's settings.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct Update {
+    pub mode: Option<UpdateMode>,
+}
+
+/// The global configuration file.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct GlobalConfig {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    #[serde(rename = "defaultConfigProfile")]
+    pub default_config_profile: Option<StoredName>,
+    #[serde(rename = "walkUpLimit")]
+    #[shape(min_length = 1)]
+    pub walk_up_limit: Option<String>,
+    pub categories: Option<CategoryMap>,
+    #[shape(
+        property_names = "^(?:secret|runtime|history|knowledge|settings)/[^/\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}](?:.*[^\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}])?$"
+    )]
+    pub entries: Option<Map<EntryValue>>,
+    pub launch: Option<Launch>,
+    pub headroom: Option<Headroom>,
+    pub frontdoor: Option<Frontdoor>,
+    pub update: Option<Update>,
+    #[shape(property_names = "^[A-Za-z0-9][A-Za-z0-9._-]*$")]
+    pub pools: Option<Map<Pool>>,
+    pub models: Option<ModelsConfig>,
+    #[shape(property_names = "^[A-Za-z0-9][A-Za-z0-9._-]*$")]
+    pub jobs: Option<Map<Job>>,
+}
+
+static GLOBAL_CONFIG: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<GlobalConfig>(),
+        GlobalConfig::definition(),
+    )
+});
+
 static IDENTITY: LazyLock<(Definitions, ShapeDef)> =
     LazyLock::new(|| (Definitions::of::<Identity>(), Identity::definition()));
 
@@ -809,12 +1039,13 @@ pub fn provider_credential_result(value: &Value) -> Parsed {
     read_as(&PROVIDER_CREDENTIAL, value)
 }
 
-/// The places an anchor's `timeZone` is a string the host does not know as a zone: the check is the host's, so it runs over the value as given, whatever else is wrong with it.
-fn unknown_time_zones(
-    value: &Value,
+/// The places in `anchors`, which sit at `at` in the document, whose `timeZone` is a string the host does not know as a zone: the check is the host's, so it runs over the value as given, whatever else is wrong with it.
+fn unknown_time_zones_in(
+    anchors: &Value,
+    at: &[String],
     is_time_zone: crate::config_schema::TimeZoneCheck<'_>,
 ) -> Vec<Issue> {
-    let Some(anchors) = value.get("anchors").and_then(Value::as_array) else {
+    let Some(anchors) = anchors.as_array() else {
         return Vec::new();
     };
     anchors
@@ -823,15 +1054,20 @@ fn unknown_time_zones(
         .filter_map(|(position, anchor)| {
             let zone = anchor.get("timeZone")?.as_str()?;
             (!is_time_zone(zone)).then(|| Issue {
-                path: vec![
-                    "anchors".to_owned(),
-                    position.to_string(),
-                    "timeZone".to_owned(),
-                ],
+                path: [at, &[position.to_string(), "timeZone".to_owned()]].concat(),
                 aborts: false,
             })
         })
         .collect()
+}
+
+fn unknown_time_zones(
+    value: &Value,
+    is_time_zone: crate::config_schema::TimeZoneCheck<'_>,
+) -> Vec<Issue> {
+    value.get("anchors").map_or_else(Vec::new, |anchors| {
+        unknown_time_zones_in(anchors, &["anchors".to_owned()], is_time_zone)
+    })
 }
 
 /// An identity's own `identity.json`, with `allowAmbientCredential` defaulted to false.
@@ -932,7 +1168,14 @@ fn read_source(
         .iter()
         .map(|source| [source.as_slice(), &["launch".to_owned()]].concat())
         .collect();
-    read_launched(shape, raw, sources, &launches, when_unrefused)
+    read_launched(
+        shape,
+        raw,
+        sources,
+        &launches,
+        Vec::new(),
+        when_unrefused.into_iter().collect(),
+    )
 }
 
 /// A document read as its shape, where `sources` are the places a block of the source members sits (whose `categories` is written with `all` expanded) and `launches` the places a launch block sits.
@@ -941,11 +1184,13 @@ fn read_launched(
     raw: &Value,
     sources: &[Place],
     launches: &[Place],
-    when_unrefused: Option<Issue>,
+    always: Vec<Issue>,
+    when_unrefused: Vec<Issue>,
 ) -> Parsed {
     let (mut issues, fixes) = launch_checks(raw, launches);
+    issues.extend(always);
     match read_as(shape, raw) {
-        Ok(mut data) if issues.is_empty() && when_unrefused.is_none() => {
+        Ok(mut data) if issues.is_empty() && when_unrefused.is_empty() => {
             for (at, checked) in fixes {
                 put(&mut data, &at, checked);
             }
@@ -1033,7 +1278,102 @@ pub fn portable_config_result(value: &Value) -> Parsed {
 ///
 /// The issues found in the value.
 pub fn launch_result(value: &Value) -> Parsed {
-    read_launched(&LAUNCH, value, &[], &[Vec::new()], None)
+    read_launched(&LAUNCH, value, &[], &[Vec::new()], Vec::new(), Vec::new())
+}
+
+/// The rules a global configuration adds beside its shape, each an issue at the field it is about, which apply only when no part of the document was refused outright: a pool that compacts must resume and a utilisation needs compacting, a pool names an identity once, and a rollout channel allows only the options built for it.
+fn global_rules(raw: &Value) -> Vec<Issue> {
+    let at = |keys: &[&str]| Issue {
+        path: keys.iter().map(|key| (*key).to_owned()).collect(),
+        aborts: false,
+    };
+    let on = |value: &Value, name: &str| value.get(name).and_then(Value::as_bool) == Some(true);
+    let mut broken = Vec::new();
+    if let Some(pools) = raw.get("pools").and_then(Value::as_object) {
+        for (name, pool) in pools {
+            if on(pool, "compactBeforeLimit") && !on(pool, "resumeOnLimit") {
+                broken.push(at(&["pools", name, "compactBeforeLimit"]));
+            }
+            if pool.get("compactAtUtilisation").is_some() && !on(pool, "compactBeforeLimit") {
+                broken.push(at(&["pools", name, "compactAtUtilisation"]));
+            }
+            let names: Vec<&str> = pool
+                .get("identities")
+                .and_then(Value::as_array)
+                .map(|members| {
+                    members
+                        .iter()
+                        .filter_map(|entry| {
+                            entry
+                                .as_str()
+                                .or_else(|| entry.get("identity").and_then(Value::as_str))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            if names
+                .iter()
+                .enumerate()
+                .any(|(position, name)| names[..position].contains(name))
+            {
+                broken.push(at(&["pools", name, "identities"]));
+            }
+        }
+    }
+    if let Some(headroom) = raw.get("headroom") {
+        let channel = headroom
+            .get("rolloutChannel")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if on(headroom, "interceptToolResults") && !["canary", "dev"].contains(&channel) {
+            broken.push(at(&["headroom", "interceptToolResults"]));
+        }
+        if on(headroom, "readMaturation") && !["beta", "dev"].contains(&channel) {
+            broken.push(at(&["headroom", "readMaturation"]));
+        }
+    }
+    broken
+}
+
+/// The global configuration file.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn global_config_result(
+    value: &Value,
+    is_time_zone: crate::config_schema::TimeZoneCheck<'_>,
+) -> Parsed {
+    let zones: Vec<Issue> = value
+        .get("jobs")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .flat_map(|(name, job)| {
+            job.get("trigger")
+                .and_then(|trigger| trigger.get("at"))
+                .map_or_else(Vec::new, |anchors| {
+                    unknown_time_zones_in(
+                        anchors,
+                        &[
+                            "jobs".to_owned(),
+                            name.clone(),
+                            "trigger".to_owned(),
+                            "at".to_owned(),
+                        ],
+                        is_time_zone,
+                    )
+                })
+        })
+        .collect();
+    read_launched(
+        &GLOBAL_CONFIG,
+        value,
+        &[Vec::new()],
+        &[vec!["launch".to_owned()]],
+        zones,
+        global_rules(value),
+    )
 }
 
 #[cfg(test)]
