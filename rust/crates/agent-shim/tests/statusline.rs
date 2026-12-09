@@ -5,11 +5,25 @@ use std::process::{Command, Stdio};
 
 const PAYLOAD: &str = r#"{"model":{"id":"claude-opus-4-8","display_name":"Opus 4.8"},"cwd":"/work/project","workspace":{"current_dir":"/work/project"},"session_id":"s","context_window":{"used_percentage":52,"context_window_size":200000,"total_input_tokens":104000,"current_usage":{"input_tokens":100,"output_tokens":50,"cache_creation_input_tokens":2000,"cache_read_input_tokens":90000}}}"#;
 
-/// Runs the binary with a state root of its own and an environment that holds only what the case gives, so what the machine running the tests has configured cannot change the answer.
-fn run(arguments: &[&str], stdin: &str, environment: &[(&str, &str)]) -> (i32, String, String) {
-    let root =
-        std::env::temp_dir().join(format!("agent-shim-statusline-test-{}", std::process::id()));
+/// Runs the binary with a unique state root of its own and an environment that holds only what the case gives, optionally seeding `.gemini/antigravity-cli/settings.json` under `HOME`.
+fn run_with_home(
+    name: &str,
+    arguments: &[&str],
+    stdin: &str,
+    environment: &[(&str, &str)],
+    antigravity_settings: Option<&str>,
+) -> (i32, String, String) {
+    let root = std::env::temp_dir().join(format!(
+        "agent-shim-statusline-test-{name}-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("a directory to hold the state root");
+    if let Some(settings) = antigravity_settings {
+        let dir = root.join(".gemini").join("antigravity-cli");
+        std::fs::create_dir_all(&dir).expect("an antigravity settings directory");
+        std::fs::write(dir.join("settings.json"), settings).expect("antigravity settings written");
+    }
     let mut command = Command::new(env!("CARGO_BIN_EXE_agent-shim"));
     command
         .args(arguments)
@@ -37,6 +51,11 @@ fn run(arguments: &[&str], stdin: &str, environment: &[(&str, &str)]) -> (i32, S
         String::from_utf8_lossy(&output.stdout).into_owned(),
         String::from_utf8_lossy(&output.stderr).into_owned(),
     )
+}
+
+/// Runs the binary with a state root of its own and an environment that holds only what the case gives, so what the machine running the tests has configured cannot change the answer.
+fn run(arguments: &[&str], stdin: &str, environment: &[(&str, &str)]) -> (i32, String, String) {
+    run_with_home("default", arguments, stdin, environment, None)
 }
 
 #[test]
@@ -216,6 +235,67 @@ fn reports_the_version_the_release_is_published_under() {
     let (code, stdout, _) = run(&["--version"], "", &[]);
     assert_eq!(code, 0);
     assert_eq!(stdout.trim(), package_version());
+}
+
+const ANTIGRAVITY_PAYLOAD: &str = r#"{"product":"antigravity","email":"ada@example.com","plan_tier":"Ultra","model":{"id":"gemini-4-neon-high","display_name":"Gemini 4 Neon (High)"},"cwd":"/work/project","terminal_width":120,"context_window":{"used_percentage":25,"context_window_size":1000000,"total_input_tokens":250000},"quota":{"gemini-5h":{"remaining_fraction":0.8,"reset_in_seconds":3600},"gemini-weekly":{"remaining_fraction":0.9,"reset_in_seconds":86400}}}"#;
+
+#[test]
+fn draws_the_antigravity_line_natively_including_the_model_when_not_stacked() {
+    let (code, stdout, stderr) = run_with_home(
+        "agy-absent",
+        &["statusline"],
+        ANTIGRAVITY_PAYLOAD,
+        &[],
+        None,
+    );
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert!(stdout.contains("Gemini 4 Neon (High)"), "{stdout}");
+    assert!(stdout.contains("ada@example.com"), "{stdout}");
+    assert!(stdout.contains("Ultra"), "{stdout}");
+    assert!(stdout.contains("Gem 5h"), "{stdout}");
+
+    let (code_false, stdout_false, stderr_false) = run_with_home(
+        "agy-false",
+        &["statusline"],
+        ANTIGRAVITY_PAYLOAD,
+        &[],
+        Some(r#"{"statusLine":{"type":"command","stack_with_default":false}}"#),
+    );
+    assert_eq!((code_false, stderr_false.as_str()), (0, ""));
+    assert!(
+        stdout_false.contains("Gemini 4 Neon (High)"),
+        "{stdout_false}"
+    );
+}
+
+#[test]
+fn omits_the_model_name_when_antigravity_stacks_with_default() {
+    let (code, stdout, stderr) = run_with_home(
+        "agy-stacked",
+        &["statusline"],
+        ANTIGRAVITY_PAYLOAD,
+        &[],
+        Some(r#"{"statusLine":{"type":"command","stack_with_default":true}}"#),
+    );
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert!(!stdout.contains("Gemini 4 Neon (High)"), "{stdout}");
+    assert!(stdout.contains("ada@example.com"), "{stdout}");
+    assert!(stdout.contains("Ultra"), "{stdout}");
+    assert!(stdout.contains("Gem 5h"), "{stdout}");
+}
+
+#[test]
+fn falls_back_to_drawing_the_model_when_antigravity_settings_are_invalid_json() {
+    let (code, stdout, stderr) = run_with_home(
+        "agy-invalid-json",
+        &["statusline"],
+        ANTIGRAVITY_PAYLOAD,
+        &[],
+        Some("{not json"),
+    );
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert!(stdout.contains("Gemini 4 Neon (High)"), "{stdout}");
+    assert!(stdout.contains("ada@example.com"), "{stdout}");
 }
 
 #[test]

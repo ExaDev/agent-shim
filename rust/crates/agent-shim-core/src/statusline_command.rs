@@ -69,6 +69,25 @@ fn session_header_of(env: &BTreeMap<String, String>) -> Option<String> {
     None
 }
 
+/// Whether the Antigravity CLI draws the statusline command's output below its own built-in line (`statusLine.stack_with_default`) rather than in place of it. False when the settings file is absent, unreadable, not valid JSON, or the setting is not `true`.
+fn antigravity_stacks_with_default(ports: &dyn Ports, home: &str) -> bool {
+    let path = join_path(
+        &join_path(&join_path(home, ".gemini"), "antigravity-cli"),
+        "settings.json",
+    );
+    let Some(raw) = ports.read_text(&path) else {
+        return false;
+    };
+    let Ok(settings) = serde_json::from_str::<Value>(&raw) else {
+        return false;
+    };
+    settings
+        .get("statusLine")
+        .and_then(|status_line| status_line.get("stack_with_default"))
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
 /// Runs the command over the payload the client wrote to standard input.
 pub fn run_statusline(
     stdin: &str,
@@ -83,9 +102,6 @@ pub fn run_statusline(
     let non_empty = |name: &str| env.get(name).is_some_and(|value| !value.is_empty());
     if non_empty("AGENT_SHIM_STATUSLINE_CMD") {
         return Outcome::Delegate("a renderer is named in AGENT_SHIM_STATUSLINE_CMD");
-    }
-    if payload.get("product").and_then(Value::as_str) == Some("antigravity") {
-        return Outcome::Delegate("the payload is the Antigravity CLI's");
     }
     if non_empty("AGENT_SHIM_PROVIDER") {
         return Outcome::Delegate(
@@ -249,6 +265,9 @@ pub fn run_statusline(
     } else {
         None
     };
+    let stacked_under_default = payload.get("product").and_then(Value::as_str)
+        == Some("antigravity")
+        && antigravity_stacks_with_default(ports, home);
     let input = RenderInput {
         summary: &summary,
         payload: &client_payload,
@@ -260,7 +279,7 @@ pub fn run_statusline(
         env,
         wall_clock: machine.wall_clock,
         memory_use,
-        stacked_under_default: false,
+        stacked_under_default,
     };
     Outcome::Print(render_statusline_block(&input))
 }
