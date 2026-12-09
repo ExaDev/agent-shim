@@ -1,3 +1,9 @@
+## [15.9.0](https://github.com/ExaDev/agent-shim/compare/v15.8.0...v15.9.0) (2026-12-09)
+
+### Features
+
+* define identities and their names as json-shape types ([5c24d21](https://github.com/ExaDev/agent-shim/commit/5c24d2145a101ccabd6ecc829f96e5b3f31cf4bb))
+
 ## [15.8.0](https://github.com/ExaDev/agent-shim/compare/v15.7.0...v15.8.0) (2026-12-09)
 
 ### Features
