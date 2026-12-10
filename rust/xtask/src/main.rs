@@ -13,6 +13,7 @@ mod lint_config;
 mod npm;
 mod numbers;
 mod schemas;
+mod schemas_module;
 mod scrub;
 mod sha256;
 

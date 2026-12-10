@@ -205,6 +205,40 @@ pub fn json_schema_of(name: &str) -> Option<Value> {
     Some(document)
 }
 
+/// A document read as the configuration schema called `name` reads it (the name the corpus uses, `Identity` followed by `Schema`): the value it parses to, or the places it is refused at. The time zone check and the URL parser are the host's own, which the schemas that need them take; `None` when no schema is called `name`.
+#[must_use]
+pub fn read(
+    name: &str,
+    value: &serde_json::Value,
+    is_time_zone: crate::config_schema::TimeZoneCheck<'_>,
+    parse_url: crate::config_parse::UrlParser<'_>,
+) -> Option<crate::config_parse::Parsed> {
+    use crate::{config_parse as parse, config_shapes as shapes};
+    Some(match name {
+        "CategoryMapSchema" => shapes::category_map_result(value),
+        "EntriesSchema" => shapes::entries_result(value),
+        "ConfigProfileSchema" => parse::parse_config_profile(value),
+        "DirectoryRulesSchema" => parse::parse_directory_rules(value),
+        "PortableConfigSchema" => parse::parse_portable_config(value),
+        "IdentitySchema" => parse::parse_identity(value, is_time_zone),
+        "GlobalConfigSchema" => parse::parse_global_config(value, is_time_zone),
+        "ProviderSchema" => parse::parse_provider(value, parse_url),
+        _ => return None,
+    })
+}
+
+/// Whether a document can be read as the schema of the list called `name`, which the modules of the packages decide on to give it a validator.
+#[must_use]
+pub fn is_readable(name: &str) -> bool {
+    read(
+        &format!("{name}Schema"),
+        &serde_json::Value::Null,
+        &|_| false,
+        &|_| None,
+    )
+    .is_some()
+}
+
 /// The TypeScript declarations of every type the schemas read, as `export` declarations.
 #[must_use]
 pub fn typescript() -> String {
@@ -256,6 +290,27 @@ mod tests {
             Value::Array(items) => items.iter().for_each(|item| references(item, found)),
             _ => {}
         }
+    }
+
+    #[test]
+    fn a_document_can_be_read_as_the_schemas_that_have_a_reader_and_no_other() {
+        let readable: Vec<&str> = SCHEMAS
+            .iter()
+            .map(|schema| schema.name)
+            .filter(|name| is_readable(name))
+            .collect();
+        assert_eq!(
+            readable,
+            [
+                "CategoryMap",
+                "ConfigProfile",
+                "DirectoryRules",
+                "GlobalConfig",
+                "Identity",
+                "PortableConfig",
+                "Provider",
+            ]
+        );
     }
 
     #[test]

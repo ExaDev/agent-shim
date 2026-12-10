@@ -549,20 +549,12 @@ pub fn validate_config_js(
             port,
         })
     };
-    let parsed = match schema {
-        "CategoryMapSchema" => agent_shim_core::config_shapes::category_map_result(&value),
-        "EntriesSchema" => agent_shim_core::config_shapes::entries_result(&value),
-        "ConfigProfileSchema" => parse::parse_config_profile(&value),
-        "DirectoryRulesSchema" => parse::parse_directory_rules(&value),
-        "PortableConfigSchema" => parse::parse_portable_config(&value),
-        "IdentitySchema" => parse::parse_identity(&value, &time_zone),
-        "GlobalConfigSchema" => parse::parse_global_config(&value, &time_zone),
-        "ProviderSchema" => parse::parse_provider(&value, &url_parts),
-        other => {
-            return Err(
-                js_sys::Error::new(&format!("no configuration schema is called {other}")).into(),
-            );
-        }
+    let Some(parsed) =
+        agent_shim_core::config_schemas::read(schema, &value, &time_zone, &url_parts)
+    else {
+        return Err(
+            js_sys::Error::new(&format!("no configuration schema is called {schema}")).into(),
+        );
     };
     JSON::parse(&parse::parse_result_json(parsed).to_string())
 }

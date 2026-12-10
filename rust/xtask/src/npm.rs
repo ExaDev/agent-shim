@@ -3,7 +3,9 @@
 use std::path::{Path, PathBuf};
 
 use wasm_npm::build::{Layout, build_npm_package};
-use wasm_npm::{Companion, Kind, Package};
+use wasm_npm::{Kind, Package};
+
+use crate::schemas_module::Schemas;
 
 use crate::error::TaskError;
 
@@ -18,15 +20,6 @@ const PACKAGE: Package<'static> = Package {
     errors_declarations: "",
     measure_cfg: None,
 };
-
-/// Writes nothing of its own: this package's modules import the glue, and the generator's `#init` modules are everything it needs beside it.
-struct NoExtraFiles;
-
-impl Companion for NoExtraFiles {
-    fn write(&self, _package: &Package<'_>, _dist: &Path) -> Result<(), String> {
-        Ok(())
-    }
-}
 
 /// The repository's `rust` directory, which this crate sits in.
 fn rust_directory() -> PathBuf {
@@ -47,6 +40,6 @@ pub fn run() -> Result<Vec<String>, TaskError> {
         package_directory: root,
         install_command: "sh scripts/rust.sh install-wasm-bindgen",
     };
-    build_npm_package(&PACKAGE, None, &layout, Some(&NoExtraFiles)).map_err(TaskError::Build)?;
+    build_npm_package(&PACKAGE, None, &layout, Some(&Schemas)).map_err(TaskError::Build)?;
     Ok(Vec::new())
 }
