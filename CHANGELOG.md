@@ -1,3 +1,9 @@
+## [15.15.0](https://github.com/ExaDev/agent-shim/compare/v15.14.0...v15.15.0) (2026-12-10)
+
+### Features
+
+* generate a Standard Schema for each configuration schema from the Rust types ([92aece7](https://github.com/ExaDev/agent-shim/commit/92aece7d14366fc39995891ac88460dbe30a99ad))
+
 ## [15.14.0](https://github.com/ExaDev/agent-shim/compare/v15.13.0...v15.14.0) (2026-12-10)
 
 ### Features
