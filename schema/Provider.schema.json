@@ -17,6 +17,15 @@
   ],
   "description": "A provider: the shape its `kind` names, an http provider when it names none. A document is read as the one shape its `kind` names, and not as the union of them, so a refusal names the field that is wrong and not the document.",
   "$defs": {
+    "NonEmptyText": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "description": "A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field."
+    },
     "When": {
       "oneOf": [
         {
@@ -946,15 +955,6 @@
         "notIn"
       ],
       "description": "Whether a value is among the candidates."
-    },
-    "NonEmptyText": {
-      "oneOf": [
-        {
-          "type": "string",
-          "minLength": 1
-        }
-      ],
-      "description": "A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field."
     },
     "StoredName": {
       "oneOf": [

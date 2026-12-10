@@ -59,6 +59,15 @@
       "additionalProperties": false,
       "description": "The category toggles as the files write them: `all` as shorthand for every shareable category at once, and the four categories a layer may switch. `secret` is never among them, since no layer may toggle it."
     },
+    "NonEmptyText": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "description": "A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field."
+    },
     "EntryValue": {
       "oneOf": [
         {
@@ -1125,15 +1134,6 @@
         "cheapest"
       ],
       "description": "The ways a virtual model picks among its members."
-    },
-    "NonEmptyText": {
-      "oneOf": [
-        {
-          "type": "string",
-          "minLength": 1
-        }
-      ],
-      "description": "A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field."
     },
     "TiersLayer": {
       "type": "object",
