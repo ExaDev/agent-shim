@@ -6909,6 +6909,2735 @@
           "fn": "PortableConfigSchema.parseResult"
         }
       ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the value a classification schema returns for a document it accepts, and the paths it refuses a document at)",
+      "id": "config-schema.parse-results.categoryclassification",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            0
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            5
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            true
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            false
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            [
+              {}
+            ]
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            [
+              []
+            ]
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "secret": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "secret": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "secret": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "settings": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "settings": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "settings": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  [
+                    "a"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "$schema",
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  []
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "$schema",
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  null
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "$schema",
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": [
+                  "c"
+                ],
+                "knowledge": [
+                  "d"
+                ],
+                "runtime": [
+                  "b"
+                ],
+                "secret": [
+                  "a"
+                ],
+                "settings": [
+                  "e"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": null,
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "secret"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                ""
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "secret.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": null,
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "runtime"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                ""
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "runtime.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": null,
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                ""
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": null,
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                ""
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                ""
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "settings.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  "https://example.com/s.json"
+                ],
+                [
+                  "secret",
+                  [
+                    "a",
+                    "b/*"
+                  ]
+                ],
+                [
+                  "runtime",
+                  []
+                ],
+                [
+                  "history",
+                  [
+                    "c"
+                  ]
+                ],
+                [
+                  "knowledge",
+                  [
+                    "d",
+                    "e"
+                  ]
+                ],
+                [
+                  "settings",
+                  [
+                    "f"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "$object": [
+                  [
+                    "$schema",
+                    "https://example.com/s.json"
+                  ],
+                  [
+                    "history",
+                    [
+                      "c"
+                    ]
+                  ],
+                  [
+                    "knowledge",
+                    [
+                      "d",
+                      "e"
+                    ]
+                  ],
+                  [
+                    "runtime",
+                    []
+                  ],
+                  [
+                    "secret",
+                    [
+                      "a",
+                      "b/*"
+                    ]
+                  ],
+                  [
+                    "settings",
+                    [
+                      "f"
+                    ]
+                  ]
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  null
+                ],
+                [
+                  "secret",
+                  [
+                    "a",
+                    "b/*"
+                  ]
+                ],
+                [
+                  "runtime",
+                  []
+                ],
+                [
+                  "history",
+                  [
+                    "c"
+                  ]
+                ],
+                [
+                  "knowledge",
+                  [
+                    "d",
+                    "e"
+                  ]
+                ],
+                [
+                  "settings",
+                  [
+                    "f"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "$schema"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": [
+                ""
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime.0",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the value a classification schema returns for a document it accepts, and the paths it refuses a document at)",
+      "id": "config-schema.parse-results.categoryclassificationoverlay",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            null
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            0
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            5
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            "x"
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            true
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            false
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            [
+              {}
+            ]
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            [
+              []
+            ]
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                ""
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "secret": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "secret": [
+                  "a"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "secret": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "secret": []
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "secret": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "secret"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "runtime": [
+                  "a"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "runtime": []
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "runtime"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": [
+                  "a"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": []
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge": [
+                  "a"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge": []
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "settings": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "settings": [
+                  "a"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "settings": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "settings": []
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "settings": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  [
+                    "a"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "$schema"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  []
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "$schema"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  null
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "$schema"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": [
+                  "c"
+                ],
+                "knowledge": [
+                  "d"
+                ],
+                "runtime": [
+                  "b"
+                ],
+                "secret": [
+                  "a"
+                ],
+                "settings": [
+                  "e"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": {
+              "data": {},
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                ""
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "secret.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": [
+                  "c"
+                ],
+                "knowledge": [
+                  "d"
+                ],
+                "runtime": [
+                  "b"
+                ],
+                "settings": [
+                  "e"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                ""
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "runtime.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": [
+                  "c"
+                ],
+                "knowledge": [
+                  "d"
+                ],
+                "secret": [
+                  "a"
+                ],
+                "settings": [
+                  "e"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                ""
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "knowledge": [
+                  "d"
+                ],
+                "runtime": [
+                  "b"
+                ],
+                "secret": [
+                  "a"
+                ],
+                "settings": [
+                  "e"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                ""
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "knowledge.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                "e"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": [
+                  "c"
+                ],
+                "runtime": [
+                  "b"
+                ],
+                "secret": [
+                  "a"
+                ],
+                "settings": [
+                  "e"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ],
+              "settings": [
+                ""
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "settings.0"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "history": [
+                "c"
+              ],
+              "knowledge": [
+                "d"
+              ],
+              "runtime": [
+                "b"
+              ],
+              "secret": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "history": [
+                  "c"
+                ],
+                "knowledge": [
+                  "d"
+                ],
+                "runtime": [
+                  "b"
+                ],
+                "secret": [
+                  "a"
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  "https://example.com/s.json"
+                ],
+                [
+                  "secret",
+                  [
+                    "a",
+                    "b/*"
+                  ]
+                ],
+                [
+                  "runtime",
+                  []
+                ],
+                [
+                  "history",
+                  [
+                    "c"
+                  ]
+                ],
+                [
+                  "knowledge",
+                  [
+                    "d",
+                    "e"
+                  ]
+                ],
+                [
+                  "settings",
+                  [
+                    "f"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "$object": [
+                  [
+                    "$schema",
+                    "https://example.com/s.json"
+                  ],
+                  [
+                    "history",
+                    [
+                      "c"
+                    ]
+                  ],
+                  [
+                    "knowledge",
+                    [
+                      "d",
+                      "e"
+                    ]
+                  ],
+                  [
+                    "runtime",
+                    []
+                  ],
+                  [
+                    "secret",
+                    [
+                      "a",
+                      "b/*"
+                    ]
+                  ],
+                  [
+                    "settings",
+                    [
+                      "f"
+                    ]
+                  ]
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  "https://example.com/s.json"
+                ],
+                [
+                  "runtime",
+                  []
+                ],
+                [
+                  "history",
+                  [
+                    "c"
+                  ]
+                ],
+                [
+                  "knowledge",
+                  [
+                    "d",
+                    "e"
+                  ]
+                ],
+                [
+                  "settings",
+                  [
+                    "f"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "$object": [
+                  [
+                    "$schema",
+                    "https://example.com/s.json"
+                  ],
+                  [
+                    "history",
+                    [
+                      "c"
+                    ]
+                  ],
+                  [
+                    "knowledge",
+                    [
+                      "d",
+                      "e"
+                    ]
+                  ],
+                  [
+                    "runtime",
+                    []
+                  ],
+                  [
+                    "settings",
+                    [
+                      "f"
+                    ]
+                  ]
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  "https://example.com/s.json"
+                ],
+                [
+                  "secret",
+                  [
+                    "a",
+                    "b/*"
+                  ]
+                ],
+                [
+                  "history",
+                  [
+                    "c"
+                  ]
+                ],
+                [
+                  "knowledge",
+                  [
+                    "d",
+                    "e"
+                  ]
+                ],
+                [
+                  "settings",
+                  [
+                    "f"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "$object": [
+                  [
+                    "$schema",
+                    "https://example.com/s.json"
+                  ],
+                  [
+                    "history",
+                    [
+                      "c"
+                    ]
+                  ],
+                  [
+                    "knowledge",
+                    [
+                      "d",
+                      "e"
+                    ]
+                  ],
+                  [
+                    "secret",
+                    [
+                      "a",
+                      "b/*"
+                    ]
+                  ],
+                  [
+                    "settings",
+                    [
+                      "f"
+                    ]
+                  ]
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  "https://example.com/s.json"
+                ],
+                [
+                  "secret",
+                  [
+                    "a",
+                    "b/*"
+                  ]
+                ],
+                [
+                  "runtime",
+                  []
+                ],
+                [
+                  "knowledge",
+                  [
+                    "d",
+                    "e"
+                  ]
+                ],
+                [
+                  "settings",
+                  [
+                    "f"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "$object": [
+                  [
+                    "$schema",
+                    "https://example.com/s.json"
+                  ],
+                  [
+                    "knowledge",
+                    [
+                      "d",
+                      "e"
+                    ]
+                  ],
+                  [
+                    "runtime",
+                    []
+                  ],
+                  [
+                    "secret",
+                    [
+                      "a",
+                      "b/*"
+                    ]
+                  ],
+                  [
+                    "settings",
+                    [
+                      "f"
+                    ]
+                  ]
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  "https://example.com/s.json"
+                ],
+                [
+                  "secret",
+                  [
+                    "a",
+                    "b/*"
+                  ]
+                ],
+                [
+                  "runtime",
+                  []
+                ],
+                [
+                  "history",
+                  [
+                    "c"
+                  ]
+                ],
+                [
+                  "settings",
+                  [
+                    "f"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "$object": [
+                  [
+                    "$schema",
+                    "https://example.com/s.json"
+                  ],
+                  [
+                    "history",
+                    [
+                      "c"
+                    ]
+                  ],
+                  [
+                    "runtime",
+                    []
+                  ],
+                  [
+                    "secret",
+                    [
+                      "a",
+                      "b/*"
+                    ]
+                  ],
+                  [
+                    "settings",
+                    [
+                      "f"
+                    ]
+                  ]
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "$object": [
+                [
+                  "$schema",
+                  "https://example.com/s.json"
+                ],
+                [
+                  "secret",
+                  [
+                    "a",
+                    "b/*"
+                  ]
+                ],
+                [
+                  "runtime",
+                  []
+                ],
+                [
+                  "history",
+                  [
+                    "c"
+                  ]
+                ],
+                [
+                  "knowledge",
+                  [
+                    "d",
+                    "e"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "$object": [
+                  [
+                    "$schema",
+                    "https://example.com/s.json"
+                  ],
+                  [
+                    "history",
+                    [
+                      "c"
+                    ]
+                  ],
+                  [
+                    "knowledge",
+                    [
+                      "d",
+                      "e"
+                    ]
+                  ],
+                  [
+                    "runtime",
+                    []
+                  ],
+                  [
+                    "secret",
+                    [
+                      "a",
+                      "b/*"
+                    ]
+                  ]
+                ]
+              },
+              "ok": true
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/config/schema.ts (the paths the classification schemas refuse a document at where the Rust implementation's json-shape types report them differently: an unknown key at the key)",
+      "id": "config-schema.parse-results.classification-paths",
+      "kind": "function",
+      "reason": "The expected paths follow the Rust implementation, whose json-shape types report an unknown key at the key; the Zod schema reports it at the object, and the TypeScript schemas go with Zod (#850).",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "zzUnknown": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings",
+                "zzUnknown"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "zzUnknown": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings",
+                "zzUnknown"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "zzUnknown": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings",
+                "zzUnknown"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "__proto__": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "__proto__",
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "__proto__": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "__proto__",
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "__proto__": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "__proto__",
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "constructor": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "constructor",
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "constructor": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "constructor",
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "constructor": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "constructor",
+                "history",
+                "knowledge",
+                "runtime",
+                "secret",
+                "settings"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "runtime": [
+                "b"
+              ],
+              "zzUnknown": 1
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "history",
+                "knowledge",
+                "secret",
+                "settings",
+                "zzUnknown"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationSchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "zzUnknown": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "zzUnknown"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "zzUnknown": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "zzUnknown"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "zzUnknown": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "zzUnknown"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "__proto__": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "__proto__"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "__proto__": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "__proto__"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "__proto__": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "__proto__"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "constructor": [
+                "a"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "constructor"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "constructor": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "constructor"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "constructor": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": false,
+              "paths": [
+                "constructor"
+              ]
+            }
+          },
+          "fn": "CategoryClassificationOverlaySchema.parseResult"
+        }
+      ]
     }
   ]
 }

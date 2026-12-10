@@ -6,7 +6,6 @@ import { z } from "zod";
 
 import { MergedAgentTreeSchema } from "../src/agents/liveTasks";
 import { SessionAgentTreeSchema } from "../src/agents/schema";
-import { CategoryClassificationSchema } from "../src/config/schema";
 import { UsageRecordSchema, UsageSnapshotSchema } from "../src/usage/schema";
 import { PoolPickReportSchema } from "../src/usage/pickReportSchema";
 import { ResetScheduleSchema } from "../src/usage/resetsSchema";
@@ -23,7 +22,6 @@ const rootDir = path.resolve(__dirname, "..");
 const outDir = path.join(rootDir, "schema");
 
 const schemas: Record<string, z.ZodType> = {
-  CategoryClassification: CategoryClassificationSchema,
   RouteOverrides: RouteOverridesSchema,
   UsageRecord: UsageRecordSchema,
   UsageSnapshot: UsageSnapshotSchema,

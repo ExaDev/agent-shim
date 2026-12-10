@@ -10,8 +10,8 @@ use trilean_json_shape::{
 };
 
 use crate::config_shapes::{
-    CategoryMap, ConfigProfile, DirectoryRule, DirectoryRules, EntryValue, GlobalConfig, Identity,
-    IdentityCredential, PortableConfig, Provider, When,
+    CategoryClassification, CategoryMap, ConfigProfile, DirectoryRule, DirectoryRules, EntryValue,
+    GlobalConfig, Identity, IdentityCredential, PortableConfig, Provider, When,
 };
 
 /// A schema the configuration is published as: the name it is published under, and the name of the type it reads.
@@ -24,6 +24,10 @@ pub struct Schema {
 
 /// Every schema the configuration is published as, in the order of their names.
 pub const SCHEMAS: &[Schema] = &[
+    Schema {
+        name: "CategoryClassification",
+        type_name: "CategoryClassification",
+    },
     Schema {
         name: "CategoryMap",
         type_name: "CategoryMap",
@@ -78,6 +82,7 @@ pub const SCHEMAS: &[Schema] = &[
 )]
 struct Everything {
     category_map: CategoryMap,
+    category_classification: CategoryClassification,
     config_profile: ConfigProfile,
     credential: IdentityCredential,
     directory_rule: DirectoryRule,
@@ -217,6 +222,10 @@ pub fn read(
     Some(match name {
         "CategoryMapSchema" => shapes::category_map_result(value),
         "EntriesSchema" => shapes::entries_result(value),
+        "CategoryClassificationSchema" => shapes::category_classification_result(value),
+        "CategoryClassificationOverlaySchema" => {
+            shapes::category_classification_overlay_result(value)
+        }
         "ConfigProfileSchema" => parse::parse_config_profile(value),
         "DirectoryRulesSchema" => parse::parse_directory_rules(value),
         "PortableConfigSchema" => parse::parse_portable_config(value),
@@ -302,6 +311,7 @@ mod tests {
         assert_eq!(
             readable,
             [
+                "CategoryClassification",
                 "CategoryMap",
                 "ConfigProfile",
                 "DirectoryRules",

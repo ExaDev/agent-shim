@@ -256,6 +256,8 @@ fn registered(name: &str) -> bool {
             | "CategoryMapSchema.parse"
             | "CategoryMapSchema.parseResult"
             | "EntriesSchema.parseResult"
+            | "CategoryClassificationSchema.parseResult"
+            | "CategoryClassificationOverlaySchema.parseResult"
             | "ConfigProfileSchema.parseResult"
             | "DirectoryRulesSchema.parseResult"
             | "PortableConfigSchema.parseResult"
@@ -1622,6 +1624,18 @@ let policy =
         "CategoryMapSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
             agent_shim_core::config_shapes::category_map_result(args.first()?),
         )),
+        "CategoryClassificationSchema.parseResult" => {
+            Some(agent_shim_core::config_parse::parse_result_json(
+                agent_shim_core::config_shapes::category_classification_result(args.first()?),
+            ))
+        }
+        "CategoryClassificationOverlaySchema.parseResult" => {
+            Some(agent_shim_core::config_parse::parse_result_json(
+                agent_shim_core::config_shapes::category_classification_overlay_result(
+                    args.first()?,
+                ),
+            ))
+        }
         "EntriesSchema.parseResult" => Some(agent_shim_core::config_parse::parse_result_json(
             agent_shim_core::config_shapes::entries_result(args.first()?),
         )),

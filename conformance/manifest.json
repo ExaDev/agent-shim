@@ -57,11 +57,12 @@
       }
     },
     "function/config-schema.json": {
-      "cases": 7,
+      "cases": 10,
       "skip": {
         "rust": [],
         "ts": [
           "config-schema.parse-results.category-map",
+          "config-schema.parse-results.classification-paths",
           "config-schema.parse-results.configprofile",
           "config-schema.parse-results.entries",
           "config-schema.parse-results.source-paths"

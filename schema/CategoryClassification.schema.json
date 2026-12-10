@@ -9,36 +9,31 @@
     "secret": {
       "type": "array",
       "items": {
-        "type": "string",
-        "minLength": 1
+        "$ref": "#/$defs/NonEmptyText"
       }
     },
     "runtime": {
       "type": "array",
       "items": {
-        "type": "string",
-        "minLength": 1
+        "$ref": "#/$defs/NonEmptyText"
       }
     },
     "history": {
       "type": "array",
       "items": {
-        "type": "string",
-        "minLength": 1
+        "$ref": "#/$defs/NonEmptyText"
       }
     },
     "knowledge": {
       "type": "array",
       "items": {
-        "type": "string",
-        "minLength": 1
+        "$ref": "#/$defs/NonEmptyText"
       }
     },
     "settings": {
       "type": "array",
       "items": {
-        "type": "string",
-        "minLength": 1
+        "$ref": "#/$defs/NonEmptyText"
       }
     }
   },
@@ -49,5 +44,17 @@
     "knowledge",
     "settings"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "What each category holds: the literal names and globs of the top-level entries of the Claude directory that belong to it, as the shipped classification and a person's local overlay write them. A category lists no empty text.",
+  "$defs": {
+    "NonEmptyText": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "description": "A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field."
+    }
+  }
 }

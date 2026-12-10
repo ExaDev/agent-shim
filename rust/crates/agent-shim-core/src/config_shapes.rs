@@ -88,6 +88,46 @@ static ENTRIES: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
 static CATEGORY_MAP: LazyLock<(Definitions, ShapeDef)> =
     LazyLock::new(|| (Definitions::of::<CategoryMap>(), CategoryMap::definition()));
 
+/// What each category holds: the literal names and globs of the top-level entries of the Claude directory that belong to it, as the shipped classification and a person's local overlay write them. A category lists no empty text.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CategoryClassification {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    pub secret: Vec<NonEmptyText>,
+    pub runtime: Vec<NonEmptyText>,
+    pub history: Vec<NonEmptyText>,
+    pub knowledge: Vec<NonEmptyText>,
+    pub settings: Vec<NonEmptyText>,
+}
+
+/// The local overlay of the classification: any subset of the lists, which answers what category a new entry is without editing the shipped one.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct CategoryClassificationOverlay {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    pub secret: Option<Vec<NonEmptyText>>,
+    pub runtime: Option<Vec<NonEmptyText>>,
+    pub history: Option<Vec<NonEmptyText>>,
+    pub knowledge: Option<Vec<NonEmptyText>>,
+    pub settings: Option<Vec<NonEmptyText>>,
+}
+
+static CATEGORY_CLASSIFICATION: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<CategoryClassification>(),
+        CategoryClassification::definition(),
+    )
+});
+
+static CATEGORY_CLASSIFICATION_OVERLAY: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<CategoryClassificationOverlay>(),
+        CategoryClassificationOverlay::definition(),
+    )
+});
+
 /// The issues of a check as the keys from the document's root to each place, which is how every parse here reports them.
 fn refusals(issues: Vec<trilean_json_shape::Issue>) -> Vec<Issue> {
     issues
@@ -1847,6 +1887,24 @@ pub fn provider_result(value: &Value, parse_url: crate::config_parse::UrlParser<
             fixes,
         },
     )
+}
+
+/// The classification of the Claude directory's entries into categories: the value it parses to, or the places it is refused at.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn category_classification_result(value: &Value) -> Parsed {
+    read_as(&CATEGORY_CLASSIFICATION, value)
+}
+
+/// The local overlay of that classification.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn category_classification_overlay_result(value: &Value) -> Parsed {
+    read_as(&CATEGORY_CLASSIFICATION_OVERLAY, value)
 }
 
 #[cfg(test)]
