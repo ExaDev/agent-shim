@@ -6990,6 +6990,130 @@
             }
           },
           "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "file": "/a\nb"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "file": "/a\nb"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "file": "~/a b"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "file": "~/a b"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "op": "op://vault/it\nem"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "op": "op://vault/it\nem"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
+        },
+        {
+          "args": [
+            {
+              "credential": {
+                "sources": [
+                  {
+                    "op": "op://a\rb"
+                  }
+                ]
+              },
+              "name": "w"
+            }
+          ],
+          "expect": {
+            "value": {
+              "data": {
+                "allowAmbientCredential": false,
+                "credential": {
+                  "sources": [
+                    {
+                      "op": "op://a\rb"
+                    }
+                  ]
+                },
+                "name": "w"
+              },
+              "ok": true
+            }
+          },
+          "fn": "IdentitySchema.parseResult"
         }
       ]
     },

@@ -332,7 +332,7 @@ pub struct CredentialEnv {
 #[derive(Shape)]
 #[serde(deny_unknown_fields)]
 pub struct CredentialFile {
-    #[shape(pattern = "^(?:~/|/).*$")]
+    #[shape(pattern = "^(?:~/|/)(?:.|[\n\r\u{2028}\u{2029}])*$")]
     pub file: String,
 }
 
@@ -352,7 +352,7 @@ pub struct CredentialCommand {
 #[derive(Shape)]
 #[serde(deny_unknown_fields)]
 pub struct CredentialOp {
-    #[shape(pattern = "^op://.*$")]
+    #[shape(pattern = "^op://(?:.|[\n\r\u{2028}\u{2029}])*$")]
     pub op: String,
     pub interactive: Option<bool>,
     #[serde(rename = "timeoutMs")]
@@ -577,6 +577,7 @@ pub struct Identity {
     pub default_config_profile: Option<StoredName>,
     pub provider: Option<StoredName>,
     #[serde(rename = "allowAmbientCredential")]
+    #[shape(default_value = false)]
     pub allow_ambient_credential: Option<bool>,
     pub credential: Option<IdentityCredential>,
     #[shape(min_items = 1)]

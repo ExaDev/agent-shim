@@ -6,19 +6,7 @@ import { z } from "zod";
 
 import { MergedAgentTreeSchema } from "../src/agents/liveTasks";
 import { SessionAgentTreeSchema } from "../src/agents/schema";
-import {
-  CategoryClassificationSchema,
-  CategoryMapSchema,
-  ConfigProfileSchema,
-  CredentialSchema,
-  DirectoryRuleSchema,
-  DirectoryRulesSchema,
-  EntryValueSchema,
-  GlobalConfigSchema,
-  IdentitySchema,
-  ProviderSchema,
-  WhenSchema,
-} from "../src/config/schema";
+import { CategoryClassificationSchema } from "../src/config/schema";
 import { UsageRecordSchema, UsageSnapshotSchema } from "../src/usage/schema";
 import { PoolPickReportSchema } from "../src/usage/pickReportSchema";
 import { ResetScheduleSchema } from "../src/usage/resetsSchema";
@@ -35,16 +23,6 @@ const rootDir = path.resolve(__dirname, "..");
 const outDir = path.join(rootDir, "schema");
 
 const schemas: Record<string, z.ZodType> = {
-  CategoryMap: CategoryMapSchema,
-  WhenCondition: WhenSchema,
-  EntryValue: EntryValueSchema,
-  ConfigProfile: ConfigProfileSchema,
-  DirectoryRule: DirectoryRuleSchema,
-  DirectoryRules: DirectoryRulesSchema,
-  GlobalConfig: GlobalConfigSchema,
-  Identity: IdentitySchema,
-  Provider: ProviderSchema,
-  Credential: CredentialSchema,
   CategoryClassification: CategoryClassificationSchema,
   RouteOverrides: RouteOverridesSchema,
   UsageRecord: UsageRecordSchema,

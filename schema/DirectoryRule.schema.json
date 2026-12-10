@@ -6,15 +6,51 @@
     "$schema": {
       "type": "string"
     },
+    "categories": {
+      "$ref": "#/$defs/CategoryMap"
+    },
+    "entries": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/EntryValue"
+      },
+      "propertyNames": {
+        "pattern": "^(?:secret|runtime|history|knowledge|settings)/[^/\t\n\u000b\f\r    -     　﻿](?:.*[^\t\n\u000b\f\r    -     　﻿])?$"
+      }
+    },
+    "models": {
+      "$ref": "#/$defs/ModelsLayer"
+    },
     "extends": {
       "type": "array",
       "items": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 197
+        "$ref": "#/$defs/StoredName"
       }
     },
-    "categories": {
+    "launch": {
+      "$ref": "#/$defs/Launch"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "configProfile": {
+      "$ref": "#/$defs/StoredName"
+    },
+    "identity": {
+      "$ref": "#/$defs/IdentitySelector"
+    },
+    "when": {
+      "$ref": "#/$defs/When"
+    }
+  },
+  "required": [
+    "path"
+  ],
+  "additionalProperties": false,
+  "description": "One rule of the directory rules file.",
+  "$defs": {
+    "CategoryMap": {
       "type": "object",
       "properties": {
         "all": {
@@ -33,88 +69,1233 @@
           "type": "boolean"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "The category toggles as the files write them: `all` as shorthand for every shareable category at once, and the four categories a layer may switch. `secret` is never among them, since no layer may toggle it."
     },
-    "entries": {
-      "type": "object",
-      "propertyNames": {
-        "type": "string",
-        "pattern": "^(?:secret|runtime|history|knowledge|settings)\\/(?!\\/)\\S(?:.*\\S)?$"
-      },
-      "additionalProperties": {
-        "anyOf": [
-          {
-            "type": "boolean"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "value": {
-                "type": "boolean"
-              },
-              "when": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "newerThan": {
-                        "type": "string",
-                        "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
-                      },
-                      "olderThan": {
-                        "type": "string",
-                        "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
-                      },
-                      "maxSizeBytes": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      },
-                      "branch": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "env": {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "additionalProperties": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  {
-                    "$ref": "#/$defs/__schema0"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "value",
-              "when"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      }
+    "EntryValue": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/Conditional"
+        }
+      ],
+      "description": "An entries value: a flag, or a flag with a condition."
     },
-    "launch": {
+    "Conditional": {
       "type": "object",
       "properties": {
+        "value": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/When"
+        }
+      },
+      "required": [
+        "value",
+        "when"
+      ],
+      "additionalProperties": false,
+      "description": "A flag with the condition it holds under."
+    },
+    "When": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/WhenObject"
+        },
+        {
+          "$ref": "#/$defs/PredicateNode"
+        }
+      ],
+      "description": "A condition: the object form, or a trilean predicate tree."
+    },
+    "WhenObject": {
+      "type": "object",
+      "properties": {
+        "newerThan": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
+        },
+        "olderThan": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
+        },
+        "maxSizeBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "The object form of a condition: every field present must hold."
+    },
+    "PredicateNode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "not"
+            },
+            "operand": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The predicate negated."
+            }
+          },
+          "required": [
+            "kind",
+            "operand"
+          ],
+          "additionalProperties": false,
+          "description": "Negation."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "and"
+            },
+            "left": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The left predicate."
+            },
+            "right": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The right predicate."
+            }
+          },
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false,
+          "description": "Conjunction of two predicates."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "or"
+            },
+            "left": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The left predicate."
+            },
+            "right": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The right predicate."
+            }
+          },
+          "required": [
+            "kind",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false,
+          "description": "Disjunction of two predicates."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "allOf"
+            },
+            "operands": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PredicateNode"
+              },
+              "description": "The predicates."
+            }
+          },
+          "required": [
+            "kind",
+            "operands"
+          ],
+          "additionalProperties": false,
+          "description": "Conjunction of any number of predicates."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "anyOf"
+            },
+            "operands": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PredicateNode"
+              },
+              "description": "The predicates."
+            }
+          },
+          "required": [
+            "kind",
+            "operands"
+          ],
+          "additionalProperties": false,
+          "description": "Disjunction of any number of predicates."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "compare"
+            },
+            "op": {
+              "$ref": "#/$defs/ComparisonOperator",
+              "description": "The comparison."
+            },
+            "left": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The left expression."
+            },
+            "right": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The right expression."
+            }
+          },
+          "required": [
+            "kind",
+            "op",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false,
+          "description": "A comparison of two expressions."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "textCompare"
+            },
+            "op": {
+              "$ref": "#/$defs/TextComparisonOperator",
+              "description": "The comparison."
+            },
+            "left": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The left expression."
+            },
+            "right": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The right expression."
+            }
+          },
+          "required": [
+            "kind",
+            "op",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false,
+          "description": "A comparison of two texts."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "memberOf"
+            },
+            "op": {
+              "$ref": "#/$defs/MembershipOperator",
+              "description": "Whether the operand must be in the list or out of it."
+            },
+            "operand": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression looked for."
+            },
+            "candidates": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ExpressionNode"
+              },
+              "description": "The expressions looked in."
+            }
+          },
+          "required": [
+            "kind",
+            "op",
+            "operand",
+            "candidates"
+          ],
+          "additionalProperties": false,
+          "description": "Whether an expression equals one of a list of expressions."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "exists"
+            },
+            "operand": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression."
+            }
+          },
+          "required": [
+            "kind",
+            "operand"
+          ],
+          "additionalProperties": false,
+          "description": "Whether an expression can be resolved to a value at all."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "some"
+            },
+            "collection": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque reference to the collection."
+            },
+            "item": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The predicate each item is tested against."
+            },
+            "filter": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "Which items take part, when not all."
+            }
+          },
+          "required": [
+            "kind",
+            "collection",
+            "item"
+          ],
+          "additionalProperties": false,
+          "description": "Whether some item of a collection satisfies a predicate."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "every"
+            },
+            "collection": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque reference to the collection."
+            },
+            "item": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The predicate each item is tested against."
+            },
+            "filter": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "Which items take part, when not all."
+            }
+          },
+          "required": [
+            "kind",
+            "collection",
+            "item"
+          ],
+          "additionalProperties": false,
+          "description": "Whether every item of a collection satisfies a predicate."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "treeReference"
+            },
+            "key": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque key of the tree."
+            }
+          },
+          "required": [
+            "kind",
+            "key"
+          ],
+          "additionalProperties": false,
+          "description": "A reference to a predicate tree held elsewhere, which the evaluator resolves and validates."
+        }
+      ],
+      "description": "A node of the predicate tree: an expression that evaluates to true, false or indeterminate."
+    },
+    "ComparisonOperator": {
+      "enum": [
+        "gt",
+        "gte",
+        "lt",
+        "lte",
+        "eq",
+        "neq"
+      ],
+      "description": "How two numbers, durations or instants are compared."
+    },
+    "ExpressionNode": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CoreExpressionNode",
+          "description": "Every node but a complex literal."
+        },
+        {
+          "$ref": "#/$defs/ComplexLiteralNode",
+          "description": "A complex number in rectangular or polar form."
+        }
+      ],
+      "description": "A node of the expression tree: an expression that evaluates to a value or to an indeterminate result."
+    },
+    "CoreExpressionNode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "numberLiteral"
+            },
+            "value": {
+              "type": "number",
+              "description": "The number."
+            },
+            "unit": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              },
+              "description": "The unit, when it has one."
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false,
+          "description": "A number, with its unit."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "textLiteral"
+            },
+            "value": {
+              "type": "string",
+              "description": "The text."
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false,
+          "description": "A text."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "booleanLiteral"
+            },
+            "value": {
+              "type": "boolean",
+              "description": "Whether it is true."
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false,
+          "description": "A truth value."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "instantLiteral"
+            },
+            "value": {
+              "type": "string",
+              "description": "An ISO-8601 timestamp."
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false,
+          "description": "A point in time."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "durationLiteral"
+            },
+            "value": {
+              "type": "number",
+              "description": "The number of `unit`s."
+            },
+            "unit": {
+              "$ref": "#/$defs/DurationUnit",
+              "description": "What the number counts."
+            }
+          },
+          "required": [
+            "kind",
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "A length of time."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "reference"
+            },
+            "key": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque key."
+            },
+            "unit": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              },
+              "description": "The unit the resolved number is read in, when it is a bare number."
+            }
+          },
+          "required": [
+            "kind",
+            "key"
+          ],
+          "additionalProperties": false,
+          "description": "A value the resolvers supply for an opaque key."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "arithmetic"
+            },
+            "op": {
+              "$ref": "#/$defs/ArithmeticOperator",
+              "description": "The operation."
+            },
+            "left": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The left expression."
+            },
+            "right": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The right expression."
+            }
+          },
+          "required": [
+            "kind",
+            "op",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false,
+          "description": "A binary arithmetic operation."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "negate"
+            },
+            "operand": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression negated."
+            }
+          },
+          "required": [
+            "kind",
+            "operand"
+          ],
+          "additionalProperties": false,
+          "description": "Arithmetic negation."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "call"
+            },
+            "fn": {
+              "type": "string",
+              "description": "The function's name."
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ExpressionNode"
+              },
+              "description": "The arguments."
+            }
+          },
+          "required": [
+            "kind",
+            "fn",
+            "args"
+          ],
+          "additionalProperties": false,
+          "description": "A call of a named function."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "lookup"
+            },
+            "table": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque identifier of the table."
+            },
+            "keys": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ExpressionNode"
+              },
+              "description": "The keys."
+            }
+          },
+          "required": [
+            "kind",
+            "table",
+            "keys"
+          ],
+          "additionalProperties": false,
+          "description": "A lookup in a table by computed keys."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "conditional"
+            },
+            "hitPolicy": {
+              "$ref": "#/$defs/HitPolicy",
+              "description": "What happens when more than one case holds. Absent means `\"first\"`."
+            },
+            "cases": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ConditionalCase"
+              },
+              "description": "The cases, in order."
+            },
+            "fallback": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "What the conditional evaluates to when no case holds."
+            }
+          },
+          "required": [
+            "kind",
+            "cases",
+            "fallback"
+          ],
+          "additionalProperties": false,
+          "description": "The first (or only) case that holds, or a fallback."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "fold"
+            },
+            "collection": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque reference to the collection."
+            },
+            "filter": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "Which items take part, when not all."
+            },
+            "combiner": {
+              "$ref": "#/$defs/FoldCombiner",
+              "description": "How the items are combined."
+            }
+          },
+          "required": [
+            "kind",
+            "collection",
+            "combiner"
+          ],
+          "additionalProperties": false,
+          "description": "A fold of a collection to one value."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "accumulator"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "The running value of the innermost enclosing `reduce` fold."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "delegate"
+            },
+            "system": {
+              "type": "string",
+              "description": "The system the payload is for."
+            },
+            "payload": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque payload."
+            }
+          },
+          "required": [
+            "kind",
+            "system",
+            "payload"
+          ],
+          "additionalProperties": false,
+          "description": "A value a delegate system supplies."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "treeReference"
+            },
+            "key": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque key of the tree."
+            }
+          },
+          "required": [
+            "kind",
+            "key"
+          ],
+          "additionalProperties": false,
+          "description": "A reference to an expression tree held elsewhere, which the evaluator resolves and validates."
+        }
+      ],
+      "description": "Every expression node except a complex literal, whose two forms share one kind."
+    },
+    "DurationUnit": {
+      "enum": [
+        "ms",
+        "s",
+        "min",
+        "h",
+        "d"
+      ],
+      "description": "The unit of a duration."
+    },
+    "JsonValue": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        }
+      ],
+      "description": "A JSON value that this package does not interpret."
+    },
+    "ArithmeticOperator": {
+      "enum": [
+        "add",
+        "subtract",
+        "multiply",
+        "divide",
+        "power",
+        "modulo"
+      ],
+      "description": "A binary arithmetic operation."
+    },
+    "HitPolicy": {
+      "enum": [
+        "first",
+        "unique"
+      ],
+      "description": "What a conditional expression does when more than one case holds."
+    },
+    "ConditionalCase": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/PredicateNode",
+          "description": "The case applies when this holds."
+        },
+        "then": {
+          "$ref": "#/$defs/ExpressionNode",
+          "description": "What the conditional evaluates to when the case applies."
+        }
+      },
+      "required": [
+        "when",
+        "then"
+      ],
+      "additionalProperties": false,
+      "description": "One case of a conditional expression."
+    },
+    "FoldCombiner": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "max"
+            },
+            "item": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression evaluated for each item."
+            }
+          },
+          "required": [
+            "mode",
+            "item"
+          ],
+          "additionalProperties": false,
+          "description": "The greatest value of an expression over the items."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "min"
+            },
+            "item": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression evaluated for each item."
+            }
+          },
+          "required": [
+            "mode",
+            "item"
+          ],
+          "additionalProperties": false,
+          "description": "The least value of an expression over the items."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "reduce"
+            },
+            "initial": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The value before any item."
+            },
+            "combine": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression that combines the accumulator with an item."
+            }
+          },
+          "required": [
+            "mode",
+            "initial",
+            "combine"
+          ],
+          "additionalProperties": false,
+          "description": "A running value: the initial expression, then the combining expression for each item."
+        }
+      ],
+      "description": "How a fold combines the items of a collection."
+    },
+    "ComplexLiteralNode": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ComplexRectangularLiteralNode",
+          "description": "The real and imaginary parts."
+        },
+        {
+          "$ref": "#/$defs/ComplexPolarLiteralNode",
+          "description": "The magnitude and the phase."
+        }
+      ],
+      "description": "A complex number in either of the two forms real data arrives in. The two forms share the one kind, and are told apart by their fields: a document that mixes them, or that has a field of neither, is refused."
+    },
+    "ComplexRectangularLiteralNode": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "complexLiteral",
+          "description": "The node kind."
+        },
+        "re": {
+          "type": "number",
+          "description": "The real part."
+        },
+        "im": {
+          "type": "number",
+          "description": "The imaginary part."
+        },
+        "unit": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "The unit, when it has one."
+        }
+      },
+      "required": [
+        "kind",
+        "re",
+        "im"
+      ],
+      "additionalProperties": false,
+      "description": "A complex number written as its real and imaginary parts."
+    },
+    "ComplexPolarLiteralNode": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "complexLiteral",
+          "description": "The node kind."
+        },
+        "magnitude": {
+          "type": "number",
+          "description": "The magnitude."
+        },
+        "phase": {
+          "type": "number",
+          "description": "The phase, in radians."
+        },
+        "unit": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "The unit, when it has one."
+        }
+      },
+      "required": [
+        "kind",
+        "magnitude",
+        "phase"
+      ],
+      "additionalProperties": false,
+      "description": "A complex number written as a magnitude and a phase in radians."
+    },
+    "TextComparisonOperator": {
+      "enum": [
+        "equals",
+        "notEquals",
+        "matches",
+        "notMatches",
+        "portableMatches",
+        "portableNotMatches"
+      ],
+      "description": "How two texts are compared."
+    },
+    "MembershipOperator": {
+      "enum": [
+        "in",
+        "notIn"
+      ],
+      "description": "Whether a value is among the candidates."
+    },
+    "ModelsLayer": {
+      "type": "object",
+      "properties": {
+        "pickerLabelSpaces": {
+          "type": "boolean"
+        },
+        "virtual": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/VirtualModelOrRemoved"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          }
+        },
+        "tiers": {
+          "$ref": "#/$defs/TiersLayer"
+        },
+        "prices": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ModelPricesOrRemoved"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          }
+        },
+        "hide": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          }
+        },
+        "show": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          }
+        },
+        "same": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SameGroup"
+          }
+        },
+        "distinct": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DistinctPair"
+          }
+        },
+        "families": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/FamilySettingsOrRemoved"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "The models block of one layer: a definition may be `null`, which removes what a shallower layer set."
+    },
+    "VirtualModelOrRemoved": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/VirtualModel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A virtual model, or `null`, which removes what a shallower layer set."
+    },
+    "VirtualModel": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/SelectionMode"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "mode",
+        "members"
+      ],
+      "additionalProperties": false,
+      "description": "A name that stands for several models, picked among by a mode."
+    },
+    "SelectionMode": {
+      "enum": [
+        "ordered",
+        "most-allowance",
+        "soonest-reset",
+        "spread",
+        "adaptive",
+        "lowest-latency",
+        "highest-success",
+        "cheapest"
+      ],
+      "description": "The ways a virtual model picks among its members."
+    },
+    "NonEmptyText": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "description": "A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field."
+    },
+    "TiersLayer": {
+      "type": "object",
+      "properties": {
+        "fable": {
+          "$ref": "#/$defs/TierOrRemoved"
+        },
+        "opus": {
+          "$ref": "#/$defs/TierOrRemoved"
+        },
+        "sonnet": {
+          "$ref": "#/$defs/TierOrRemoved"
+        },
+        "haiku": {
+          "$ref": "#/$defs/TierOrRemoved"
+        }
+      },
+      "additionalProperties": false,
+      "description": "The tiers of a layer: each a model name or `null`."
+    },
+    "TierOrRemoved": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A model name, or `null`."
+    },
+    "ModelPricesOrRemoved": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ModelPrices"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A price list, or `null`."
+    },
+    "ModelPrices": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "output": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "input",
+        "output"
+      ],
+      "additionalProperties": false,
+      "description": "What a model costs per million tokens, in and out."
+    },
+    "SameGroup": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          },
+          "minItems": 2
+        }
+      ],
+      "description": "Models that stand for one another: two at least."
+    },
+    "DistinctPair": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ],
+      "description": "Two models that are never the same."
+    },
+    "FamilySettingsOrRemoved": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FamilySettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A family's settings, or `null`."
+    },
+    "FamilySettings": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          }
+        },
+        "mode": {
+          "$ref": "#/$defs/SelectionMode"
+        },
+        "context": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "vision": {
+          "type": "boolean"
+        },
+        "tools": {
+          "type": "boolean"
+        },
+        "thinking": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "What a family of models is known to do, and which it picks among."
+    },
+    "StoredName": {
+      "oneOf": [
+        {
+          "type": "string",
+          "maxLength": 197,
+          "pattern": "^(?:[^./\\\\\u0000][^/\\\\\u0000]*|\\.[^./\\\\\u0000][^/\\\\\u0000]*|\\.\\.[^/\\\\\u0000]+)$"
+        }
+      ],
+      "description": "A name in the person's own configuration, which may be one stored under an older rule but must stay inside its directory: not `.` or `..`, no path separator or NUL, at most as many bytes as the longest a name may be."
+    },
+    "Launch": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "$ref": "#/$defs/StoredName"
+        },
         "skipPermissions": {
           "type": "boolean"
         },
         "remoteControl": {
           "type": "boolean"
-        },
-        "provider": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 197
         },
         "headroom": {
           "type": "boolean"
@@ -124,7 +1305,7 @@
         },
         "claudeVersion": {
           "type": "string",
-          "pattern": "^\\d+(?:\\.\\d+)*$"
+          "pattern": "^[0-9]+(?:\\.[0-9]+)*$"
         },
         "delay": {
           "type": "string",
@@ -140,39 +1321,902 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Each entry's syntax is checked after the shape, by the proxy bypass rules."
         },
         "statusline": {
-          "type": "object",
+          "additionalProperties": false,
           "properties": {
+            "account": {
+              "additionalProperties": false,
+              "properties": {
+                "parts": {
+                  "description": "What the account segment says about the login account, in drawing order: the account's email address, its organisation (shown for team and enterprise accounts) and its plan. A part left out is hidden, and an empty list hides the segment.",
+                  "items": {
+                    "enum": [
+                      "user",
+                      "organisation",
+                      "plan"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "userLength": {
+                  "description": "The most characters of the account's email address to show, with an ellipsis after a cut one; 0 shows all of it.",
+                  "maximum": 254,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "advisor": {
+              "additionalProperties": false,
+              "properties": {
+                "override": {
+                  "description": "A name to show for the advisor model in place of the one the session's transcript records; empty shows the transcript's, prettified.",
+                  "maxLength": 80,
+                  "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "bands": {
+              "additionalProperties": false,
+              "properties": {
+                "criticalAt": {
+                  "description": "The whole percentage of use at which a bar other than the context bar turns red when bar.gradient is off (the context bar has context.criticalAt). A bar.gradient of use holds the critical colour from there, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn. The context row's cache hit share is coloured by these bands too.",
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "warnAt": {
+                  "description": "The whole percentage of use at which a bar other than the context bar turns yellow when bar.gradient is off (the context bar has context.warnAt); it must be below criticalAt. A bar.gradient of use holds the warning colour exactly there, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn. The context row's cache hit share is coloured by these bands too.",
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "bar": {
+              "additionalProperties": false,
+              "properties": {
+                "empty": {
+                  "description": "The character that draws the unused part of a bar.",
+                  "type": "string"
+                },
+                "filled": {
+                  "description": "The character that draws the used part of a bar.",
+                  "type": "string"
+                },
+                "gradient": {
+                  "description": "How a bar's used part is coloured: off (the default) draws the band's single colour, the bar's own colour below the warning threshold, the warning colour from there and the critical one from the critical threshold; use blends the bar's colour with its use, from its own colour at none in use to the warning colour at the warning threshold and the critical one at the critical threshold, holding exactly the colour the bar draws without a gradient at each threshold (the context bar's sit half a point below its whole percentages) and the critical colour above it; and width colours each cell of the used part across the bar's width, from the bar's own colour at the first cell to the critical one at the last, whatever the use, with a bar one cell wide drawing that cell in its own colour. A bar's thresholds are bands.warnAt and bands.criticalAt, and the context bar's are context.warnAt and context.criticalAt, and the figures beside a bar keep the band's colours in every mode. The unused part keeps colours.empty in every mode, and when that is default or dim, which set no colour of their own, it draws in the colour the used part ends in: under off the band's colour, under use the blend for the bar's use (even where no cell of the used part is drawn), and under width the last drawn cell's colour (the band's colour where no cell is drawn). A gradient blends RGB values, so a colour name, or a palette index below 16, is blended at the default RGB the xterm scheme gives it rather than the shade a themed terminal draws it in, while a stop itself, where a mode holds it exactly, is drawn as the bands draw that role. A bar whose stops include a role set to default or dim, which names no colour of its own, is drawn in the band's single colour: for use those stops are the bar's own, warning and critical roles, and for width its own and critical roles. A width bar with no cell of its used part drawn has no cell to colour, so it takes the band's colours as off does.",
+                  "enum": [
+                    "off",
+                    "use",
+                    "width"
+                  ],
+                  "type": "string"
+                },
+                "width": {
+                  "description": "A bar's width in cells before the line's spare width is shared out among the bars.",
+                  "maximum": 40,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "clock": {
+              "additionalProperties": false,
+              "properties": {
+                "hourCycle": {
+                  "description": "The hour cycle of a wall-clock time: `auto` follows the system locale, `h23` and `h24` are 24-hour time (`h24` writes midnight as 24:00), and `h12` and `h11` are 12-hour time with am or pm (`h11` writes the hour after midnight as 0).",
+                  "enum": [
+                    "auto",
+                    "h11",
+                    "h12",
+                    "h23",
+                    "h24"
+                  ],
+                  "type": "string"
+                },
+                "seconds": {
+                  "description": "Whether a wall-clock time includes seconds (`14:30:07`).",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "colours": {
+              "additionalProperties": false,
+              "properties": {
+                "activity": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the names of the tools, skills and MCP servers the tools, skills and mcp rows draw. Their running markers take colours.warning and their finished markers colours.context."
+                },
+                "agent": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of an agent's type in the agents row."
+                },
+                "context": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the context bar below the warning threshold while bar.gradient is off, of the figures beside it below that threshold in every mode, of a cache hit share above 100 less bands.warnAt percent, and the colour a bar.gradient of use or width blends the context bar from (at none in use for use, at the first cell for width), while a gradient bar with a stop whose colour is default or dim, or a width bar with no cell of its used part drawn, takes the band's colours."
+                },
+                "critical": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of a bar at or above its critical threshold (context.criticalAt for the context bar, bands.criticalAt for any other bar) when bar.gradient is off or use, of the last cell of a full bar more than one cell wide under a bar.gradient of width (a bar one cell wide draws its cell in its own colour, and a width bar whose own colour or this one is default or dim, or that has no cell of its used part drawn, draws the band's colours instead), of the figures beside a bar from its critical threshold in every mode, and of a cache hit share of at most 100 less bands.criticalAt percent."
+                },
+                "custom": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the custom line."
+                },
+                "empty": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the unused part of a bar."
+                },
+                "git": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the version control segment's wrapper text (`git:(` and `)`)."
+                },
+                "gitBranch": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the branch or bookmark and its ahead, behind and dirty markers."
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of labels and secondary text: row labels, and the route, account, identity and headroom segments."
+                },
+                "model": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the model and provider segments."
+                },
+                "project": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the project path segment."
+                },
+                "usage": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the quota bars and the memory bar below the warning threshold while bar.gradient is off, of the figures beside them below that threshold in every mode, and the colour a bar.gradient of use or width blends those bars from (at none in use for use, at the first cell for width), while a gradient bar with a stop whose colour is default or dim, or a width bar with no cell of its used part drawn, takes the band's colours."
+                },
+                "usageWarning": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of a quota bar or the memory bar from bands.warnAt up to bands.criticalAt when bar.gradient is off (a bar.gradient of use holds it exactly at bands.warnAt, and a gradient bar with a stop whose colour is default or dim draws the band's colours instead, and so does a width bar with no cell of its used part drawn), and of the figures beside the bar from that threshold up to bands.criticalAt in every mode."
+                },
+                "warning": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "default",
+                        "dim",
+                        "black",
+                        "red",
+                        "green",
+                        "yellow",
+                        "blue",
+                        "magenta",
+                        "cyan",
+                        "white",
+                        "brightBlack",
+                        "brightRed",
+                        "brightGreen",
+                        "brightYellow",
+                        "brightBlue",
+                        "brightMagenta",
+                        "brightCyan",
+                        "brightWhite"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "The colour of the context bar from context.warnAt up to context.criticalAt when bar.gradient is off (a bar.gradient of use holds it exactly where the bar turns yellow, and a gradient bar with a stop whose colour is default or dim draws the band's colours instead, and so does a width bar with no cell of its used part drawn), of the figures beside the bar from that threshold up to context.criticalAt in every mode, and of a cache hit share above 100 less bands.criticalAt percent and at most 100 less bands.warnAt percent."
+                }
+              },
+              "type": "object"
+            },
+            "context": {
+              "additionalProperties": false,
+              "properties": {
+                "autoCompactWindow": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A window in tokens to measure the context against instead of the model's, matching the figure /context gives once Claude Code compacts before the window is full. While it is set, the row draws nothing from a frame whose tokens held (total_input_tokens) are absent (missing, or not a finite number of 0 or more), since without them there is nothing to measure against it, and measures a frame reporting 0 as 0% (a frame reporting no use may first be given the session's last good frame, its tokens held included); while it is unset the model's own window is used. A layer may write null to return it to unset when a shallower layer sets it."
+                },
+                "bar": {
+                  "description": "Whether the context row draws its bar, or only its figures on one line of text.",
+                  "enum": [
+                    "shown",
+                    "hidden"
+                  ],
+                  "type": "string"
+                },
+                "breakdown": {
+                  "description": "Whether to add the input and cache tokens of the last request to the context row: critical adds them once the percentage the row draws (for the frame it draws, which context.estimate describes: the one the frame reports, or the estimate context.estimate makes, or, with context.autoCompactWindow set, the tokens held over that window), rounded to a whole number, reaches the breakdown threshold, which is context.breakdownAt, or context.criticalAt while that is unset, and never leaves them off. With no percentage to draw the row draws nothing, and the breakdown is of the last request the frame the row draws reports, so a frame given the session's last good frame draws, for instance, that frame's, and there is none to add while the frame drawn reports no last request.",
+                  "enum": [
+                    "never",
+                    "critical"
+                  ],
+                  "type": "string"
+                },
+                "breakdownAt": {
+                  "anyOf": [
+                    {
+                      "maximum": 100,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The whole percentage of the context window from which the token breakdown appears, with context.breakdown set to critical; while it is unset the breakdown appears from context.criticalAt. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It need not relate to context.warnAt or context.criticalAt, since it decides when a piece of information is shown and not a colour, so it may sit below, at or above either. A layer may write null to return it to unset when a shallower layer sets it."
+                },
+                "criticalAt": {
+                  "anyOf": [
+                    {
+                      "description": "The whole percentage of the context window at which the context bar turns red when bar.gradient is off (a bar.gradient of use holds the critical colour from where the bar turns red, half a point below this percentage for the rounding, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn), and from which the token breakdown appears while context.breakdownAt is unset. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It is the context bar's own threshold, apart from bands.criticalAt, which colours the other bars and the context row's cache hit share, and its default is claude-hud's contextCriticalThreshold, which also starts claude-hud's breakdown.",
+                      "maximum": 100,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The whole percentage of the context window at which the context bar turns red when bar.gradient is off (a bar.gradient of use holds the critical colour from where the bar turns red, half a point below this percentage for the rounding, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn), and from which the token breakdown appears while context.breakdownAt is unset. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It is the context bar's own threshold, apart from bands.criticalAt, which colours the other bars and the context row's cache hit share, and its default is claude-hud's contextCriticalThreshold, which also starts claude-hud's breakdown. A layer may write null to return it to its default when a shallower layer sets it."
+                },
+                "estimate": {
+                  "description": "What to draw when the client reports no percentage of the window in use (a negative one counts as none), or reports 0 while tokens are already held (which is how a client says it has not worked it out yet): never (nothing is estimated: a percentage reported from 0 to 100 is drawn as it is, one above 100 as 100, and a negative or missing one draws nothing), raw (the tokens held over the window), or buffered (that, plus the 16.5% of the window Claude Code reserves for compaction, rising from nothing at 5% of the window held to the whole reserve at 50%). This applies to the frame the row draws: a frame reporting no use may first be given the session's last good frame or the percentage its newest compaction left.",
+                  "enum": [
+                    "never",
+                    "raw",
+                    "buffered"
+                  ],
+                  "type": "string"
+                },
+                "value": {
+                  "description": "The context figure: both (the tokens held against the window, then the percentage), percent, tokens, or remaining (the percentage of the window left).",
+                  "enum": [
+                    "both",
+                    "percent",
+                    "tokens",
+                    "remaining"
+                  ],
+                  "type": "string"
+                },
+                "warnAt": {
+                  "anyOf": [
+                    {
+                      "description": "The whole percentage of the context window at which the context bar turns yellow when bar.gradient is off (a bar.gradient of use holds the warning colour exactly where the bar turns yellow, half a point below this percentage for the rounding, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn); it must be below context.criticalAt. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It is the context bar's own threshold, apart from bands.warnAt, which colours the other bars and the context row's cache hit share, and its default is claude-hud's contextWarningThreshold.",
+                      "maximum": 100,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The whole percentage of the context window at which the context bar turns yellow when bar.gradient is off (a bar.gradient of use holds the warning colour exactly where the bar turns yellow, half a point below this percentage for the rounding, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn); it must be below context.criticalAt. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It is the context bar's own threshold, apart from bands.warnAt, which colours the other bars and the context row's cache hit share, and its default is claude-hud's contextWarningThreshold. A layer may write null to return it to its default when a shallower layer sets it."
+                }
+              },
+              "type": "object"
+            },
+            "cost": {
+              "additionalProperties": false,
+              "properties": {
+                "routed": {
+                  "description": "Whether the cost segments draw for a session routed through a provider or a cloud platform's model id, where the client's own figure is not what was billed; the figure drawn is then priced from the door's usage log with `agent-shim model price`, else the client's own when it is above zero.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "customLine": {
+              "additionalProperties": false,
+              "properties": {
+                "position": {
+                  "description": "Where the custom line sits: first draws it above the header, and last below the last row, as a line of its own in either layout mode.",
+                  "enum": [
+                    "first",
+                    "last"
+                  ],
+                  "type": "string"
+                },
+                "text": {
+                  "description": "A line of your own text to draw, in colours.custom; empty draws nothing. It is refused when longer than 80 characters or when it holds control, format or separator characters, and words are separated by single spaces. A character that passes but draws nothing, such as a braille blank, is removed, and the line is cut to the usable width.",
+                  "maxLength": 80,
+                  "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "effort": {
+              "additionalProperties": false,
+              "properties": {
+                "format": {
+                  "description": "How the reasoning effort is written: full is a symbol and the level (a filled circle that grows with the level, then the name), symbol is the symbol alone, and text is the level's name alone. A level with no symbol is always written as its name.",
+                  "enum": [
+                    "full",
+                    "symbol",
+                    "text"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "environment": {
+              "additionalProperties": false,
+              "properties": {
+                "threshold": {
+                  "description": "The fewest configuration items in total (CLAUDE.md files, rules, MCP servers and hook events) that must exist for the environment row to draw its counts.",
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "extra": {
+              "additionalProperties": false,
+              "properties": {
+                "command": {
+                  "description": "The program and arguments the extra segment runs, as a list and not a shell string (for example [\"git\", \"describe\", \"--tags\"]). The first line of its standard output that shows something, or the label of a JSON object it prints, is the segment; a line with nothing a person could see in it, such as spaces, zero-width characters or an escape sequence alone, is skipped. Escape sequences are removed from the whole output first, so an operating system command with no terminator removes everything up to the next escape character or the end of the output, line breaks included. A command that fails or prints nothing draws nothing. It is refused when it has more than 16 arguments (the program included), when an argument is longer than 1024 characters or holds a NUL, and when the program starts with a dash. It runs on every refresh with your privileges and the statusline's whole environment. Its output is written to a file the system limits in size. That limit applies to every file it writes and every process it starts, so a program that writes a large cache is stopped and draws nothing, and so does one whose output reaches the limit. A process it starts is left running when it is killed for outrunning its time limit or when a newer update cancels the refresh. Because it runs a program with your privileges, only your own configuration may set it. That means the global config, a profile in your config-profiles directory, a directory rule or a command-line assignment. A project file such as .agent-shim.json is refused, though it may select one of your profiles by name, and a config write through the door's API (an MCP agent or the web client with the writes grant) is refused the extra settings for the same reason.",
+                  "items": {
+                    "maxLength": 1024,
+                    "type": "string"
+                  },
+                  "maxItems": 16,
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "git": {
+              "additionalProperties": false,
+              "properties": {
+                "branchOverflow": {
+                  "description": "How the vcs segment sits beside the project segment when they are listed next to each other: truncate keeps them as one unit the client cuts off at the terminal's edge, and wrap lets the line break between them.",
+                  "enum": [
+                    "truncate",
+                    "wrap"
+                  ],
+                  "type": "string"
+                },
+                "enabled": {
+                  "description": "Whether the vcs segment and the gitFiles row read the working directory's git status.",
+                  "type": "boolean"
+                },
+                "pushCriticalAt": {
+                  "description": "The count of unpushed commits at which the ahead marker takes colours.critical; 0 turns it off.",
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "pushWarnAt": {
+                  "description": "The count of unpushed commits at which the ahead marker takes colours.warning; 0 turns it off.",
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "showAheadBehind": {
+                  "description": "Whether the branch is followed by the commits ahead of (up-arrow) and behind (down-arrow) its upstream.",
+                  "type": "boolean"
+                },
+                "showDirty": {
+                  "description": "Whether the branch is followed by * when the working tree has uncommitted changes.",
+                  "type": "boolean"
+                },
+                "showLineDiff": {
+                  "description": "Whether the segment shows the total lines added and removed against HEAD, as [+a -d].",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "jj": {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "description": "Whether the vcs segment reads a Jujutsu repository's status, instead of git's, when the working directory is inside one.",
+                  "type": "boolean"
+                },
+                "showConflicts": {
+                  "description": "Whether the segment shows !conflict when the working-copy commit has an unresolved conflict.",
+                  "type": "boolean"
+                },
+                "showDirty": {
+                  "description": "Whether the bookmark or change id is followed by * when the working-copy commit differs from its parent.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "labels": {
+              "additionalProperties": false,
+              "properties": {
+                "fiveHour": {
+                  "description": "The name of the five-hour window; empty uses the language's own name for it.",
+                  "type": "string"
+                },
+                "sevenDay": {
+                  "description": "The name of the weekly window; empty uses the language's own name for it.",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
             "language": {
               "description": "The language of the words the statusline writes (labels, units of waiting such as `ago`, the names of effort levels): en, zh-Hans for Chinese in simplified characters, and zh-Hant for traditional; zh and zh-TW are read as zh-Hans and zh-Hant, and any other tag is refused. Durations, token counts, the dollar sign and clock times are written the same in every language, and a clock time follows the system locale and the clock settings.",
-              "type": "string",
               "enum": [
                 "en",
                 "zh-Hans",
                 "zh-Hant",
                 "zh",
                 "zh-TW"
-              ]
-            },
-            "preset": {
-              "type": "string",
-              "enum": [
-                "standard",
-                "full",
-                "essential",
-                "minimal"
               ],
-              "description": "A named bundle of settings (layout.header, layout.rows, git.enabled, git.showDirty, git.showAheadBehind, git.showLineDiff, jj.enabled, jj.showDirty, jj.showConflicts, usage.resetLabel and context.breakdown) that this layer sets beneath the keys it names itself and above everything the shallower layers set: standard is the statusline's own default, everything claude-hud's default configuration draws plus agent-shim's own segments; full, essential and minimal are claude-hud's presets. Each draws the model, project and version control segments, the extra segment once extra.command is set, and the context row; standard adds the provider, route, account, identity and headroom segments and the quota and added directories rows, with the reset label and the token breakdown from its threshold, full adds the effort, advisor, version, output style, cost, session name and duration segments and the quota, added directories, memory, environment, tools, skills, mcp, agents, todos, prompt cache, compactions and session tokens rows, with the token breakdown from its threshold, essential adds the duration, the added directories row and the tools, agents and todos rows, and minimal adds the added directories row alone."
+              "type": "string"
             },
             "layout": {
-              "type": "object",
+              "additionalProperties": false,
               "properties": {
+                "forceMaxWidth": {
+                  "description": "Whether maxWidth is the exact width lines are drawn to for whatever the client reports, even when the terminal is narrower or wider; it needs maxWidth to be set.",
+                  "type": "boolean"
+                },
                 "header": {
-                  "type": "array",
+                  "description": "The header segments to draw, in drawing order; a segment left out is hidden, and an empty list hides the header.",
                   "items": {
-                    "type": "string",
                     "enum": [
                       "model",
                       "provider",
@@ -192,61 +2236,21 @@
                       "duration",
                       "speed",
                       "extra"
-                    ]
+                    ],
+                    "type": "string"
                   },
-                  "description": "The header segments to draw, in drawing order; a segment left out is hidden, and an empty list hides the header."
+                  "type": "array"
                 },
-                "rows": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "enum": [
-                      "context",
-                      "quota",
-                      "addedDirs",
-                      "gitFiles",
-                      "memory",
-                      "environment",
-                      "sessionTime",
-                      "promptCache",
-                      "compactions",
-                      "tokens",
-                      "tools",
-                      "skills",
-                      "mcp",
-                      "agents",
-                      "todos"
-                    ]
-                  },
-                  "description": "The rows to draw below the header, in drawing order; a row left out is hidden, and an empty list hides every row."
-                },
-                "mode": {
-                  "type": "string",
-                  "enum": [
-                    "expanded",
-                    "compact"
-                  ],
-                  "description": "How the statusline is laid out: expanded draws the header and then the rows, each on lines of its own as layout.merge allows, and compact draws the header segments and every row's content on one line, starting a new line only where the line would be wider than the width. layout.mergeBars, layout.merge, layout.rightAlign and layout.rule have no effect in compact."
-                },
-                "rule": {
-                  "type": "string",
-                  "enum": [
-                    "none",
-                    "belowHeader"
-                  ],
-                  "description": "Whether a rule is drawn across the line between the header and the rows beneath it, as wide as the header's widest line (at least 20 columns, at most the width); it is drawn only when both the header and the rows have something to show, and not in the compact layout."
-                },
-                "mergeBars": {
-                  "type": "boolean",
-                  "description": "Whether bar rows that sit next to each other in layout.rows share a line, and one grid, when they fit (the context and quota bars do by default); when false each bar row is on a line of its own, its bars aligned to its neighbours' while the line is wide enough for that. A row of text is never joined by this setting, whichever form the quota row takes: layout.merge does that."
+                "maxWidth": {
+                  "description": "The exact width in columns lines are drawn to when the client reports none and the COLUMNS environment variable names none, in place of the default width it would assume for the terminal; unlike a terminal's width, it is not reduced by the columns Claude Code keeps back for itself. It is 0, to leave it unset, or from 20 to 1000; a value outside that is refused, not clamped.",
+                  "maximum": 1000,
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 "merge": {
-                  "type": "array",
+                  "description": "Groups of rows that share a line when they sit next to each other in layout.rows and fit on one line together, and are drawn on lines of their own when they do not; each group names at least two rows, and no row belongs to two groups. A group may mix bar rows and rows of text, which are joined with the separator when every member is a single line. Bar rows outside a group follow layout.mergeBars. A group in which no row has anything to show draws nothing: one with a row of text in it still ends a run of bars sharing a line, as an empty row of text does, and one of bar rows alone is left out, so the bars either side of it share as if it were not there.",
                   "items": {
-                    "minItems": 2,
-                    "type": "array",
                     "items": {
-                      "type": "string",
                       "enum": [
                         "context",
                         "quota",
@@ -263,15 +2267,29 @@
                         "mcp",
                         "agents",
                         "todos"
-                      ]
-                    }
+                      ],
+                      "type": "string"
+                    },
+                    "minItems": 2,
+                    "type": "array"
                   },
-                  "description": "Groups of rows that share a line when they sit next to each other in layout.rows and fit on one line together, and are drawn on lines of their own when they do not; each group names at least two rows, and no row belongs to two groups. A group may mix bar rows and rows of text, which are joined with the separator when every member is a single line. Bar rows outside a group follow layout.mergeBars. A group in which no row has anything to show draws nothing: one with a row of text in it still ends a run of bars sharing a line, as an empty row of text does, and one of bar rows alone is left out, so the bars either side of it share as if it were not there."
+                  "type": "array"
+                },
+                "mergeBars": {
+                  "description": "Whether bar rows that sit next to each other in layout.rows share a line, and one grid, when they fit (the context and quota bars do by default); when false each bar row is on a line of its own, its bars aligned to its neighbours' while the line is wide enough for that. A row of text is never joined by this setting, whichever form the quota row takes: layout.merge does that.",
+                  "type": "boolean"
+                },
+                "mode": {
+                  "description": "How the statusline is laid out: expanded draws the header and then the rows, each on lines of its own as layout.merge allows, and compact draws the header segments and every row's content on one line, starting a new line only where the line would be wider than the width. layout.mergeBars, layout.merge, layout.rightAlign and layout.rule have no effect in compact.",
+                  "enum": [
+                    "expanded",
+                    "compact"
+                  ],
+                  "type": "string"
                 },
                 "rightAlign": {
-                  "type": "array",
+                  "description": "Rows that start the right-aligned part of a merged line: the first of them to appear on a line, and the rows after it, are pushed to the right edge, with the gap padded by spaces. A row named here must belong to a group in layout.merge, and it has no effect when it is the first row of its line.",
                   "items": {
-                    "type": "string",
                     "enum": [
                       "context",
                       "quota",
@@ -288,340 +2306,206 @@
                       "mcp",
                       "agents",
                       "todos"
-                    ]
+                    ],
+                    "type": "string"
                   },
-                  "description": "Rows that start the right-aligned part of a merged line: the first of them to appear on a line, and the rows after it, are pushed to the right edge, with the gap padded by spaces. A row named here must belong to a group in layout.merge, and it has no effect when it is the first row of its line."
+                  "type": "array"
                 },
-                "maxWidth": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1000,
-                  "description": "The exact width in columns lines are drawn to when the client reports none and the COLUMNS environment variable names none, in place of the default width it would assume for the terminal; unlike a terminal's width, it is not reduced by the columns Claude Code keeps back for itself. It is 0, to leave it unset, or from 20 to 1000; a value outside that is refused, not clamped."
+                "rows": {
+                  "description": "The rows to draw below the header, in drawing order; a row left out is hidden, and an empty list hides every row.",
+                  "items": {
+                    "enum": [
+                      "context",
+                      "quota",
+                      "addedDirs",
+                      "gitFiles",
+                      "memory",
+                      "environment",
+                      "sessionTime",
+                      "promptCache",
+                      "compactions",
+                      "tokens",
+                      "tools",
+                      "skills",
+                      "mcp",
+                      "agents",
+                      "todos"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
                 },
-                "forceMaxWidth": {
-                  "type": "boolean",
-                  "description": "Whether maxWidth is the exact width lines are drawn to for whatever the client reports, even when the terminal is narrower or wider; it needs maxWidth to be set."
+                "rule": {
+                  "description": "Whether a rule is drawn across the line between the header and the rows beneath it, as wide as the header's widest line (at least 20 columns, at most the width); it is drawn only when both the header and the rows have something to show, and not in the compact layout.",
+                  "enum": [
+                    "none",
+                    "belowHeader"
+                  ],
+                  "type": "string"
                 }
               },
-              "additionalProperties": false
+              "type": "object"
             },
             "model": {
-              "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "format": {
-                  "type": "string",
+                  "description": "How the model's name is written: full is the name as the client gives it, compact drops a context-window suffix such as (1M context), and short also drops a leading Claude.",
                   "enum": [
                     "full",
                     "compact",
                     "short"
                   ],
-                  "description": "How the model's name is written: full is the name as the client gives it, compact drops a context-window suffix such as (1M context), and short also drops a leading Claude."
+                  "type": "string"
                 },
                 "override": {
-                  "type": "string",
+                  "description": "A name to show in place of the client's own model name, whatever model is running; empty shows the model's own name. A dynamic mode's served model still follows it.",
                   "maxLength": 80,
                   "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$",
-                  "description": "A name to show in place of the client's own model name, whatever model is running; empty shows the model's own name. A dynamic mode's served model still follows it."
+                  "type": "string"
+                },
+                "platform": {
+                  "description": "Whether the model segment ends with the label claude-hud draws beside the model name, chosen from the client's environment and model id as claude-hud chooses it, the first that holds: Bedrock when CLAUDE_CODE_USE_BEDROCK is 1, Vertex when CLAUDE_CODE_USE_VERTEX is 1, MiniMax when ANTHROPIC_BASE_URL (else ANTHROPIC_API_BASE_URL), trimmed, is https://api.minimax.io/anthropic or https://api.minimaxi.com/anthropic compared by origin and path with any trailing slash, query or default port ignored, and Enterprise when the model id is opusplan, sonnetplan or haikuplan in any case. Nothing is drawn when none holds, and the label stands alone when no name is known: the client's display name and model id are both absent or blank, no override is set, and model.source supplies no transcript name (under transcript it supplies one when the transcript has an assistant record with a model, and under auto only for such a model that is not a Claude one), or model.format leaves nothing of the name. The switches and the model ids are Claude Code's, so an Antigravity client never draws the label. It is not the provider segment, which names the agent-shim provider the launch selected and the door routes to.",
+                  "type": "boolean"
                 },
                 "source": {
-                  "type": "string",
+                  "description": "Where the model's name comes from: client is the name the client reports (its display name, else its model id, each trimmed and read as absent when blank), transcript is the model the session's last reply came from (what a proxy actually served), and auto uses the transcript's model only when it is not a Claude model, which is what a proxy redirect looks like.",
                   "enum": [
                     "client",
                     "transcript",
                     "auto"
                   ],
-                  "description": "Where the model's name comes from: client is the name the client reports (its display name, else its model id, each trimmed and read as absent when blank), transcript is the model the session's last reply came from (what a proxy actually served), and auto uses the transcript's model only when it is not a Claude model, which is what a proxy redirect looks like."
-                },
-                "platform": {
-                  "type": "boolean",
-                  "description": "Whether the model segment ends with the label claude-hud draws beside the model name, chosen from the client's environment and model id as claude-hud chooses it, the first that holds: Bedrock when CLAUDE_CODE_USE_BEDROCK is 1, Vertex when CLAUDE_CODE_USE_VERTEX is 1, MiniMax when ANTHROPIC_BASE_URL (else ANTHROPIC_API_BASE_URL), trimmed, is https://api.minimax.io/anthropic or https://api.minimaxi.com/anthropic compared by origin and path with any trailing slash, query or default port ignored, and Enterprise when the model id is opusplan, sonnetplan or haikuplan in any case. Nothing is drawn when none holds, and the label stands alone when no name is known: the client's display name and model id are both absent or blank, no override is set, and model.source supplies no transcript name (under transcript it supplies one when the transcript has an assistant record with a model, and under auto only for such a model that is not a Claude one), or model.format leaves nothing of the name. The switches and the model ids are Claude Code's, so an Antigravity client never draws the label. It is not the provider segment, which names the agent-shim provider the launch selected and the door routes to."
+                  "type": "string"
                 }
               },
-              "additionalProperties": false
+              "type": "object"
+            },
+            "preset": {
+              "description": "A named bundle of settings (layout.header, layout.rows, git.enabled, git.showDirty, git.showAheadBehind, git.showLineDiff, jj.enabled, jj.showDirty, jj.showConflicts, usage.resetLabel and context.breakdown) that this layer sets beneath the keys it names itself and above everything the shallower layers set: standard is the statusline's own default, everything claude-hud's default configuration draws plus agent-shim's own segments; full, essential and minimal are claude-hud's presets. Each draws the model, project and version control segments, the extra segment once extra.command is set, and the context row; standard adds the provider, route, account, identity and headroom segments and the quota and added directories rows, with the reset label and the token breakdown from its threshold, full adds the effort, advisor, version, output style, cost, session name and duration segments and the quota, added directories, memory, environment, tools, skills, mcp, agents, todos, prompt cache, compactions and session tokens rows, with the token breakdown from its threshold, essential adds the duration, the added directories row and the tools, agents and todos rows, and minimal adds the added directories row alone.",
+              "enum": [
+                "standard",
+                "full",
+                "essential",
+                "minimal"
+              ],
+              "type": "string"
+            },
+            "project": {
+              "additionalProperties": false,
+              "properties": {
+                "addedDirsLayout": {
+                  "description": "Where the directories added to the session are drawn: inline, as +name after the project path in the project segment, or row, as an Added dirs line when layout.rows lists addedDirs.",
+                  "enum": [
+                    "inline",
+                    "row"
+                  ],
+                  "type": "string"
+                },
+                "pathLevels": {
+                  "description": "How many trailing directories of the working directory the project segment shows: 1, 2 or 3, or full for the whole absolute path.",
+                  "enum": [
+                    "1",
+                    "2",
+                    "3",
+                    "full"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "promptCache": {
+              "additionalProperties": false,
+              "properties": {
+                "ttlSeconds": {
+                  "description": "How long the prompt cache lives, in seconds, when the transcript has not yet shown which tier the session writes (five minutes or one hour); the tier the transcript shows takes over once it does.",
+                  "maximum": 9007199254740991,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
             },
             "provider": {
-              "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "name": {
-                  "type": "string",
+                  "description": "A label to show in place of the launch's provider name, or on its own when the launch has no provider; empty shows the provider's own name.",
                   "maxLength": 80,
                   "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$",
-                  "description": "A label to show in place of the launch's provider name, or on its own when the launch has no provider; empty shows the provider's own name."
+                  "type": "string"
                 }
               },
-              "additionalProperties": false
+              "type": "object"
             },
-            "account": {
-              "type": "object",
+            "sessionTime": {
+              "additionalProperties": false,
               "properties": {
                 "parts": {
-                  "type": "array",
+                  "description": "The parts of the sessionTime row to draw, in drawing order: when the session started, and how long ago the last response was written; a part left out is hidden, and an empty list hides the row.",
                   "items": {
-                    "type": "string",
                     "enum": [
-                      "user",
-                      "organisation",
-                      "plan"
-                    ]
+                      "started",
+                      "lastReply"
+                    ],
+                    "type": "string"
                   },
-                  "description": "What the account segment says about the login account, in drawing order: the account's email address, its organisation (shown for team and enterprise accounts) and its plan. A part left out is hidden, and an empty list hides the segment."
-                },
-                "userLength": {
-                  "type": "integer",
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "tools": {
+              "additionalProperties": false,
+              "properties": {
+                "maxVisible": {
+                  "description": "The most kinds of finished tool call the tools row names, the most-used first, with the rest counted as +N more. 0 names every kind.",
+                  "maximum": 9007199254740991,
                   "minimum": 0,
-                  "maximum": 254,
-                  "description": "The most characters of the account's email address to show, with an ellipsis after a cut one; 0 shows all of it."
+                  "type": "integer"
+                },
+                "nameMaxLength": {
+                  "description": "The most terminal columns of a tool's name the tools row draws, cut with an ellipsis. With a limit set, a tool of an MCP server is shown by its own name, without the server's, whether or not it needs cutting. 0 draws every name whole, an MCP tool's with its server.",
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
                 }
               },
-              "additionalProperties": false
-            },
-            "effort": {
-              "type": "object",
-              "properties": {
-                "format": {
-                  "type": "string",
-                  "enum": [
-                    "full",
-                    "symbol",
-                    "text"
-                  ],
-                  "description": "How the reasoning effort is written: full is a symbol and the level (a filled circle that grows with the level, then the name), symbol is the symbol alone, and text is the level's name alone. A level with no symbol is always written as its name."
-                }
-              },
-              "additionalProperties": false
-            },
-            "advisor": {
-              "type": "object",
-              "properties": {
-                "override": {
-                  "type": "string",
-                  "maxLength": 80,
-                  "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$",
-                  "description": "A name to show for the advisor model in place of the one the session's transcript records; empty shows the transcript's, prettified."
-                }
-              },
-              "additionalProperties": false
-            },
-            "context": {
-              "type": "object",
-              "properties": {
-                "bar": {
-                  "type": "string",
-                  "enum": [
-                    "shown",
-                    "hidden"
-                  ],
-                  "description": "Whether the context row draws its bar, or only its figures on one line of text."
-                },
-                "value": {
-                  "type": "string",
-                  "enum": [
-                    "both",
-                    "percent",
-                    "tokens",
-                    "remaining"
-                  ],
-                  "description": "The context figure: both (the tokens held against the window, then the percentage), percent, tokens, or remaining (the percentage of the window left)."
-                },
-                "warnAt": {
-                  "description": "The whole percentage of the context window at which the context bar turns yellow when bar.gradient is off (a bar.gradient of use holds the warning colour exactly where the bar turns yellow, half a point below this percentage for the rounding, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn); it must be below context.criticalAt. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It is the context bar's own threshold, apart from bands.warnAt, which colours the other bars and the context row's cache hit share, and its default is claude-hud's contextWarningThreshold. A layer may write null to return it to its default when a shallower layer sets it.",
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 100,
-                      "description": "The whole percentage of the context window at which the context bar turns yellow when bar.gradient is off (a bar.gradient of use holds the warning colour exactly where the bar turns yellow, half a point below this percentage for the rounding, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn); it must be below context.criticalAt. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It is the context bar's own threshold, apart from bands.warnAt, which colours the other bars and the context row's cache hit share, and its default is claude-hud's contextWarningThreshold."
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "criticalAt": {
-                  "description": "The whole percentage of the context window at which the context bar turns red when bar.gradient is off (a bar.gradient of use holds the critical colour from where the bar turns red, half a point below this percentage for the rounding, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn), and from which the token breakdown appears while context.breakdownAt is unset. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It is the context bar's own threshold, apart from bands.criticalAt, which colours the other bars and the context row's cache hit share, and its default is claude-hud's contextCriticalThreshold, which also starts claude-hud's breakdown. A layer may write null to return it to its default when a shallower layer sets it.",
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 100,
-                      "description": "The whole percentage of the context window at which the context bar turns red when bar.gradient is off (a bar.gradient of use holds the critical colour from where the bar turns red, half a point below this percentage for the rounding, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn), and from which the token breakdown appears while context.breakdownAt is unset. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It is the context bar's own threshold, apart from bands.criticalAt, which colours the other bars and the context row's cache hit share, and its default is claude-hud's contextCriticalThreshold, which also starts claude-hud's breakdown."
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "breakdownAt": {
-                  "description": "The whole percentage of the context window from which the token breakdown appears, with context.breakdown set to critical; while it is unset the breakdown appears from context.criticalAt. The percentage is rounded to a whole number before it is compared with this, as claude-hud rounds it, so a reading within half a point below counts as at it. It need not relate to context.warnAt or context.criticalAt, since it decides when a piece of information is shown and not a colour, so it may sit below, at or above either. A layer may write null to return it to unset when a shallower layer sets it.",
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 100
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "autoCompactWindow": {
-                  "description": "A window in tokens to measure the context against instead of the model's, matching the figure /context gives once Claude Code compacts before the window is full. While it is set, the row draws nothing from a frame whose tokens held (total_input_tokens) are absent (missing, or not a finite number of 0 or more), since without them there is nothing to measure against it, and measures a frame reporting 0 as 0% (a frame reporting no use may first be given the session's last good frame, its tokens held included); while it is unset the model's own window is used. A layer may write null to return it to unset when a shallower layer sets it.",
-                  "anyOf": [
-                    {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "estimate": {
-                  "type": "string",
-                  "enum": [
-                    "never",
-                    "raw",
-                    "buffered"
-                  ],
-                  "description": "What to draw when the client reports no percentage of the window in use (a negative one counts as none), or reports 0 while tokens are already held (which is how a client says it has not worked it out yet): never (nothing is estimated: a percentage reported from 0 to 100 is drawn as it is, one above 100 as 100, and a negative or missing one draws nothing), raw (the tokens held over the window), or buffered (that, plus the 16.5% of the window Claude Code reserves for compaction, rising from nothing at 5% of the window held to the whole reserve at 50%). This applies to the frame the row draws: a frame reporting no use may first be given the session's last good frame or the percentage its newest compaction left."
-                },
-                "breakdown": {
-                  "type": "string",
-                  "enum": [
-                    "never",
-                    "critical"
-                  ],
-                  "description": "Whether to add the input and cache tokens of the last request to the context row: critical adds them once the percentage the row draws (for the frame it draws, which context.estimate describes: the one the frame reports, or the estimate context.estimate makes, or, with context.autoCompactWindow set, the tokens held over that window), rounded to a whole number, reaches the breakdown threshold, which is context.breakdownAt, or context.criticalAt while that is unset, and never leaves them off. With no percentage to draw the row draws nothing, and the breakdown is of the last request the frame the row draws reports, so a frame given the session's last good frame draws, for instance, that frame's, and there is none to add while the frame drawn reports no last request."
-                }
-              },
-              "additionalProperties": false
-            },
-            "customLine": {
-              "type": "object",
-              "properties": {
-                "text": {
-                  "type": "string",
-                  "maxLength": 80,
-                  "pattern": "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$",
-                  "description": "A line of your own text to draw, in colours.custom; empty draws nothing. It is refused when longer than 80 characters or when it holds control, format or separator characters, and words are separated by single spaces. A character that passes but draws nothing, such as a braille blank, is removed, and the line is cut to the usable width."
-                },
-                "position": {
-                  "type": "string",
-                  "enum": [
-                    "first",
-                    "last"
-                  ],
-                  "description": "Where the custom line sits: first draws it above the header, and last below the last row, as a line of its own in either layout mode."
-                }
-              },
-              "additionalProperties": false
-            },
-            "extra": {
-              "type": "object",
-              "properties": {
-                "command": {
-                  "maxItems": 16,
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "maxLength": 1024
-                  },
-                  "description": "The program and arguments the extra segment runs, as a list and not a shell string (for example [\"git\", \"describe\", \"--tags\"]). The first line of its standard output that shows something, or the label of a JSON object it prints, is the segment; a line with nothing a person could see in it, such as spaces, zero-width characters or an escape sequence alone, is skipped. Escape sequences are removed from the whole output first, so an operating system command with no terminator removes everything up to the next escape character or the end of the output, line breaks included. A command that fails or prints nothing draws nothing. It is refused when it has more than 16 arguments (the program included), when an argument is longer than 1024 characters or holds a NUL, and when the program starts with a dash. It runs on every refresh with your privileges and the statusline's whole environment. Its output is written to a file the system limits in size. That limit applies to every file it writes and every process it starts, so a program that writes a large cache is stopped and draws nothing, and so does one whose output reaches the limit. A process it starts is left running when it is killed for outrunning its time limit or when a newer update cancels the refresh. Because it runs a program with your privileges, only your own configuration may set it. That means the global config, a profile in your config-profiles directory, a directory rule or a command-line assignment. A project file such as .agent-shim.json is refused, though it may select one of your profiles by name, and a config write through the door's API (an MCP agent or the web client with the writes grant) is refused the extra settings for the same reason."
-                }
-              },
-              "additionalProperties": false
-            },
-            "bands": {
-              "type": "object",
-              "properties": {
-                "warnAt": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 100,
-                  "description": "The whole percentage of use at which a bar other than the context bar turns yellow when bar.gradient is off (the context bar has context.warnAt); it must be below criticalAt. A bar.gradient of use holds the warning colour exactly there, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn. The context row's cache hit share is coloured by these bands too."
-                },
-                "criticalAt": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 100,
-                  "description": "The whole percentage of use at which a bar other than the context bar turns red when bar.gradient is off (the context bar has context.criticalAt). A bar.gradient of use holds the critical colour from there, and width colours a bar by its cells, not its use, once a cell of its used part is drawn; both fall back to the band colours when a stop's colour is default or dim, and width also when no cell of its used part is drawn. The context row's cache hit share is coloured by these bands too."
-                }
-              },
-              "additionalProperties": false
-            },
-            "labels": {
-              "type": "object",
-              "properties": {
-                "fiveHour": {
-                  "type": "string",
-                  "description": "The name of the five-hour window; empty uses the language's own name for it."
-                },
-                "sevenDay": {
-                  "type": "string",
-                  "description": "The name of the weekly window; empty uses the language's own name for it."
-                }
-              },
-              "additionalProperties": false
-            },
-            "bar": {
-              "type": "object",
-              "properties": {
-                "width": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 40,
-                  "description": "A bar's width in cells before the line's spare width is shared out among the bars."
-                },
-                "gradient": {
-                  "type": "string",
-                  "enum": [
-                    "off",
-                    "use",
-                    "width"
-                  ],
-                  "description": "How a bar's used part is coloured: off (the default) draws the band's single colour, the bar's own colour below the warning threshold, the warning colour from there and the critical one from the critical threshold; use blends the bar's colour with its use, from its own colour at none in use to the warning colour at the warning threshold and the critical one at the critical threshold, holding exactly the colour the bar draws without a gradient at each threshold (the context bar's sit half a point below its whole percentages) and the critical colour above it; and width colours each cell of the used part across the bar's width, from the bar's own colour at the first cell to the critical one at the last, whatever the use, with a bar one cell wide drawing that cell in its own colour. A bar's thresholds are bands.warnAt and bands.criticalAt, and the context bar's are context.warnAt and context.criticalAt, and the figures beside a bar keep the band's colours in every mode. The unused part keeps colours.empty in every mode, and when that is default or dim, which set no colour of their own, it draws in the colour the used part ends in: under off the band's colour, under use the blend for the bar's use (even where no cell of the used part is drawn), and under width the last drawn cell's colour (the band's colour where no cell is drawn). A gradient blends RGB values, so a colour name, or a palette index below 16, is blended at the default RGB the xterm scheme gives it rather than the shade a themed terminal draws it in, while a stop itself, where a mode holds it exactly, is drawn as the bands draw that role. A bar whose stops include a role set to default or dim, which names no colour of its own, is drawn in the band's single colour: for use those stops are the bar's own, warning and critical roles, and for width its own and critical roles. A width bar with no cell of its used part drawn has no cell to colour, so it takes the band's colours as off does."
-                },
-                "filled": {
-                  "type": "string",
-                  "description": "The character that draws the used part of a bar."
-                },
-                "empty": {
-                  "type": "string",
-                  "description": "The character that draws the unused part of a bar."
-                }
-              },
-              "additionalProperties": false
+              "type": "object"
             },
             "usage": {
-              "type": "object",
+              "additionalProperties": false,
               "properties": {
-                "value": {
-                  "type": "string",
-                  "enum": [
-                    "used",
-                    "remaining"
-                  ],
-                  "description": "Whether a quota window's figure is the share of it used or the share left; the bar and the colour always follow the share used."
-                },
                 "bar": {
-                  "type": "boolean",
-                  "description": "Whether each quota window is drawn as a bar, or as text alone."
+                  "description": "Whether each quota window is drawn as a bar, or as text alone.",
+                  "type": "boolean"
                 },
                 "compact": {
-                  "type": "boolean",
-                  "description": "Whether the quota windows are drawn as one short line of text (`5h: 25% (1h 30m)`) in place of bars; it takes precedence over usage.bar."
-                },
-                "resetLabel": {
-                  "type": "boolean",
-                  "description": "Whether a window's reset time is introduced with `resets in` (`resets` for a wall-clock time), as in `(resets in 1h 30m)`, rather than the bare `(1h 30m)`."
+                  "description": "Whether the quota windows are drawn as one short line of text (`5h: 25% (1h 30m)`) in place of bars; it takes precedence over usage.bar.",
+                  "type": "boolean"
                 },
                 "modelScoped": {
-                  "type": "boolean",
-                  "description": "Whether the per-model weekly windows the client reports (rate_limits.model_scoped) are drawn after the five-hour and weekly windows (one reported with a null, missing or non-numeric figure is drawn as two hyphens beside its reset); they describe the signed-in account, so a session that selected a provider never shows them, nor does a Bedrock session, whose subscription windows do not apply."
+                  "description": "Whether the per-model weekly windows the client reports (rate_limits.model_scoped) are drawn after the five-hour and weekly windows (one reported with a null, missing or non-numeric figure is drawn as two hyphens beside its reset); they describe the signed-in account, so a session that selected a provider never shows them, nor does a Bedrock session, whose subscription windows do not apply.",
+                  "type": "boolean"
+                },
+                "resetLabel": {
+                  "description": "Whether a window's reset time is introduced with `resets in` (`resets` for a wall-clock time), as in `(resets in 1h 30m)`, rather than the bare `(1h 30m)`.",
+                  "type": "boolean"
+                },
+                "sevenDayThreshold": {
+                  "description": "The whole percentage of use at which the weekly window is drawn beside the five-hour one, the use compared after rounding to a whole percentage, as claude-hud compares it; below it the weekly window is hidden, and 0 never hides it. A weekly window with no five-hour window beside it is never hidden by this setting. A Bedrock session that selected no provider draws no five-hour, weekly or per-model window, so this setting has nothing to hide there, and usage.threshold can still hide the whole row.",
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "threshold": {
+                  "description": "The whole percentage of use that at least one quota window must reach for the quota row to be drawn at all, the use compared after rounding to a whole percentage, as claude-hud compares it; 0 never hides it. A Bedrock session that selected no provider draws no five-hour, weekly or per-model window, whatever this is.",
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 "timeFormat": {
-                  "type": "string",
+                  "description": "How a window's reset is shown: the time left (`1h 30m`), the wall-clock time (`at 14:30`), both, the share of the window already gone (`53% elapsed`), or that share and the wall-clock time. A window whose length is not known shows no share.",
                   "enum": [
                     "relative",
                     "absolute",
@@ -629,1779 +2513,34 @@
                     "elapsed",
                     "elapsedAndAbsolute"
                   ],
-                  "description": "How a window's reset is shown: the time left (`1h 30m`), the wall-clock time (`at 14:30`), both, the share of the window already gone (`53% elapsed`), or that share and the wall-clock time. A window whose length is not known shows no share."
+                  "type": "string"
                 },
-                "threshold": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100,
-                  "description": "The whole percentage of use that at least one quota window must reach for the quota row to be drawn at all, the use compared after rounding to a whole percentage, as claude-hud compares it; 0 never hides it. A Bedrock session that selected no provider draws no five-hour, weekly or per-model window, whatever this is."
-                },
-                "sevenDayThreshold": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100,
-                  "description": "The whole percentage of use at which the weekly window is drawn beside the five-hour one, the use compared after rounding to a whole percentage, as claude-hud compares it; below it the weekly window is hidden, and 0 never hides it. A weekly window with no five-hour window beside it is never hidden by this setting. A Bedrock session that selected no provider draws no five-hour, weekly or per-model window, so this setting has nothing to hide there, and usage.threshold can still hide the whole row."
-                }
-              },
-              "additionalProperties": false
-            },
-            "clock": {
-              "type": "object",
-              "properties": {
-                "hourCycle": {
-                  "type": "string",
+                "value": {
+                  "description": "Whether a quota window's figure is the share of it used or the share left; the bar and the colour always follow the share used.",
                   "enum": [
-                    "auto",
-                    "h11",
-                    "h12",
-                    "h23",
-                    "h24"
+                    "used",
+                    "remaining"
                   ],
-                  "description": "The hour cycle of a wall-clock time: `auto` follows the system locale, `h23` and `h24` are 24-hour time (`h24` writes midnight as 24:00), and `h12` and `h11` are 12-hour time with am or pm (`h11` writes the hour after midnight as 0)."
-                },
-                "seconds": {
-                  "type": "boolean",
-                  "description": "Whether a wall-clock time includes seconds (`14:30:07`)."
+                  "type": "string"
                 }
               },
-              "additionalProperties": false
-            },
-            "cost": {
-              "type": "object",
-              "properties": {
-                "routed": {
-                  "type": "boolean",
-                  "description": "Whether the cost segments draw for a session routed through a provider or a cloud platform's model id, where the client's own figure is not what was billed; the figure drawn is then priced from the door's usage log with `agent-shim model price`, else the client's own when it is above zero."
-                }
-              },
-              "additionalProperties": false
-            },
-            "environment": {
-              "type": "object",
-              "properties": {
-                "threshold": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "The fewest configuration items in total (CLAUDE.md files, rules, MCP servers and hook events) that must exist for the environment row to draw its counts."
-                }
-              },
-              "additionalProperties": false
-            },
-            "sessionTime": {
-              "type": "object",
-              "properties": {
-                "parts": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "enum": [
-                      "started",
-                      "lastReply"
-                    ]
-                  },
-                  "description": "The parts of the sessionTime row to draw, in drawing order: when the session started, and how long ago the last response was written; a part left out is hidden, and an empty list hides the row."
-                }
-              },
-              "additionalProperties": false
-            },
-            "promptCache": {
-              "type": "object",
-              "properties": {
-                "ttlSeconds": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 9007199254740991,
-                  "description": "How long the prompt cache lives, in seconds, when the transcript has not yet shown which tier the session writes (five minutes or one hour); the tier the transcript shows takes over once it does."
-                }
-              },
-              "additionalProperties": false
-            },
-            "tools": {
-              "type": "object",
-              "properties": {
-                "nameMaxLength": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "The most terminal columns of a tool's name the tools row draws, cut with an ellipsis. With a limit set, a tool of an MCP server is shown by its own name, without the server's, whether or not it needs cutting. 0 draws every name whole, an MCP tool's with its server."
-                },
-                "maxVisible": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "The most kinds of finished tool call the tools row names, the most-used first, with the rest counted as +N more. 0 names every kind."
-                }
-              },
-              "additionalProperties": false
-            },
-            "colours": {
-              "type": "object",
-              "properties": {
-                "context": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the context bar below the warning threshold while bar.gradient is off, of the figures beside it below that threshold in every mode, of a cache hit share above 100 less bands.warnAt percent, and the colour a bar.gradient of use or width blends the context bar from (at none in use for use, at the first cell for width), while a gradient bar with a stop whose colour is default or dim, or a width bar with no cell of its used part drawn, takes the band's colours."
-                },
-                "usage": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the quota bars and the memory bar below the warning threshold while bar.gradient is off, of the figures beside them below that threshold in every mode, and the colour a bar.gradient of use or width blends those bars from (at none in use for use, at the first cell for width), while a gradient bar with a stop whose colour is default or dim, or a width bar with no cell of its used part drawn, takes the band's colours."
-                },
-                "warning": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the context bar from context.warnAt up to context.criticalAt when bar.gradient is off (a bar.gradient of use holds it exactly where the bar turns yellow, and a gradient bar with a stop whose colour is default or dim draws the band's colours instead, and so does a width bar with no cell of its used part drawn), of the figures beside the bar from that threshold up to context.criticalAt in every mode, and of a cache hit share above 100 less bands.criticalAt percent and at most 100 less bands.warnAt percent."
-                },
-                "usageWarning": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of a quota bar or the memory bar from bands.warnAt up to bands.criticalAt when bar.gradient is off (a bar.gradient of use holds it exactly at bands.warnAt, and a gradient bar with a stop whose colour is default or dim draws the band's colours instead, and so does a width bar with no cell of its used part drawn), and of the figures beside the bar from that threshold up to bands.criticalAt in every mode."
-                },
-                "critical": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of a bar at or above its critical threshold (context.criticalAt for the context bar, bands.criticalAt for any other bar) when bar.gradient is off or use, of the last cell of a full bar more than one cell wide under a bar.gradient of width (a bar one cell wide draws its cell in its own colour, and a width bar whose own colour or this one is default or dim, or that has no cell of its used part drawn, draws the band's colours instead), of the figures beside a bar from its critical threshold in every mode, and of a cache hit share of at most 100 less bands.criticalAt percent."
-                },
-                "model": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the model and provider segments."
-                },
-                "label": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of labels and secondary text: row labels, and the route, account, identity and headroom segments."
-                },
-                "empty": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the unused part of a bar."
-                },
-                "project": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the project path segment."
-                },
-                "git": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the version control segment's wrapper text (`git:(` and `)`)."
-                },
-                "gitBranch": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the branch or bookmark and its ahead, behind and dirty markers."
-                },
-                "activity": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the names of the tools, skills and MCP servers the tools, skills and mcp rows draw. Their running markers take colours.warning and their finished markers colours.context."
-                },
-                "agent": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of an agent's type in the agents row."
-                },
-                "custom": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "default",
-                        "dim",
-                        "black",
-                        "red",
-                        "green",
-                        "yellow",
-                        "blue",
-                        "magenta",
-                        "cyan",
-                        "white",
-                        "brightBlack",
-                        "brightRed",
-                        "brightGreen",
-                        "brightYellow",
-                        "brightBlue",
-                        "brightMagenta",
-                        "brightCyan",
-                        "brightWhite"
-                      ]
-                    },
-                    {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^#[0-9a-fA-F]{6}$"
-                    }
-                  ],
-                  "description": "The colour of the custom line."
-                }
-              },
-              "additionalProperties": false
-            },
-            "project": {
-              "type": "object",
-              "properties": {
-                "pathLevels": {
-                  "type": "string",
-                  "enum": [
-                    "1",
-                    "2",
-                    "3",
-                    "full"
-                  ],
-                  "description": "How many trailing directories of the working directory the project segment shows: 1, 2 or 3, or full for the whole absolute path."
-                },
-                "addedDirsLayout": {
-                  "type": "string",
-                  "enum": [
-                    "inline",
-                    "row"
-                  ],
-                  "description": "Where the directories added to the session are drawn: inline, as +name after the project path in the project segment, or row, as an Added dirs line when layout.rows lists addedDirs."
-                }
-              },
-              "additionalProperties": false
-            },
-            "git": {
-              "type": "object",
-              "properties": {
-                "enabled": {
-                  "type": "boolean",
-                  "description": "Whether the vcs segment and the gitFiles row read the working directory's git status."
-                },
-                "showDirty": {
-                  "type": "boolean",
-                  "description": "Whether the branch is followed by * when the working tree has uncommitted changes."
-                },
-                "showAheadBehind": {
-                  "type": "boolean",
-                  "description": "Whether the branch is followed by the commits ahead of (up-arrow) and behind (down-arrow) its upstream."
-                },
-                "showLineDiff": {
-                  "type": "boolean",
-                  "description": "Whether the segment shows the total lines added and removed against HEAD, as [+a -d]."
-                },
-                "branchOverflow": {
-                  "type": "string",
-                  "enum": [
-                    "truncate",
-                    "wrap"
-                  ],
-                  "description": "How the vcs segment sits beside the project segment when they are listed next to each other: truncate keeps them as one unit the client cuts off at the terminal's edge, and wrap lets the line break between them."
-                },
-                "pushWarnAt": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "The count of unpushed commits at which the ahead marker takes colours.warning; 0 turns it off."
-                },
-                "pushCriticalAt": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "The count of unpushed commits at which the ahead marker takes colours.critical; 0 turns it off."
-                }
-              },
-              "additionalProperties": false
-            },
-            "jj": {
-              "type": "object",
-              "properties": {
-                "enabled": {
-                  "type": "boolean",
-                  "description": "Whether the vcs segment reads a Jujutsu repository's status, instead of git's, when the working directory is inside one."
-                },
-                "showDirty": {
-                  "type": "boolean",
-                  "description": "Whether the bookmark or change id is followed by * when the working-copy commit differs from its parent."
-                },
-                "showConflicts": {
-                  "type": "boolean",
-                  "description": "Whether the segment shows !conflict when the working-copy commit has an unresolved conflict."
-                }
-              },
-              "additionalProperties": false
+              "type": "object"
             }
           },
-          "additionalProperties": false
+          "type": "object"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Launch flags as the global configuration and the stored files write them: the provider is a stored name."
     },
-    "models": {
-      "type": "object",
-      "properties": {
-        "pickerLabelSpaces": {
-          "type": "boolean"
-        },
-        "virtual": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string",
-            "minLength": 1
-          },
-          "additionalProperties": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "mode": {
-                    "type": "string",
-                    "enum": [
-                      "ordered",
-                      "most-allowance",
-                      "soonest-reset",
-                      "spread",
-                      "adaptive",
-                      "lowest-latency",
-                      "highest-success",
-                      "cheapest"
-                    ]
-                  },
-                  "members": {
-                    "minItems": 1,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1
-                    }
-                  }
-                },
-                "required": [
-                  "mode",
-                  "members"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "tiers": {
-          "type": "object",
-          "properties": {
-            "fable": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "opus": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "sonnet": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "haiku": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "additionalProperties": false
-        },
-        "prices": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string",
-            "minLength": 1
-          },
-          "additionalProperties": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "input": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "output": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  }
-                },
-                "required": [
-                  "input",
-                  "output"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "hide": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "show": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "same": {
-          "type": "array",
-          "items": {
-            "minItems": 2,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
-          }
-        },
-        "distinct": {
-          "type": "array",
-          "items": {
-            "type": "array",
-            "prefixItems": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "string",
-                "minLength": 1
-              }
-            ],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
-          }
-        },
-        "families": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string",
-            "minLength": 1
-          },
-          "additionalProperties": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "names": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1
-                    }
-                  },
-                  "mode": {
-                    "type": "string",
-                    "enum": [
-                      "ordered",
-                      "most-allowance",
-                      "soonest-reset",
-                      "spread",
-                      "adaptive",
-                      "lowest-latency",
-                      "highest-success",
-                      "cheapest"
-                    ]
-                  },
-                  "context": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  "vision": {
-                    "type": "boolean"
-                  },
-                  "tools": {
-                    "type": "boolean"
-                  },
-                  "thinking": {
-                    "type": "boolean"
-                  }
-                },
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "additionalProperties": false
-    },
-    "path": {
-      "type": "string",
-      "minLength": 1
-    },
-    "configProfile": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 197
-    },
-    "identity": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^(pool:[A-Za-z0-9][A-Za-z0-9._-]*|[A-Za-z0-9][A-Za-z0-9._@-]{0,196})$"
-    },
-    "when": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "newerThan": {
-              "type": "string",
-              "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
-            },
-            "olderThan": {
-              "type": "string",
-              "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
-            },
-            "maxSizeBytes": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            "branch": {
-              "type": "string",
-              "minLength": 1
-            },
-            "env": {
-              "type": "object",
-              "propertyNames": {
-                "type": "string",
-                "minLength": 1
-              },
-              "additionalProperties": {
-                "type": "string"
-              }
-            }
-          },
-          "additionalProperties": false
-        },
-        {
-          "$ref": "#/$defs/__schema0"
-        }
-      ]
-    }
-  },
-  "required": [
-    "path"
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "__schema0": {
+    "IdentitySelector": {
       "oneOf": [
         {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "not"
-            },
-            "operand": {
-              "$ref": "#/$defs/__schema0"
-            }
-          },
-          "required": [
-            "kind",
-            "operand"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "and"
-            },
-            "left": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "right": {
-              "$ref": "#/$defs/__schema0"
-            }
-          },
-          "required": [
-            "kind",
-            "left",
-            "right"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "or"
-            },
-            "left": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "right": {
-              "$ref": "#/$defs/__schema0"
-            }
-          },
-          "required": [
-            "kind",
-            "left",
-            "right"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "allOf"
-            },
-            "operands": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema0"
-              }
-            }
-          },
-          "required": [
-            "kind",
-            "operands"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "anyOf"
-            },
-            "operands": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema0"
-              }
-            }
-          },
-          "required": [
-            "kind",
-            "operands"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "compare"
-            },
-            "op": {
-              "type": "string",
-              "enum": [
-                "gt",
-                "gte",
-                "lt",
-                "lte",
-                "eq",
-                "neq"
-              ]
-            },
-            "left": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "right": {
-              "$ref": "#/$defs/__schema1"
-            }
-          },
-          "required": [
-            "kind",
-            "op",
-            "left",
-            "right"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "textCompare"
-            },
-            "op": {
-              "type": "string",
-              "enum": [
-                "equals",
-                "notEquals",
-                "matches",
-                "notMatches",
-                "portableMatches",
-                "portableNotMatches"
-              ]
-            },
-            "left": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "right": {
-              "$ref": "#/$defs/__schema1"
-            }
-          },
-          "required": [
-            "kind",
-            "op",
-            "left",
-            "right"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "memberOf"
-            },
-            "op": {
-              "type": "string",
-              "enum": [
-                "in",
-                "notIn"
-              ]
-            },
-            "operand": {
-              "$ref": "#/$defs/__schema1"
-            },
-            "candidates": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema1"
-              }
-            }
-          },
-          "required": [
-            "kind",
-            "op",
-            "operand",
-            "candidates"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "exists"
-            },
-            "operand": {
-              "$ref": "#/$defs/__schema1"
-            }
-          },
-          "required": [
-            "kind",
-            "operand"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "some"
-            },
-            "collection": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "item": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "filter": {
-              "$ref": "#/$defs/__schema0"
-            }
-          },
-          "required": [
-            "kind",
-            "collection",
-            "item"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "every"
-            },
-            "collection": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "item": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "filter": {
-              "$ref": "#/$defs/__schema0"
-            }
-          },
-          "required": [
-            "kind",
-            "collection",
-            "item"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "treeReference"
-            },
-            "key": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "kind",
-            "key"
-          ]
+          "type": "string",
+          "pattern": "^(?:pool:[A-Za-z0-9][A-Za-z0-9._-]*|[A-Za-z0-9][A-Za-z0-9._@-]{0,196})$"
         }
-      ]
-    },
-    "__schema1": {
-      "anyOf": [
-        {
-          "oneOf": [
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "numberLiteral"
-                },
-                "value": {
-                  "type": "number"
-                },
-                "unit": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "number"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "value"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "textLiteral"
-                },
-                "value": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "kind",
-                "value"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "booleanLiteral"
-                },
-                "value": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "kind",
-                "value"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "instantLiteral"
-                },
-                "value": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "kind",
-                "value"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "durationLiteral"
-                },
-                "value": {
-                  "type": "number"
-                },
-                "unit": {
-                  "type": "string",
-                  "enum": [
-                    "ms",
-                    "s",
-                    "min",
-                    "h",
-                    "d"
-                  ]
-                }
-              },
-              "required": [
-                "kind",
-                "value",
-                "unit"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "reference"
-                },
-                "key": {
-                  "$ref": "#/$defs/__schema2"
-                },
-                "unit": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "number"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "key"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "arithmetic"
-                },
-                "op": {
-                  "type": "string",
-                  "enum": [
-                    "add",
-                    "subtract",
-                    "multiply",
-                    "divide",
-                    "power",
-                    "modulo"
-                  ]
-                },
-                "left": {
-                  "$ref": "#/$defs/__schema1"
-                },
-                "right": {
-                  "$ref": "#/$defs/__schema1"
-                }
-              },
-              "required": [
-                "kind",
-                "op",
-                "left",
-                "right"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "negate"
-                },
-                "operand": {
-                  "$ref": "#/$defs/__schema1"
-                }
-              },
-              "required": [
-                "kind",
-                "operand"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "call"
-                },
-                "fn": {
-                  "type": "string"
-                },
-                "args": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/__schema1"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "fn",
-                "args"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "lookup"
-                },
-                "table": {
-                  "$ref": "#/$defs/__schema2"
-                },
-                "keys": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/__schema1"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "table",
-                "keys"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "conditional"
-                },
-                "hitPolicy": {
-                  "type": "string",
-                  "enum": [
-                    "first",
-                    "unique"
-                  ]
-                },
-                "cases": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "when": {
-                        "$ref": "#/$defs/__schema0"
-                      },
-                      "then": {
-                        "$ref": "#/$defs/__schema1"
-                      }
-                    },
-                    "required": [
-                      "when",
-                      "then"
-                    ]
-                  }
-                },
-                "fallback": {
-                  "$ref": "#/$defs/__schema1"
-                }
-              },
-              "required": [
-                "kind",
-                "cases",
-                "fallback"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "fold"
-                },
-                "collection": {
-                  "$ref": "#/$defs/__schema2"
-                },
-                "filter": {
-                  "$ref": "#/$defs/__schema0"
-                },
-                "combiner": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "mode": {
-                          "type": "string",
-                          "const": "max"
-                        },
-                        "item": {
-                          "$ref": "#/$defs/__schema1"
-                        }
-                      },
-                      "required": [
-                        "mode",
-                        "item"
-                      ]
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "mode": {
-                          "type": "string",
-                          "const": "min"
-                        },
-                        "item": {
-                          "$ref": "#/$defs/__schema1"
-                        }
-                      },
-                      "required": [
-                        "mode",
-                        "item"
-                      ]
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "mode": {
-                          "type": "string",
-                          "const": "reduce"
-                        },
-                        "initial": {
-                          "$ref": "#/$defs/__schema1"
-                        },
-                        "combine": {
-                          "$ref": "#/$defs/__schema1"
-                        }
-                      },
-                      "required": [
-                        "mode",
-                        "initial",
-                        "combine"
-                      ]
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "kind",
-                "collection",
-                "combiner"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "accumulator"
-                }
-              },
-              "required": [
-                "kind"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "delegate"
-                },
-                "system": {
-                  "type": "string"
-                },
-                "payload": {
-                  "$ref": "#/$defs/__schema2"
-                }
-              },
-              "required": [
-                "kind",
-                "system",
-                "payload"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "treeReference"
-                },
-                "key": {
-                  "$ref": "#/$defs/__schema2"
-                }
-              },
-              "required": [
-                "kind",
-                "key"
-              ]
-            }
-          ]
-        },
-        {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "complexLiteral"
-                },
-                "re": {
-                  "type": "number"
-                },
-                "im": {
-                  "type": "number"
-                },
-                "unit": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "number"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "re",
-                "im"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "complexLiteral"
-                },
-                "magnitude": {
-                  "type": "number"
-                },
-                "phase": {
-                  "type": "number"
-                },
-                "unit": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "number"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "magnitude",
-                "phase"
-              ],
-              "additionalProperties": false
-            }
-          ]
-        }
-      ]
-    },
-    "__schema2": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "number"
-        },
-        {
-          "type": "boolean"
-        },
-        {
-          "type": "null"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema2"
-          }
-        },
-        {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "$ref": "#/$defs/__schema2"
-          }
-        }
-      ]
+      ],
+      "description": "What a directory rule, a project file or the active-identity file may name: a concrete identity, or `pool:` and the name of a pool, which has the identity alphabet less the at sign."
     }
   }
 }

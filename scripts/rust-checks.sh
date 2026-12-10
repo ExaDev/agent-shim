@@ -14,3 +14,4 @@ sh scripts/rust.sh fmt
 sh scripts/rust.sh clippy
 sh scripts/rust.sh test
 sh scripts/rust.sh xtask lint-config
+sh scripts/rust.sh xtask schema --check

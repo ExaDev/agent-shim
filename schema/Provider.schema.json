@@ -3,1104 +3,189 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "oneOf": [
     {
-      "type": "object",
-      "properties": {
-        "$schema": {
-          "type": "string"
-        },
-        "kind": {
-          "type": "string",
-          "const": "http"
-        },
-        "displayName": {
-          "type": "string",
-          "minLength": 1
-        },
-        "baseUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "connectTimeoutMs": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 2147483647
-        },
-        "credential": {
-          "type": "object",
-          "properties": {
-            "sources": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "env": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "env"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "file": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "file"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "command": {
-                        "type": "array",
-                        "prefixItems": [
-                          {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        ],
-                        "items": {
-                          "type": "string"
-                        },
-                        "minItems": 1
-                      },
-                      "interactive": {
-                        "type": "boolean"
-                      },
-                      "timeoutMs": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "command"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "op": {
-                        "type": "string",
-                        "format": "starts_with",
-                        "pattern": "^op:\\/\\/.*"
-                      },
-                      "interactive": {
-                        "type": "boolean"
-                      },
-                      "timeoutMs": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "op"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "keychain": {
-                        "type": "object",
-                        "properties": {
-                          "service": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "account": {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        },
-                        "required": [
-                          "service"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "interactive": {
-                        "type": "boolean"
-                      },
-                      "timeoutMs": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "keychain"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "literal": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "literal"
-                    ],
-                    "additionalProperties": false
-                  }
-                ]
-              }
-            },
-            "target": {
-              "type": "string",
-              "enum": [
-                "bearer",
-                "apiKey"
-              ]
-            },
-            "cache": {
-              "type": "object",
-              "properties": {
-                "ttl": {
-                  "type": "string",
-                  "pattern": "^[1-9]\\d*[smhd]$"
-                },
-                "store": {
-                  "type": "string",
-                  "enum": [
-                    "keychain",
-                    "file"
-                  ]
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "required": [
-            "sources"
-          ],
-          "additionalProperties": false
-        },
-        "env": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string",
-            "minLength": 1
-          },
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "pickerModels": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "model": {
-                "type": "string",
-                "minLength": 1
-              },
-              "tier": {
-                "type": "string",
-                "enum": [
-                  "fable",
-                  "opus",
-                  "sonnet",
-                  "haiku"
-                ]
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1
-              },
-              "description": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "model",
-              "tier"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "catalogue": {
-          "type": "object",
-          "properties": {
-            "tier": {
-              "type": "string",
-              "enum": [
-                "fable",
-                "opus",
-                "sonnet",
-                "haiku"
-              ]
-            },
-            "include": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "exclude": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "url": {
-              "type": "string",
-              "format": "uri"
-            }
-          },
-          "required": [
-            "tier"
-          ],
-          "additionalProperties": false
-        },
-        "routes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "when": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "newerThan": {
-                        "type": "string",
-                        "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
-                      },
-                      "olderThan": {
-                        "type": "string",
-                        "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
-                      },
-                      "maxSizeBytes": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      },
-                      "branch": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "env": {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "additionalProperties": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  {
-                    "$ref": "#/$defs/__schema0"
-                  }
-                ]
-              },
-              "provider": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 197
-              },
-              "model": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "when",
-              "provider"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "serverTools": {
-          "type": "string",
-          "enum": [
-            "forward",
-            "drop"
-          ]
-        },
-        "toolReferences": {
-          "type": "string",
-          "enum": [
-            "forward",
-            "text"
-          ]
-        }
-      },
-      "required": [
-        "displayName",
-        "baseUrl",
-        "credential"
-      ],
-      "additionalProperties": false
+      "$ref": "#/$defs/HttpProvider"
     },
     {
-      "type": "object",
-      "properties": {
-        "$schema": {
-          "type": "string"
-        },
-        "kind": {
-          "type": "string",
-          "const": "codex"
-        },
-        "displayName": {
-          "type": "string",
-          "minLength": 1
-        },
-        "credential": {
-          "type": "object",
-          "properties": {
-            "sources": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "env": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "env"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "file": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "file"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "command": {
-                        "type": "array",
-                        "prefixItems": [
-                          {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        ],
-                        "items": {
-                          "type": "string"
-                        },
-                        "minItems": 1
-                      },
-                      "interactive": {
-                        "type": "boolean"
-                      },
-                      "timeoutMs": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "command"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "op": {
-                        "type": "string",
-                        "format": "starts_with",
-                        "pattern": "^op:\\/\\/.*"
-                      },
-                      "interactive": {
-                        "type": "boolean"
-                      },
-                      "timeoutMs": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "op"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "keychain": {
-                        "type": "object",
-                        "properties": {
-                          "service": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "account": {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        },
-                        "required": [
-                          "service"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "interactive": {
-                        "type": "boolean"
-                      },
-                      "timeoutMs": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "keychain"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "literal": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "literal"
-                    ],
-                    "additionalProperties": false
-                  }
-                ]
-              }
-            },
-            "target": {
-              "type": "string",
-              "enum": [
-                "bearer",
-                "apiKey"
-              ]
-            },
-            "cache": {
-              "type": "object",
-              "properties": {
-                "ttl": {
-                  "type": "string",
-                  "pattern": "^[1-9]\\d*[smhd]$"
-                },
-                "store": {
-                  "type": "string",
-                  "enum": [
-                    "keychain",
-                    "file"
-                  ]
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "required": [
-            "sources"
-          ],
-          "additionalProperties": false
-        },
-        "env": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string",
-            "minLength": 1
-          },
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "pickerModels": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "model": {
-                "type": "string",
-                "minLength": 1
-              },
-              "tier": {
-                "type": "string",
-                "enum": [
-                  "fable",
-                  "opus",
-                  "sonnet",
-                  "haiku"
-                ]
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1
-              },
-              "description": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "model",
-              "tier"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "codex": {
-          "type": "object",
-          "properties": {
-            "defaultModel": {
-              "type": "string",
-              "minLength": 1
-            },
-            "models": {
-              "type": "object",
-              "properties": {
-                "fable": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "opus": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "sonnet": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "haiku": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "additionalProperties": false
-            },
-            "effort": {
-              "type": "string",
-              "enum": [
-                "none",
-                "low",
-                "medium",
-                "high"
-              ]
-            },
-            "login": {
-              "type": "string",
-              "enum": [
-                "codex-cli",
-                "chatgpt-sign-in"
-              ]
-            }
-          },
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "kind",
-        "displayName",
-        "credential"
-      ],
-      "additionalProperties": false
+      "$ref": "#/$defs/CodexProvider"
     },
     {
-      "type": "object",
-      "properties": {
-        "$schema": {
-          "type": "string"
-        },
-        "kind": {
-          "type": "string",
-          "const": "antigravity"
-        },
-        "displayName": {
-          "type": "string",
-          "minLength": 1
-        },
-        "credential": {
-          "type": "object",
-          "properties": {
-            "sources": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "env": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "env"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "file": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "file"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "command": {
-                        "type": "array",
-                        "prefixItems": [
-                          {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        ],
-                        "items": {
-                          "type": "string"
-                        },
-                        "minItems": 1
-                      },
-                      "interactive": {
-                        "type": "boolean"
-                      },
-                      "timeoutMs": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "command"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "op": {
-                        "type": "string",
-                        "format": "starts_with",
-                        "pattern": "^op:\\/\\/.*"
-                      },
-                      "interactive": {
-                        "type": "boolean"
-                      },
-                      "timeoutMs": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "op"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "keychain": {
-                        "type": "object",
-                        "properties": {
-                          "service": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "account": {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        },
-                        "required": [
-                          "service"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "interactive": {
-                        "type": "boolean"
-                      },
-                      "timeoutMs": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "keychain"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "literal": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "required": [
-                      "literal"
-                    ],
-                    "additionalProperties": false
-                  }
-                ]
-              }
-            },
-            "target": {
-              "type": "string",
-              "enum": [
-                "bearer",
-                "apiKey"
-              ]
-            },
-            "cache": {
-              "type": "object",
-              "properties": {
-                "ttl": {
-                  "type": "string",
-                  "pattern": "^[1-9]\\d*[smhd]$"
-                },
-                "store": {
-                  "type": "string",
-                  "enum": [
-                    "keychain",
-                    "file"
-                  ]
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "required": [
-            "sources"
-          ],
-          "additionalProperties": false
-        },
-        "env": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string",
-            "minLength": 1
-          },
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "pickerModels": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "model": {
-                "type": "string",
-                "minLength": 1
-              },
-              "tier": {
-                "type": "string",
-                "enum": [
-                  "fable",
-                  "opus",
-                  "sonnet",
-                  "haiku"
-                ]
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1
-              },
-              "description": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "model",
-              "tier"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "antigravity": {
-          "type": "object",
-          "properties": {
-            "mode": {
-              "type": "string",
-              "enum": [
-                "cloud",
-                "local"
-              ]
-            },
-            "defaultModel": {
-              "type": "string",
-              "minLength": 1
-            },
-            "models": {
-              "type": "object",
-              "propertyNames": {
-                "type": "string",
-                "minLength": 1
-              },
-              "additionalProperties": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  {
-                    "minItems": 1,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1
-                    }
-                  }
-                ]
-              }
-            },
-            "degradeDownTiers": {
-              "type": "boolean"
-            },
-            "effort": {
-              "type": "string",
-              "enum": [
-                "none",
-                "low",
-                "medium",
-                "high",
-                "xhigh",
-                "max"
-              ]
-            },
-            "cloud": {
-              "type": "object",
-              "properties": {
-                "endpoint": {
-                  "type": "string",
-                  "format": "uri"
-                },
-                "projectId": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "location": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "additionalProperties": false
-            },
-            "local": {
-              "type": "object",
-              "properties": {
-                "command": {
-                  "minItems": 1,
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "socketPath": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "kind",
-        "displayName",
-        "credential"
-      ],
-      "additionalProperties": false
+      "$ref": "#/$defs/AntigravityProvider"
     },
     {
-      "type": "object",
-      "properties": {
-        "$schema": {
-          "type": "string"
-        },
-        "kind": {
-          "type": "string",
-          "const": "router"
-        },
-        "displayName": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "required": [
-        "kind",
-        "displayName"
-      ],
-      "additionalProperties": false
+      "$ref": "#/$defs/RouterProvider"
     }
   ],
+  "description": "A provider: the shape its `kind` names, an http provider when it names none. A document is read as the one shape its `kind` names, and not as the union of them, so a refusal names the field that is wrong and not the document.",
   "$defs": {
-    "__schema0": {
+    "When": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/WhenObject"
+        },
+        {
+          "$ref": "#/$defs/PredicateNode"
+        }
+      ],
+      "description": "A condition: the object form, or a trilean predicate tree."
+    },
+    "WhenObject": {
+      "type": "object",
+      "properties": {
+        "newerThan": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
+        },
+        "olderThan": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$"
+        },
+        "maxSizeBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "The object form of a condition: every field present must hold."
+    },
+    "PredicateNode": {
       "oneOf": [
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "not"
             },
             "operand": {
-              "$ref": "#/$defs/__schema0"
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The predicate negated."
             }
           },
           "required": [
             "kind",
             "operand"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "Negation."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "and"
             },
             "left": {
-              "$ref": "#/$defs/__schema0"
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The left predicate."
             },
             "right": {
-              "$ref": "#/$defs/__schema0"
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The right predicate."
             }
           },
           "required": [
             "kind",
             "left",
             "right"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "Conjunction of two predicates."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "or"
             },
             "left": {
-              "$ref": "#/$defs/__schema0"
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The left predicate."
             },
             "right": {
-              "$ref": "#/$defs/__schema0"
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The right predicate."
             }
           },
           "required": [
             "kind",
             "left",
             "right"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "Disjunction of two predicates."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "allOf"
             },
             "operands": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema0"
-              }
+                "$ref": "#/$defs/PredicateNode"
+              },
+              "description": "The predicates."
             }
           },
           "required": [
             "kind",
             "operands"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "Conjunction of any number of predicates."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "anyOf"
             },
             "operands": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema0"
-              }
+                "$ref": "#/$defs/PredicateNode"
+              },
+              "description": "The predicates."
             }
           },
           "required": [
             "kind",
             "operands"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "Disjunction of any number of predicates."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "compare"
             },
             "op": {
-              "type": "string",
-              "enum": [
-                "gt",
-                "gte",
-                "lt",
-                "lte",
-                "eq",
-                "neq"
-              ]
+              "$ref": "#/$defs/ComparisonOperator",
+              "description": "The comparison."
             },
             "left": {
-              "$ref": "#/$defs/__schema1"
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The left expression."
             },
             "right": {
-              "$ref": "#/$defs/__schema1"
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The right expression."
             }
           },
           "required": [
@@ -1108,31 +193,27 @@
             "op",
             "left",
             "right"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "A comparison of two expressions."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "textCompare"
             },
             "op": {
-              "type": "string",
-              "enum": [
-                "equals",
-                "notEquals",
-                "matches",
-                "notMatches",
-                "portableMatches",
-                "portableNotMatches"
-              ]
+              "$ref": "#/$defs/TextComparisonOperator",
+              "description": "The comparison."
             },
             "left": {
-              "$ref": "#/$defs/__schema1"
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The left expression."
             },
             "right": {
-              "$ref": "#/$defs/__schema1"
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The right expression."
             }
           },
           "required": [
@@ -1140,30 +221,30 @@
             "op",
             "left",
             "right"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "A comparison of two texts."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "memberOf"
             },
             "op": {
-              "type": "string",
-              "enum": [
-                "in",
-                "notIn"
-              ]
+              "$ref": "#/$defs/MembershipOperator",
+              "description": "Whether the operand must be in the list or out of it."
             },
             "operand": {
-              "$ref": "#/$defs/__schema1"
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression looked for."
             },
             "candidates": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema1"
-              }
+                "$ref": "#/$defs/ExpressionNode"
+              },
+              "description": "The expressions looked in."
             }
           },
           "required": [
@@ -1171,547 +252,480 @@
             "op",
             "operand",
             "candidates"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "Whether an expression equals one of a list of expressions."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "exists"
             },
             "operand": {
-              "$ref": "#/$defs/__schema1"
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression."
             }
           },
           "required": [
             "kind",
             "operand"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "Whether an expression can be resolved to a value at all."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "some"
             },
             "collection": {
-              "$ref": "#/$defs/__schema2"
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque reference to the collection."
             },
             "item": {
-              "$ref": "#/$defs/__schema0"
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The predicate each item is tested against."
             },
             "filter": {
-              "$ref": "#/$defs/__schema0"
+              "$ref": "#/$defs/PredicateNode",
+              "description": "Which items take part, when not all."
             }
           },
           "required": [
             "kind",
             "collection",
             "item"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "Whether some item of a collection satisfies a predicate."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "every"
             },
             "collection": {
-              "$ref": "#/$defs/__schema2"
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque reference to the collection."
             },
             "item": {
-              "$ref": "#/$defs/__schema0"
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The predicate each item is tested against."
             },
             "filter": {
-              "$ref": "#/$defs/__schema0"
+              "$ref": "#/$defs/PredicateNode",
+              "description": "Which items take part, when not all."
             }
           },
           "required": [
             "kind",
             "collection",
             "item"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "Whether every item of a collection satisfies a predicate."
         },
         {
           "type": "object",
           "properties": {
             "kind": {
-              "type": "string",
               "const": "treeReference"
             },
             "key": {
-              "$ref": "#/$defs/__schema2"
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque key of the tree."
             }
           },
           "required": [
             "kind",
             "key"
-          ]
+          ],
+          "additionalProperties": false,
+          "description": "A reference to a predicate tree held elsewhere, which the evaluator resolves and validates."
         }
-      ]
+      ],
+      "description": "A node of the predicate tree: an expression that evaluates to true, false or indeterminate."
     },
-    "__schema1": {
-      "anyOf": [
+    "ComparisonOperator": {
+      "enum": [
+        "gt",
+        "gte",
+        "lt",
+        "lte",
+        "eq",
+        "neq"
+      ],
+      "description": "How two numbers, durations or instants are compared."
+    },
+    "ExpressionNode": {
+      "oneOf": [
         {
-          "oneOf": [
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "numberLiteral"
-                },
-                "value": {
-                  "type": "number"
-                },
-                "unit": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "number"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "value"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "textLiteral"
-                },
-                "value": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "kind",
-                "value"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "booleanLiteral"
-                },
-                "value": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "kind",
-                "value"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "instantLiteral"
-                },
-                "value": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "kind",
-                "value"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "durationLiteral"
-                },
-                "value": {
-                  "type": "number"
-                },
-                "unit": {
-                  "type": "string",
-                  "enum": [
-                    "ms",
-                    "s",
-                    "min",
-                    "h",
-                    "d"
-                  ]
-                }
-              },
-              "required": [
-                "kind",
-                "value",
-                "unit"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "reference"
-                },
-                "key": {
-                  "$ref": "#/$defs/__schema2"
-                },
-                "unit": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "number"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "key"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "arithmetic"
-                },
-                "op": {
-                  "type": "string",
-                  "enum": [
-                    "add",
-                    "subtract",
-                    "multiply",
-                    "divide",
-                    "power",
-                    "modulo"
-                  ]
-                },
-                "left": {
-                  "$ref": "#/$defs/__schema1"
-                },
-                "right": {
-                  "$ref": "#/$defs/__schema1"
-                }
-              },
-              "required": [
-                "kind",
-                "op",
-                "left",
-                "right"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "negate"
-                },
-                "operand": {
-                  "$ref": "#/$defs/__schema1"
-                }
-              },
-              "required": [
-                "kind",
-                "operand"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "call"
-                },
-                "fn": {
-                  "type": "string"
-                },
-                "args": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/__schema1"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "fn",
-                "args"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "lookup"
-                },
-                "table": {
-                  "$ref": "#/$defs/__schema2"
-                },
-                "keys": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/__schema1"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "table",
-                "keys"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "conditional"
-                },
-                "hitPolicy": {
-                  "type": "string",
-                  "enum": [
-                    "first",
-                    "unique"
-                  ]
-                },
-                "cases": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "when": {
-                        "$ref": "#/$defs/__schema0"
-                      },
-                      "then": {
-                        "$ref": "#/$defs/__schema1"
-                      }
-                    },
-                    "required": [
-                      "when",
-                      "then"
-                    ]
-                  }
-                },
-                "fallback": {
-                  "$ref": "#/$defs/__schema1"
-                }
-              },
-              "required": [
-                "kind",
-                "cases",
-                "fallback"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "fold"
-                },
-                "collection": {
-                  "$ref": "#/$defs/__schema2"
-                },
-                "filter": {
-                  "$ref": "#/$defs/__schema0"
-                },
-                "combiner": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "mode": {
-                          "type": "string",
-                          "const": "max"
-                        },
-                        "item": {
-                          "$ref": "#/$defs/__schema1"
-                        }
-                      },
-                      "required": [
-                        "mode",
-                        "item"
-                      ]
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "mode": {
-                          "type": "string",
-                          "const": "min"
-                        },
-                        "item": {
-                          "$ref": "#/$defs/__schema1"
-                        }
-                      },
-                      "required": [
-                        "mode",
-                        "item"
-                      ]
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "mode": {
-                          "type": "string",
-                          "const": "reduce"
-                        },
-                        "initial": {
-                          "$ref": "#/$defs/__schema1"
-                        },
-                        "combine": {
-                          "$ref": "#/$defs/__schema1"
-                        }
-                      },
-                      "required": [
-                        "mode",
-                        "initial",
-                        "combine"
-                      ]
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "kind",
-                "collection",
-                "combiner"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "accumulator"
-                }
-              },
-              "required": [
-                "kind"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "delegate"
-                },
-                "system": {
-                  "type": "string"
-                },
-                "payload": {
-                  "$ref": "#/$defs/__schema2"
-                }
-              },
-              "required": [
-                "kind",
-                "system",
-                "payload"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "treeReference"
-                },
-                "key": {
-                  "$ref": "#/$defs/__schema2"
-                }
-              },
-              "required": [
-                "kind",
-                "key"
-              ]
-            }
-          ]
+          "$ref": "#/$defs/CoreExpressionNode",
+          "description": "Every node but a complex literal."
         },
         {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "complexLiteral"
-                },
-                "re": {
-                  "type": "number"
-                },
-                "im": {
-                  "type": "number"
-                },
-                "unit": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "number"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "re",
-                "im"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "complexLiteral"
-                },
-                "magnitude": {
-                  "type": "number"
-                },
-                "phase": {
-                  "type": "number"
-                },
-                "unit": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "number"
-                  }
-                }
-              },
-              "required": [
-                "kind",
-                "magnitude",
-                "phase"
-              ],
-              "additionalProperties": false
-            }
-          ]
+          "$ref": "#/$defs/ComplexLiteralNode",
+          "description": "A complex number in rectangular or polar form."
         }
-      ]
+      ],
+      "description": "A node of the expression tree: an expression that evaluates to a value or to an indeterminate result."
     },
-    "__schema2": {
-      "anyOf": [
+    "CoreExpressionNode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "numberLiteral"
+            },
+            "value": {
+              "type": "number",
+              "description": "The number."
+            },
+            "unit": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              },
+              "description": "The unit, when it has one."
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false,
+          "description": "A number, with its unit."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "textLiteral"
+            },
+            "value": {
+              "type": "string",
+              "description": "The text."
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false,
+          "description": "A text."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "booleanLiteral"
+            },
+            "value": {
+              "type": "boolean",
+              "description": "Whether it is true."
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false,
+          "description": "A truth value."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "instantLiteral"
+            },
+            "value": {
+              "type": "string",
+              "description": "An ISO-8601 timestamp."
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false,
+          "description": "A point in time."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "durationLiteral"
+            },
+            "value": {
+              "type": "number",
+              "description": "The number of `unit`s."
+            },
+            "unit": {
+              "$ref": "#/$defs/DurationUnit",
+              "description": "What the number counts."
+            }
+          },
+          "required": [
+            "kind",
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "A length of time."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "reference"
+            },
+            "key": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque key."
+            },
+            "unit": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              },
+              "description": "The unit the resolved number is read in, when it is a bare number."
+            }
+          },
+          "required": [
+            "kind",
+            "key"
+          ],
+          "additionalProperties": false,
+          "description": "A value the resolvers supply for an opaque key."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "arithmetic"
+            },
+            "op": {
+              "$ref": "#/$defs/ArithmeticOperator",
+              "description": "The operation."
+            },
+            "left": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The left expression."
+            },
+            "right": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The right expression."
+            }
+          },
+          "required": [
+            "kind",
+            "op",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false,
+          "description": "A binary arithmetic operation."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "negate"
+            },
+            "operand": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression negated."
+            }
+          },
+          "required": [
+            "kind",
+            "operand"
+          ],
+          "additionalProperties": false,
+          "description": "Arithmetic negation."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "call"
+            },
+            "fn": {
+              "type": "string",
+              "description": "The function's name."
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ExpressionNode"
+              },
+              "description": "The arguments."
+            }
+          },
+          "required": [
+            "kind",
+            "fn",
+            "args"
+          ],
+          "additionalProperties": false,
+          "description": "A call of a named function."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "lookup"
+            },
+            "table": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque identifier of the table."
+            },
+            "keys": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ExpressionNode"
+              },
+              "description": "The keys."
+            }
+          },
+          "required": [
+            "kind",
+            "table",
+            "keys"
+          ],
+          "additionalProperties": false,
+          "description": "A lookup in a table by computed keys."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "conditional"
+            },
+            "hitPolicy": {
+              "$ref": "#/$defs/HitPolicy",
+              "description": "What happens when more than one case holds. Absent means `\"first\"`."
+            },
+            "cases": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ConditionalCase"
+              },
+              "description": "The cases, in order."
+            },
+            "fallback": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "What the conditional evaluates to when no case holds."
+            }
+          },
+          "required": [
+            "kind",
+            "cases",
+            "fallback"
+          ],
+          "additionalProperties": false,
+          "description": "The first (or only) case that holds, or a fallback."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "fold"
+            },
+            "collection": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque reference to the collection."
+            },
+            "filter": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "Which items take part, when not all."
+            },
+            "combiner": {
+              "$ref": "#/$defs/FoldCombiner",
+              "description": "How the items are combined."
+            }
+          },
+          "required": [
+            "kind",
+            "collection",
+            "combiner"
+          ],
+          "additionalProperties": false,
+          "description": "A fold of a collection to one value."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "accumulator"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "The running value of the innermost enclosing `reduce` fold."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "delegate"
+            },
+            "system": {
+              "type": "string",
+              "description": "The system the payload is for."
+            },
+            "payload": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque payload."
+            }
+          },
+          "required": [
+            "kind",
+            "system",
+            "payload"
+          ],
+          "additionalProperties": false,
+          "description": "A value a delegate system supplies."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "treeReference"
+            },
+            "key": {
+              "$ref": "#/$defs/JsonValue",
+              "description": "The opaque key of the tree."
+            }
+          },
+          "required": [
+            "kind",
+            "key"
+          ],
+          "additionalProperties": false,
+          "description": "A reference to an expression tree held elsewhere, which the evaluator resolves and validates."
+        }
+      ],
+      "description": "Every expression node except a complex literal, whose two forms share one kind."
+    },
+    "DurationUnit": {
+      "enum": [
+        "ms",
+        "s",
+        "min",
+        "h",
+        "d"
+      ],
+      "description": "The unit of a duration."
+    },
+    "JsonValue": {
+      "oneOf": [
         {
           "type": "string"
         },
@@ -1727,19 +741,894 @@
         {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema2"
+            "$ref": "#/$defs/JsonValue"
           }
         },
         {
           "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
           "additionalProperties": {
-            "$ref": "#/$defs/__schema2"
+            "$ref": "#/$defs/JsonValue"
           }
         }
-      ]
+      ],
+      "description": "A JSON value that this package does not interpret."
+    },
+    "ArithmeticOperator": {
+      "enum": [
+        "add",
+        "subtract",
+        "multiply",
+        "divide",
+        "power",
+        "modulo"
+      ],
+      "description": "A binary arithmetic operation."
+    },
+    "HitPolicy": {
+      "enum": [
+        "first",
+        "unique"
+      ],
+      "description": "What a conditional expression does when more than one case holds."
+    },
+    "ConditionalCase": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/PredicateNode",
+          "description": "The case applies when this holds."
+        },
+        "then": {
+          "$ref": "#/$defs/ExpressionNode",
+          "description": "What the conditional evaluates to when the case applies."
+        }
+      },
+      "required": [
+        "when",
+        "then"
+      ],
+      "additionalProperties": false,
+      "description": "One case of a conditional expression."
+    },
+    "FoldCombiner": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "max"
+            },
+            "item": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression evaluated for each item."
+            }
+          },
+          "required": [
+            "mode",
+            "item"
+          ],
+          "additionalProperties": false,
+          "description": "The greatest value of an expression over the items."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "min"
+            },
+            "item": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression evaluated for each item."
+            }
+          },
+          "required": [
+            "mode",
+            "item"
+          ],
+          "additionalProperties": false,
+          "description": "The least value of an expression over the items."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "reduce"
+            },
+            "initial": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The value before any item."
+            },
+            "combine": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression that combines the accumulator with an item."
+            }
+          },
+          "required": [
+            "mode",
+            "initial",
+            "combine"
+          ],
+          "additionalProperties": false,
+          "description": "A running value: the initial expression, then the combining expression for each item."
+        }
+      ],
+      "description": "How a fold combines the items of a collection."
+    },
+    "ComplexLiteralNode": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ComplexRectangularLiteralNode",
+          "description": "The real and imaginary parts."
+        },
+        {
+          "$ref": "#/$defs/ComplexPolarLiteralNode",
+          "description": "The magnitude and the phase."
+        }
+      ],
+      "description": "A complex number in either of the two forms real data arrives in. The two forms share the one kind, and are told apart by their fields: a document that mixes them, or that has a field of neither, is refused."
+    },
+    "ComplexRectangularLiteralNode": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "complexLiteral",
+          "description": "The node kind."
+        },
+        "re": {
+          "type": "number",
+          "description": "The real part."
+        },
+        "im": {
+          "type": "number",
+          "description": "The imaginary part."
+        },
+        "unit": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "The unit, when it has one."
+        }
+      },
+      "required": [
+        "kind",
+        "re",
+        "im"
+      ],
+      "additionalProperties": false,
+      "description": "A complex number written as its real and imaginary parts."
+    },
+    "ComplexPolarLiteralNode": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "complexLiteral",
+          "description": "The node kind."
+        },
+        "magnitude": {
+          "type": "number",
+          "description": "The magnitude."
+        },
+        "phase": {
+          "type": "number",
+          "description": "The phase, in radians."
+        },
+        "unit": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "The unit, when it has one."
+        }
+      },
+      "required": [
+        "kind",
+        "magnitude",
+        "phase"
+      ],
+      "additionalProperties": false,
+      "description": "A complex number written as a magnitude and a phase in radians."
+    },
+    "TextComparisonOperator": {
+      "enum": [
+        "equals",
+        "notEquals",
+        "matches",
+        "notMatches",
+        "portableMatches",
+        "portableNotMatches"
+      ],
+      "description": "How two texts are compared."
+    },
+    "MembershipOperator": {
+      "enum": [
+        "in",
+        "notIn"
+      ],
+      "description": "Whether a value is among the candidates."
+    },
+    "NonEmptyText": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "description": "A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field."
+    },
+    "StoredName": {
+      "oneOf": [
+        {
+          "type": "string",
+          "maxLength": 197,
+          "pattern": "^(?:[^./\\\\\u0000][^/\\\\\u0000]*|\\.[^./\\\\\u0000][^/\\\\\u0000]*|\\.\\.[^/\\\\\u0000]+)$"
+        }
+      ],
+      "description": "A name in the person's own configuration, which may be one stored under an older rule but must stay inside its directory: not `.` or `..`, no path separator or NUL, at most as many bytes as the longest a name may be."
+    },
+    "CredentialSource": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CredentialEnv"
+        },
+        {
+          "$ref": "#/$defs/CredentialFile"
+        },
+        {
+          "$ref": "#/$defs/CredentialCommand"
+        },
+        {
+          "$ref": "#/$defs/CredentialOp"
+        },
+        {
+          "$ref": "#/$defs/CredentialKeychain"
+        },
+        {
+          "$ref": "#/$defs/CredentialLiteral"
+        }
+      ],
+      "description": "The sources of a credential block repeat the command options (`interactive`, `timeoutMs`) on each type that runs a command, since a shape has no inheritance. Where the credential comes from, tried in the order a block lists them: the first that yields a token wins."
+    },
+    "CredentialEnv": {
+      "type": "object",
+      "properties": {
+        "env": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "env"
+      ],
+      "additionalProperties": false,
+      "description": "A token read from an environment variable."
+    },
+    "CredentialFile": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^(?:~/|/)(?:.|[\n\r  ])*$"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false,
+      "description": "A token read from a file: an absolute path, or one under the home directory."
+    },
+    "CredentialCommand": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/NonEmptyText"
+            }
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "interactive": {
+          "type": "boolean"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "additionalProperties": false,
+      "description": "A token a command prints: the program first, which is named, then its arguments, which may be empty."
+    },
+    "CredentialOp": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "pattern": "^op://(?:.|[\n\r  ])*$"
+        },
+        "interactive": {
+          "type": "boolean"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "additionalProperties": false,
+      "description": "A token read from a 1Password reference."
+    },
+    "CredentialKeychain": {
+      "type": "object",
+      "properties": {
+        "keychain": {
+          "$ref": "#/$defs/KeychainItem"
+        },
+        "interactive": {
+          "type": "boolean"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "keychain"
+      ],
+      "additionalProperties": false,
+      "description": "A token read from the keychain."
+    },
+    "KeychainItem": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "minLength": 1
+        },
+        "account": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "service"
+      ],
+      "additionalProperties": false,
+      "description": "An item of the macOS keychain."
+    },
+    "CredentialLiteral": {
+      "type": "object",
+      "properties": {
+        "literal": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "literal"
+      ],
+      "additionalProperties": false,
+      "description": "A token written into the file itself, for a local proxy that needs none."
+    },
+    "CredentialCache": {
+      "type": "object",
+      "properties": {
+        "ttl": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*[smhd]$"
+        },
+        "store": {
+          "$ref": "#/$defs/CacheStore"
+        }
+      },
+      "additionalProperties": false,
+      "description": "How long a token is kept before the sources are asked again."
+    },
+    "CacheStore": {
+      "enum": [
+        "keychain",
+        "file"
+      ],
+      "description": "Where a cached token is kept."
+    },
+    "HttpProvider": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/HttpKind"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseUrl": {
+          "type": "string"
+        },
+        "connectTimeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "credential": {
+          "$ref": "#/$defs/ProviderCredential"
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          }
+        },
+        "pickerModels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PickerModel"
+          }
+        },
+        "catalogue": {
+          "$ref": "#/$defs/Catalogue"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProviderRoute"
+          }
+        },
+        "serverTools": {
+          "$ref": "#/$defs/ServerTools"
+        },
+        "toolReferences": {
+          "$ref": "#/$defs/ToolReferences"
+        }
+      },
+      "required": [
+        "displayName",
+        "baseUrl",
+        "credential"
+      ],
+      "additionalProperties": false,
+      "description": "A provider that speaks the messages protocol over HTTP: the kind a provider is when it names none. Its base URL, and that the environment names no reserved variable and no model that does not exist, are checked after the shape."
+    },
+    "HttpKind": {
+      "enum": [
+        "http"
+      ],
+      "description": "The only value of an http provider's `kind`."
+    },
+    "ProviderCredential": {
+      "type": "object",
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CredentialSource"
+          },
+          "minItems": 1
+        },
+        "target": {
+          "$ref": "#/$defs/ProviderTarget"
+        },
+        "cache": {
+          "$ref": "#/$defs/CredentialCache"
+        }
+      },
+      "required": [
+        "sources"
+      ],
+      "additionalProperties": false,
+      "description": "A provider's credential block."
+    },
+    "ProviderTarget": {
+      "enum": [
+        "bearer",
+        "apiKey"
+      ],
+      "description": "What the credential is sent as, for a provider."
+    },
+    "PickerModel": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "$ref": "#/$defs/ClaudeTier"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "model",
+        "tier"
+      ],
+      "additionalProperties": false,
+      "description": "A model a provider offers in the picker. That no model is listed twice is checked after the shape."
+    },
+    "ClaudeTier": {
+      "enum": [
+        "fable",
+        "opus",
+        "sonnet",
+        "haiku"
+      ],
+      "description": "The tiers a provider's models are filed under."
+    },
+    "Catalogue": {
+      "type": "object",
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/ClaudeTier"
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          },
+          "minItems": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          },
+          "minItems": 1
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tier"
+      ],
+      "additionalProperties": false,
+      "description": "A source the model list is fetched from. The URL is parsed by the host after the shape."
+    },
+    "ProviderRoute": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/When"
+        },
+        "provider": {
+          "$ref": "#/$defs/StoredName"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "when",
+        "provider"
+      ],
+      "additionalProperties": false,
+      "description": "A rule that sends a request to another provider when a condition holds."
+    },
+    "ServerTools": {
+      "enum": [
+        "forward",
+        "drop"
+      ],
+      "description": "What happens to the server's own tools."
+    },
+    "ToolReferences": {
+      "enum": [
+        "forward",
+        "text"
+      ],
+      "description": "What happens to tool references."
+    },
+    "CodexProvider": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/CodexKind"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "credential": {
+          "$ref": "#/$defs/ProviderCredential"
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          }
+        },
+        "pickerModels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PickerModel"
+          }
+        },
+        "codex": {
+          "$ref": "#/$defs/CodexConfig"
+        }
+      },
+      "required": [
+        "kind",
+        "displayName",
+        "credential"
+      ],
+      "additionalProperties": false,
+      "description": "A provider that runs on the codex CLI."
+    },
+    "CodexKind": {
+      "enum": [
+        "codex"
+      ],
+      "description": "The only value of a codex provider's `kind`."
+    },
+    "CodexConfig": {
+      "type": "object",
+      "properties": {
+        "defaultModel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "models": {
+          "$ref": "#/$defs/CodexModels"
+        },
+        "effort": {
+          "$ref": "#/$defs/CodexEffort"
+        },
+        "login": {
+          "$ref": "#/$defs/CodexLogin"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A codex provider's own settings."
+    },
+    "CodexModels": {
+      "type": "object",
+      "properties": {
+        "fable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "opus": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sonnet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "haiku": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "description": "The codex model each tier uses."
+    },
+    "CodexEffort": {
+      "enum": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "How hard a codex model thinks."
+    },
+    "CodexLogin": {
+      "enum": [
+        "codex-cli",
+        "chatgpt-sign-in"
+      ],
+      "description": "How a codex provider signs in."
+    },
+    "AntigravityProvider": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/AntigravityKind"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "credential": {
+          "$ref": "#/$defs/ProviderCredential"
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          }
+        },
+        "pickerModels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PickerModel"
+          }
+        },
+        "antigravity": {
+          "$ref": "#/$defs/AntigravityConfig"
+        }
+      },
+      "required": [
+        "kind",
+        "displayName",
+        "credential"
+      ],
+      "additionalProperties": false,
+      "description": "A provider that runs on antigravity."
+    },
+    "AntigravityKind": {
+      "enum": [
+        "antigravity"
+      ],
+      "description": "The only value of an antigravity provider's `kind`."
+    },
+    "AntigravityConfig": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/AntigravityMode"
+        },
+        "defaultModel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "models": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/AntigravityModelTarget"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          }
+        },
+        "degradeDownTiers": {
+          "type": "boolean"
+        },
+        "effort": {
+          "$ref": "#/$defs/AntigravityEffort"
+        },
+        "cloud": {
+          "$ref": "#/$defs/AntigravityCloud"
+        },
+        "local": {
+          "$ref": "#/$defs/AntigravityLocal"
+        }
+      },
+      "additionalProperties": false,
+      "description": "An antigravity provider's own settings."
+    },
+    "AntigravityMode": {
+      "enum": [
+        "cloud",
+        "local"
+      ],
+      "description": "Where an antigravity provider runs."
+    },
+    "AntigravityModelTarget": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NonEmptyText"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          },
+          "minItems": 1
+        }
+      ],
+      "description": "The model, or the models tried in order, a tier maps to."
+    },
+    "AntigravityEffort": {
+      "enum": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "description": "How hard an antigravity model thinks."
+    },
+    "AntigravityCloud": {
+      "type": "object",
+      "properties": {
+        "endpoint": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "description": "An antigravity provider's cloud settings. The endpoint is parsed by the host after the shape."
+    },
+    "AntigravityLocal": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyText"
+          },
+          "minItems": 1
+        },
+        "socketPath": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "description": "An antigravity provider's local settings."
+    },
+    "RouterProvider": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/RouterKind"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "displayName"
+      ],
+      "additionalProperties": false,
+      "description": "A provider that only routes to others."
+    },
+    "RouterKind": {
+      "enum": [
+        "router"
+      ],
+      "description": "The only value of a router's `kind`."
     }
   }
 }
