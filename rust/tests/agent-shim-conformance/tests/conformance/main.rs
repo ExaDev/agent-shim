@@ -1726,65 +1726,6 @@ let policy =
         "selectMember" | "candidateOf" | "observationOf" | "blendedPricePerMTok" => {
             agent_shim_core::selection_wire::call(name, args)
         }
-        "familyKeyOf" => Some(json!(agent_shim_core::families::family_key_of(
-            args.first()?.as_str()?
-        ))),
-        "buildFamilies" => {
-            let (refs, assertions, settings) = family_inputs(args.first()?, args.get(1)?)?;
-            Some(Value::Array(
-                agent_shim_core::families::build_families(&refs, &assertions, &settings)
-                    .iter()
-                    .map(agent_shim_core::families::Family::to_json)
-                    .collect(),
-            ))
-        }
-        "familyRefsNamed" => {
-            let (refs, assertions, settings) = family_inputs(args.first()?, args.get(1)?)?;
-            let families = agent_shim_core::families::build_families(&refs, &assertions, &settings);
-            Some(
-                agent_shim_core::families::family_named(&families, args.get(2)?.as_str()?)
-                    .map_or(Value::Null, |family| json!(family.refs)),
-            )
-        }
-        "sharedFamilyKeys" => {
-            let (refs, assertions, settings) = family_inputs(args.first()?, args.get(1)?)?;
-            let families = agent_shim_core::families::build_families(&refs, &assertions, &settings);
-            Some(json!(
-                agent_shim_core::families::shared_families(&families)
-                    .iter()
-                    .map(|family| family.key.clone())
-                    .collect::<Vec<_>>()
-            ))
-        }
-        "expandFamilyMembers" => {
-            let (refs, assertions, settings) = family_inputs(args.get(1)?, args.get(2)?)?;
-            let families = agent_shim_core::families::build_families(&refs, &assertions, &settings);
-            let members: Vec<String> = string_list(args.first()?)?;
-            Some(json!(agent_shim_core::families::expand_family_members(
-                &members, &families
-            )))
-        }
-        "familyKeyOfRef" => {
-            let (refs, assertions, settings) = family_inputs(args.first()?, args.get(1)?)?;
-            let families = agent_shim_core::families::build_families(&refs, &assertions, &settings);
-            Some(
-                agent_shim_core::families::family_of_ref(&families, args.get(2)?.as_str()?)
-                    .map_or(Value::Null, |family| json!(family.key)),
-            )
-        }
-        "familyCapabilities" => {
-            let (vision, tools, thinking) =
-                agent_shim_core::families::family_capabilities(args.first()?);
-            Some(json!({ "vision": vision, "tools": tools, "thinking": thinking }))
-        }
-        "familyMode" => Some(json!(agent_shim_core::families::family_mode(args.first()?))),
-        "accountRefsOf" => {
-            let (_, assertions, settings) = family_inputs(&json!([]), args.first()?)?;
-            Some(json!(agent_shim_core::families::account_refs_of(
-                &assertions.same,
-                &settings
-            )))
-        }
         "parseSelectorName" => Some(parsed_selector_json(
             &agent_shim_core::selectors::parse_selector_name(args.first()?.as_str()?),
         )),
@@ -2031,76 +1972,9 @@ let policy =
                 Err(refusal) => json!({ "refused": refusal }),
             },
         ),
-        "modelIdentity" => {
-            let identity = agent_shim_core::models::model_identity(args.first()?.as_str()?);
-            Some(json!({
-                "vendor": identity.vendor,
-                "family": identity.family,
-                "version": identity.version,
-                "variant": identity.variant,
-                "vendorConflict": identity.vendor_conflict,
-                "familyAndVersion": identity.family_and_version,
-            }))
+        "familyKeyOf" | "buildFamilies" | "familyRefsNamed" | "sharedFamilyKeys" | "expandFamilyMembers" | "familyKeyOfRef" | "familyCapabilities" | "familyMode" | "accountRefsOf" | "modelIdentity" | "relateModels" | "relateWithAssertions" | "withoutContextMarker" | "namesAModel" | "claudeTierOf" | "claudeNameTier" | "isBareClaudeName" | "tierEnvVariable" => {
+            agent_shim_core::models_wire::call(name, args)
         }
-        "relateModels" => Some(json!(
-            agent_shim_core::models::relate_models(args.first()?.as_str()?, args.get(1)?.as_str()?)
-                .word()
-        )),
-        "relateWithAssertions" => {
-            let assertions = args.get(2)?;
-            let same: Vec<Vec<String>> = assertions
-                .get("same")?
-                .as_array()?
-                .iter()
-                .map(|group| {
-                    group
-                        .as_array()?
-                        .iter()
-                        .map(|name| name.as_str().map(str::to_owned))
-                        .collect()
-                })
-                .collect::<Option<_>>()?;
-            let distinct: Vec<(String, String)> = assertions
-                .get("distinct")?
-                .as_array()?
-                .iter()
-                .map(|pair| {
-                    Some((
-                        pair.get(0)?.as_str()?.to_owned(),
-                        pair.get(1)?.as_str()?.to_owned(),
-                    ))
-                })
-                .collect::<Option<_>>()?;
-            Some(json!(
-                agent_shim_core::models::relate_with_assertions(
-                    args.first()?.as_str()?,
-                    args.get(1)?.as_str()?,
-                    &agent_shim_core::models::IdentityAssertions { same, distinct },
-                )
-                .word()
-            ))
-        }
-        "withoutContextMarker" => Some(json!(agent_shim_core::models::without_context_marker(
-            args.first()?.as_str()?
-        ))),
-        "namesAModel" => Some(json!(agent_shim_core::models::names_a_model(
-            args.first()?.as_str()?
-        ))),
-        "claudeTierOf" => Some(
-            agent_shim_core::models::claude_tier_of(args.first()?.as_str()?)
-                .map_or(Value::Null, |tier| json!(tier)),
-        ),
-        "claudeNameTier" => Some(
-            agent_shim_core::models::claude_name_tier(args.first()?.as_str()?)
-                .map_or(Value::Null, |tier| json!(tier)),
-        ),
-        "isBareClaudeName" => Some(json!(agent_shim_core::models::is_bare_claude_name(
-            args.first()?.as_str()?
-        ))),
-        "tierEnvVariable" => Some(
-            agent_shim_core::models::tier_env_variable(args.first()?.as_str()?)
-                .map_or(Value::Null, |name| json!(name)),
-        ),
         "aliasLegacyEnv" => {
             let mut env = text_files(args.first()?)?;
             let aliased = agent_shim_core::legacy::alias_legacy_env(&mut env);
@@ -2956,47 +2830,6 @@ fn string_list(value: &Value) -> Option<Vec<String>> {
         .iter()
         .map(|item| item.as_str().map(str::to_owned))
         .collect()
-}
-
-/// The refs, identity assertions and per-family settings a families case gives (`models` is the config's models block, or null).
-type FamilyInputs = (
-    Vec<String>,
-    agent_shim_core::models::IdentityAssertions,
-    Vec<(String, Value)>,
-);
-
-fn family_inputs(refs: &Value, models: &Value) -> Option<FamilyInputs> {
-    let same: Vec<Vec<String>> = models
-        .get("same")
-        .map(|groups| groups.as_array()?.iter().map(string_list).collect())
-        .unwrap_or_else(|| Some(Vec::new()))?;
-    let distinct: Vec<(String, String)> = models
-        .get("distinct")
-        .map(|pairs| {
-            pairs
-                .as_array()?
-                .iter()
-                .map(|pair| {
-                    Some((
-                        pair.get(0)?.as_str()?.to_owned(),
-                        pair.get(1)?.as_str()?.to_owned(),
-                    ))
-                })
-                .collect()
-        })
-        .unwrap_or_else(|| Some(Vec::new()))?;
-    let settings: Vec<(String, Value)> = models
-        .get("families")
-        .and_then(Value::as_object)
-        .into_iter()
-        .flatten()
-        .map(|(key, settings)| (key.clone(), settings.clone()))
-        .collect();
-    Some((
-        string_list(refs)?,
-        agent_shim_core::models::IdentityAssertions { same, distinct },
-        settings,
-    ))
 }
 
 /// The ignored keys a case lists as `{ path, keys, values }` objects.

@@ -388,3 +388,12 @@ export function statuslineKeyRecords(): readonly StatuslineKeyRecord[] {
 export function selectionCall(name: string, args: readonly unknown[]): unknown {
   return binding.selectionCall(name, [...args]);
 }
+
+/**
+ * A model-name function, called by name with its arguments and answered as the binding gives it, for the caller to check: the identity and relation of model names, the tier of a Claude name, and the families a catalogue's targets fall into.
+ *
+ * The functions are Rust's, pinned by the conformance corpus to the answers the TypeScript they replaced gave.
+ */
+export function modelsCall(name: string, args: readonly unknown[]): unknown {
+  return binding.modelsCall(name, [...args]);
+}

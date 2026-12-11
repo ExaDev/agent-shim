@@ -1,24 +1,17 @@
 import type { SelectionModeName } from "../config/schema";
 import type { FamilySettings, ModelsConfig } from "../../wasm/schemas.js";
-import { modelIdentity, relateModels, type IdentityAssertions } from "./identity";
-import { ownEntry } from "../ownEntry";
+import { valueFrom } from "./call";
 
 /** The prefix a member or a picker row's model name carries to name a whole family. */
 export const FAMILY_PREFIX = "family:";
 
-/** Separates a family's key from one of its variants (`claude-opus-5-5+high`): a variant changes a model's behaviour without changing which model it is, so a member names the variant it means and a bare key means the variant-less targets. */
-const VARIANT_SEPARATOR = "+";
-
-/** The model name part of a target ref (`z/glm-5.3` gives `glm-5.3`): everything after the first slash, which a provider name never contains. */
-function modelOf(ref: string): string {
-  const slash = ref.indexOf("/");
-  return slash === -1 ? ref : ref.slice(slash + 1);
-}
-
-/** The canonical family key of one raw model name: its family and version, then `+<variant>` when it carries one. Two names with equal keys are the same model. */
+/** The canonical family key of one raw model name: its family and version, then `+<variant>` when it carries one. Two names with equal keys are the same model. Rust's rule, pinned by the conformance corpus. */
 export function familyKeyOf(rawModel: string): string {
-  const identity = modelIdentity(rawModel);
-  return identity.variant === "" ? identity.familyAndVersion : `${identity.familyAndVersion}${VARIANT_SEPARATOR}${identity.variant}`;
+  const key = valueFrom("familyKeyOf", [rawModel]);
+  if (typeof key !== "string") {
+    throw new Error("the wasm binding returned a family key that is not text");
+  }
+  return key;
 }
 
 /** A model family: every target the catalogue holds that is one model, whichever provider or account offers it. */
@@ -31,49 +24,25 @@ export interface Family {
   readonly settings: FamilySettings;
 }
 
-/** The user's identity assertions, as the config states them. */
-function assertionsOf(models: ModelsConfig | undefined): IdentityAssertions {
-  return { same: models?.same ?? [], distinct: models?.distinct ?? [] };
+/** Whether a value is a list of text. */
+function isTextList(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
-/** Whether two targets are one model: the user's assertions are about refs and take precedence (a `distinct` pair never is; a `same` group always is), and otherwise the model names decide, unless the user has pinned either target into a group it is not in, which turns the likeness into a proposal only. */
-function sameModel(left: string, right: string, assertions: Readonly<IdentityAssertions>): boolean {
-  if (assertions.distinct.some(([a, b]) => (a === left && b === right) || (a === right && b === left))) {
-    return false;
-  }
-  const leftGroup = assertions.same.find((group) => group.includes(left));
-  const rightGroup = assertions.same.find((group) => group.includes(right));
-  if (leftGroup !== undefined && leftGroup === rightGroup) {
-    return true;
-  }
-  if ((leftGroup !== undefined && !leftGroup.includes(right)) || (rightGroup !== undefined && !rightGroup.includes(left))) {
-    return false;
-  }
-  return relateModels(modelOf(left), modelOf(right)) === "same";
-}
-
-/** Whether a `names` entry pins `ref` into a family: the entry is either the full ref or just the model name. */
-function pinnedTo(settings: FamilySettings | undefined, ref: string): boolean {
-  return settings?.names?.some((name) => name === ref || name === modelOf(ref)) === true;
+/** Whether a value the binding returned is a family: its key, its targets and its settings. */
+function isFamily(value: unknown): value is Family {
+  return typeof value === "object" && value !== null && typeof Reflect.get(value, "key") === "string" && isTextList(Reflect.get(value, "refs")) && typeof Reflect.get(value, "settings") === "object";
 }
 
 /**
- * Groups `refs` into families. A target joins the family of the first target it is the same model as (the names say so, or the user asserted it, and never when the user asserted they are distinct); a `names` pin in the family settings overrides the names; and an account ref only appears in a family the user put it in, because nothing else says which models an account offers. Order is the catalogue's, so a family's refs keep the order they were listed in.
+ * Groups `refs` into families. A target joins the family of the first target it is the same model as (the names say so, or the user asserted it, and never when the user asserted they are distinct); a family a `names` setting pins a target to takes it. Rust's rule, pinned by the conformance corpus.
  */
 export function buildFamilies(refs: readonly string[], models: ModelsConfig | undefined): readonly Family[] {
-  const assertions = assertionsOf(models);
-  const settingsByKey = models?.families ?? {};
-  const groups: { key: string; refs: string[] }[] = [];
-  for (const ref of refs) {
-    const pinnedKey = Object.entries(settingsByKey).find(([, settings]) => pinnedTo(settings, ref))?.[0];
-    const joined = groups.find((group) => (pinnedKey === undefined ? group.refs.some((first) => sameModel(first, ref, assertions)) : group.key === pinnedKey));
-    if (joined !== undefined) {
-      joined.refs.push(ref);
-    } else {
-      groups.push({ key: pinnedKey ?? familyKeyOf(modelOf(ref)), refs: [ref] });
-    }
+  const families = valueFrom("buildFamilies", [refs, models ?? null]);
+  if (!Array.isArray(families) || !families.every(isFamily)) {
+    throw new Error("the wasm binding returned families of an unexpected shape");
   }
-  return groups.map((group) => ({ key: group.key, refs: group.refs, settings: ownEntry(settingsByKey, group.key) ?? {} }));
+  return families;
 }
 
 /** The family a `family:<key>` member or row names, or undefined when the catalogue holds none by that key. */
@@ -101,7 +70,7 @@ export function sharedFamilies(families: readonly Family[]): readonly Family[] {
 }
 
 /**
- * A member list with every `family:` member replaced by the targets of the family it names, in place and without repeating a ref the list already holds. A family no target belongs to expands to nothing: the doctor reports it, and a request is served from what remains.
+ * A member list with every `family:` member replaced by the targets of the family it names, in place and without repeating a ref the list already holds. A family no target belongs to expands to nothing.
  */
 export function expandFamilyMembers(members: readonly string[], families: readonly Family[]): readonly string[] {
   const expanded: string[] = [];
@@ -120,8 +89,11 @@ export function familyOfRef(families: readonly Family[], ref: string): Family | 
   return families.find((family) => family.refs.includes(ref));
 }
 
-/** The account refs the user's assertions and family settings name, since nothing else says which models an account offers: the only account targets a family can hold. */
+/** The account refs the user's assertions and family settings name, since nothing else says which models an account offers: the only account targets a family can hold. Rust's rule. */
 export function accountRefsOf(models: ModelsConfig | undefined): readonly string[] {
-  const named = [...(models?.same ?? []).flat(), ...Object.values(models?.families ?? {}).flatMap((settings) => settings.names ?? [])];
-  return [...new Set(named.filter((ref) => ref.startsWith("acct:")))];
+  const refs = valueFrom("accountRefsOf", [models ?? null]);
+  if (!isTextList(refs)) {
+    throw new Error("the wasm binding returned account refs that are not a list of text");
+  }
+  return refs;
 }

@@ -37,6 +37,7 @@ pub mod messages;
 pub mod model_id;
 pub mod model_refs;
 pub mod models;
+pub mod models_wire;
 pub mod names;
 pub mod numbers;
 pub mod palette;

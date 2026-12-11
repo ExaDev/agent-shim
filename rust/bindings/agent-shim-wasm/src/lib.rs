@@ -102,6 +102,23 @@ pub fn selection_call(name: &str, args: &JsValue) -> Result<JsValue, JsValue> {
     JSON::parse(&answer.to_string())
 }
 
+/// A model-name function called by name with its arguments as a list, answered as the JSON it writes: the identity and relation of model names, the tier of a Claude name, and the families a catalogue's targets fall into.
+///
+/// # Errors
+/// An `Error` when `name` is not one of those functions, `args` is not a list of JSON values, or an argument is not of the shape the function reads.
+#[wasm_bindgen(js_name = modelsCall)]
+pub fn models_call(name: &str, args: &JsValue) -> Result<JsValue, JsValue> {
+    let Value::Array(args) = read_value(args)? else {
+        return Err(js_sys::Error::new("the arguments are not a list").into());
+    };
+    let answer = agent_shim_core::models_wire::call(name, &args).ok_or_else(|| {
+        js_sys::Error::new(&format!(
+            "{name} is not a model-name function or was given arguments it cannot read"
+        ))
+    })?;
+    JSON::parse(&answer.to_string())
+}
+
 /// The names of the two directories the state root can be, under the home directory: the current one first, then the older one a person who has only that one keeps using. The host joins each to the home directory with its own separators.
 ///
 /// # Errors
