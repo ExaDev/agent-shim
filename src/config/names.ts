@@ -37,7 +37,7 @@ export const FILE_NAME_CHARS = "A-Za-z0-9._@-";
 /**
  * The shape of a name a project file may use, and a new profile, provider or identity may be given: a letter or digit first, then letters, digits, dots, dashes, underscores and at signs (an email address names its own identity, and an email-shaped identity name is offered as the default name of a profile, so the two share one rule; the first character stays a letter or digit because a leading `@` would collide with the `@name` selector syntax), no more than `MAX_NAME_BYTES` bytes. It can be neither empty, nor `.`, nor `..`, nor a hidden file, and it holds no path separator and no NUL, so it names one file inside the directory it is looked up in. A committed project file arrives with a clone, from whoever wrote the repository, so every name in one is held to this shape.
  */
-export const FILE_NAME_PATTERN = `[${FILE_NAME_FIRST_CHARS}][${FILE_NAME_CHARS}]{0,${String(MAX_NAME_BYTES - 1)}}`;
+const FILE_NAME_PATTERN = `[${FILE_NAME_FIRST_CHARS}][${FILE_NAME_CHARS}]{0,${String(MAX_NAME_BYTES - 1)}}`;
 
 const FILE_NAME = new RegExp(`^${FILE_NAME_PATTERN}$`);
 

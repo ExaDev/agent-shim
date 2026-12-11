@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Anchor } from "../config/schema";
+import type { Anchor } from "../config/fragments";
 import { createFakeFarmFs } from "../test-helpers";
 import { readHandled, writeHandled } from "./handledStamps";
 import { reasonNotToOpen, runWindowKeeper, type AnchoredIdentity, type WindowKeeperPorts } from "./windowKeeper";

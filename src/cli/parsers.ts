@@ -1,5 +1,5 @@
 import { InvalidArgumentError } from "commander";
-import { CompactAtUtilisationSchema, type Anchor } from "../config/schema";
+import { CompactAtUtilisationSchema, type Anchor } from "../config/fragments";
 import { TOOL_SURFACES, type ToolSurface } from "../toolLogins";
 import { GRANT_FEATURES, type GrantFeature } from "../identityGrants";
 import { parseAnchor } from "../usage/anchor";

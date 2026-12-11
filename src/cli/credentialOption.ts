@@ -1,7 +1,8 @@
 import { InvalidArgumentError, Option, type Command } from "commander";
 
 import { UsageError } from "../cliError";
-import { CREDENTIAL_CACHE_STORES, CredentialSourceSchema, type CredentialCache, type CredentialSource } from "../config/schema";
+import { CREDENTIAL_CACHE_STORES } from "../config/schema";
+import { CredentialSourceSchema, type CredentialCache, type CredentialSource } from "../config/fragments";
 import { mergeCredentialCache } from "../credentialCacheChange";
 
 /** The `--credential` spellings, for help text: every kind's short form, and the JSON form that reaches every field. */

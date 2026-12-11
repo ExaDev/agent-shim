@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { CredentialSourceSchema } from "./config/schema";
+import { CredentialSourceSchema } from "./config/fragments";
 import { KEYCHAIN_CACHE_SERVICE, KEYCHAIN_ITEM_NOT_FOUND_STATUS } from "./credentialCache";
 import { KeychainCacheDeleteError } from "./keychainLogin";
 import { createRealCredentialCache } from "./realCredentialCache";

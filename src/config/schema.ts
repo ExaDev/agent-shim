@@ -1,11 +1,4 @@
-import { WhenConditionSchema, type AntigravityProvider, type CodexProvider, type ConfigProfile, type HttpProvider, type Provider, type RouterProvider, type When } from "../../wasm/schemas.js";
-import { FILE_NAME_PATTERN, FileNameSchema } from "./names";
-import path from "node:path";
-
-import { z } from "zod";
-
-import { GRANT_FEATURES } from "../identityGrants";
-import { TOOL_SURFACES } from "../toolLogins";
+import type { AntigravityProvider, CodexProvider, ConfigProfile, HttpProvider, Provider, RouterProvider } from "../../wasm/schemas.js";
 
 /**
  * Every category a `~/.claude` entry can be classified into. `secret` is deliberately part of this list — it is a real classification the resolver acts on — but it is NOT part of `CategoryMapSchema`'s shape, because no configuration layer may ever toggle it. See OVERRIDABLE_CATEGORIES.
@@ -71,80 +64,9 @@ export const CREDENTIAL_TARGET_VARS = {
 } as const satisfies Record<CredentialTarget, string>;
 export type CredentialTargetVar = (typeof CREDENTIAL_TARGET_VARS)[CredentialTarget];
 
-/** A command argv: a non-empty program name, then any arguments. Run directly, never through a shell. */
-const ArgvSchema = z.tuple([z.string().min(1)], z.string());
-
-/** The options every command-backed source (`command`, `op`, `keychain`) shares. */
-const CommandSourceOptions = {
-  /** True when running the command needs a person present (a desktop-unlocked secret store's approval prompt), so it is skipped when there is neither a terminal nor a desktop session. Defaults per source kind; see `isInteractiveSource`. */
-  interactive: z.boolean().optional(),
-  /** How long the command may run before it is killed and counted as failed. Defaults to `CREDENTIAL_COMMAND_TIMEOUT_MS`, or `CREDENTIAL_INTERACTIVE_TIMEOUT_MS` for an interactive source. */
-  timeoutMs: z.int().positive().optional(),
-};
-
-const EnvCredentialSourceSchema = z.strictObject({ env: z.string().min(1) });
-const FileCredentialSourceSchema = z.strictObject({
-  file: z
-    .string()
-    .min(1)
-    .refine((filePath) => filePath.startsWith("~/") || path.isAbsolute(filePath), {
-      message: "a credential file must be an absolute or ~-rooted path, since a launch can start in any directory",
-    }),
-});
-const CommandCredentialSourceSchema = z.strictObject({ command: ArgvSchema, ...CommandSourceOptions });
-const OpCredentialSourceSchema = z.strictObject({ op: z.string().startsWith("op://"), ...CommandSourceOptions });
-const KeychainCredentialSourceSchema = z.strictObject({
-  keychain: z.strictObject({ service: z.string().min(1), account: z.string().min(1).optional() }),
-  ...CommandSourceOptions,
-});
-const LiteralCredentialSourceSchema = z.strictObject({ literal: z.string().min(1) });
-
-/**
- * One place a credential can come from. Each kind is an object with exactly one kind-naming key, so the kinds are told apart by which key is present rather than by a separate tag, and `strictObject` rejects an object naming two.
- *
- * - `env`: the NAME of an environment variable in the launching shell, never its value.
- * - `file`: an absolute or `~`-rooted path to a file holding the token, which must not be readable or writable by group or others (mode 600 or stricter).
- * - `command`: an argv run at launch whose trimmed stdout is the token, so the credential exists only in the child.
- * - `op`: a 1Password secret reference, run as `op read <ref>`. A 1Password service account needs nothing here: `OP_SERVICE_ACCOUNT_TOKEN` in the launching environment is inherited by the command.
- * - `keychain`: a macOS Keychain generic password, run as `security find-generic-password -s <service> [-a <account>] -w`.
- * - `literal`: a fixed value written in the file itself. It is NOT a place for a secret: it exists for local proxies that accept any placeholder token (a codex-translation proxy, say) and so have no real credential to keep out of committed config. Anything with a real credential must use one of the other kinds.
- */
-export const CredentialSourceSchema = z.union([
-  EnvCredentialSourceSchema,
-  FileCredentialSourceSchema,
-  CommandCredentialSourceSchema,
-  OpCredentialSourceSchema,
-  KeychainCredentialSourceSchema,
-  LiteralCredentialSourceSchema,
-]);
-
-/**
- * `CredentialSourceSchema` without the `command` kind, the sources a caller that is not at the machine's own command line may set: a `command` source runs an argv as the user at every launch, so accepting one from a network caller would be remote code execution for whoever holds the credential that authenticates it. Every other kind only reads a named place (a variable, a file, a 1Password reference, a Keychain item) or carries a placeholder.
- */
-export const RemoteCredentialSourceSchema = z.union([
-  EnvCredentialSourceSchema,
-  FileCredentialSourceSchema,
-  OpCredentialSourceSchema,
-  KeychainCredentialSourceSchema,
-  LiteralCredentialSourceSchema,
-]);
-export type CredentialSource = z.infer<typeof CredentialSourceSchema>;
-
 /** Where a cached credential is kept: the macOS login Keychain, or a mode-0600 file under the agent-shim home. */
 export const CREDENTIAL_CACHE_STORES = ["keychain", "file"] as const;
 export type CredentialCacheStore = (typeof CREDENTIAL_CACHE_STORES)[number];
-
-/**
- * An optional cache on a credential block: the resolved token is kept for `ttl` (a whole number followed by `s`, `m`, `h` or `d`, for example `12h`) so a launch does not re-run a source that needs a person, such as a desktop-unlocked `op`. With no `ttl` the cached token never expires and is replaced only by `credential warm` or removed by `credential forget`. `store` defaults to the Keychain on macOS and a file elsewhere. A block with no `cache` stores nothing and fetches on every launch.
- */
-export const CredentialCacheSchema = z.strictObject({
-  ttl: z
-    .string()
-    .regex(/^[1-9]\d*[smhd]$/, { message: "ttl is a whole number followed by s, m, h or d, for example 12h" })
-    .optional(),
-  store: z.enum(CREDENTIAL_CACHE_STORES).optional(),
-});
-export type CredentialCache = z.infer<typeof CredentialCacheSchema>;
 
 /** The env variables an http provider's `env` names the model of a tier with, in the order a bare provider name takes the first set one: Sonnet is the tier Claude Code's default model is, then the larger and the smaller. */
 export const TIER_MODEL_ENV_VARIABLES = ["ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL"] as const;
@@ -184,46 +106,6 @@ export const ANTIGRAVITY_DEFAULT_TIER_MODELS: Readonly<Record<ClaudeTier, readon
 });
 export const ANTIGRAVITY_DEFAULT_EFFORT: AntigravityEffort = "low";
 
-/** One backend model, or an ordered list of candidates a request is routed across by available quota. */
-const AntigravityModelTargetSchema = z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]);
-
-/**
- * How an Antigravity provider translates Claude Code's requests and connects to its backend.
- */
-export const AntigravityProviderConfigSchema = z.strictObject({
-  /** Operational mode: direct cloud endpoint or local ACP daemon. Defaults to `cloud`. */
-  mode: z.enum(ANTIGRAVITY_MODES).optional(),
-  /** The model a request maps to when no tier matches its model name. */
-  defaultModel: z.string().min(1).optional(),
-  /** Model name mapping. A key naming a tier (`fable`, `opus`, `sonnet`, `haiku`) overrides that tier's shipped model and is matched by substring of the requested name in `CLAUDE_TIERS` order; any other key is an alias, matched against the whole requested name case-insensitively, so `/model <alias>` selects its backend model. An alias outranks every other rule, including the pass-through of backend names. A value is one model or an ordered list of candidates: the request goes to the first whose quota windows are not spent, and when every candidate is spent, to the one whose binding window lifts soonest. */
-  models: z.record(z.string().min(1), AntigravityModelTargetSchema).optional(),
-  /** When every candidate of the tier a request names has no quota left, serve it from the next tier down, and onward through the lower tiers, instead of failing with the quota limit. Applies to a name that selects a tier (`/model fable`), not to an alias or a backend model name. Defaults to false. */
-  degradeDownTiers: z.boolean().optional(),
-  /** The reasoning effort used when the request's own effort is not one the backend accepts. */
-  effort: z.enum(ANTIGRAVITY_EFFORTS).optional(),
-  /** Cloud-specific settings (for `mode: "cloud"`). */
-  cloud: z
-    .strictObject({
-      /** Google Gemini API or custom gateway endpoint. Defaults to `https://generativelanguage.googleapis.com`. */
-      endpoint: z.url().optional(),
-      /** Google Cloud Project ID (when using Vertex AI). */
-      projectId: z.string().min(1).optional(),
-      /** Google Cloud location/region (when using Vertex AI). */
-      location: z.string().min(1).optional(),
-    })
-    .optional(),
-  /** Local-specific settings (for `mode: "local"`). */
-  local: z
-    .strictObject({
-      /** Command and arguments to spawn the ACP server process. */
-      command: z.array(z.string().min(1)).min(1).optional(),
-      /** Path to an existing Unix domain socket to connect to instead of spawning a process. */
-      socketPath: z.string().min(1).optional(),
-    })
-    .optional(),
-});
-export type AntigravityProviderConfig = z.infer<typeof AntigravityProviderConfigSchema>;
-
 /**
  * The Claude model tiers the codex translator maps, in the order they are matched: the first tier whose name is a substring of the requested model (case-insensitive) decides the codex model. `fable` comes before `opus` because a fable model name is the most specific.
  */
@@ -254,50 +136,6 @@ export const CODEX_DEFAULT_TIER_MODELS: Readonly<Record<ClaudeTier, string>> = O
 
 /** The shipped reasoning effort for a request that does not ask for one the backend accepts. */
 export const CODEX_DEFAULT_EFFORT: CodexEffort = "low";
-
-/**
- * How a codex provider translates Claude Code's requests. Every field is optional and defaults to the shipped mapping (`CODEX_DEFAULT_MODEL`, `CODEX_DEFAULT_TIER_MODELS`, `CODEX_DEFAULT_EFFORT`), so an absent block means the stock behaviour. A requested model that already names a codex model (`gpt-...`) passes through untouched whatever this says.
- */
-export const CodexProviderConfigSchema = z.strictObject({
-  /** The codex model a request maps to when no tier matches its model name. */
-  defaultModel: z.string().min(1).optional(),
-  /** Per-tier overrides of the shipped mapping, matched by substring of the requested model name in `CLAUDE_TIERS` order. */
-  models: z
-    .strictObject({
-      fable: z.string().min(1).optional(),
-      opus: z.string().min(1).optional(),
-      sonnet: z.string().min(1).optional(),
-      haiku: z.string().min(1).optional(),
-    } satisfies Record<ClaudeTier, z.ZodType>)
-    .optional(),
-  /** The reasoning effort used when the request's own `output_config.effort` is not one the backend accepts. */
-  effort: z.enum(CODEX_EFFORTS).optional(),
-  /** Which login the upstream call is made with; see `CODEX_LOGINS`. */
-  login: z.enum(CODEX_LOGINS).optional(),
-});
-export type CodexProviderConfig = z.infer<typeof CodexProviderConfigSchema>;
-
-/**
- * A model a provider serves that `/model` should list beside the ones its tier settings name. `tier` is the Claude tier whose client-side handling (prompt profile, effort defaults) the row borrows, since Claude Code knows no handling for a model it has not heard of. `label` defaults to the model name and `description` to a generic line.
- */
-export const PickerModelSchema = z.strictObject({
-  model: z.string().min(1),
-  tier: z.enum(CLAUDE_TIERS),
-  label: z.string().min(1).optional(),
-  description: z.string().min(1).optional(),
-});
-export type PickerModel = z.infer<typeof PickerModelSchema>;
-
-/**
- * Opt-in listing of the models an `http` provider's own catalogue endpoint reports in `/model`. The door refreshes the catalogue in the background and a launch lists what it last fetched. `tier` is the Claude tier whose handling every listed model borrows, since the catalogue says nothing about it. `include` and `exclude` are glob patterns over model ids (`exclude` wins), because a large catalogue would bury the picker. `url` replaces the endpoint, which otherwise is the provider's `/v1/models` under its base URL, then under its host.
- */
-export const ProviderCatalogueSchema = z.strictObject({
-  tier: z.enum(CLAUDE_TIERS),
-  include: z.array(z.string().min(1)).min(1).optional(),
-  exclude: z.array(z.string().min(1)).min(1).optional(),
-  url: z.url().optional(),
-});
-export type ProviderCatalogue = z.infer<typeof ProviderCatalogueSchema>;
 
 /** The longest delay a Node timer holds: `setTimeout` takes a signed 32-bit millisecond count (2^31 - 1 at most) and runs anything longer after 1 ms instead, so a bound past it would fire at once. */
 export const MAX_TIMER_DELAY_MS = 2_147_483_647;
@@ -340,20 +178,6 @@ export type SelectionModeName = (typeof SELECTION_MODES)[number];
 /** The prefix that turns a pool name into an identity selector. `:` is outside an identity name's character set, so a selector can never be mistaken for an identity. */
 export const POOL_SELECTOR_PREFIX = "pool:";
 
-const POOL_NAME_PATTERN = "[A-Za-z0-9][A-Za-z0-9._-]*";
-
-/** A pool's own name: the identity alphabet minus `@`, since a pool is never an email address. */
-export const PoolNameSchema = z.string().min(1).regex(new RegExp(`^${POOL_NAME_PATTERN}$`));
-
-/** One `pool:`-prefixed pool name or bare identity name, the union every selector surface accepts. `:` is outside an identity name's character set, so the two can never collide. */
-const SELECTOR_RE = new RegExp(`^(${POOL_SELECTOR_PREFIX}${POOL_NAME_PATTERN}|${FILE_NAME_PATTERN})$`);
-
-/** What a directory rule, a portable config or the active-identity file may name: a concrete identity, or `pool:<name>` to have agent-shim pick one member of a pool at launch. */
-export const IdentitySelectorSchema = z.string().min(1).regex(SELECTOR_RE);
-
-/** A pool's member entry: a concrete identity, or `pool:<name>` to nest another pool as a member, evaluated with that pool's own policy at the position the entry occupies. The same union an identity selector accepts, in the plain string form; the object form carries a `when` condition beside the same identity, the policy guard #258's ranking evaluates over the facts the ranker holds. */
-const PoolMemberSchema = z.union([z.string().min(1).regex(SELECTOR_RE), z.strictObject({ identity: z.string().min(1).regex(SELECTOR_RE), when: z.custom<When>((value) => WhenConditionSchema.safeParse(value).success) })]);
-
 /** The identity a member entry names, whichever form the entry takes. */
 export function poolMemberIdentity(member: string | { readonly identity: string }): string {
   return typeof member === "string" ? member : member.identity;
@@ -361,68 +185,11 @@ export function poolMemberIdentity(member: string | { readonly identity: string 
 
 /** The preference modes a pool may choose among its members with. */
 export const POOL_PREFERENCES = ["score", "listed"] as const;
-
-/** How a pool chooses the member a launch runs as: "score" by remaining quota, "listed" in the order the pool names its members. */
-const PoolPreferenceSchema = z.enum(POOL_PREFERENCES);
-export type PoolPreference = z.infer<typeof PoolPreferenceSchema>;
-
-const WHOLE_PERCENT_MAX = 100;
-
-/** The share of a quota window, in whole percent, at which a pool compacts its sessions' context: 1 to 100. */
-export const CompactAtUtilisationSchema = z.number().int().min(1).max(WHOLE_PERCENT_MAX);
-
-/**
- * A named, explicit set of identities to choose among at launch. Never implicit: a pool lists its members, so an identity that bills a client is only ever picked when someone put it there.
- *
- * A member entry may name another pool (`pool:<name>`), which is ranked with its own preference and contributes its pick at the entry's position; see `PoolMemberSchema`. The graph must stay acyclic, which `pool add`/`pool set` enforce and `doctor` re-checks.
- *
- * `compactBeforeLimit` makes the supervised sessions compact their context while their member can still afford it, at `compactAtUtilisation` percent of a window or, when that is absent, when compacting every session on the member would cost more than the window it has the smallest share left of (the seven-day one for an account with no five-hour window) has left.
- *
- * `resumeOnLimit` makes an interactive launch from the pool supervised: when its identity runs out of quota, the launcher stops the session and resumes the same conversation under the next ranked member, on the same terminal. Absent means false.
- *
- * `preference` decides how the member is chosen, and an absent field means "score". "score" ranks members by plan-size-weighted remaining quota per hour until reset, so the quota closest to expiring is spent first (use-it-or-lose-it). "listed" ranks members strictly in the order the pool lists them, skipping only a member that is currently refused, so a pool can pin one identity first and fall back to the others only while that one is refused.
- */
-export const PoolSchema = z.strictObject({
-  identities: z.array(PoolMemberSchema)
-    .min(1)
-    .refine((members) => new Set(members.map(poolMemberIdentity)).size === members.length, { message: "pool members must be unique" }),
-  preference: PoolPreferenceSchema.optional(),
-  /** Whether an interactive launch from this pool keeps going when its identity runs out of quota: the launcher moves the session to the next member and resumes the conversation there. Absent means false. */
-  resumeOnLimit: z.boolean().optional(),
-  /** Whether a supervised session's context is compacted before its identity's quota is spent, so the resume on the next member writes a small context instead of a large one. Needs `resumeOnLimit`. Absent means false. */
-  compactBeforeLimit: z.boolean().optional(),
-  /** The share of a quota window, in whole percent, at which sessions are compacted. Absent means the launcher decides from what compacting every session on the member would cost against what its tightest quota window has left. Needs `compactBeforeLimit`. */
-  compactAtUtilisation: CompactAtUtilisationSchema.optional(),
-})
-  .refine((pool) => pool.compactBeforeLimit !== true || pool.resumeOnLimit === true, { message: "compactBeforeLimit needs resumeOnLimit, since a session that is not moved has no cold cache to avoid", path: ["compactBeforeLimit"] })
-  .refine((pool) => pool.compactAtUtilisation === undefined || pool.compactBeforeLimit === true, { message: "compactAtUtilisation needs compactBeforeLimit", path: ["compactAtUtilisation"] });
+export type PoolPreference = (typeof POOL_PREFERENCES)[number];
 
 /** The weekdays an anchor can name, Monday first, as the lowercase three-letter names `--anchor` takes. */
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
-
-/** Whether `name` is an IANA time zone the runtime knows. */
-function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: name });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * A wall-clock time on some weekdays at which an identity should have a five-hour window open: the front door opens one at each anchor when none is. `timeZone` is an IANA name; absent, the machine's own zone at the time the anchor is evaluated.
- */
-export const AnchorSchema = z.strictObject({
-  days: z
-    .array(z.enum(WEEKDAYS))
-    .min(1)
-    .refine((days) => new Set(days).size === days.length, "an anchor names each weekday at most once"),
-  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "a 24-hour time such as 06:00"),
-  timeZone: z.string().refine(isTimeZone, "an IANA time zone such as Europe/London").optional(),
-});
-export type Anchor = z.infer<typeof AnchorSchema>;
 
 /** The quota windows a job can be timed against. */
 export const JOB_WINDOWS = ["fiveHour", "sevenDay"] as const;
@@ -439,41 +206,6 @@ export const HEADROOM_CCR_MODES = ["default", "lossless", "none"] as const;
 
 /** The release channels headroom gates its experimental features behind. `beta` unlocks read maturation, `canary` the tool-result interceptors, and `dev` both. */
 export const HEADROOM_ROLLOUT_CHANNELS = ["beta", "canary", "dev"] as const;
-
-/** Channels that unlock tool-result interceptors. */
-const INTERCEPT_CHANNELS: readonly string[] = ["canary", "dev"];
-
-/** Channels that unlock read maturation. */
-const READ_MATURATION_CHANNELS: readonly string[] = ["beta", "dev"];
-
-const HeadroomGlobalConfigObjectSchema = z.strictObject({
-  /** Install spec handed to `uv tool install`. Defaults to HEADROOM_DEFAULT_SOURCE. */
-  source: z.string().min(1).optional(),
-  /** How long the daemon may sit with no registered sessions before the supervisor stops it. Defaults to HEADROOM_DEFAULT_IDLE_SHUTDOWN_MINUTES. */
-  idleShutdownMinutes: z.number().int().positive().optional(),
-  /** Optimisation mode, passed as `--mode`. Unset leaves headroom's own default (`cache`). */
-  mode: z.enum(HEADROOM_MODES).optional(),
-  /** Keep-ratio for prose and code compression, passed as `--target-ratio`: lower is more aggressive. Unset lets headroom decide. */
-  targetRatio: z.number().gt(0).max(1).optional(),
-  /** How compressed tool output stays recoverable. Unset leaves headroom's own default (`default`). */
-  ccr: z.enum(HEADROOM_CCR_MODES).optional(),
-  /** Headroom's experimental release channel, exported as `HEADROOM_ROLLOUT_CHANNEL`. Required by `interceptToolResults` and `readMaturation`, which are refused without a channel that unlocks them. */
-  rolloutChannel: z.enum(HEADROOM_ROLLOUT_CHANNELS).optional(),
-  /** Opt in to headroom's tool-result interceptors (`--intercept-tool-results`). Needs `rolloutChannel` canary or dev. */
-  interceptToolResults: z.boolean().optional(),
-  /** Opt in to headroom's experimental read maturation (`--read-maturation`). Needs `rolloutChannel` beta or dev. */
-  readMaturation: z.boolean().optional(),
-});
-
-export const HeadroomGlobalConfigSchema = HeadroomGlobalConfigObjectSchema.superRefine((config, context) => {
-  if (config.interceptToolResults === true && !INTERCEPT_CHANNELS.includes(config.rolloutChannel ?? "")) {
-    context.addIssue({ code: "custom", path: ["interceptToolResults"], message: "interceptToolResults needs rolloutChannel canary or dev" });
-  }
-  if (config.readMaturation === true && !READ_MATURATION_CHANNELS.includes(config.rolloutChannel ?? "")) {
-    context.addIssue({ code: "custom", path: ["readMaturation"], message: "readMaturation needs rolloutChannel beta or dev" });
-  }
-});
-export type HeadroomGlobalConfig = z.infer<typeof HeadroomGlobalConfigSchema>;
 
 /**
  * The default `headroom.source` install spec: the ExaDev headroom repository, with the `proxy` extra that provides the `headroom proxy` entry point. Pinned to a full commit SHA on the fork's `main`, because a branch name can be rebased or deleted and would change or break every fresh install. The pinned commit must carry every capability the supervisor starts the daemon with: the per-session savings work, `headroom proxy --uds` (the unix-socket listener) and `headroom proxy --allowed-base-urls-file` (the allowlist file the daemon re-reads on change); bump it deliberately when the fork changes any of them, and never to a commit that lacks one. Kept here rather than in the supervisor because it is the schema's own documented default, referenced by `HeadroomGlobalConfigSchema`'s field docs.
@@ -495,22 +227,6 @@ export const FRONTDOOR_DEFAULT_IDLE_SHUTDOWN_MINUTES = 15;
  */
 export const UPDATE_MODES = ["off", "notify", "auto"] as const;
 export type UpdateMode = (typeof UPDATE_MODES)[number];
-
-/**
- * An identity's own `identity.json`. `credential`, when present, authenticates the identity from a token instead of (or ahead of) its stored login: the launcher resolves it and exports it as its target (typically `oauthToken`, a `claude setup-token` token) in the child's environment only. Without it the identity uses the login stored in its own directory.
- */
-/** Which identity a borrower chooses to serve one server-tool surface (`identity set --tool-login`), keyed by surface name and naming the lending identity by id: the surfaces a session reaches outside a grant's other three features, each served once, never merged, so a borrower picks exactly one login per surface. */
-export const ToolLoginsSchema = z.partialRecord(z.enum(TOOL_SURFACES), FileNameSchema);
-
-/** The sessions a `remote-control` grant covers: every one (`"all"`, chosen explicitly with `--all-sessions`) or the listed session ids (`--session`). */
-export const GrantSessionsSchema = z.union([z.literal("all"), z.array(z.string().min(1)).min(1)]);
-
-/** One grant on a lending identity: the borrowing identity's id, what it may use this login for, and the sessions the `remote-control` feature covers. A grant holding that feature without `sessions` is stored as it is and covers no session (`doctor` names the command that scopes it). */
-export const IdentityGrantSchema = z.strictObject({
-  to: FileNameSchema,
-  features: z.array(z.enum(GRANT_FEATURES)).min(1),
-  sessions: GrantSessionsSchema.optional(),
-});
 
 /**
  * Whether a category is shared when no configuration layer says otherwise. This is the final fallback beneath every layer of the cascade, matching the README's category table: every identity shares the same `knowledge`, `settings`, and `history` out of the box — only `runtime` (live per-process/machine state that cannot be meaningfully shared) stays closed by default, and `secret` can never be shared at all. Identities differ in credentials, not in the data they see.

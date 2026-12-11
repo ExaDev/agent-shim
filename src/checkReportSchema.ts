@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { CATEGORY_NAMES, CREDENTIAL_CACHE_STORES, CREDENTIAL_TARGETS, CredentialCacheSchema, GrantSessionsSchema } from "./config/schema";
+import { CATEGORY_NAMES, CREDENTIAL_CACHE_STORES, CREDENTIAL_TARGETS } from "./config/schema";
+import { CredentialCacheSchema, GrantSessionsSchema } from "./config/fragments";
 import { CLAUDE_VERSION_SOURCES } from "./launcher/claudeVersion";
 import { CONFIG_PROFILE_DECISION_SOURCES, IDENTITY_DECISION_SOURCES } from "./launcher/identity";
 import { ENCODING_AMBIGUITY_REASONS } from "./resolve/projects";

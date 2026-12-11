@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Anchor } from "../config/schema";
+import type { Anchor } from "../config/fragments";
 import { anchorInstants, dueAnchor, formatAnchor, parseAnchor } from "./anchor";
 
 const LONDON = "Europe/London";

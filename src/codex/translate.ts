@@ -2,16 +2,8 @@ import { createHash } from "node:crypto";
 
 import { claudeTierOf } from "../models/tiers";
 
-import {
-  CODEX_DEFAULT_EFFORT,
-  CODEX_DEFAULT_LOGIN,
-  CODEX_DEFAULT_MODEL,
-  CODEX_DEFAULT_TIER_MODELS,
-  type CodexEffort,
-  type CodexLogin,
-  type CodexProviderConfig,
-  type ClaudeTier,
-} from "../config/schema";
+import { CODEX_DEFAULT_EFFORT, CODEX_DEFAULT_LOGIN, CODEX_DEFAULT_MODEL, CODEX_DEFAULT_TIER_MODELS, type CodexEffort, type CodexLogin, type ClaudeTier } from "../config/schema";
+import { type CodexProviderConfig } from "../config/fragments";
 import {
   isImageBlock,
   isTextBlock,

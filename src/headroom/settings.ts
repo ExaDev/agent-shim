@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import type { HeadroomGlobalConfig } from "../config/schema";
+import type { HeadroomGlobalConfig } from "../config/fragments";
 
 /** The token-saving settings of the `headroom` config block, without its install and lifecycle fields (`source`, `idleShutdownMinutes`). */
 export type HeadroomSettings = Pick<HeadroomGlobalConfig, "mode" | "targetRatio" | "ccr" | "rolloutChannel" | "interceptToolResults" | "readMaturation">;

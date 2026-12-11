@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import categoriesDefaultJson from "./categories.default.json";
 import { MAX_NAME_BYTES } from "./names";
-import { CATEGORY_NAMES, CredentialSourceSchema, DURATION_RE, ENTRY_KEY_RE, OVERRIDABLE_CATEGORIES, isCodexProvider, isAntigravityProvider, SHIPPED_CATEGORY_DEFAULTS } from "./schema";
+import { CATEGORY_NAMES, DURATION_RE, ENTRY_KEY_RE, OVERRIDABLE_CATEGORIES, isCodexProvider, isAntigravityProvider, SHIPPED_CATEGORY_DEFAULTS } from "./schema";
+import { CredentialSourceSchema } from "./fragments";
 import { CategoryClassificationSchema, CategoryMapSchema, ConfigProfileSchema, CredentialSchema, DirectoryRuleSchema, DirectoryRulesSchema, EntryValueSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema, ProviderSchema, type Provider, WhenConditionSchema as WhenSchema } from "../../wasm/schemas.js";
 
 describe("CategoryMapSchema", () => {

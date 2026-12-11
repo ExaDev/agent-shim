@@ -6,7 +6,8 @@
 import { choice, collect, defineModel, firstValid, predicate } from "combinatrix";
 import { z } from "zod";
 
-import { HEADROOM_CCR_MODES, HEADROOM_MODES, HEADROOM_ROLLOUT_CHANNELS, HeadroomGlobalConfigSchema } from "../src/config/schema";
+import { HEADROOM_CCR_MODES, HEADROOM_MODES, HEADROOM_ROLLOUT_CHANNELS } from "../src/config/schema";
+import { HeadroomGlobalConfigSchema } from "../src/config/fragments";
 import { settingsOf, type HeadroomSettings } from "../src/headroom/settings";
 
 /** Anthropic's published multipliers on the base input-token price (https://platform.claude.com/docs/en/build-with-claude/prompt-caching, Pricing): a 5-minute cache write costs 1.25 times base. */

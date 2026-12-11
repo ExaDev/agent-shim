@@ -1713,13 +1713,13 @@ fn global_rules(raw: &Value) -> Vec<Issue> {
             if on(pool, "compactBeforeLimit") && !on(pool, "resumeOnLimit") {
                 broken.push(at(
                     &["pools", name, "compactBeforeLimit"],
-                    "needs resumeOnLimit",
+                    "compactBeforeLimit needs resumeOnLimit, since a session that is not moved has no cold cache to avoid",
                 ));
             }
             if pool.get("compactAtUtilisation").is_some() && !on(pool, "compactBeforeLimit") {
                 broken.push(at(
                     &["pools", name, "compactAtUtilisation"],
-                    "needs compactBeforeLimit",
+                    "compactAtUtilisation needs compactBeforeLimit",
                 ));
             }
             let names: Vec<&str> = pool
@@ -1743,7 +1743,7 @@ fn global_rules(raw: &Value) -> Vec<Issue> {
             {
                 broken.push(at(
                     &["pools", name, "identities"],
-                    "names an identity twice",
+                    "pool members must be unique",
                 ));
             }
         }
@@ -1756,13 +1756,13 @@ fn global_rules(raw: &Value) -> Vec<Issue> {
         if on(headroom, "interceptToolResults") && !["canary", "dev"].contains(&channel) {
             broken.push(at(
                 &["headroom", "interceptToolResults"],
-                "needs the canary or dev rollout channel",
+                "interceptToolResults needs rolloutChannel canary or dev",
             ));
         }
         if on(headroom, "readMaturation") && !["beta", "dev"].contains(&channel) {
             broken.push(at(
                 &["headroom", "readMaturation"],
-                "needs the beta or dev rollout channel",
+                "readMaturation needs rolloutChannel beta or dev",
             ));
         }
     }
@@ -1900,10 +1900,22 @@ fn provider_rules(raw: &Value) -> Vec<Issue> {
                 .and_then(Value::as_str)
                 .is_some_and(|model| !model.is_empty() && !crate::models::names_a_model(model))
         });
-        if reserved || names_nothing {
+        if reserved {
             broken.push(at(
                 "env",
-                "sets a reserved variable or names a model that does not exist",
+                &format!(
+                    "env may not set {}: the credential block's target sets one and agent-shim removes the others",
+                    RESERVED_PROVIDER_ENV_KEYS.join(", ")
+                ),
+            ));
+        }
+        if names_nothing {
+            broken.push(at(
+                "env",
+                &format!(
+                    "env may not set {} to a context marker or whitespace alone: a model variable names a model, or is empty to leave the tier unset",
+                    MODEL_ENV_VARIABLES.join(", ")
+                ),
             ));
         }
     }
@@ -1917,7 +1929,7 @@ fn provider_rules(raw: &Value) -> Vec<Issue> {
             .enumerate()
             .any(|(position, name)| names[..position].contains(name))
         {
-            broken.push(at("pickerModels", "lists a model twice"));
+            broken.push(at("pickerModels", "pickerModels names a model more than once"));
         }
     }
     broken

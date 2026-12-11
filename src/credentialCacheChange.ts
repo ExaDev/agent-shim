@@ -1,5 +1,6 @@
 import { UsageError } from "./cliError";
-import { CredentialCacheSchema, type CredentialCache, type CredentialCacheStore } from "./config/schema";
+import { type CredentialCacheStore } from "./config/schema";
+import { CredentialCacheSchema, type CredentialCache } from "./config/fragments";
 
 /** What a `set` asks for of a credential block's cache: an explicit on or off, and the new `ttl` and `store` it names. */
 export interface CredentialCacheRequest {

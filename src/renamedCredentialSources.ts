@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { CredentialSource } from "./config/schema";
+import type { CredentialSource } from "./config/fragments";
 
 /** One path that moves: where it is, and where it goes. */
 export interface MovedPlace {

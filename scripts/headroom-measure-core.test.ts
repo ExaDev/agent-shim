@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { HEADROOM_CCR_MODES, HEADROOM_MODES, HEADROOM_ROLLOUT_CHANNELS, HeadroomGlobalConfigSchema } from "../src/config/schema";
+import { HEADROOM_CCR_MODES, HEADROOM_MODES, HEADROOM_ROLLOUT_CHANNELS } from "../src/config/schema";
+import { HeadroomGlobalConfigSchema } from "../src/config/fragments";
 import { hashSettings, type HeadroomSettings } from "../src/headroom/settings";
 import {
   baselineCost,

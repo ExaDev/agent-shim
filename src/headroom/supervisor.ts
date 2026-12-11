@@ -1,6 +1,7 @@
 import path from "node:path";
 
-import { HEADROOM_DEFAULT_IDLE_SHUTDOWN_MINUTES, HEADROOM_DEFAULT_SOURCE, type HeadroomGlobalConfig } from "../config/schema";
+import { HEADROOM_DEFAULT_IDLE_SHUTDOWN_MINUTES, HEADROOM_DEFAULT_SOURCE } from "../config/schema";
+import { type HeadroomGlobalConfig } from "../config/fragments";
 import type { LayoutPaths } from "../paths";
 import type { LogRotationLimits } from "../logRotation";
 import { directOrigin, frontDoorOrigin, listFrontDoorDirectRecords, liveFrontDoorDirectRecords, pruneDeadFrontDoorDirectRecords, pruneMalformedFrontDoorDirectFiles, readFrontDoorState, type FrontDoorDirectRecord, type FrontDoorLiveness } from "../frontdoor/state";

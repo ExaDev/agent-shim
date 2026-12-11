@@ -1,4 +1,5 @@
-import { AnchorSchema, WEEKDAYS, type Anchor, type Weekday } from "../config/schema";
+import { WEEKDAYS, type Weekday } from "../config/schema";
+import { AnchorSchema, type Anchor } from "../config/fragments";
 import { ownEntry } from "../ownEntry";
 
 /**

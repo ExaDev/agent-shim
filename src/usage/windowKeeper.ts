@@ -1,4 +1,4 @@
-import type { Anchor } from "../config/schema";
+import type { Anchor } from "../config/fragments";
 import { dueAnchor } from "./anchor";
 import { readHandled, writeHandled, type StampsFs } from "./handledStamps";
 import { effectiveWindow, formatAge } from "./preflight";

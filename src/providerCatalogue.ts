@@ -8,7 +8,7 @@ import { within } from "./elapsedWindow";
 import { holdsUnsafeCharacter } from "./frontdoor/loggedText";
 import { canonicalJson } from "./canonicalJson";
 import type { ResolvedCredential } from "./credential";
-import type { ProviderCatalogue } from "./config/schema";
+import type { ProviderCatalogue } from "./config/fragments";
 import type { HttpProvider } from "../wasm/schemas.js";
 import type { LayoutPaths } from "./paths";
 import { providerFilePath } from "./config/names";

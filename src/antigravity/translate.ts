@@ -13,18 +13,8 @@ const NEUTRAL_PRESSURE = 1;
 import { antigravityQuotaExhaustion, antigravityQuotaPressure, type AntigravityQuotaMap } from "./quota";
 import { toolCallSignatureOf, UNVERIFIED_THOUGHT_SIGNATURE } from "./signatures";
 
-import {
-  ANTIGRAVITY_DEFAULT_EFFORT,
-  ANTIGRAVITY_DEFAULT_MODE,
-  ANTIGRAVITY_DEFAULT_MODEL,
-  ANTIGRAVITY_DEFAULT_TIER_MODELS,
-  ANTIGRAVITY_EFFORTS,
-  CLAUDE_TIERS,
-  type AntigravityEffort,
-  type AntigravityMode,
-  type AntigravityProviderConfig,
-  type ClaudeTier,
-} from "../config/schema";
+import { ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_MODE, ANTIGRAVITY_DEFAULT_MODEL, ANTIGRAVITY_DEFAULT_TIER_MODELS, ANTIGRAVITY_EFFORTS, CLAUDE_TIERS, type AntigravityEffort, type AntigravityMode, type ClaudeTier } from "../config/schema";
+import { type AntigravityProviderConfig } from "../config/fragments";
 import {
   isImageBlock,
   isTextBlock,

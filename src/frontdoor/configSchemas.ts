@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { AnchorSchema, CodexProviderConfigSchema, CREDENTIAL_TARGETS, IdentityGrantSchema, ToolLoginsSchema, CredentialCacheSchema, DURATION_RE, CompactAtUtilisationSchema, PoolSchema, POOL_PREFERENCES, PROVIDER_CREDENTIAL_TARGETS, PROVIDER_KINDS, RemoteCredentialSourceSchema } from "../config/schema";
+import { CREDENTIAL_TARGETS, DURATION_RE, POOL_PREFERENCES, PROVIDER_CREDENTIAL_TARGETS, PROVIDER_KINDS } from "../config/schema";
+import { AnchorSchema, CodexProviderConfigSchema, IdentityGrantSchema, ToolLoginsSchema, CredentialCacheSchema, CompactAtUtilisationSchema, PoolSchema, RemoteCredentialSourceSchema } from "../config/fragments";
 import { ConfigProfileSchema, DirectoryRuleSchema, type ConfigProfile, type DirectoryRule } from "../../wasm/schemas.js";
 import { IdentityLabelSchema } from "../config/names";
 import { KEEP_KEYCHAIN_LOGIN_DESCRIPTION } from "../keychainLogin";

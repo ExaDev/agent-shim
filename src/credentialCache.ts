@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { CredentialSourceSchema, type CredentialCache, type CredentialCacheStore } from "./config/schema";
+import { type CredentialCacheStore } from "./config/schema";
+import { CredentialSourceSchema, type CredentialCache } from "./config/fragments";
 import { formatAge } from "./usage/preflight";
 import { ownEntry } from "./ownEntry";
 

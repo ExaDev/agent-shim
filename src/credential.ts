@@ -1,4 +1,5 @@
-import type { CredentialCache, CredentialSource, CredentialTarget, CredentialTargetVar } from "./config/schema";
+import type { CredentialTarget, CredentialTargetVar } from "./config/schema";
+import type { CredentialCache, CredentialSource } from "./config/fragments";
 import type { IdentityCredential as Credential } from "../wasm/schemas.js";
 import { effectiveStore, isFresh, type AsyncCredentialCachePort, type CachedCredential, type CredentialCachePort } from "./credentialCache";
 import { ownEntry } from "./ownEntry";
