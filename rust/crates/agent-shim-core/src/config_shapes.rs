@@ -2005,6 +2005,20 @@ pub fn statusline_layer_result(value: &Value) -> Parsed {
     })
 }
 
+/// The settings of one statusline resolution, every one decided: the value, or the places it is refused at.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn statusline_resolved_result(value: &Value) -> Parsed {
+    crate::statusline_settings::check_resolved_issues(value).map_err(|problems| {
+        problems
+            .into_iter()
+            .map(|(path, message)| Issue::new(path, true, message))
+            .collect()
+    })
+}
+
 #[cfg(test)]
 mod pattern_constants {
     use trilean_json_shape::{SchemaOptions, schema_of};

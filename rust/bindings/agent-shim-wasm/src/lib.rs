@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use agent_shim_core::keys::KEYS;
 use agent_shim_core::legacy::{alias_legacy_env, alias_legacy_wire_headers, is_invoked_as_claude};
 use agent_shim_core::names::{is_file_name, is_stored_name};
 use agent_shim_core::paths::{HOME_DIRNAME, LEGACY_HOME_DIRNAME, SEGMENTS, choose_agent_shim_home};
@@ -59,6 +60,29 @@ pub fn layout_segments() -> Result<JsValue, JsValue> {
         })
         .collect();
     JSON::parse(&format!("{{{}}}", fields.join(",")))
+}
+
+/// Every statusline setting, in declaration order, as `statusline keys` lists them: `{ path, kind, choices, description, defaultValue, optional, unsettable }` each, `defaultValue` being `null` for a setting with no default.
+///
+/// # Errors
+/// The error `JSON.parse` throws, which cannot happen for the text a table of settings writes.
+#[wasm_bindgen(js_name = statuslineKeys)]
+pub fn statusline_keys() -> Result<JsValue, JsValue> {
+    let keys: Vec<Value> = KEYS
+        .iter()
+        .map(|key| {
+            serde_json::json!({
+                "path": key.path,
+                "kind": key.kind,
+                "choices": key.choices,
+                "description": key.description,
+                "defaultValue": key.default_value.clone().unwrap_or(Value::Null),
+                "optional": key.optional,
+                "unsettable": key.unsettable,
+            })
+        })
+        .collect();
+    JSON::parse(&Value::Array(keys).to_string())
 }
 
 /// The names of the two directories the state root can be, under the home directory: the current one first, then the older one a person who has only that one keeps using. The host joins each to the home directory with its own separators.

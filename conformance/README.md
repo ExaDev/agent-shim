@@ -271,6 +271,7 @@ A test deleted without a case is a row here, in the same table form, with the re
 | config/schema.test.ts | JSON Schema generation > leaves a defaulted key optional in the input schema rather than marking it required | `allowAmbientCredential` publishes `default: false` and is not required, written from the Rust type; `xtask schema --check` pins the published file |
 | config/schema.test.ts | names in the person's own configuration > publishes the length bounds of a name in the JSON Schema, which a refinement alone would not | the bounds of a name are the Rust types' patterns, written into the published schemas by `xtask schema`; the corpus pins which names are accepted and `xtask schema --check` pins the files |
 | config/statuslineData.repo.test.ts | the data the Rust statusline settings read > statusline-settings.schema.json is what the TypeScript definitions give | removed with the file: the settings of a statusline layer are the `StatuslineLayer` type in Rust, and the published schemas are written from it and held to it by `xtask schema --check` |
+| config/statuslineData.repo.test.ts | the data the Rust statusline settings read > statusline-keys.json is what the TypeScript definitions give | removed with the file: the `statusline keys` table is derived in Rust from the schemas of a layer and of a resolved statusline and the defaults, and `keys::tests` pins what it holds |
 
 ## The deleted-test check
 

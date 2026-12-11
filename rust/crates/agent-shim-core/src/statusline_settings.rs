@@ -9,6 +9,7 @@ use trilean_json_shape::{Definitions, PathSegment, Shape, ShapeDef, check};
 
 use crate::graphemes::graphemes_of;
 use crate::resolve::conditions::shape_value;
+use crate::statusline_resolved::StatuslineResolved;
 use crate::statusline_shape::StatuslineLayer;
 use crate::unicode_tables::CONTROL_OR_SEPARATOR;
 use crate::width::{draws_nothing, string_width};
@@ -34,9 +35,20 @@ static LAYER: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
     )
 });
 
-/// What is wrong with `settings` as the shape of a layer says, each problem written as `place: reason` with the layer itself called `settings`.
-fn shape_problems(settings: &Value, out: &mut Vec<String>) {
-    let (definitions, shape) = &*LAYER;
+/// What the statusline settings of one resolution may hold.
+static RESOLVED: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<StatuslineResolved>(),
+        StatuslineResolved::definition(),
+    )
+});
+
+/// What is wrong with `settings` as `shape` says, each problem written as `place: reason` with the settings themselves called `settings`.
+fn problems_against(
+    (definitions, shape): &(Definitions, ShapeDef),
+    settings: &Value,
+    out: &mut Vec<String>,
+) {
     for issue in check(definitions, shape, &shape_value(settings)) {
         let mut place = "settings".to_owned();
         for segment in &issue.path {
@@ -52,9 +64,20 @@ fn shape_problems(settings: &Value, out: &mut Vec<String>) {
     }
 }
 
+/// What is wrong with `settings` as the shape of a layer says.
+fn shape_problems(settings: &Value, out: &mut Vec<String>) {
+    problems_against(&LAYER, settings, out);
+}
+
 /// What the statusline draws when no layer sets a key.
 static DEFAULTS: LazyLock<Value> =
     LazyLock::new(|| parse_data(include_str!("../data/statusline-defaults.json")));
+
+/// What the statusline draws when no layer sets a key.
+#[must_use]
+pub fn defaults() -> &'static Value {
+    &DEFAULTS
+}
 
 /// The settings each preset sets, by preset name.
 static PRESETS: LazyLock<Value> =
@@ -291,6 +314,25 @@ pub fn check_layer(settings: &Value) -> Result<Value, SettingsError> {
     Ok(canonical(settings))
 }
 
+/// The settings of one resolution, checked: each problem as the keys from the root to its place and what is wrong there, or the settings unchanged.
+pub fn check_resolved_issues(settings: &Value) -> Result<Value, Vec<(Vec<String>, String)>> {
+    let mut problems = Vec::new();
+    problems_against(&RESOLVED, settings, &mut problems);
+    rule_problems(settings, &mut problems);
+    if problems.is_empty() {
+        return Ok(settings.clone());
+    }
+    Err(problems
+        .iter()
+        .map(|problem| {
+            let reason = problem
+                .split_once(": ")
+                .map_or(problem.as_str(), |(_, reason)| reason);
+            (problem_path(problem), reason.to_owned())
+        })
+        .collect())
+}
+
 /// The keys, from the layer's root, a problem of `check_layer` is about: its text starts with where it is (`settings.bar.width`, `settings.layout.header[2]`), and the layer itself is `settings`.
 fn problem_path(problem: &str) -> Vec<String> {
     let place = problem.split_once(": ").map_or(problem, |(place, _)| place);
@@ -392,15 +434,8 @@ pub fn resolve_statusline(settings: Option<&Value>) -> Result<Value, SettingsErr
         None => merge_statusline_settings(Some(&DEFAULTS), &Value::Object(Map::new())),
     };
     let mut problems = Vec::new();
-    shape_problems(&merged, &mut problems);
+    problems_against(&RESOLVED, &merged, &mut problems);
     rule_problems(&merged, &mut problems);
-    if merged
-        .get("language")
-        .and_then(Value::as_str)
-        .is_some_and(|tag| LANGUAGE_ALIASES.iter().any(|(alias, _)| *alias == tag))
-    {
-        problems.push("language: Invalid option".to_owned());
-    }
     if !problems.is_empty() {
         return Err(SettingsError::Invalid(problems));
     }

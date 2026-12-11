@@ -66,6 +66,7 @@ pub mod shape;
 pub mod shell_quote;
 pub mod speed;
 pub mod statusline_command;
+pub mod statusline_resolved;
 pub mod statusline_settings;
 pub mod statusline_shape;
 pub mod style;

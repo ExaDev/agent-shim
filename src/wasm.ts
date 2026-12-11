@@ -318,3 +318,64 @@ export function classifyEntries(names: readonly string[], options: object): unkn
   return binding.classifyEntries([...names], options);
 }
 
+/** How a statusline setting's value is written: `boolean` is `true` or `false`, `choice` is one of a closed set, `list` an ordered list of such choices, `groups` a list of such lists, `textList` an ordered list of free text, and `colour` a colour name, a palette index or a hex triplet. */
+type StatuslineKeyKind = "integer" | "boolean" | "text" | "choice" | "list" | "groups" | "textList" | "colour";
+
+/** One statusline setting, as the schemas declare it. */
+export interface StatuslineKeyRecord {
+  /** The dotted path of the setting inside `launch.statusline` (`bands.warnAt`). */
+  readonly path: string;
+  readonly kind: StatuslineKeyKind;
+  /** The allowed values of a `choice`, or of each member of a `list`. */
+  readonly choices: readonly string[];
+  readonly description: string;
+  /** The value the statusline uses when no layer sets the key; undefined for an optional key, which has none. */
+  readonly defaultValue: unknown;
+  /** Whether the key may stay unset with no default value, the statusline then behaving as its description says. */
+  readonly optional: boolean;
+  /** Whether a layer may write null for the key, which returns it, for the layers it is merged over, to its default, or to unset when it has none. */
+  readonly unsettable: boolean;
+}
+
+const STATUSLINE_KEY_KINDS: readonly StatuslineKeyKind[] = ["integer", "boolean", "text", "choice", "list", "groups", "textList", "colour"];
+
+function isKeyKind(value: unknown): value is StatuslineKeyKind {
+  return STATUSLINE_KEY_KINDS.some((kind) => kind === value);
+}
+
+function keyRecordOf(entry: unknown): StatuslineKeyRecord {
+  if (typeof entry !== "object" || entry === null) {
+    throw new Error("the wasm binding returned a statusline key that is not an object");
+  }
+  const member = (name: string): unknown => {
+    const value: unknown = Reflect.get(entry, name);
+    return value;
+  };
+  const path = member("path");
+  const kind = member("kind");
+  const choices = member("choices");
+  const description = member("description");
+  const defaultValue = member("defaultValue");
+  const optional = member("optional");
+  const unsettable = member("unsettable");
+  if (typeof path !== "string" || !isKeyKind(kind) || typeof description !== "string" || typeof optional !== "boolean" || typeof unsettable !== "boolean") {
+    throw new Error("the wasm binding returned a statusline key of a shape the listing does not know");
+  }
+  if (!Array.isArray(choices) || !choices.every((choice): choice is string => typeof choice === "string")) {
+    throw new Error(`the wasm binding returned choices for ${path} that are not a list of text`);
+  }
+  return { path, kind, choices, description, defaultValue: defaultValue === null ? undefined : defaultValue, optional, unsettable };
+}
+
+/**
+ * Every statusline setting in declaration order, derived in Rust from the schemas of a layer and of a resolved statusline and the defaults, so the listing, the command line and the typed API cannot disagree with what the configuration files accept.
+ *
+ * The table is a constant of the binary, so it is read when first asked for and handed out as it is.
+ */
+export function statuslineKeyRecords(): readonly StatuslineKeyRecord[] {
+  const table: unknown = binding.statuslineKeys();
+  if (!Array.isArray(table)) {
+    throw new Error("the wasm binding returned no statusline key table");
+  }
+  return table.map(keyRecordOf);
+}

@@ -14,6 +14,7 @@ use crate::config_shapes::{
     DirectoryRule, DirectoryRules, EntryValue, GlobalConfig, Identity, IdentityCredential,
     PortableConfig, Provider, When,
 };
+use crate::statusline_resolved::StatuslineResolved;
 
 /// A schema the configuration is published as: the name it is published under, and the name of the type it reads.
 pub struct Schema {
@@ -78,6 +79,10 @@ pub const SCHEMAS: &[Schema] = &[
         type_name: "StatuslineLayer",
     },
     Schema {
+        name: "StatuslineResolved",
+        type_name: "StatuslineResolved",
+    },
+    Schema {
         name: "WhenCondition",
         type_name: "When",
     },
@@ -102,6 +107,7 @@ struct Everything {
     identity: Identity,
     portable_config: PortableConfig,
     provider: Provider,
+    statusline_resolved: StatuslineResolved,
     when: When,
 }
 
@@ -227,6 +233,7 @@ pub fn read(
         "DirectoryRuleSchema" => shapes::directory_rule_result(value),
         "EntryValueSchema" => shapes::entry_value_result(value),
         "StatuslineLayerSchema" => shapes::statusline_layer_result(value),
+        "StatuslineResolvedSchema" => shapes::statusline_resolved_result(value),
         "WhenConditionSchema" => shapes::when_result(value),
         "CategoryClassificationSchema" => shapes::category_classification_result(value),
         "CategoryClassificationOverlaySchema" => {
@@ -330,6 +337,7 @@ mod tests {
                 "PortableConfig",
                 "Provider",
                 "StatuslineLayer",
+                "StatuslineResolved",
                 "WhenCondition",
             ]
         );

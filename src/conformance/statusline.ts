@@ -82,8 +82,8 @@ import { aroundValue, AROUND_VALUE_IDS, paintCore, writeAround } from "../status
 import { STATUSLINE_LANGUAGES } from "../statusline/messages/languages";
 import { boundedVisibleWords, sanitiseDisplayText, stripEscapeSequences, visibleDisplayText } from "../statusline/sanitise";
 import { speedBetween, type SpeedSample } from "../statusline/speed";
-import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_HEADER_SEGMENTS, STATUSLINE_PATH_LEVELS, STATUSLINE_ROWS } from "../config/statusline";
-import { StatuslineLayerSchema } from "../../wasm/schemas.js";
+import { mergeStatuslineSettings, resolveStatusline, type ResolvedStatusline, STATUSLINE_DEFAULTS, STATUSLINE_HEADER_SEGMENTS, STATUSLINE_PATH_LEVELS, STATUSLINE_ROWS } from "../config/statusline";
+import { StatuslineLayerSchema, StatuslineResolvedSchema } from "../../wasm/schemas.js";
 import { z } from "zod";
 
 import { ownEntry } from "../ownEntry";
@@ -122,9 +122,21 @@ function speedSample(value: unknown): SpeedSample | undefined {
   return { at: numeric(ownEntry(fields, "at")), outputTokens: optional("outputTokens"), transcriptBytes: optional("transcriptBytes") };
 }
 
+/** The colours of a case, every role, read as a resolved statusline holds them: placed in the resolved statusline of the defaults, read by the generated schema, and picked back out, with its issues raised as a schema's own. */
+const ColoursSchema = z.unknown().transform((value, context) => {
+  const read = StatuslineResolvedSchema.safeParse({ ...STATUSLINE_DEFAULTS, colours: value });
+  if (read.success) {
+    return read.data.colours;
+  }
+  for (const issue of read.error.issues) {
+    context.addIssue({ code: "custom", message: issue.message, path: issue.path.slice(1) });
+  }
+  return z.NEVER;
+});
+
 /** The colours of a case: every role, as a resolved statusline holds them. */
-function colours(value: unknown): z.infer<typeof ResolvedStatuslineSchema>["colours"] {
-  return ResolvedStatuslineSchema.shape.colours.parse(value);
+function colours(value: unknown): ResolvedStatusline["colours"] {
+  return ColoursSchema.parse(value);
 }
 
 /** A colour as a layer writes one for the context role, read by the generated schema of a layer. */
@@ -137,14 +149,14 @@ function colourSetting(value: unknown): NonNullable<NonNullable<ReturnType<typeo
 }
 
 /** The role a case names. */
-function role(value: unknown): keyof z.infer<typeof ResolvedStatuslineSchema>["colours"] {
-  return ResolvedStatuslineSchema.shape.colours.keyof().parse(value);
+function role(value: unknown): keyof ResolvedStatusline["colours"] {
+  return z.custom<keyof ResolvedStatusline["colours"]>((name) => typeof name === "string" && Object.hasOwn(STATUSLINE_DEFAULTS.colours, name)).parse(value);
 }
 
 /** The way a case describes a bar's look: the colours, whether colour is on, the bands and the bar's own choices. */
 function barStyle(value: unknown): BarStyle {
   const schema = z.strictObject({
-    colours: ResolvedStatuslineSchema.shape.colours,
+    colours: ColoursSchema,
     enabled: z.boolean(),
     bands: z.strictObject({ warnAt: z.number(), criticalAt: z.number() }),
     okRole: z.enum(["context", "usage"]),
