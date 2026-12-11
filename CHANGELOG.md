@@ -1,3 +1,9 @@
+## [18.0.2](https://github.com/ExaDev/agent-shim/compare/v18.0.1...v18.0.2) (2026-12-11)
+
+### Code Refactoring
+
+* read names and labels through Rust's name rules and the identity schema ([f0f8ccd](https://github.com/ExaDev/agent-shim/commit/f0f8ccdad8bddf902bcc910b3347943efe5d710c))
+
 ## [18.0.1](https://github.com/ExaDev/agent-shim/compare/v18.0.0...v18.0.1) (2026-12-11)
 
 ### Bug Fixes
