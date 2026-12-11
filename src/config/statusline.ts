@@ -1,6 +1,7 @@
 import stringWidth from "string-width";
 import { z } from "zod";
 
+import type { StatuslineLayer } from "../../wasm/schemas.js";
 import { drawsNothing } from "../statusline/blank";
 import { graphemesOf } from "../statusline/graphemes";
 import { STATUSLINE_LANGUAGES } from "../statusline/messages/languages";
@@ -366,72 +367,16 @@ const SHAPES = {
   },
 };
 
-/** What a layer writes to return an optional setting to unset even though a shallower layer sets it. Merging a layer drops the key, so what the layers above see is the setting absent, as if no layer had set it. */
-const UNSET_NOTE = "A layer may write null to return it to unset when a shallower layer sets it.";
-
-/** What a layer writes to return a setting that has a default to that default even though a shallower layer sets it. Merging a layer drops the key, and a key no layer sets takes its default. */
-const RESET_NOTE = "A layer may write null to return it to its default when a shallower layer sets it.";
-
-/** An optional setting as a layer may write it: the value, or null to unset it for the layers it is merged over. The resolved settings never hold null, since merging removes it. */
-function unsettable<T extends z.ZodType>(setting: z.ZodOptional<T>) {
-  return setting.unwrap().nullable().optional().describe(`${setting.description ?? ""} ${UNSET_NOTE}`);
-}
-
-/** A setting with a default as a layer may write it: the value, or null to return it to its default for the layers it is merged over. The resolved settings never hold null, since merging removes it. */
-function resettable<T extends z.ZodType>(setting: T) {
-  return setting.nullable().optional().describe(`${setting.description ?? ""} ${RESET_NOTE}`);
-}
-
 const LANGUAGE_DESCRIPTION = "The language of the words the statusline writes (labels, units of waiting such as `ago`, the names of effort levels): en, zh-Hans for Chinese in simplified characters, and zh-Hant for traditional; zh and zh-TW are read as zh-Hans and zh-Hant, and any other tag is refused. Durations, token counts, the dollar sign and clock times are written the same in every language, and a clock time follows the system locale and the clock settings.";
 
-/** The tags a layer may write for a language: the canonical ones, and the two shorter ones claude-hud also accepts, which mean Chinese in simplified and in traditional characters. */
-const LANGUAGE_TAGS = [...STATUSLINE_LANGUAGES, "zh", "zh-TW"] as const;
-
-/** The canonical tag each of the shorter ones means. */
-const LANGUAGE_ALIASES = { zh: "zh-Hans", "zh-TW": "zh-Hant" } as const;
-
-function canonicalLanguage(tag: (typeof LANGUAGE_TAGS)[number]): (typeof STATUSLINE_LANGUAGES)[number] {
-  return tag === "zh" || tag === "zh-TW" ? LANGUAGE_ALIASES[tag] : tag;
-}
-
-/** The settings that are not part of a group. A layer's `language` is read in any of its tags and kept as the canonical one, so everything after the schema sees one value. */
+/** The settings that are not part of a group. */
 const TOP_LEVEL = {
   language: z.enum(STATUSLINE_LANGUAGES).describe(LANGUAGE_DESCRIPTION),
   preset: z.enum(STATUSLINE_PRESETS).describe("A named bundle of settings (layout.header, layout.rows, git.enabled, git.showDirty, git.showAheadBehind, git.showLineDiff, jj.enabled, jj.showDirty, jj.showConflicts, usage.resetLabel and context.breakdown) that this layer sets beneath the keys it names itself and above everything the shallower layers set: standard is the statusline's own default, everything claude-hud's default configuration draws plus agent-shim's own segments; full, essential and minimal are claude-hud's presets. Each draws the model, project and version control segments, the extra segment once extra.command is set, and the context row; standard adds the provider, route, account, identity and headroom segments and the quota and added directories rows, with the reset label and the token breakdown from its threshold, full adds the effort, advisor, version, output style, cost, session name and duration segments and the quota, added directories, memory, environment, tools, skills, mcp, agents, todos, prompt cache, compactions and session tokens rows, with the token breakdown from its threshold, essential adds the duration, the added directories row and the tools, agents and todos rows, and minimal adds the added directories row alone."),
 };
 
-/** What a configuration layer may set: every group and every key optional, so a layer names only what it changes. */
-export const StatuslineSchema = z.strictObject({
-  language: z.enum(LANGUAGE_TAGS).transform(canonicalLanguage).describe(LANGUAGE_DESCRIPTION).optional(),
-  preset: TOP_LEVEL.preset.optional(),
-  layout: z.strictObject(SHAPES.layout).partial().optional(),
-  model: z.strictObject(SHAPES.model).partial().optional(),
-  provider: z.strictObject(SHAPES.provider).partial().optional(),
-  account: z.strictObject(SHAPES.account).partial().optional(),
-  effort: z.strictObject(SHAPES.effort).partial().optional(),
-  advisor: z.strictObject(SHAPES.advisor).partial().optional(),
-  context: z
-    .strictObject({ ...SHAPES.context, warnAt: resettable(SHAPES.context.warnAt), criticalAt: resettable(SHAPES.context.criticalAt), breakdownAt: unsettable(SHAPES.context.breakdownAt), autoCompactWindow: unsettable(SHAPES.context.autoCompactWindow) })
-    .partial()
-    .optional(),
-  customLine: z.strictObject(SHAPES.customLine).partial().optional(),
-  extra: z.strictObject(SHAPES.extra).partial().optional(),
-  bands: z.strictObject(SHAPES.bands).partial().optional(),
-  labels: z.strictObject(SHAPES.labels).partial().optional(),
-  bar: z.strictObject(SHAPES.bar).partial().optional(),
-  usage: z.strictObject(SHAPES.usage).partial().optional(),
-  clock: z.strictObject(SHAPES.clock).partial().optional(),
-  cost: z.strictObject(SHAPES.cost).partial().optional(),
-  environment: z.strictObject(SHAPES.environment).partial().optional(),
-  sessionTime: z.strictObject(SHAPES.sessionTime).partial().optional(),
-  promptCache: z.strictObject(SHAPES.promptCache).partial().optional(),
-  tools: z.strictObject(SHAPES.tools).partial().optional(),
-  colours: z.strictObject(SHAPES.colours).partial().optional(),
-  project: z.strictObject(SHAPES.project).partial().optional(),
-  git: z.strictObject(SHAPES.git).partial().optional(),
-  jj: z.strictObject(SHAPES.jj).partial().optional(),
-});
-export type StatuslineSettings = z.infer<typeof StatuslineSchema>;
+/** What a configuration layer may set: every group and every key optional, so a layer names only what it changes. The shape is the Rust type, and the layer is read by the generated schema. */
+export type StatuslineSettings = StatuslineLayer;
 
 /** The statusline with every setting decided, except the optional ones (`context.breakdownAt` and `context.autoCompactWindow`), which stay absent until a layer sets them. */
 export const ResolvedStatuslineSchema = z.strictObject({
@@ -566,5 +511,5 @@ export function resolveStatusline(settings: Readonly<StatuslineSettings> | undef
   return resolved;
 }
 
-/** The environment variable that carries a launch's statusline settings (a JSON object of `StatuslineSchema`) to the statusline command the launched session runs. */
+/** The environment variable that carries a launch's statusline settings (a JSON object of `StatuslineLayer`) to the statusline command the launched session runs. */
 export const STATUSLINE_ENV = "AGENT_SHIM_STATUSLINE";

@@ -123,18 +123,12 @@ fn schemas_js(package: &Package<'_>) -> String {
 
 /// The declarations of the module: the Standard Schema types, every type the schemas read, and the type of every exported schema.
 fn schemas_declarations() -> String {
-    let mut text =
-        String::from("import type { StatuslineSettings } from \"../src/config/statusline\";\n\n");
-    text.push_str(STANDARD_SCHEMA_TYPES);
+    let mut text = String::from(STANDARD_SCHEMA_TYPES);
     text.push_str(
         "\n/** One place a document is refused at: the keys from its root to the member (empty for the root itself), what is wrong there, and its kind. */\nexport interface ConfigIssue {\n  readonly message: string;\n  readonly path: readonly string[];\n  /** `unexpectedProperty` for a key a closed object declares no field for, `other` for every other problem. */\n  readonly kind: \"unexpectedProperty\" | \"other\";\n}\n\n/** The error `parse` throws. */\nexport declare class ConfigParseError extends Error {\n  readonly issues: readonly ConfigIssue[];\n  constructor(issues: readonly ConfigIssue[]);\n}\n\n/** What `safeParse` returns: the value the document parses to, or every place it is refused at. */\nexport type ConfigParseResult<T> =\n  | { readonly success: true; readonly data: T }\n  | { readonly success: false; readonly error: { readonly issues: readonly ConfigIssue[] } };\n\n/** A schema of this package: a Standard Schema whose `validate` reads a value as the Rust type does, its JSON Schema (with the definitions it refers to under `$defs`), and `safeParse` and `parse`, which read a document the same way and answer in the shape the callers use. */\nexport interface AgentShimSchema<T> extends StandardSchemaV1<unknown, T> {\n  readonly jsonSchema: JsonSchema;\n  safeParse(value: unknown): ConfigParseResult<T>;\n  parse(value: unknown): T;\n}\n\n",
     );
     text.push_str("\n/** A document read as the schema called `name`, answered as the corpus records it. */\nexport declare function validateDocument(name: string, value: unknown): unknown;\n\n");
-    // The statusline block is an open object here, checked by the statusline's own layer check; its TypeScript type is the statusline module's, so a reader of a launch block sees the settings it may hold.
-    text.push_str(&typescript().replace(
-        "statusline?: { [key: string]: unknown };",
-        "statusline?: StatuslineSettings;",
-    ));
+    text.push_str(&typescript());
     for (_, _, declaration) in READ_TYPES {
         text.push_str(declaration);
         text.push('\n');

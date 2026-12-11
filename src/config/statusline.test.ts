@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
 
 import { statuslineKeys } from "../statusline/keys";
-import { contextBreakdownAt, STATUSLINE_PRESETS, MAX_ACCOUNT_USER_CHARS, MAX_DISPLAY_TEXT_CHARS, MAX_EXTRA_COMMAND_ARGUMENT_CHARS, MAX_EXTRA_COMMAND_ARGUMENTS, MAX_STATUSLINE_COLUMNS, MAX_STATUSLINE_LABEL_COLUMNS, MIN_STATUSLINE_COLUMNS, MAX_STATUSLINE_PALETTE_INDEX, mergeStatuslineSettings, resolveStatusline, STATUSLINE_DEFAULTS, StatuslineSchema } from "./statusline";
+import { StatuslineLayerSchema } from "../../wasm/schemas.js";
+import { contextBreakdownAt, STATUSLINE_PRESETS, MAX_ACCOUNT_USER_CHARS, MAX_DISPLAY_TEXT_CHARS, MAX_EXTRA_COMMAND_ARGUMENT_CHARS, MAX_EXTRA_COMMAND_ARGUMENTS, MAX_STATUSLINE_COLUMNS, MAX_STATUSLINE_LABEL_COLUMNS, MIN_STATUSLINE_COLUMNS, MAX_STATUSLINE_PALETTE_INDEX, mergeStatuslineSettings, resolveStatusline, STATUSLINE_DEFAULTS } from "./statusline";
 
 const A_CONFIGURED_WIDTH = 100;
 /** The character code of the escape that starts a terminal control sequence. */
@@ -23,64 +23,64 @@ const SHALLOWER_BAR_WIDTH = 6;
 
 describe("StatuslineSchema", () => {
   it("accepts every group and none", () => {
-    expect(StatuslineSchema.parse({})).toEqual({});
+    expect(StatuslineLayerSchema.parse({})).toEqual({});
     const full = {
       layout: { header: ["account", "model"], rows: ["quota"] },
       bands: { warnAt: 50, criticalAt: 80 },
       labels: { fiveHour: "Session", sevenDay: "Week" },
       bar: { width: 6 },
     };
-    expect(StatuslineSchema.parse(full)).toEqual(full);
+    expect(StatuslineLayerSchema.parse(full)).toEqual(full);
   });
 
   it("accepts a group that names only some of its keys", () => {
-    expect(StatuslineSchema.parse({ labels: { sevenDay: "Week" } })).toEqual({ labels: { sevenDay: "Week" } });
+    expect(StatuslineLayerSchema.parse({ labels: { sevenDay: "Week" } })).toEqual({ labels: { sevenDay: "Week" } });
   });
 
   it("accepts an empty list, which hides the whole group", () => {
-    expect(StatuslineSchema.parse({ layout: { header: [], rows: [] } })).toEqual({ layout: { header: [], rows: [] } });
+    expect(StatuslineLayerSchema.parse({ layout: { header: [], rows: [] } })).toEqual({ layout: { header: [], rows: [] } });
   });
 
   it("refuses an unknown segment, a repeated segment, an unknown key and an unknown group", () => {
-    expect(StatuslineSchema.safeParse({ layout: { header: ["colour"] } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ layout: { header: ["model", "model"] } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ layout: { rows: ["context", "context"] } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ layout: { theme: "dark" } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ theme: {} }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ layout: { header: ["colour"] } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ layout: { header: ["model", "model"] } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ layout: { rows: ["context", "context"] } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ layout: { theme: "dark" } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ theme: {} }).success).toBe(false);
   });
 
   it("refuses thresholds and a width outside their ranges", () => {
     for (const bad of [{ bands: { warnAt: 0 } }, { bands: { criticalAt: 101 } }, { bands: { warnAt: 50.5 } }, { bar: { width: 0 } }, { bar: { width: 41 } }, { bar: { width: 2.5 } }]) {
-      expect(StatuslineSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
   it("takes an empty window label to mean the language's own name, and refuses one that is too long or carries control characters or edge whitespace", () => {
-    expect(StatuslineSchema.safeParse({ labels: { fiveHour: "", sevenDay: "" } }).success).toBe(true);
+    expect(StatuslineLayerSchema.safeParse({ labels: { fiveHour: "", sevenDay: "" } }).success).toBe(true);
     for (const bad of [OVER_LONG_LABEL, "5\u001b[31mh", "line\nbreak", " 5h", "5h ", "a\tb"]) {
-      expect(StatuslineSchema.safeParse({ labels: { fiveHour: bad } }).success, JSON.stringify(bad)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse({ labels: { fiveHour: bad } }).success, JSON.stringify(bad)).toBe(false);
     }
-    expect(StatuslineSchema.safeParse({ labels: { fiveHour: "5 hour" } }).success).toBe(true);
+    expect(StatuslineLayerSchema.safeParse({ labels: { fiveHour: "5 hour" } }).success).toBe(true);
   });
 
   it("refuses a label that draws nothing, whatever its length", () => {
     for (const bad of ["\u0301", "\u0301\u0302", "\u2800", "\u3164", "\u034F", "\u115F\u1160"]) {
-      const result = StatuslineSchema.safeParse({ labels: { fiveHour: bad } });
+      const result = StatuslineLayerSchema.safeParse({ labels: { fiveHour: bad } });
       expect(result.success, JSON.stringify(bad)).toBe(false);
     }
-    expect(StatuslineSchema.safeParse({ labels: { fiveHour: "e\u0301" } }).success).toBe(true);
+    expect(StatuslineLayerSchema.safeParse({ labels: { fiveHour: "e\u0301" } }).success).toBe(true);
   });
 
   it("measures a label in terminal columns, so a wide character counts for two", () => {
     const widestWide = "\u65E5".repeat(MAX_STATUSLINE_LABEL_COLUMNS / 2);
-    expect(StatuslineSchema.safeParse({ labels: { fiveHour: widestWide } }).success).toBe(true);
-    expect(StatuslineSchema.safeParse({ labels: { fiveHour: `${widestWide}\u65E5` } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ labels: { fiveHour: "x".repeat(MAX_STATUSLINE_LABEL_COLUMNS) } }).success).toBe(true);
+    expect(StatuslineLayerSchema.safeParse({ labels: { fiveHour: widestWide } }).success).toBe(true);
+    expect(StatuslineLayerSchema.safeParse({ labels: { fiveHour: `${widestWide}\u65E5` } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ labels: { fiveHour: "x".repeat(MAX_STATUSLINE_LABEL_COLUMNS) } }).success).toBe(true);
   });
 });
 
 describe("StatuslineSchema model and identity settings", () => {
-  const accepts = (settings: unknown): boolean => StatuslineSchema.safeParse(settings).success;
+  const accepts = (settings: unknown): boolean => StatuslineLayerSchema.safeParse(settings).success;
 
   it("accepts each format and source, and refuses one that is not offered", () => {
     for (const format of ["full", "compact", "short"]) {
@@ -133,12 +133,12 @@ describe("StatuslineSchema model and identity settings", () => {
 describe("StatuslineSchema cost and environment", () => {
   it("accepts the cost segments and the machine rows in a layout, and the keys of their groups", () => {
     const settings = { layout: { header: ["cost", "dailyCost"], rows: ["memory", "environment"] }, cost: { routed: true }, environment: { threshold: 3 } };
-    expect(StatuslineSchema.parse(settings)).toEqual(settings);
+    expect(StatuslineLayerSchema.parse(settings)).toEqual(settings);
   });
 
   it("refuses a routed setting that is not a boolean, and a threshold that is negative or fractional", () => {
     for (const bad of [{ cost: { routed: "yes" } }, { environment: { threshold: -1 } }, { environment: { threshold: 1.5 } }, { environment: { count: 1 } }]) {
-      expect(StatuslineSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
@@ -152,38 +152,38 @@ describe("StatuslineSchema cost and environment", () => {
 describe("StatuslineSchema colours and bar characters", () => {
   it("accepts a colour as a name, a palette index or a hex value", () => {
     for (const value of ["cyan", "default", 0, MAX_STATUSLINE_PALETTE_INDEX, "#00ff7f", "#00FF7F"]) {
-      expect(StatuslineSchema.safeParse({ colours: { model: value } }).success, String(value)).toBe(true);
+      expect(StatuslineLayerSchema.safeParse({ colours: { model: value } }).success, String(value)).toBe(true);
     }
   });
 
   it("refuses a colour outside those forms", () => {
     for (const value of ["purple", MAX_STATUSLINE_PALETTE_INDEX + 1, -1, MAX_STATUSLINE_PALETTE_INDEX / 2, "#fff", "#gg0000", "00ff7f"]) {
-      expect(StatuslineSchema.safeParse({ colours: { model: value } }).success, String(value)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse({ colours: { model: value } }).success, String(value)).toBe(false);
     }
   });
 
   it("refuses a bar character that is wider or narrower than one terminal column", () => {
     for (const value of ["\u65E5", "\u{1F7E9}", "\u0301"]) {
       for (const key of ["filled", "empty"]) {
-        const result = StatuslineSchema.safeParse({ bar: { [key]: value } });
+        const result = StatuslineLayerSchema.safeParse({ bar: { [key]: value } });
         expect(result.success, `${key} ${JSON.stringify(value)}`).toBe(false);
-        expect(JSON.stringify(result.error?.issues)).toContain("one terminal column");
+        expect(JSON.stringify(result.success ? [] : result.error.issues)).toContain("one terminal column");
       }
     }
   });
 
   it("refuses a bar character that draws nothing", () => {
     for (const value of ["\u2800", "\uFFA0", "\u3164", "\u0301", "\u034F"]) {
-      expect(StatuslineSchema.safeParse({ bar: { filled: value } }).success, JSON.stringify(value)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse({ bar: { filled: value } }).success, JSON.stringify(value)).toBe(false);
     }
   });
 
   it("accepts one visible character for a bar, and refuses none, several and invisible ones", () => {
     for (const value of ["#", "=", "\u2588", "\u25b0"]) {
-      expect(StatuslineSchema.safeParse({ bar: { filled: value } }).success, value).toBe(true);
+      expect(StatuslineLayerSchema.safeParse({ bar: { filled: value } }).success, value).toBe(true);
     }
     for (const value of ["", "ab", " ", "\n", "\u200b", "\u001b", "\u2028"]) {
-      expect(StatuslineSchema.safeParse({ bar: { empty: value } }).success, JSON.stringify(value)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse({ bar: { empty: value } }).success, JSON.stringify(value)).toBe(false);
     }
   });
 });
@@ -197,18 +197,18 @@ describe("StatuslineSchema project and version control settings", () => {
       colours: { project: "cyan", git: 5, gitBranch: "#00ff7f" },
       layout: { header: ["project", "vcs"], rows: ["addedDirs", "gitFiles"] },
     };
-    expect(StatuslineSchema.parse(settings)).toEqual(settings);
+    expect(StatuslineLayerSchema.parse(settings)).toEqual(settings);
   });
 
   it("refuses a path depth, a layout and an overflow mode outside their choices", () => {
     for (const bad of [{ project: { pathLevels: "4" } }, { project: { pathLevels: 2 } }, { project: { addedDirsLayout: "line" } }, { git: { branchOverflow: "clip" } }]) {
-      expect(StatuslineSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
   it("refuses a flag that is not a boolean and a push threshold that is negative or fractional", () => {
     for (const bad of [{ git: { enabled: "yes" } }, { jj: { showDirty: 1 } }, { git: { pushWarnAt: -1 } }, { git: { pushCriticalAt: 1.5 } }]) {
-      expect(StatuslineSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
@@ -227,30 +227,30 @@ describe("StatuslineSchema project and version control settings", () => {
 describe("StatuslineSchema custom line and extra command", () => {
   it("accepts the groups and the extra segment in a layout", () => {
     const settings = { layout: { header: ["extra", "model"] }, customLine: { text: "deploy: prod", position: "first" }, extra: { command: ["git", "describe", "--tags"] }, colours: { custom: "cyan" } };
-    expect(StatuslineSchema.parse(settings)).toEqual(settings);
+    expect(StatuslineLayerSchema.parse(settings)).toEqual(settings);
   });
 
   it("refuses custom text that carries control or format characters, an unknown position and a colour outside the forms", () => {
     const escape = String.fromCharCode(ESCAPE_CODE);
     for (const bad of [{ customLine: { text: `${escape}[31mred` } }, { customLine: { text: "a\nb" } }, { customLine: { text: "x".repeat(MAX_DISPLAY_TEXT_CHARS + 1) } }, { customLine: { position: "middle" } }, { colours: { custom: "purple" } }]) {
-      expect(StatuslineSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
   it("refuses a command that is a shell string, has too many arguments, an over-long argument or a NUL", () => {
     const tooMany = Array.from({ length: MAX_EXTRA_COMMAND_ARGUMENTS + 1 }, () => "a");
     for (const command of ["date +%H", tooMany, ["x".repeat(MAX_EXTRA_COMMAND_ARGUMENT_CHARS + 1)], ["a\u0000b"], [1]]) {
-      expect(StatuslineSchema.safeParse({ extra: { command } }).success, JSON.stringify(command)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse({ extra: { command } }).success, JSON.stringify(command)).toBe(false);
     }
-    expect(StatuslineSchema.safeParse({ extra: { command: tooMany.slice(1) } }).success).toBe(true);
+    expect(StatuslineLayerSchema.safeParse({ extra: { command: tooMany.slice(1) } }).success).toBe(true);
   });
 
   it("refuses a program that starts with a dash, which the system would read as an option, and accepts one named by an absolute path", () => {
-    const refused = StatuslineSchema.safeParse({ extra: { command: ["-nope", "x"] } });
+    const refused = StatuslineLayerSchema.safeParse({ extra: { command: ["-nope", "x"] } });
     expect(refused.success).toBe(false);
-    expect(refused.error?.issues[0]?.message).toContain("absolute path");
-    expect(StatuslineSchema.safeParse({ extra: { command: ["/usr/bin/tool", "-flag"] } }).success).toBe(true);
-    expect(StatuslineSchema.safeParse({ extra: { command: ["tool", "-flag"] } }).success).toBe(true);
+    expect((refused.success ? undefined : refused.error.issues[0]?.message)).toContain("absolute path");
+    expect(StatuslineLayerSchema.safeParse({ extra: { command: ["/usr/bin/tool", "-flag"] } }).success).toBe(true);
+    expect(StatuslineLayerSchema.safeParse({ extra: { command: ["tool", "-flag"] } }).success).toBe(true);
   });
 
   it("draws nothing by default: no custom text and no command, though the extra segment is listed for a command to fill, as claude-hud's default draws its extra label once given one", () => {
@@ -292,7 +292,7 @@ describe("resolveStatusline", () => {
 });
 
 describe("the width settings", () => {
-  const accepts = (layout: unknown): boolean => StatuslineSchema.safeParse({ layout }).success;
+  const accepts = (layout: unknown): boolean => StatuslineLayerSchema.safeParse({ layout }).success;
 
   it("accept a width from none, or the narrowest a line is drawn in, to the widest a terminal is taken to be, and refuse any other", () => {
     expect(accepts({ maxWidth: 0 })).toBe(true);
@@ -314,7 +314,7 @@ describe("the width settings", () => {
 });
 
 describe("the layout mode and rule settings", () => {
-  const accepts = (layout: unknown): boolean => StatuslineSchema.safeParse({ layout }).success;
+  const accepts = (layout: unknown): boolean => StatuslineLayerSchema.safeParse({ layout }).success;
 
   it("accept each documented choice and refuse any other", () => {
     for (const mode of ["expanded", "compact"]) {
@@ -334,7 +334,7 @@ describe("the layout mode and rule settings", () => {
 });
 
 describe("the merge and right-align settings", () => {
-  const accepts = (layout: unknown): boolean => StatuslineSchema.safeParse({ layout }).success;
+  const accepts = (layout: unknown): boolean => StatuslineLayerSchema.safeParse({ layout }).success;
 
   it("accept groups of two or more distinct rows, none at all, and refuse a group of one, a repeated row or an unknown row", () => {
     expect(accepts({ merge: [["context", "quota"], ["memory", "environment", "promptCache"]] })).toBe(true);
@@ -368,23 +368,23 @@ describe("the merge and right-align settings", () => {
 describe("the usage and clock settings", () => {
   it("accept every documented choice and refuse any other", () => {
     for (const timeFormat of ["relative", "absolute", "both", "elapsed", "elapsedAndAbsolute"]) {
-      expect(StatuslineSchema.safeParse({ usage: { timeFormat } }).success, timeFormat).toBe(true);
+      expect(StatuslineLayerSchema.safeParse({ usage: { timeFormat } }).success, timeFormat).toBe(true);
     }
     for (const hourCycle of ["auto", "h11", "h12", "h23", "h24"]) {
-      expect(StatuslineSchema.safeParse({ clock: { hourCycle } }).success, hourCycle).toBe(true);
+      expect(StatuslineLayerSchema.safeParse({ clock: { hourCycle } }).success, hourCycle).toBe(true);
     }
-    expect(StatuslineSchema.safeParse({ usage: { timeFormat: "elapsedAndRelative" } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ usage: { value: "percent" } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ clock: { hourCycle: "h13" } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ usage: { timeFormat: "elapsedAndRelative" } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ usage: { value: "percent" } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ clock: { hourCycle: "h13" } }).success).toBe(false);
   });
 
   it("take thresholds from nothing to a whole hundred percent, and booleans only as booleans", () => {
-    expect(StatuslineSchema.safeParse({ usage: { threshold: 0, sevenDayThreshold: 100 } }).success).toBe(true);
-    expect(StatuslineSchema.safeParse({ usage: { threshold: -1 } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ usage: { sevenDayThreshold: 101 } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ usage: { sevenDayThreshold: 80.5 } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ usage: { bar: "false" } }).success).toBe(false);
-    expect(StatuslineSchema.safeParse({ clock: { seconds: 1 } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ usage: { threshold: 0, sevenDayThreshold: 100 } }).success).toBe(true);
+    expect(StatuslineLayerSchema.safeParse({ usage: { threshold: -1 } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ usage: { sevenDayThreshold: 101 } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ usage: { sevenDayThreshold: 80.5 } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ usage: { bar: "false" } }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ clock: { seconds: 1 } }).success).toBe(false);
   });
 
   it("default to claude-hud's own usage defaults: the reset label, the per-model windows and the weekly window from 80% beside a five-hour one", () => {
@@ -399,10 +399,10 @@ describe("the usage and clock settings", () => {
 describe("the context group", () => {
   it("accepts each key with its values and refuses a value outside them", () => {
     const good = { context: { bar: "hidden", value: "remaining", warnAt: 60, criticalAt: 85, breakdownAt: 95, autoCompactWindow: 160_000, estimate: "buffered", breakdown: "critical" } };
-    expect(StatuslineSchema.parse(good)).toEqual(good);
+    expect(StatuslineLayerSchema.parse(good)).toEqual(good);
     const bad = [{ bar: "off" }, { value: "ratio" }, { warnAt: 0 }, { warnAt: -1 }, { criticalAt: 101 }, { warnAt: 50.5 }, { breakdownAt: 0 }, { breakdownAt: 101 }, { breakdownAt: 87.5 }, { breakdownAt: "90" }, { autoCompactWindow: 0 }, { autoCompactWindow: -1 }, { autoCompactWindow: 1.5 }, { estimate: "always" }, { breakdown: "always" }];
     for (const context of bad) {
-      expect(StatuslineSchema.safeParse({ context }).success, JSON.stringify(context)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse({ context }).success, JSON.stringify(context)).toBe(false);
     }
   });
 
@@ -449,7 +449,7 @@ describe("the context group", () => {
 
   it("leaves the token totals out of the rows drawn by default", () => {
     expect(STATUSLINE_DEFAULTS.layout.rows).toEqual(["context", "quota", "addedDirs"]);
-    expect(StatuslineSchema.parse({ layout: { rows: ["context", "tokens"] } })).toEqual({ layout: { rows: ["context", "tokens"] } });
+    expect(StatuslineLayerSchema.parse({ layout: { rows: ["context", "tokens"] } })).toEqual({ layout: { rows: ["context", "tokens"] } });
   });
 });
 
@@ -457,9 +457,9 @@ describe("the activity settings", () => {
   const ACTIVITY_ROWS = ["tools", "skills", "mcp", "agents", "todos"] as const;
 
   it("accept each tools key as a whole number from nothing up, and refuse a negative or fractional one", () => {
-    expect(StatuslineSchema.parse({ tools: { nameMaxLength: 12, maxVisible: 0 } })).toEqual({ tools: { nameMaxLength: 12, maxVisible: 0 } });
+    expect(StatuslineLayerSchema.parse({ tools: { nameMaxLength: 12, maxVisible: 0 } })).toEqual({ tools: { nameMaxLength: 12, maxVisible: 0 } });
     for (const bad of [{ nameMaxLength: -1 }, { maxVisible: 1.5 }, { nameMaxLength: "12" }, { unknown: 1 }]) {
-      expect(StatuslineSchema.safeParse({ tools: bad }).success, JSON.stringify(bad)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse({ tools: bad }).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
@@ -468,7 +468,7 @@ describe("the activity settings", () => {
   });
 
   it("let a layout list the activity rows and take the two colours", () => {
-    expect(StatuslineSchema.parse({ layout: { rows: [...ACTIVITY_ROWS] }, colours: { activity: "cyan", agent: 5 } })).toEqual({ layout: { rows: [...ACTIVITY_ROWS] }, colours: { activity: "cyan", agent: 5 } });
+    expect(StatuslineLayerSchema.parse({ layout: { rows: [...ACTIVITY_ROWS] }, colours: { activity: "cyan", agent: 5 } })).toEqual({ layout: { rows: [...ACTIVITY_ROWS] }, colours: { activity: "cyan", agent: 5 } });
   });
 
   it("stay out of the rows drawn by default", () => {
@@ -488,18 +488,18 @@ describe("writing null for a setting from a layer", () => {
 
   it("accepts null for exactly the optional settings and the context bar's thresholds in a layer", () => {
     for (const [group, name, value] of [...RESETTABLE, ...OPTIONAL]) {
-      expect(StatuslineSchema.safeParse({ [group]: { [name]: null } }).success, `${name} null`).toBe(true);
-      expect(StatuslineSchema.safeParse({ [group]: { [name]: value } }).success, `${name} value`).toBe(true);
+      expect(StatuslineLayerSchema.safeParse({ [group]: { [name]: null } }).success, `${name} null`).toBe(true);
+      expect(StatuslineLayerSchema.safeParse({ [group]: { [name]: value } }).success, `${name} value`).toBe(true);
     }
     for (const bad of [{ bands: { warnAt: null } }, { context: { value: null } }, { layout: { header: null } }, { colours: { model: null } }]) {
-      expect(StatuslineSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(StatuslineLayerSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
   it("lists the optional settings as optional, with no default, and every setting that takes null as such", () => {
     expect(statuslineKeys().filter((key) => key.optional).map((key) => key.path)).toEqual(OPTIONAL.map(([group, name]) => `${group}.${name}`));
     expect(statuslineKeys().filter((key) => key.unsettable).map((key) => key.path)).toEqual([...RESETTABLE, ...OPTIONAL].map(([group, name]) => `${group}.${name}`));
-    const described = JSON.stringify(z.toJSONSchema(StatuslineSchema, { io: "input" }));
+    const described = JSON.stringify(StatuslineLayerSchema.jsonSchema);
     expect(described).toContain("A layer may write null to return it to unset");
     expect(described).toContain("A layer may write null to return it to its default");
   });
@@ -521,20 +521,20 @@ describe("writing null for a setting from a layer", () => {
   it("returns a context threshold a shallower layer set to its default when a deeper layer writes null", () => {
     const layered = mergeStatuslineSettings({ context: { criticalAt: EARLIER_CONTEXT_CRITICAL_AT, breakdownAt: EARLIER_CONTEXT_CRITICAL_AT } }, { context: { criticalAt: null, breakdownAt: null } });
     expect(layered).toEqual({ context: {} });
-    expect(resolveStatusline(StatuslineSchema.parse(layered)).context.criticalAt).toBe(CLAUDE_HUD_CONTEXT_CRITICAL_THRESHOLD);
+    expect(resolveStatusline(StatuslineLayerSchema.parse(layered)).context.criticalAt).toBe(CLAUDE_HUD_CONTEXT_CRITICAL_THRESHOLD);
   });
 });
 
 describe("the language setting", () => {
   it("accepts the canonical tags and the shorter ones claude-hud also accepts, and keeps the canonical tag", () => {
     for (const [written, kept] of [["en", "en"], ["zh-Hans", "zh-Hans"], ["zh-Hant", "zh-Hant"], ["zh", "zh-Hans"], ["zh-TW", "zh-Hant"]] as const) {
-      expect(StatuslineSchema.parse({ language: written }).language, written).toBe(kept);
+      expect(StatuslineLayerSchema.parse({ language: written }).language, written).toBe(kept);
     }
   });
 
   it("refuses any other tag, instead of falling back to English as claude-hud does", () => {
     for (const language of ["fr", "EN", "zh-CN", "zh-hans", ""]) {
-      expect(StatuslineSchema.safeParse({ language }).success, language).toBe(false);
+      expect(StatuslineLayerSchema.safeParse({ language }).success, language).toBe(false);
     }
   });
 
@@ -549,7 +549,7 @@ describe("presets", () => {
 
   it("name the bundles a layer can choose, with the statusline's own first, and refuse any other", () => {
     expect(STATUSLINE_PRESETS).toEqual(["standard", "full", "essential", "minimal"]);
-    expect(StatuslineSchema.safeParse({ preset: "maximal" }).success).toBe(false);
+    expect(StatuslineLayerSchema.safeParse({ preset: "maximal" }).success).toBe(false);
     expect(resolveStatusline(undefined).preset).toBe("standard");
   });
 
@@ -634,13 +634,13 @@ describe("presets", () => {
 
   it("sit above everything a shallower layer sets, so a deeper layer's preset replaces a shallower layer's own keys", () => {
     const merged = LAYERED({ layout: { header: ["model"] }, bar: { width: SHALLOWER_BAR_WIDTH } }, { preset: "full" });
-    expect(resolveStatusline(StatuslineSchema.parse(merged)).layout.header).toEqual(BUNDLES.full.layout.header);
-    expect(resolveStatusline(StatuslineSchema.parse(merged)).bar.width).toBe(SHALLOWER_BAR_WIDTH);
+    expect(resolveStatusline(StatuslineLayerSchema.parse(merged)).layout.header).toEqual(BUNDLES.full.layout.header);
+    expect(resolveStatusline(StatuslineLayerSchema.parse(merged)).bar.width).toBe(SHALLOWER_BAR_WIDTH);
   });
 
   it("stay beneath what a deeper layer sets itself", () => {
     const merged = LAYERED({ preset: "minimal" }, { git: { showDirty: false } });
-    const resolved = resolveStatusline(StatuslineSchema.parse(merged));
+    const resolved = resolveStatusline(StatuslineLayerSchema.parse(merged));
     expect(resolved.layout.rows).toEqual(BUNDLES.minimal.layout.rows);
     expect(resolved.git.showDirty).toBe(false);
   });
@@ -649,14 +649,14 @@ describe("presets", () => {
     for (const shallower of STATUSLINE_PRESETS) {
       for (const deeper of STATUSLINE_PRESETS) {
         const merged = LAYERED({ preset: shallower }, { preset: deeper });
-        expect(resolveStatusline(StatuslineSchema.parse(merged)), `${shallower} then ${deeper}`).toEqual(resolveStatusline({ preset: deeper }));
+        expect(resolveStatusline(StatuslineLayerSchema.parse(merged)), `${shallower} then ${deeper}`).toEqual(resolveStatusline({ preset: deeper }));
       }
     }
   });
 
   it("resolve to the same settings when the merged result is resolved again, which is what a launch exports", () => {
-    const merged = StatuslineSchema.parse(LAYERED({ preset: "full" }, { preset: "essential", layout: { rows: ["context", "quota"] } }));
-    expect(resolveStatusline(merged)).toEqual(resolveStatusline(StatuslineSchema.parse(mergeStatuslineSettings(undefined, merged))));
+    const merged = StatuslineLayerSchema.parse(LAYERED({ preset: "full" }, { preset: "essential", layout: { rows: ["context", "quota"] } }));
+    expect(resolveStatusline(merged)).toEqual(resolveStatusline(StatuslineLayerSchema.parse(mergeStatuslineSettings(undefined, merged))));
   });
 
   it("leave the rest of the layout alone, so merge groups and right alignment keep validating whichever preset is chosen", () => {
@@ -665,7 +665,7 @@ describe("presets", () => {
       expect(resolved.layout, preset).toMatchObject({ mode: "expanded", rule: "none", mergeBars: true, merge: [["context", "addedDirs"]], rightAlign: ["addedDirs"], maxWidth: 0, forceMaxWidth: false });
     }
     const merged = LAYERED({ layout: { merge: [["context", "quota"]], rightAlign: ["quota"] } }, { preset: "minimal" });
-    expect(resolveStatusline(StatuslineSchema.parse(merged)).layout).toMatchObject({ rows: ["context", "addedDirs"], merge: [["context", "quota"]], rightAlign: ["quota"] });
+    expect(resolveStatusline(StatuslineLayerSchema.parse(merged)).layout).toMatchObject({ rows: ["context", "addedDirs"], merge: [["context", "quota"]], rightAlign: ["quota"] });
   });
 
   it("do not excuse a right alignment that no merge group holds, or a forced width without one", () => {

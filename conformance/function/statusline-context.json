@@ -1459,7 +1459,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "contextRow"

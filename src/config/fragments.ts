@@ -5,6 +5,7 @@ import {
   GlobalConfigSchema,
   IdentitySchema,
   ProviderSchema,
+  StatuslineLayerSchema,
   type Anchor as WholeAnchor,
   type Catalogue,
   type CodexConfig,
@@ -16,6 +17,7 @@ import {
   type IdentityGrant,
   type PickerModel as WholePickerModel,
   type Pool,
+  type StatuslineLayer,
   type ToolLogins,
 } from "../../wasm/schemas.js";
 import type { ConfigReader } from "./configReader";
@@ -62,6 +64,14 @@ function fragment<Whole, Part>(
     return z.NEVER;
   });
 }
+
+/** The statusline settings of one configuration layer, as the front door's schemas embed them: read by the generated schema of a layer, with the language kept as its canonical tag. */
+export const StatuslineSettingsSchema = fragment(
+  StatuslineLayerSchema,
+  (settings) => settings,
+  [],
+  (settings): StatuslineLayer => settings,
+);
 
 /** Whether a document a part was placed in is read and returns the part under the key it was given. */
 function refusesPart(read: Readonly<{ success: boolean }>, held: boolean): boolean {

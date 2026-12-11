@@ -1,5 +1,6 @@
 import { UsageError } from "../cliError";
-import { isPlainObject, StatuslineSchema, type StatuslineSettings } from "../config/statusline";
+import { StatuslineLayerSchema } from "../../wasm/schemas.js";
+import { isPlainObject, type StatuslineSettings } from "../config/statusline";
 import { statuslineKeys, type StatuslineKey } from "./keys";
 import { ownEntry } from "../ownEntry";
 
@@ -123,7 +124,7 @@ export function applyStatuslineChange(existing: Readonly<StatuslineSettings> | u
     keyNamed(path);
     removeAt(draft, path.split("."));
   }
-  const result = StatuslineSchema.safeParse(draft);
+  const result = StatuslineLayerSchema.safeParse(draft);
   if (!result.success) {
     throw new UsageError(`statusline: ${result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ")}.`);
   }

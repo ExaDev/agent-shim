@@ -67,6 +67,7 @@ pub mod shell_quote;
 pub mod speed;
 pub mod statusline_command;
 pub mod statusline_settings;
+pub mod statusline_shape;
 pub mod style;
 pub mod tokens;
 pub mod transcript_identity;

@@ -7,12 +7,12 @@ use std::sync::LazyLock;
 use serde_json::{Map as PlainMap, Value};
 use trilean_eval::PredicateNode;
 use trilean_json_shape::{
-    Definitions, Kind, Map, OpenObject, PathSegment, Shape, ShapeDef, Value as ShapeValue, check,
-    normalise,
+    Definitions, Kind, Map, PathSegment, Shape, ShapeDef, Value as ShapeValue, check, normalise,
 };
 
 use crate::config_parse::{Issue, Parsed, expand_categories};
 use crate::resolve::conditions::shape_value;
+use crate::statusline_shape::StatuslineLayer;
 
 /// The category toggles as the files write them: `all` as shorthand for every shareable category at once, and the four categories a layer may switch. `secret` is never among them, since no layer may toggle it.
 #[derive(Shape)]
@@ -673,8 +673,7 @@ pub struct LaunchBase {
     /// Each entry's syntax is checked after the shape, by the proxy bypass rules.
     #[serde(rename = "proxyBypass")]
     pub proxy_bypass: Option<Vec<String>>,
-    /// Checked after the shape by the statusline's own layer check.
-    pub statusline: Option<OpenObject>,
+    pub statusline: Option<StatuslineLayer>,
 }
 
 /// Launch flags as the global configuration and the stored files write them: the provider is a stored name.
@@ -1501,7 +1500,7 @@ fn launch_checks(raw: &Value, places: &[Place]) -> (Vec<Issue>, Vec<(Place, Valu
         if let Some(statusline) = launch.get("statusline") {
             let mut at = place.clone();
             at.push("statusline".to_owned());
-            match crate::statusline_settings::check_layer_places(statusline) {
+            match crate::statusline_settings::check_layer_rules_places(statusline) {
                 Ok(checked) => fixes.push((at, checked)),
                 Err(places) => issues.extend(places.into_iter().map(|inside| {
                     let mut path = at.clone();
@@ -1990,6 +1989,20 @@ pub fn category_classification_result(value: &Value) -> Parsed {
 /// The issues found in the value.
 pub fn category_classification_overlay_result(value: &Value) -> Parsed {
     read_as(&CATEGORY_CLASSIFICATION_OVERLAY, value)
+}
+
+/// The settings of one statusline layer: the value it parses to, with the canonical language, or the places it is refused at.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn statusline_layer_result(value: &Value) -> Parsed {
+    crate::statusline_settings::check_layer_issues(value).map_err(|problems| {
+        problems
+            .into_iter()
+            .map(|(path, message)| Issue::new(path, true, message))
+            .collect()
+    })
 }
 
 #[cfg(test)]

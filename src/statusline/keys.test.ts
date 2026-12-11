@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { StatuslineSchema } from "../config/statusline";
+import { StatuslineLayerSchema } from "../../wasm/schemas.js";
 import { formatStatuslineKeys, statuslineKeys } from "./keys";
 
 describe("statuslineKeys", () => {
@@ -15,7 +15,7 @@ describe("statuslineKeys", () => {
       const [group, name] = key.path.split(".");
       // A setting outside any group is its own path; the others sit one level down.
       const layer = name === undefined ? { [group ?? ""]: key.defaultValue } : { [group ?? ""]: { [name]: key.defaultValue } };
-      expect(StatuslineSchema.safeParse(layer).success, `${key.path} default is valid`).toBe(true);
+      expect(StatuslineLayerSchema.safeParse(layer).success, `${key.path} default is valid`).toBe(true);
     }
   });
 

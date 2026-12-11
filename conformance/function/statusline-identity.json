@@ -1901,7 +1901,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "customLine"
@@ -1924,7 +1924,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "customLine"
@@ -1989,7 +1989,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "customLine"
@@ -2012,7 +2012,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "customLine"
@@ -2102,7 +2102,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "customLine"

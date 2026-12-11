@@ -1,12 +1,15 @@
 //! The statusline's settings: what a configuration layer may set, how layers merge over the defaults and the presets, and what makes the result undrawable.
 //!
-//! The shape of the settings is a JSON Schema kept in `data/`, read by a small checker that knows the keywords the schema uses. The rules a schema cannot say (a list that repeats nothing, a label that fits its column) are checked beside it.
+//! The shape of the settings is the `StatuslineLayer` type, which the published schemas and the generated declarations come from too. The rules a shape cannot say (a label that fits its column, a row named in one merge group) are checked beside it.
 
 use std::sync::LazyLock;
 
 use serde_json::{Map, Value};
+use trilean_json_shape::{Definitions, PathSegment, Shape, ShapeDef, check};
 
 use crate::graphemes::graphemes_of;
+use crate::resolve::conditions::shape_value;
+use crate::statusline_shape::StatuslineLayer;
 use crate::unicode_tables::CONTROL_OR_SEPARATOR;
 use crate::width::{draws_nothing, string_width};
 
@@ -24,13 +27,29 @@ fn parse_data(text: &str) -> Value {
 }
 
 /// What a configuration layer may set.
-static SCHEMA: LazyLock<Value> =
-    LazyLock::new(|| parse_data(include_str!("../data/statusline-settings.schema.json")));
+static LAYER: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<StatuslineLayer>(),
+        StatuslineLayer::definition(),
+    )
+});
 
-/// The JSON Schema of what a configuration layer may set for the statusline, with the description of each key, which is the published schemas' account of the `launch.statusline` block.
-#[must_use]
-pub fn settings_schema() -> &'static Value {
-    &SCHEMA
+/// What is wrong with `settings` as the shape of a layer says, each problem written as `place: reason` with the layer itself called `settings`.
+fn shape_problems(settings: &Value, out: &mut Vec<String>) {
+    let (definitions, shape) = &*LAYER;
+    for issue in check(definitions, shape, &shape_value(settings)) {
+        let mut place = "settings".to_owned();
+        for segment in &issue.path {
+            match segment {
+                PathSegment::Key(key) => {
+                    place.push('.');
+                    place.push_str(key);
+                }
+                PathSegment::Index(index) => place.push_str(&format!("[{index}]")),
+            }
+        }
+        out.push(format!("{place}: {}", issue.message));
+    }
 }
 
 /// What the statusline draws when no layer sets a key.
@@ -51,10 +70,10 @@ pub enum SettingsError {
 }
 
 impl SettingsError {
-    /// The name of the error the TypeScript raises for the same fault.
+    /// The name of the error the TypeScript raises for the same fault: the generated reader's `ConfigParseError` for settings that are not valid, and `RangeError` for a combination that cannot be drawn.
     pub fn name(&self) -> &'static str {
         match self {
-            Self::Invalid(_) => "ZodError",
+            Self::Invalid(_) => "ConfigParseError",
             Self::Range(_) => "RangeError",
         }
     }
@@ -66,11 +85,6 @@ impl SettingsError {
             Self::Range(message) => message.clone(),
         }
     }
-}
-
-/// Whether `value` is a plain JSON object.
-fn is_plain_object(value: &Value) -> bool {
-    value.is_object()
 }
 
 /// `over` laid on `base`, key by key: objects merge, anything else in `over` replaces what `base` has, and a null in `over` removes the key it names.
@@ -103,11 +117,6 @@ pub fn merge_statusline_settings(base: Option<&Value>, over: &Value) -> Value {
     }
 }
 
-/// The UTF-16 length of `text`, which is what a schema's `maxLength` counts.
-fn utf16_length(text: &str) -> usize {
-    text.encode_utf16().count()
-}
-
 /// Whether `code` lies in one of the sorted, disjoint inclusive `ranges`.
 fn in_ranges(ranges: &[(u32, u32)], code: u32) -> bool {
     ranges
@@ -132,153 +141,6 @@ fn is_plain_label(text: &str) -> bool {
                     .chars()
                     .all(|ch| !in_ranges(CONTROL_OR_SEPARATOR, ch as u32))
         })
-}
-
-/// Whether `text` matches the regular expression `pattern`, for the patterns the schema uses.
-fn matches_pattern(pattern: &str, text: &str) -> Option<bool> {
-    match pattern {
-        "^#[0-9a-fA-F]{6}$" => Some(
-            text.len() == 7
-                && text.starts_with('#')
-                && text[1..].bytes().all(|byte| byte.is_ascii_hexdigit()),
-        ),
-        "^(?:[^\\p{C}\\p{Z}]+(?: [^\\p{C}\\p{Z}]+)*)?$" => Some(is_plain_label(text)),
-        _ => None,
-    }
-}
-
-fn is_integer(value: &Value) -> bool {
-    value
-        .as_f64()
-        .is_some_and(|number| number.is_finite() && number.fract() == 0.0)
-}
-
-fn type_matches(kind: &str, value: &Value) -> bool {
-    match kind {
-        "object" => is_plain_object(value),
-        "array" => value.is_array(),
-        "string" => value.is_string(),
-        "boolean" => value.is_boolean(),
-        "null" => value.is_null(),
-        "integer" => is_integer(value),
-        "number" => value.is_number(),
-        _ => false,
-    }
-}
-
-/// What is wrong with `value` as `schema` describes it, each problem written as `path: reason`. `required` names the keys of an object that must be present, by the object that holds them.
-fn problems_of(
-    schema: &Value,
-    value: &Value,
-    path: &str,
-    required: Option<&Value>,
-    out: &mut Vec<String>,
-) {
-    if let Some(alternatives) = schema.get("anyOf").and_then(Value::as_array) {
-        let satisfied = alternatives.iter().any(|alternative| {
-            let mut own = Vec::new();
-            problems_of(alternative, value, path, required, &mut own);
-            own.is_empty()
-        });
-        if !satisfied {
-            out.push(format!("{path}: Invalid input"));
-        }
-        return;
-    }
-    if let Some(kind) = schema.get("type").and_then(Value::as_str)
-        && !type_matches(kind, value)
-    {
-        out.push(format!("{path}: expected {kind}"));
-        return;
-    }
-    if let Some(allowed) = schema.get("enum").and_then(Value::as_array)
-        && !allowed.contains(value)
-    {
-        out.push(format!("{path}: Invalid option"));
-    }
-    if let Some(number) = value.as_f64() {
-        if schema
-            .get("minimum")
-            .and_then(Value::as_f64)
-            .is_some_and(|minimum| number < minimum)
-        {
-            out.push(format!("{path}: too small"));
-        }
-        if schema
-            .get("maximum")
-            .and_then(Value::as_f64)
-            .is_some_and(|maximum| number > maximum)
-        {
-            out.push(format!("{path}: too big"));
-        }
-        if schema
-            .get("exclusiveMinimum")
-            .and_then(Value::as_f64)
-            .is_some_and(|minimum| number <= minimum)
-        {
-            out.push(format!("{path}: too small"));
-        }
-    }
-    if let Some(text) = value.as_str() {
-        if schema
-            .get("maxLength")
-            .and_then(Value::as_u64)
-            .is_some_and(|most| utf16_length(text) as u64 > most)
-        {
-            out.push(format!("{path}: too long"));
-        }
-        if let Some(pattern) = schema.get("pattern").and_then(Value::as_str)
-            && matches_pattern(pattern, text) != Some(true)
-        {
-            out.push(format!("{path}: Invalid string"));
-        }
-    }
-    if let Some(items) = value.as_array() {
-        if schema
-            .get("minItems")
-            .and_then(Value::as_u64)
-            .is_some_and(|least| (items.len() as u64) < least)
-        {
-            out.push(format!("{path}: too few items"));
-        }
-        if schema
-            .get("maxItems")
-            .and_then(Value::as_u64)
-            .is_some_and(|most| items.len() as u64 > most)
-        {
-            out.push(format!("{path}: too many items"));
-        }
-        if let Some(item_schema) = schema.get("items") {
-            for (index, item) in items.iter().enumerate() {
-                problems_of(item_schema, item, &format!("{path}[{index}]"), None, out);
-            }
-        }
-    }
-    if let Some(members) = value.as_object() {
-        let properties = schema.get("properties").and_then(Value::as_object);
-        for (key, member) in members {
-            match properties.and_then(|known| known.get(key)) {
-                Some(member_schema) => problems_of(
-                    member_schema,
-                    member,
-                    &format!("{path}.{key}"),
-                    required.and_then(|keys| keys.get(key)),
-                    out,
-                ),
-                None if schema.get("additionalProperties") == Some(&Value::Bool(false)) => {
-                    out.push(format!("{path}: Unrecognized key \"{key}\""))
-                }
-                None => {}
-            }
-        }
-        if let Some(keys) = required.and_then(Value::as_object) {
-            for key in keys.keys() {
-                if !members.contains_key(key) {
-                    out.push(format!("{path}.{key}: expected a value"));
-                }
-            }
-        }
-    }
 }
 
 /// The strings of the list at `settings.<group>.<key>`, when there is one.
@@ -309,31 +171,17 @@ fn is_single_visible_grapheme(text: &str) -> bool {
 
 /// The rules beside the shape: the ones a JSON Schema does not say.
 fn rule_problems(settings: &Value, out: &mut Vec<String>) {
-    for (group, key) in [
-        ("layout", "header"),
-        ("layout", "rows"),
-        ("layout", "rightAlign"),
-        ("account", "parts"),
-        ("sessionTime", "parts"),
-    ] {
-        if strings_at(settings, group, key).is_some_and(|items| repeats(&items)) {
-            out.push(format!("{group}.{key}: must not repeat an entry"));
-        }
-    }
     if let Some(groups) = settings
         .get("layout")
         .and_then(|layout| layout.get("merge"))
         .and_then(Value::as_array)
     {
         let mut all: Vec<&str> = Vec::new();
-        for (index, group) in groups.iter().enumerate() {
+        for group in groups {
             let rows: Vec<&str> = group
                 .as_array()
                 .map(|items| items.iter().filter_map(Value::as_str).collect())
                 .unwrap_or_default();
-            if repeats(&rows) {
-                out.push(format!("layout.merge[{index}]: must not repeat an entry"));
-            }
             all.extend(rows);
         }
         if repeats(&all) {
@@ -360,8 +208,25 @@ fn rule_problems(settings: &Value, out: &mut Vec<String>) {
             .is_some_and(|program| program.starts_with('-'))
         {
             out.push(
-                "extra.command: the program, the first item, must not start with a dash".to_owned(),
+                "extra.command: the program, the first item, must not start with a dash, which the system would read as an option: name it by an absolute path".to_owned(),
             );
+        }
+    }
+    for (group, key) in [
+        ("model", "override"),
+        ("provider", "name"),
+        ("advisor", "override"),
+        ("customLine", "text"),
+    ] {
+        if settings
+            .get(group)
+            .and_then(|members| members.get(key))
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.is_empty() && !is_plain_label(text))
+        {
+            out.push(format!(
+                "{group}.{key}: must be visible text without control characters"
+            ));
         }
     }
     for key in ["fiveHour", "sevenDay"] {
@@ -401,14 +266,8 @@ fn rule_problems(settings: &Value, out: &mut Vec<String>) {
     }
 }
 
-/// The settings of one configuration layer, checked: the tags `zh` and `zh-TW` are kept as the canonical ones, and the settings are returned with them, or the problems are.
-pub fn check_layer(settings: &Value) -> Result<Value, SettingsError> {
-    let mut problems = Vec::new();
-    problems_of(&SCHEMA, settings, "settings", None, &mut problems);
-    rule_problems(settings, &mut problems);
-    if !problems.is_empty() {
-        return Err(SettingsError::Invalid(problems));
-    }
+/// The settings with the tags `zh` and `zh-TW` replaced by the canonical ones they mean.
+fn canonical(settings: &Value) -> Value {
     let mut checked = settings.clone();
     if let Some(language) = checked
         .get("language")
@@ -418,12 +277,32 @@ pub fn check_layer(settings: &Value) -> Result<Value, SettingsError> {
     {
         checked["language"] = Value::String(language.to_owned());
     }
-    Ok(checked)
+    checked
+}
+
+/// The settings of one configuration layer, checked: the tags `zh` and `zh-TW` are kept as the canonical ones, and the settings are returned with them, or the problems are.
+pub fn check_layer(settings: &Value) -> Result<Value, SettingsError> {
+    let mut problems = Vec::new();
+    shape_problems(settings, &mut problems);
+    rule_problems(settings, &mut problems);
+    if !problems.is_empty() {
+        return Err(SettingsError::Invalid(problems));
+    }
+    Ok(canonical(settings))
 }
 
 /// The keys, from the layer's root, a problem of `check_layer` is about: its text starts with where it is (`settings.bar.width`, `settings.layout.header[2]`), and the layer itself is `settings`.
 fn problem_path(problem: &str) -> Vec<String> {
     let place = problem.split_once(": ").map_or(problem, |(place, _)| place);
+    let place = if place == "settings"
+        || place.starts_with("settings.")
+        || place.starts_with("settings[")
+    {
+        place.to_owned()
+    } else {
+        format!("settings.{place}")
+    };
+    let place = place.as_str();
     let mut keys = Vec::new();
     let mut current = String::new();
     let mut inside = false;
@@ -446,6 +325,37 @@ fn problem_path(problem: &str) -> Vec<String> {
         keys.push(current);
     }
     keys.into_iter().skip(1).collect()
+}
+
+/// The settings of one layer the shape already accepted, checked against the rules beside the shape only, or the keys from the layer's root of each place a rule is broken.
+pub fn check_layer_rules_places(settings: &Value) -> Result<Value, Vec<Vec<String>>> {
+    let mut problems = Vec::new();
+    rule_problems(settings, &mut problems);
+    if problems.is_empty() {
+        Ok(canonical(settings))
+    } else {
+        Err(problems
+            .iter()
+            .map(|problem| problem_path(problem))
+            .collect())
+    }
+}
+
+/// The settings of one layer, checked as `check_layer` does, or each problem as the keys from the layer's root to its place and what is wrong there.
+pub fn check_layer_issues(settings: &Value) -> Result<Value, Vec<(Vec<String>, String)>> {
+    match check_layer(settings) {
+        Ok(checked) => Ok(checked),
+        Err(SettingsError::Invalid(problems)) => Err(problems
+            .iter()
+            .map(|problem| {
+                let reason = problem
+                    .split_once(": ")
+                    .map_or(problem.as_str(), |(_, reason)| reason);
+                (problem_path(problem), reason.to_owned())
+            })
+            .collect()),
+        Err(SettingsError::Range(message)) => Err(vec![(Vec::new(), message)]),
+    }
 }
 
 /// The settings of one layer, checked as `check_layer` does, or the keys from the layer's root of each place a problem was found.
@@ -482,7 +392,7 @@ pub fn resolve_statusline(settings: Option<&Value>) -> Result<Value, SettingsErr
         None => merge_statusline_settings(Some(&DEFAULTS), &Value::Object(Map::new())),
     };
     let mut problems = Vec::new();
-    problems_of(&SCHEMA, &merged, "settings", Some(&DEFAULTS), &mut problems);
+    shape_problems(&merged, &mut problems);
     rule_problems(&merged, &mut problems);
     if merged
         .get("language")

@@ -1,18 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
 
 import { statuslineKeys } from "../statusline/keys";
-import { mergeStatuslineSettings, STATUSLINE_DEFAULTS, STATUSLINE_PRESETS, StatuslineSchema } from "./statusline";
+import { mergeStatuslineSettings, STATUSLINE_DEFAULTS, STATUSLINE_PRESETS } from "./statusline";
 
-/** The directory of the data files the Rust statusline settings read: the settings schema, the defaults and the preset bundles, written from the definitions in `statusline.ts` until those move to Rust. */
+/** The directory of the data files the Rust statusline settings read: the defaults, the keys and the preset bundles, written from the definitions in `statusline.ts` until those move to Rust. */
 const DATA = path.join(__dirname, "..", "..", "rust", "crates", "agent-shim-core", "data");
 
-/** The three files and what each should hold. */
+/** The files and what each should hold. */
 function expected(): Readonly<Record<string, unknown>> {
   return {
-    "statusline-settings.schema.json": z.toJSONSchema(StatuslineSchema, { io: "input", unrepresentable: "any", target: "draft-2020-12" }),
     "statusline-defaults.json": STATUSLINE_DEFAULTS,
     "statusline-keys.json": statuslineKeys().map((key) => ({ ...key, defaultValue: key.defaultValue === undefined ? null : key.defaultValue })),
     "statusline-presets.json": Object.fromEntries(STATUSLINE_PRESETS.map((name) => [name, mergeStatuslineSettings(undefined, { preset: name })])),

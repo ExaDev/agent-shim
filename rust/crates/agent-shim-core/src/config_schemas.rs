@@ -74,6 +74,10 @@ pub const SCHEMAS: &[Schema] = &[
         type_name: "Provider",
     },
     Schema {
+        name: "StatuslineLayer",
+        type_name: "StatuslineLayer",
+    },
+    Schema {
         name: "WhenCondition",
         type_name: "When",
     },
@@ -166,37 +170,13 @@ fn needed(type_name: &str) -> Definitions {
     kept
 }
 
-/// The statusline block of a launch is an open object to its shape, since the statusline's own check reads it. The published schemas say what it holds instead, from the same settings schema that check reads.
-fn statusline_schema() -> Value {
-    let mut document: Value =
-        serde_json::from_value(crate::statusline_settings::settings_schema().clone())
-            .expect("the settings schema is plain data");
-    if let Value::Object(pairs) = &mut document {
-        pairs.retain(|(key, _)| key != "$schema");
-    }
-    document
-}
-
-/// `replacement` at the place `keys` name in `document`, when there is one.
-fn replace_at(document: &mut Value, keys: &[&str], replacement: Value) {
-    let Some((first, rest)) = keys.split_first() else {
-        *document = replacement;
-        return;
-    };
-    if let Value::Object(pairs) = document
-        && let Some((_, inner)) = pairs.iter_mut().find(|(key, _)| key == first)
-    {
-        replace_at(inner, rest, replacement);
-    }
-}
-
 /// The JSON Schema document of the schema called `name`, in the draft 2020-12 the published files use: the shape of the type written inline at the top, and the definitions it refers to under `$defs`. `None` when no schema is called `name`.
 #[must_use]
 pub fn json_schema_of(name: &str) -> Option<Value> {
     let schema = SCHEMAS.iter().find(|schema| schema.name == name)?;
     let kept = needed(schema.type_name);
     let root = kept.get(schema.type_name)?.clone();
-    let mut document = json_schema(
+    let document = json_schema(
         &root,
         schema.type_name,
         &kept,
@@ -206,13 +186,6 @@ pub fn json_schema_of(name: &str) -> Option<Value> {
             title: None,
         },
     );
-    for launch in ["Launch", "PortableLaunch"] {
-        replace_at(
-            &mut document,
-            &["$defs", launch, "properties", "statusline"],
-            statusline_schema(),
-        );
-    }
     Some(document)
 }
 
@@ -253,6 +226,7 @@ pub fn read(
         "CredentialSchema" => shapes::identity_credential_result(value),
         "DirectoryRuleSchema" => shapes::directory_rule_result(value),
         "EntryValueSchema" => shapes::entry_value_result(value),
+        "StatuslineLayerSchema" => shapes::statusline_layer_result(value),
         "WhenConditionSchema" => shapes::when_result(value),
         "CategoryClassificationSchema" => shapes::category_classification_result(value),
         "CategoryClassificationOverlaySchema" => {
@@ -355,6 +329,7 @@ mod tests {
                 "Identity",
                 "PortableConfig",
                 "Provider",
+                "StatuslineLayer",
                 "WhenCondition",
             ]
         );
@@ -413,14 +388,6 @@ mod tests {
 
     #[test]
     fn a_schema_with_a_launch_block_documents_every_statusline_key() {
-        let settings =
-            serde_json::from_value::<Value>(crate::statusline_settings::settings_schema().clone())
-                .expect("plain data");
-        let documented = descriptions(&settings);
-        assert!(
-            documented > 0,
-            "the settings schema carries no descriptions"
-        );
         for name in [
             "ConfigProfile",
             "DirectoryRule",
@@ -429,16 +396,28 @@ mod tests {
             "PortableConfig",
         ] {
             let document = json_schema_of(name).expect("a schema of the list");
-            let open_statusline = document
+            let definitions = document
                 .get("$defs")
-                .and_then(|defs| defs.get("Launch").or_else(|| defs.get("PortableLaunch")))
-                .and_then(|launch| launch.get("properties"))
-                .and_then(|properties| properties.get("statusline"))
-                .expect("the launch block has a statusline");
-            assert!(
-                descriptions(open_statusline) >= documented,
-                "{name}: the statusline keys are not documented"
-            );
+                .and_then(Value::as_object)
+                .expect("a schema with definitions");
+            let mut groups = 0;
+            for (title, definition) in definitions.iter() {
+                if !title.starts_with("Statusline") {
+                    continue;
+                }
+                groups += 1;
+                let properties = definition
+                    .get("properties")
+                    .and_then(Value::as_object)
+                    .expect("a statusline group has properties");
+                for (key, property) in properties.iter() {
+                    assert!(
+                        descriptions(property) > 0,
+                        "{name}: {title}.{key} is not documented"
+                    );
+                }
+            }
+            assert!(groups > 0, "{name}: no statusline definitions");
         }
     }
 

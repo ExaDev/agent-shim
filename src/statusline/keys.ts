@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { isPlainObject, ResolvedStatuslineSchema, STATUSLINE_COLOUR_NAMES, STATUSLINE_DEFAULTS, StatuslineSchema } from "../config/statusline";
+import { StatuslineLayerSchema } from "../../wasm/schemas.js";
+import { isPlainObject, ResolvedStatuslineSchema, STATUSLINE_COLOUR_NAMES, STATUSLINE_DEFAULTS } from "../config/statusline";
 import { ownEntry } from "../ownEntry";
 
 /** How a setting's value is written: `boolean` is `true` or `false`, `choice` is one of a closed set, `list` an ordered list of such choices, `groups` a list of such lists, `textList` an ordered list of free text (a program and its arguments), and `colour` a colour name, a palette index from 0 to 255 or `#rrggbb`. */
@@ -36,7 +37,7 @@ function valueAt(source: unknown, path: readonly string[]): unknown {
 /** Whether a layer may write null at `path`, asked of the schema the configuration files are checked against. */
 function acceptsNull(path: readonly string[]): boolean {
   const layer = path.reduceRight<unknown>((inner, part) => ({ [part]: inner }), null);
-  return StatuslineSchema.safeParse(layer).success;
+  return StatuslineLayerSchema.safeParse(layer).success;
 }
 
 function keyOf(path: readonly string[], declared: z.ZodType): StatuslineKey {

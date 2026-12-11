@@ -82,7 +82,8 @@ import { aroundValue, AROUND_VALUE_IDS, paintCore, writeAround } from "../status
 import { STATUSLINE_LANGUAGES } from "../statusline/messages/languages";
 import { boundedVisibleWords, sanitiseDisplayText, stripEscapeSequences, visibleDisplayText } from "../statusline/sanitise";
 import { speedBetween, type SpeedSample } from "../statusline/speed";
-import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_HEADER_SEGMENTS, STATUSLINE_PATH_LEVELS, STATUSLINE_ROWS, StatuslineSchema } from "../config/statusline";
+import { mergeStatuslineSettings, resolveStatusline, ResolvedStatuslineSchema, STATUSLINE_DEFAULTS, STATUSLINE_HEADER_SEGMENTS, STATUSLINE_PATH_LEVELS, STATUSLINE_ROWS } from "../config/statusline";
+import { StatuslineLayerSchema } from "../../wasm/schemas.js";
 import { z } from "zod";
 
 import { ownEntry } from "../ownEntry";
@@ -124,6 +125,15 @@ function speedSample(value: unknown): SpeedSample | undefined {
 /** The colours of a case: every role, as a resolved statusline holds them. */
 function colours(value: unknown): z.infer<typeof ResolvedStatuslineSchema>["colours"] {
   return ResolvedStatuslineSchema.shape.colours.parse(value);
+}
+
+/** A colour as a layer writes one for the context role, read by the generated schema of a layer. */
+function colourSetting(value: unknown): NonNullable<NonNullable<ReturnType<typeof StatuslineLayerSchema.parse>["colours"]>["context"]> {
+  const colour = StatuslineLayerSchema.parse({ colours: { context: value } }).colours?.context;
+  if (colour === undefined) {
+    throw new TypeError("a colour setting is given");
+  }
+  return colour;
 }
 
 /** The role a case names. */
@@ -261,7 +271,7 @@ function renderContext(value: unknown): RenderContext {
     })
     .parse(value);
   const payload = parseClientPayload(spec.payload);
-  const settings = resolveStatusline(spec.settings === null ? undefined : StatuslineSchema.parse(spec.settings));
+  const settings = resolveStatusline(spec.settings === null ? undefined : StatuslineLayerSchema.parse(spec.settings));
   const { headroom, ...given } = spec.summary;
   const summary: StatuslineSummary = { identity: undefined, provider: undefined, providerAccountEmail: undefined, providerAccountSub: undefined, providerPlan: undefined, loginAccountEmail: undefined, loginRateLimitTier: undefined, loginOrganizationName: undefined, loginOrganizationType: undefined, loginSeatTier: undefined, loginPlan: undefined, fiveHourUsed: undefined, fiveHourResetAt: undefined, sevenDayUsed: undefined, sevenDayResetAt: undefined, ...given, providerQuotaWindows: quotaWindowsOf(given.providerQuotaWindows), quotaFamilies: quotaWindowsOf(given.quotaFamilies), headroom: headroom === undefined ? undefined : { tokensSaved: headroom.tokensSaved, savingsPercent: headroom.savingsPercent, savingsUsd: headroom.savingsUsd } };
   const nothing = (): undefined => undefined;
@@ -417,11 +427,11 @@ export const statuslineTable: CaseTable = {
     const result = addedDirNames(Array.isArray(dirs) ? dirs.map(text) : undefined);
     return { more: result.more, names: [...result.names] };
   },
-  checkStatuslineLayer: (settings) => StatuslineSchema.parse(settings),
-  resolveStatusline: (settings) => resolveStatusline(settings === null ? undefined : StatuslineSchema.parse(settings)),
+  checkStatuslineLayer: (settings) => StatuslineLayerSchema.parse(settings),
+  resolveStatusline: (settings) => resolveStatusline(settings === null ? undefined : StatuslineLayerSchema.parse(settings)),
   mergeStatuslineSettings: (base, over) => mergeStatuslineSettings(base === null ? undefined : base, over),
   colourEnabled: (env) => colourEnabled(environment(env)),
-  rgbOfSetting: (value) => rgbOfSetting(ResolvedStatuslineSchema.shape.colours.shape.context.parse(value)) ?? null,
+  rgbOfSetting: (value) => rgbOfSetting(colourSetting(value)) ?? null,
   paletteAnsi: (settings, enabled, name) => createPalette(colours(settings), enabled === true).ansi(role(name)),
   palettePaint: (settings, enabled, name, value) => createPalette(colours(settings), enabled === true).paint(role(name), text(value)),
   paletteRgb: (enabled, channels) => createPalette(STATUSLINE_DEFAULTS.colours, enabled === true).rgb(rgb(channels)),

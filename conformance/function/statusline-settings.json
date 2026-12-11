@@ -2246,7 +2246,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3744,7 +3744,7 @@
       ]
     },
     {
-      "from": "recorded: src/config/statusline.ts (StatuslineSchema refuses what a layer may not write)",
+      "from": "recorded: src/config/statusline.ts (the layer schema refuses what a layer may not write)",
       "id": "statusline-settings.invalid",
       "kind": "function",
       "steps": [
@@ -3756,7 +3756,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3771,7 +3771,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3786,7 +3786,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3804,7 +3804,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3821,7 +3821,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3842,7 +3842,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3857,7 +3857,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3872,7 +3872,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3887,7 +3887,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3906,7 +3906,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3930,7 +3930,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3950,7 +3950,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3965,7 +3965,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3980,7 +3980,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -3995,7 +3995,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4010,7 +4010,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4025,7 +4025,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4040,7 +4040,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4055,7 +4055,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4070,7 +4070,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4085,7 +4085,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4100,7 +4100,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4115,7 +4115,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4130,7 +4130,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4145,7 +4145,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4160,7 +4160,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4175,7 +4175,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4190,7 +4190,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4205,7 +4205,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4220,7 +4220,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4235,7 +4235,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4250,7 +4250,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4267,7 +4267,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4285,7 +4285,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4318,7 +4318,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4333,7 +4333,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4348,7 +4348,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4523,7 +4523,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4536,7 +4536,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4551,7 +4551,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4569,7 +4569,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4587,7 +4587,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4602,7 +4602,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4617,7 +4617,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4788,7 +4788,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4799,7 +4799,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "resolveStatusline"
@@ -4807,7 +4807,7 @@
       ]
     },
     {
-      "from": "recorded: src/config/statusline.ts (StatuslineSchema reads a layer and keeps the canonical language)",
+      "from": "recorded: src/config/statusline.ts (the layer schema reads a layer and keeps the canonical language)",
       "id": "statusline-settings.check-layer",
       "kind": "function",
       "steps": [
@@ -4903,7 +4903,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "checkStatuslineLayer"

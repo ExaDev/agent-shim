@@ -609,7 +609,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "rgbOfSetting"
@@ -620,7 +620,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "rgbOfSetting"
@@ -631,7 +631,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "rgbOfSetting"
@@ -642,7 +642,7 @@
           ],
           "expect": {
             "throws": {
-              "name": "ZodError"
+              "name": "ConfigParseError"
             }
           },
           "fn": "rgbOfSetting"
