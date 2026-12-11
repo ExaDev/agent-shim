@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { DirectoryRule, GlobalConfig, PortableConfig } from "../config/schema";
+import type { DirectoryRule, GlobalConfig, PortableConfig } from "../../wasm/schemas.js";
 import { assembleCascade as assembleCascadeInRust } from "../wasm";
 import type { ProfileLoader } from "./extends";
 import type { Diagnostic, Layer } from "./types";

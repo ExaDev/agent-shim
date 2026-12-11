@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import type { HeadroomFs } from "../headroom/state";
 import { buildLayoutPaths } from "../paths";
 import { createFakeFarmFs, errorWithCode } from "../test-helpers";

@@ -1,6 +1,6 @@
 import type { SDKControlGetUsageResponse } from "@anthropic-ai/claude-agent-sdk";
 
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { poolMemberIdentity } from "../config/schema";
 import { poolNameOf } from "../launcher/identity";
 import { ANTHROPIC_PROVIDER } from "./middleware";

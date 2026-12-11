@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ConfigProfileSchema } from "./schema";
+import { ConfigProfileSchema } from "../../wasm/schemas.js";
 import { proxyBypassName, proxyBypassSyntaxProblem } from "./proxyBypass";
 
 describe("proxyBypassSyntaxProblem", () => {
@@ -37,6 +37,6 @@ describe("launch.proxyBypass in a configuration file", () => {
     expect(ConfigProfileSchema.parse({ launch: { proxyBypass: ["mcp.example.com"] } }).launch?.proxyBypass).toEqual(["mcp.example.com"]);
     const bad = ConfigProfileSchema.safeParse({ launch: { proxyBypass: ["mcp.example.com", "https://x.example.com"] } });
     expect(bad.success).toBe(false);
-    expect(bad.error?.issues[0]?.message).toContain('"https://x.example.com"');
+    expect(bad.success ? undefined : bad.error.issues[0]?.message).toContain('"https://x.example.com"');
   });
 });

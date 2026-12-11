@@ -1,8 +1,9 @@
 import path from "node:path";
-import type { z } from "zod";
 
+import { readerOfZod, type ConfigReader } from "./config/configReader";
 import { ConfigValidationError } from "./config/load";
-import { ConfigProfileSchema, DirectoryRulesSchema, GlobalConfigSchema, type CredentialCacheStore } from "./config/schema";
+import { type CredentialCacheStore } from "./config/schema";
+import { ConfigProfileSchema, DirectoryRulesSchema, GlobalConfigSchema } from "../wasm/schemas.js";
 import type { CachedCredential, CredentialCachePort } from "./credentialCache";
 import { nodeStoreFs, readJson, writeJsonAtomic, writeTextAtomic } from "./config/store";
 import { listProfiles } from "./configProfilesStore";
@@ -42,7 +43,7 @@ export interface Rewrite<T> {
 }
 
 /** `value` checked against `schema`, so a rewrite that would leave an invalid file fails in the plan (and so in a dry run), before anything is written. */
-function validated<S extends z.ZodType>(file: string, schema: S, value: unknown): z.infer<S> {
+function validated<T>(file: string, schema: Readonly<ConfigReader<T>>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) {
     throw new ConfigValidationError(file, result.error.issues);
@@ -53,8 +54,8 @@ function validated<S extends z.ZodType>(file: string, schema: S, value: unknown)
 /**
  * A step that rewrites one JSON configuration file, or undefined when the file is absent or `rewrite` finds nothing in it to change. It reads and writes through the same store as every other command, so keys this release does not know survive. The rewrite runs again when the step is applied, on what is on disk by then, and the file's exact bytes are kept to put back.
  */
-export function jsonRewriteStep<S extends z.ZodType>(paths: LayoutPaths, ports: StepPorts, file: string, schema: S, rewrite: (value: z.infer<S>) => Rewrite<z.infer<S>> | undefined): Step | undefined {
-  const current: z.infer<S> | undefined = readJson(file, schema);
+export function jsonRewriteStep<T>(paths: LayoutPaths, ports: StepPorts, file: string, schema: Readonly<ConfigReader<T>>, rewrite: (value: T) => Rewrite<T> | undefined): Step | undefined {
+  const current: T | undefined = readJson(file, schema);
   const planned = current === undefined ? undefined : rewrite(current);
   if (planned === undefined) {
     return undefined;
@@ -65,7 +66,7 @@ export function jsonRewriteStep<S extends z.ZodType>(paths: LayoutPaths, ports: 
     description: `rewrite ${path.relative(paths.root, file)}: ${planned.changes.join(", ")}`,
     apply: () => {
       original = nodeStoreFs.readFileUtf8(file);
-      const latest: z.infer<S> | undefined = readJson(file, schema);
+      const latest: T | undefined = readJson(file, schema);
       const outcome = latest === undefined ? undefined : rewrite(latest);
       if (outcome !== undefined) {
         writeJsonAtomic(file, validated(file, schema, outcome.value));
@@ -122,7 +123,7 @@ export function configReferenceSteps(paths: LayoutPaths, ports: StepPorts, from:
         ? undefined
         : { value: { ...config, ...(pools === undefined ? {} : { pools: pools.pools }), ...(jobs === undefined ? {} : { jobs: jobs.jobs }), ...(models === undefined ? {} : { models }) }, changes };
     }),
-    jsonRewriteStep(paths, ports, paths.routeOverridesFile, RouteOverridesSchema, (overrides) => routeOverridesRenamed(overrides, "identity", from, to)),
+    jsonRewriteStep(paths, ports, paths.routeOverridesFile, readerOfZod(RouteOverridesSchema), (overrides) => routeOverridesRenamed(overrides, "identity", from, to)),
     ...listProfiles(paths).map(({ name }) =>
       jsonRewriteStep(paths, ports, path.join(paths.configProfilesDir, `${name}.json`), ConfigProfileSchema, (profile) => {
         const models = profile.models === undefined ? undefined : renameAccountModelRefs(profile.models, from, to);

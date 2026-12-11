@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it, vi } from "vitest";
 
-import type { Credential } from "./config/schema";
+import type { IdentityCredential as Credential } from "../wasm/schemas.js";
 import type { CredentialCacheEnv } from "./credential";
 import type { Decision } from "./resolve/types";
 import { shippedClassification, FAKE_CLAUDE_HOME, FAKE_HOME, FAKE_NOW_MS, createFakeFarmFs } from "./test-helpers";

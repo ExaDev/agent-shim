@@ -4,7 +4,7 @@ import { buildLayoutPaths } from "../paths";
 import path from "node:path";
 
 import { createCatalogueKeeper } from "../catalogueKeeper";
-import type { HttpProvider } from "../config/schema";
+import type { HttpProvider } from "../../wasm/schemas.js";
 import { CATALOGUE_REDIRECT_NOTE, CatalogueFetchError, catalogueCachePath } from "../providerCatalogue";
 import { createFakeFarmFs } from "../test-helpers";
 import { providersWithRedirectedCatalogue } from "./catalogueFailures";

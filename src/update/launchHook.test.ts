@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { resolveUpdateMode, runLaunchUpdateCheck, updateCheckDue, updateNotifyLine, UPDATE_CHECK_COOLDOWN_MS, type UpdateLaunchPort } from "./launchHook";
-import type { GlobalConfig, UpdateMode } from "../config/schema";
+import type { UpdateMode } from "../config/schema";
+import type { GlobalConfig } from "../../wasm/schemas.js";
 import { FAKE_NOW_MS } from "../test-helpers";
 
 /** One hour, for writing readable relative stamps. */

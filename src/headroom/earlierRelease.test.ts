@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ProviderSchema } from "../config/schema";
+import { ProviderSchema } from "../../wasm/schemas.js";
 import { writeFrontDoorState } from "../frontdoor/state";
 import { buildLayoutPaths } from "../paths";
 import { createFakeFarmFs } from "../test-helpers";

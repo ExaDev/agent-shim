@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import type { AnthropicUsageRefresher } from "../usage/anthropicUsageRefresh";
 import type { PoolMember } from "../usage/pick";
 import { refreshStalePoolMembers } from "./poolRefresh";

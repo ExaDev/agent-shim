@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Job } from "../config/schema";
+import type { Job } from "../../wasm/schemas.js";
 import { createFakeFarmFs, errorWithCode } from "../test-helpers";
 import { runJobs, type JobKeeperPorts, type NamedJob } from "./jobKeeper";
 import { USAGE_SCHEMA_VERSION, type UsageSnapshot } from "./schema";

@@ -21,7 +21,7 @@ function failingWith(error: Error): FsPort {
 describe("a provider file the reads cannot use", () => {
   it.each<[string, Error, string]>([
     ["not JSON", new ConfigFileNotJsonError(`${DIR}/z.json`), "not valid JSON"],
-    ["another shape", new ConfigValidationError(`${DIR}/z.json`, [{ code: "invalid_type", expected: "string", path: ["displayName"], message: "Invalid input", input: 5 }]), "displayName"],
+    ["another shape", new ConfigValidationError(`${DIR}/z.json`, [{ path: ["displayName"], message: "expected string, found number", kind: "other" }]), "displayName"],
   ])("is reported as %s by its fault, never by the file's path", (_label, error, fault) => {
     const reads = createProviderReads({ fs: failingWith(error), providersDir: DIR });
     const found = reads.lookupProvider("z");

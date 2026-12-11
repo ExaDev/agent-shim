@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import categoriesDefaultJson from "./config/categories.default.json";
-import { CategoryClassificationSchema, type CategoryClassification } from "./config/schema";
+import { CategoryClassificationSchema, type CategoryClassification } from "../wasm/schemas.js";
 import type { CommandDeps } from "./cli/commandDeps";
 import type { MultiselectParams, PromptsPort, SelectParams } from "./configure";
 import type { HeadroomSocketTrustPorts, SocketPathStat } from "./headroom/socket";

@@ -2,6 +2,7 @@ import fs from "node:fs";
 
 import { z } from "zod";
 
+import { readerOfZod } from "../config/configReader";
 import { readJson, writeJsonAtomic } from "../config/store";
 import type { LayoutPaths } from "../paths";
 import { ownEntry } from "../ownEntry";
@@ -29,7 +30,7 @@ export const NO_ROUTING_SETTING: RoutingSetting = { schemaVersion: 1, sessions: 
 
 /** Reads the setting: the empty one when the file does not exist. A file that exists but is not valid throws `ConfigValidationError`, so a damaged file fails loudly instead of silently reverting every session to its launch flag. */
 export function readRoutingSetting(paths: LayoutPaths): RoutingSetting {
-  return readJson(paths.headroomRoutingFile, RoutingSettingSchema) ?? NO_ROUTING_SETTING;
+  return readJson(paths.headroomRoutingFile, readerOfZod(RoutingSettingSchema)) ?? NO_ROUTING_SETTING;
 }
 
 /** Writes the setting atomically. */

@@ -1,4 +1,4 @@
-import type { Identity } from "../config/schema";
+import type { ReadIdentity as Identity } from "../../wasm/schemas.js";
 import type { DoctorIdentityInput, DoctorReport } from "../doctorReport";
 
 /** Codex authentication must not be inferred from a Claude credentials file or Keychain entry. */

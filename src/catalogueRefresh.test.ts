@@ -5,7 +5,7 @@ import { refreshProviderCatalogue, type RefreshCatalogueDeps } from "./catalogue
 import { catalogueCredentialFingerprint } from "./codex/catalogueCredential";
 import { reportFatalError } from "./cliReport";
 import { resolveCredential } from "./credential";
-import type { HttpProvider } from "./config/schema";
+import type { HttpProvider } from "../wasm/schemas.js";
 import { buildLayoutPaths } from "./paths";
 import { CatalogueFetchError, catalogueCachePath, catalogueSettingsFingerprint, catalogueSettingsPath, type CatalogueCache } from "./providerCatalogue";
 import { fakeCredentials } from "./test-helpers";

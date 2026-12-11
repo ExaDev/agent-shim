@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import { modelsFindings } from "./doctor";
 
 const over = (models: ModelsConfig): readonly string[] => modelsFindings({ models, providers: ["z", "m"], identities: ["work"] }).map((finding) => `${finding.severity}: ${finding.message}`);

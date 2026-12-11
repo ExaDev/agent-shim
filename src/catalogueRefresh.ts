@@ -3,7 +3,7 @@ import { catalogueCredentialFingerprint } from "./codex/catalogueCredential";
 import type { CodexAuthStore, CodexCredentials } from "./codex/auth";
 import { HTTP_STATUS } from "./codex/http";
 import type { CredentialResolution } from "./credential";
-import type { HttpProvider, Provider } from "./config/schema";
+import type { HttpProvider, Provider } from "../wasm/schemas.js";
 import type { LayoutPaths } from "./paths";
 
 /** The first HTTP status that is not a successful response. */

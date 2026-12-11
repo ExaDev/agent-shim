@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import categoriesDefaultJson from "./categories.default.json";
 import { classifyEntries, loadClassification } from "./classify";
-import { CategoryClassificationSchema } from "./schema";
+import { CategoryClassificationSchema } from "../../wasm/schemas.js";
 import { buildLayoutPaths, type LayoutPaths } from "../paths";
 
 const defaults = CategoryClassificationSchema.parse(categoriesDefaultJson);

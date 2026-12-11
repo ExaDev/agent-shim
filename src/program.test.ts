@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { Help, type Command } from "commander";
-import { isRouterProvider, type Provider } from "./config/schema";
+import { isRouterProvider } from "./config/schema";
+import type { Provider } from "../wasm/schemas.js";
 import { STATUSLINE_HEADER_SEGMENTS } from "./config/statusline";
 import { describe, expect, it, vi } from "vitest";
 

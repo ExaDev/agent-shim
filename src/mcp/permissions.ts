@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { z } from "zod";
 
+import { readerOfZod } from "../config/configReader";
 import { readJson, writeJsonAtomic } from "../config/store";
 import type { LayoutPaths } from "../paths";
 import type { McpPermissions } from "./tools";
@@ -29,7 +30,7 @@ const NONE: McpPermissions = { writes: false, remoteControl: false, history: fal
 
 /** Reads the stored permissions: none granted when the file does not exist. A file that exists but is not valid throws `ConfigValidationError` (it fails its schema) or `ConfigFileNotJsonError` (it is not JSON), so a damaged file fails the request loudly instead of silently granting or denying. */
 export function readStoredMcpPermissions(paths: LayoutPaths): McpPermissions {
-  return readJson(paths.mcpPermissionsFile, StoredMcpPermissionsSchema) ?? NONE;
+  return readJson(paths.mcpPermissionsFile, readerOfZod(StoredMcpPermissionsSchema)) ?? NONE;
 }
 
 /** Writes the stored permissions atomically and owner-only, so no other user can raise them. */

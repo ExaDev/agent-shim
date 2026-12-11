@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { CATEGORY_NAMES, CategoryMapSchema, EntriesSchema, LaunchSchema, ModelsLayerSchema, WhenSchema } from "../config/schema";
+import { CATEGORY_NAMES } from "../config/schema";
+import { CategoryMapSchema, ConfigProfileSchema, WhenConditionSchema as WhenSchema, type When as WhenCondition } from "../../wasm/schemas.js";
 import { patternMatcher } from "../wasm";
 import { DECISION_VIAS, DIAGNOSTIC_CODES, DIAGNOSTIC_SEVERITIES, LAYER_KINDS, type CompiledRule, type Decision, type Diagnostic, type FarmPlan, type Layer } from "./types";
 
@@ -22,7 +23,10 @@ export const isAbsentOrText = (value: unknown): boolean => absentOr(value, isTex
 
 const isTextList = (value: unknown): boolean => Array.isArray(value) && value.every(isText);
 
-const holdsSchema = (schema: z.ZodType) => (value: unknown): boolean => schema.safeParse(value).success;
+const holdsSchema = (schema: Readonly<{ safeParse: (value: unknown) => { success: boolean } }>) => (value: unknown): boolean => schema.safeParse(value).success;
+
+/** Whether `value` is what a profile may hold under `key`: the member is read as the profile reads it, so its own rules apply and nothing is repeated here. */
+const holdsInProfile = (key: "entries" | "launch" | "models") => (value: unknown): boolean => ConfigProfileSchema.safeParse({ [key]: value }).success;
 
 /** Whether `value` is a layer of the cascade. */
 export const isLayer = (value: unknown): value is Layer =>
@@ -31,10 +35,10 @@ export const isLayer = (value: unknown): value is Layer =>
   LAYER_KINDS.some((kind) => kind === member(value, "kind")) &&
   isText(member(value, "source")) &&
   absentOr(member(value, "categories"), holdsSchema(CategoryMapSchema)) &&
-  absentOr(member(value, "entries"), holdsSchema(EntriesSchema)) &&
+  absentOr(member(value, "entries"), holdsInProfile("entries")) &&
   absentOr(member(value, "entryOrder"), isTextList) &&
-  absentOr(member(value, "launch"), holdsSchema(LaunchSchema)) &&
-  absentOr(member(value, "models"), holdsSchema(ModelsLayerSchema));
+  absentOr(member(value, "launch"), holdsInProfile("launch")) &&
+  absentOr(member(value, "models"), holdsInProfile("models"));
 
 /** Whether `value` is a diagnostic. */
 const isDiagnostic = (value: unknown): value is Diagnostic =>
@@ -71,7 +75,7 @@ const RuleWireSchema = z.strictObject({
   declaredCategory: z.enum(CATEGORY_NAMES),
   canonicalPattern: z.string(),
   value: z.boolean(),
-  when: WhenSchema.optional(),
+  when: z.custom<WhenCondition>((value) => WhenSchema.safeParse(value).success).optional(),
   layer: z.number(),
   ordinal: z.number(),
   isExact: z.boolean(),

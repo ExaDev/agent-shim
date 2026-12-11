@@ -2,7 +2,7 @@ import path from "node:path";
 import { z } from "zod";
 
 import { classifyEntries } from "../config/classify";
-import type { CategoryClassification, CategoryClassificationOverlay } from "../config/schema";
+import type { CategoryClassification, CategoryClassificationOverlay } from "../../wasm/schemas.js";
 import { planReconciliation, type FarmManifest, type ListingEntry, type ReconcileAction } from "../resolve/reconcile";
 import { descendPolicyFor, resolveDecisions, type ResolvedState } from "../resolve/pipeline";
 import type { CascadeInput } from "../resolve/walk";

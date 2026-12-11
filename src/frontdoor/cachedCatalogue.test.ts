@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { HttpProvider, ProviderCatalogue } from "../config/schema";
+import type { ProviderCatalogue } from "../config/schema";
+import type { HttpProvider } from "../../wasm/schemas.js";
 import { buildLayoutPaths } from "../paths";
 import { catalogueCachePath, catalogueSettingsFingerprint, catalogueSettingsPath, catalogueSettingsText } from "../providerCatalogue";
 import { StoredCatalogue, TolerantReader, raiseUnreadableCatalogue } from "../storedCatalogue";

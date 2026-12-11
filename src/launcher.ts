@@ -29,7 +29,7 @@ import { readFrontDoorCodexRecord, readFrontDoorState } from "./frontdoor/state"
 import { catalogueMatchesSettings, parseCatalogueCache, parseCatalogueSettings, type CatalogueModel } from "./providerCatalogue";
 import { StoredCatalogue, TolerantReader, skipUnreadableCatalogue } from "./storedCatalogue";
 import { listProviderNames, loadProvider } from "./providersStore";
-import type { ModelsConfig, Provider } from "./config/schema";
+import { type CategoryClassification, type CategoryClassificationOverlay, GlobalConfigSchema, type IdentityCredential as Credential, type Launch as LaunchFlags, type ModelsConfig, type Pool, type Provider } from "../wasm/schemas.js";
 import { memberProviderResolver } from "./launcher/memberProvider";
 import { resolvePoolLaunch } from "./launcher/pool";
 import { resumedContextTokens } from "./usage/resumeContext";
@@ -41,9 +41,8 @@ import { resolveProvider, resolveRoutedProviderCredentials, selectProvider, type
 import { loadConfigFile } from "./config/load";
 import { flattenLayers } from "./resolve/flatten";
 import { assembleCascade } from "./resolve/walk";
-import { CREDENTIAL_TARGET_VARS, type CategoryClassification, type CategoryClassificationOverlay, type Credential, type LaunchFlags, type Pool, type UpdateMode, isHttpProvider, isRouterProvider } from "./config/schema";
+import { CREDENTIAL_TARGET_VARS, type UpdateMode, isHttpProvider, isRouterProvider } from "./config/schema";
 import { startProviderReachability, type StartBaseUrlProbe, type StartedProviderReachability } from "./providerReachability";
-import { GlobalConfigSchema } from "./config/schema";
 import { CREDENTIAL_UNAVAILABLE_EXIT, credentialVariables, describeSource, identityCacheKey, resolveCredential, summariseCredential, type CredentialPort, type CredentialSummary, type ResolvedCredential } from "./credential";
 import type { CascadeInput } from "./resolve/walk";
 import { ANTHROPIC_PROVIDER } from "./usage/middleware";

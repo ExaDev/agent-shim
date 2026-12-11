@@ -1,5 +1,5 @@
 import { applyPatch } from "./config/store";
-import { GlobalConfigSchema, type FamilySettings, type ModelsConfig, type VirtualModel } from "./config/schema";
+import { GlobalConfigSchema, type FamilySettings, type ModelsConfig, type VirtualModel } from "../wasm/schemas.js";
 import { readGlobalConfig } from "./configProfilesStore";
 import { UsageError } from "./cliError";
 import { reservedVirtualModelNameReason } from "./models/reservedModelNames";

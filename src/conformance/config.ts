@@ -3,8 +3,8 @@ import { z } from "zod";
 import categoriesDefaultJson from "../config/categories.default.json";
 import { classifyEntries } from "../config/classify";
 import { FileNameSchema, profileFilePath, providerFilePath, requireNewProviderName, StoredNameSchema } from "../config/names";
+import { CategoryClassificationOverlaySchema, CategoryClassificationSchema, CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema, ProviderSchema, validateDocument } from "../../wasm/schemas.js";
 import { isFileName, isStoredName } from "../wasm";
-import { CategoryClassificationOverlaySchema, CategoryClassificationSchema, CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, EntriesSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema, ProviderSchema } from "../config/schema";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -82,7 +82,7 @@ function classificationOptionsOf(value: unknown): { readonly defaults: ReturnTyp
 }
 
 /** What a schema makes of a document, as a case records it: the value it returns, or the paths it refuses it at (each issue's path joined with dots, the root as the empty text, the set sorted), and never an issue's wording. */
-function parseResultOf(schema: { readonly safeParse: (value: unknown) => z.ZodSafeParseResult<unknown> }, value: unknown): unknown {
+function parseResultOf(schema: { readonly safeParse: (value: unknown) => { readonly success: true; readonly data: unknown } | { readonly success: false; readonly error: { readonly issues: readonly { readonly path: readonly string[] }[] } } }, value: unknown): unknown {
   const result = schema.safeParse(value);
   if (result.success) {
     const data: unknown = JSON.parse(JSON.stringify(result.data));
@@ -93,7 +93,7 @@ function parseResultOf(schema: { readonly safeParse: (value: unknown) => z.ZodSa
 
 export const configTable: CaseTable = {
   "CategoryMapSchema.parseResult": (value) => parseResultOf(CategoryMapSchema, value),
-  "EntriesSchema.parseResult": (value) => parseResultOf(EntriesSchema, value),
+  "EntriesSchema.parseResult": (value) => validateDocument("EntriesSchema", value),
   "CategoryClassificationSchema.parseResult": (value) => parseResultOf(CategoryClassificationSchema, value),
   "CategoryClassificationOverlaySchema.parseResult": (value) => parseResultOf(CategoryClassificationOverlaySchema, value),
   "ConfigProfileSchema.parseResult": (value) => parseResultOf(ConfigProfileSchema, value),
@@ -115,7 +115,7 @@ export const configTable: CaseTable = {
     const read: unknown = result.success ? JSON.parse(JSON.stringify({ data: result.data })) : { refused: true };
     return read;
   },
-  "EntriesSchema.accepts": (value) => EntriesSchema.safeParse(value).success,
+  "EntriesSchema.accepts": (value) => (z.object({ ok: z.boolean() }).parse(validateDocument("EntriesSchema", value))).ok,
   "ConfigProfileSchema.accepts": (value) => ConfigProfileSchema.safeParse(value).success,
   "DirectoryRulesSchema.accepts": (value) => DirectoryRulesSchema.safeParse(value).success,
   "GlobalConfigSchema.accepts": (value) => GlobalConfigSchema.safeParse(value).success,

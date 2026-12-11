@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 
 import { HTTP_STATUS } from "../codex/http";
-import type { HttpProvider } from "../config/schema";
+import type { HttpProvider } from "../../wasm/schemas.js";
 import type { CredentialResolution } from "../credential";
 import type { FrontDoorRoute, RoutedRequest, RoutedResponse } from "./route";
 import { scanRequestHead } from "./requestScan";

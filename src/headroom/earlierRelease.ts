@@ -1,4 +1,5 @@
-import { isHttpProvider, type Provider } from "../config/schema";
+import { isHttpProvider } from "../config/schema";
+import type { Provider } from "../../wasm/schemas.js";
 import { frontDoorOrigin, readFrontDoorState } from "../frontdoor/state";
 import type { LayoutPaths } from "../paths";
 import { HEADROOM_ALLOWLIST_FILE_FLAG, hashAllowlist, readAllProviders, type HeadroomFs } from "./state";

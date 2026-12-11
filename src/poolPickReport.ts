@@ -1,4 +1,4 @@
-import type { Pool } from "./config/schema";
+import type { Pool } from "../wasm/schemas.js";
 import { identityIdResolver } from "./launcher/identity";
 import type { FarmFs, FsPort } from "./launcher/ports";
 import type { LayoutPaths } from "./paths";

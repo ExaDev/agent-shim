@@ -32,7 +32,7 @@ import { widthsOf } from "../statusline/width";
 import { enrichStatuslinePayload, lastMainLoopRecord } from "../statusline/enrich";
 import { readAccountMetadata } from "../usage/account";
 import { headroomSessionIdOf, headroomSessionPath, headroomStatsOf, headroomTargetOf } from "../statusline/headroom";
-import { IdentitySchema } from "../config/schema";
+import { IdentitySchema } from "../../wasm/schemas.js";
 import { readJson } from "../config/store";
 import { isStoredName } from "../wasm";
 import { buildLayoutPaths } from "../paths";

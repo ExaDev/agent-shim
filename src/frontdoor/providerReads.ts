@@ -1,7 +1,8 @@
 import { AUTO_ALIAS } from "../antigravity/translate";
 import { resolveCodexConfig } from "../codex/translate";
 import { providerFilePath } from "../config/names";
-import { OTHER_MODEL_ENV_VARIABLES, TIER_MODEL_ENV_VARIABLES, isAntigravityProvider, isCodexProvider, isHttpProvider, isRouterProvider, type HttpProvider, type ModelsConfig, type Provider } from "../config/schema";
+import { OTHER_MODEL_ENV_VARIABLES, TIER_MODEL_ENV_VARIABLES, isAntigravityProvider, isCodexProvider, isHttpProvider, isRouterProvider } from "../config/schema";
+import type { HttpProvider, ModelsConfig, Provider } from "../../wasm/schemas.js";
 import { describeCredential } from "../credential";
 import { providerModelRows } from "../launcher/modelPicker";
 import type { FsPort } from "../launcher/ports";

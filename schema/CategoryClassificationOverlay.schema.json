@@ -1,0 +1,53 @@
+{
+  "$id": "https://github.com/ExaDev/agent-shim/schema/CategoryClassificationOverlay.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "secret": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NonEmptyText"
+      }
+    },
+    "runtime": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NonEmptyText"
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NonEmptyText"
+      }
+    },
+    "knowledge": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NonEmptyText"
+      }
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NonEmptyText"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "description": "The local overlay of the classification: any subset of the lists, which answers what category a new entry is without editing the shipped one.",
+  "$defs": {
+    "NonEmptyText": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "description": "A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field."
+    }
+  }
+}

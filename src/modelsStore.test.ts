@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildLayoutPaths, type LayoutPaths } from "./paths";
-import type { ModelsConfig } from "./config/schema";
+import type { ModelsConfig } from "../wasm/schemas.js";
 import { addDistinctPair, addSameGroup, expandMembers, memberKindOf, removeAssertionsNaming, removeVirtualModel, setFamily, setTier, setVirtualModel, setPrice, VirtualModelNotFoundError } from "./modelsStore";
 
 describe("the models store", () => {

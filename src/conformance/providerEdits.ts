@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { AntigravityProviderConfigSchema, CodexProviderConfigSchema, CredentialCacheSchema, CredentialSourceSchema, PROVIDER_CREDENTIAL_TARGETS, PROVIDER_KINDS, PickerModelSchema, ProviderCatalogueSchema, ProviderSchema, SERVER_TOOLS_MODES, TOOL_REFERENCES_MODES } from "../config/schema";
+import { AntigravityProviderConfigSchema, CodexProviderConfigSchema, CredentialCacheSchema, CredentialSourceSchema, PROVIDER_CREDENTIAL_TARGETS, PROVIDER_KINDS, PickerModelSchema, ProviderCatalogueSchema, SERVER_TOOLS_MODES, TOOL_REFERENCES_MODES } from "../config/schema";
+import { ProviderSchema } from "../../wasm/schemas.js";
 import { addProviderCandidate, updateProviderCandidate } from "../providersStore";
 import type { CaseTable } from "../../conformance/runner/run.mjs";
 import { text } from "./args";

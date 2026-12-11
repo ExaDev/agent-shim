@@ -1,13 +1,5 @@
-import type {
-  CategoryMap,
-  CategoryName,
-  Entries,
-  LaunchFlags,
-  OverridableCategory,
-  WhenCondition,
-  ModelsLayer,
-  ModelsConfig,
-} from "../config/schema";
+import type { CategoryMap, CategoryName, Entries, OverridableCategory } from "../config/schema";
+import type { Launch as LaunchFlags, When as WhenCondition, ModelsLayer, ModelsConfig } from "../../wasm/schemas.js";
 
 /** A layer's index in the assembled cascade. Strictly ascending in composition order: a higher id was composed later and therefore wins on the comparator's first rank. */
 export type LayerId = number;

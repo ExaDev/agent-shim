@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import type { Job } from "./config/schema";
+import type { Job } from "../wasm/schemas.js";
 import { addJob, readJobs, removeJob } from "./jobStore";
 import { buildLayoutPaths, type LayoutPaths } from "./paths";
 

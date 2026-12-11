@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import type { HeadroomFs } from "../headroom/state";
 import type { FarmStat } from "../launcher/ports";
 import { isLiveCapability } from "./capability";

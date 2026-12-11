@@ -1,4 +1,4 @@
-import type { ModelsConfig, ModelsLayer } from "./config/schema";
+import type { ModelsConfig, ModelsLayer } from "../wasm/schemas.js";
 
 /** The prefix of a model ref that names a model of an account (an identity): `acct:<identity>/<model>`. */
 const ACCOUNT_REF_PREFIX = "acct:";
@@ -35,7 +35,7 @@ export function mapModelRefs(models: ModelsLayer, rename: (ref: string) => strin
     renamed.same = models.same.map((group) => group.map(rename));
   }
   if (models.distinct !== undefined) {
-    renamed.distinct = models.distinct.map(([left, right]) => [rename(left), rename(right)]);
+    renamed.distinct = models.distinct.map((pair) => pair.map(rename));
   }
   if (models.families !== undefined) {
     renamed.families = Object.fromEntries(Object.entries(models.families).map(([key, settings]) => [key, settings?.names === undefined ? settings : { ...settings, names: settings.names.map(rename) }]));

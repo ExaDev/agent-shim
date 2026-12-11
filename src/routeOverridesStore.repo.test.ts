@@ -253,7 +253,7 @@ describe("the one writer of the overrides file", () => {
     const writers = naming.filter((file) => /routeOverridesFile[^\n]*(?:writeJsonAtomic|writeTextAtomic|writeFile)|(?:writeJsonAtomic|writeTextAtomic|writeFile)[^\n]*routeOverridesFile/.test(nodeFs.readFileSync(file, "utf8")));
     expect(writers.map((file) => path.relative(__dirname, file)).sort()).toEqual(["routeOverridesStore.ts"]);
     // The identity rename's step writes it through `jsonRewriteStep`, which validates against the schema it is given: the readers' own.
-    expect(nodeFs.readFileSync(path.join(__dirname, "identityRenameSteps.ts"), "utf8")).toContain("jsonRewriteStep(paths, ports, paths.routeOverridesFile, RouteOverridesSchema,");
+    expect(nodeFs.readFileSync(path.join(__dirname, "identityRenameSteps.ts"), "utf8")).toContain("jsonRewriteStep(paths, ports, paths.routeOverridesFile, readerOfZod(RouteOverridesSchema),");
   });
 });
 

@@ -1,5 +1,6 @@
 import { dueAnchor } from "./anchor";
-import type { Job, JobWindow } from "../config/schema";
+import type { JobWindow } from "../config/schema";
+import type { Job } from "../../wasm/schemas.js";
 import { parseDuration } from "../resolve/conditions";
 import { readHandled, writeHandled, type StampsFs } from "./handledStamps";
 import { ANTHROPIC_PROVIDER } from "./middleware";

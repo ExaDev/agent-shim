@@ -1,5 +1,6 @@
-import type { z } from "zod";
 import { ownEntry } from "../ownEntry";
+import type { ConfigIssue } from "../../wasm/schemas.js";
+import type { ConfigReader } from "./configReader";
 
 /** Keys a file carries that the schema does not know, and where in the file they sit. */
 export interface IgnoredKeys {
@@ -12,38 +13,52 @@ export interface IgnoredKeys {
 
 export type TolerantParse<T> =
   | { readonly success: true; readonly data: T; readonly ignored: readonly IgnoredKeys[] }
-  | { readonly success: false; readonly issues: readonly z.core.$ZodIssue[] };
+  | { readonly success: false; readonly issues: readonly ConfigIssue[] };
 
 function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
   return typeof value === "object" && value !== null;
 }
 
 /**
- * Validates `raw` against a schema whose objects are strict, treating a key the schema does not know as ignorable instead of fatal: a file written by a newer release carries keys this one has not heard of, and refusing the whole file for them would stop every launch over a setting that only the newer release reads. Every other violation is still reported. The unknown keys are removed from the data and returned, so a caller can say what was ignored.
+ * Validates `raw` against a schema whose objects are strict, treating a key the schema does not know as ignorable instead of fatal: a file written by a newer release carries keys this one has never heard of, and refusing the whole file for them would turn every upgrade of the file's writer into an outage here. Each ignored key is reported (`ignored`) and left out of what is parsed.
+ *
+ * Only the issues of the `unexpectedProperty` kind are ignorable; any other refusal fails the parse, and so does one that the ignored keys were hiding.
  */
-export function parseIgnoringUnrecognisedKeys<S extends z.ZodType>(schema: S, raw: unknown): TolerantParse<z.infer<S>> {
+export function parseIgnoringUnrecognisedKeys<T>(schema: Readonly<ConfigReader<T>>, raw: unknown): TolerantParse<T> {
   const first = schema.safeParse(raw);
   if (first.success) {
     return { success: true, data: first.data, ignored: [] };
   }
-  const unrecognised = first.error.issues.filter((issue) => issue.code === "unrecognized_keys");
-  const others = first.error.issues.filter((issue) => issue.code !== "unrecognized_keys");
+  const unrecognised = first.error.issues.filter((issue) => issue.kind === "unexpectedProperty");
+  const others = first.error.issues.filter((issue) => issue.kind !== "unexpectedProperty");
   if (others.length > 0) {
     return { success: false, issues: others };
   }
   const stripped: unknown = structuredClone(raw);
   const ignored: IgnoredKeys[] = [];
+  const holders = new Map<string, { path: readonly string[]; keys: string[] }>();
   for (const issue of unrecognised) {
+    const key = issue.path.at(-1);
+    if (key === undefined) {
+      continue;
+    }
+    const path = issue.path.slice(0, -1);
+    const id = JSON.stringify(path);
+    const holder = holders.get(id) ?? { path, keys: [] };
+    holder.keys.push(key);
+    holders.set(id, holder);
+  }
+  for (const { path, keys } of holders.values()) {
     let holder: unknown = stripped;
-    for (const step of issue.path) {
-      holder = isRecord(holder) ? ownEntry(holder, String(step)) : undefined;
+    for (const step of path) {
+      holder = isRecord(holder) ? ownEntry(holder, step) : undefined;
     }
     if (isRecord(holder)) {
-      const values = Object.fromEntries(issue.keys.map((key) => [key, ownEntry(holder, key)]));
-      for (const key of issue.keys) {
+      const values = Object.fromEntries(keys.map((key) => [key, ownEntry(holder, key)]));
+      for (const key of keys) {
         Reflect.deleteProperty(holder, key);
       }
-      ignored.push({ path: issue.path, keys: issue.keys, values });
+      ignored.push({ path, keys, values });
     }
   }
   const second = schema.safeParse(stripped);

@@ -440,38 +440,8 @@ export {
 
 export { buildLayoutPaths, resolveAgentShimHome, resolveClaudeHome, resolveLayoutPaths, type LayoutPaths } from "./paths";
 export { CliError, EXIT_FAILURE, EXIT_USAGE, UsageError } from "./cliError";
-export {
-  CategoryClassificationOverlaySchema,
-  CategoryClassificationSchema,
-  CategoryMapSchema,
-  ConfigProfileSchema,
-  CredentialCacheSchema,
-  CredentialSchema,
-  CredentialSourceSchema,
-  DirectoryRuleSchema,
-  DirectoryRulesSchema,
-  EntryValueSchema,
-  GlobalConfigSchema,
-  IdentitySchema,
-  PoolNameSchema,
-  PoolSchema,
-  PortableConfigSchema,
-  ProviderSchema,
-  WhenSchema,
-  type CategoryMap,
-  type ConfigProfile,
-  type Credential,
-  type CredentialSource,
-  type DirectoryRule,
-  type DirectoryRules,
-  type EntryValue,
-  type GlobalConfig,
-  type Identity,
-  type Pool,
-  type PortableConfig,
-  type Provider,
-  type WhenCondition,
-} from "./config/schema";
+export { CredentialCacheSchema, CredentialSourceSchema, PoolNameSchema, PoolSchema, type CategoryMap, type CredentialSource } from "./config/schema";
+export { CategoryClassificationOverlaySchema, CategoryClassificationSchema, CategoryMapSchema, ConfigProfileSchema, CredentialSchema, DirectoryRuleSchema, DirectoryRulesSchema, EntryValueSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema, ProviderSchema, WhenConditionSchema as WhenSchema, type ConfigProfile, type IdentityCredential as Credential, type DirectoryRule, type DirectoryRules, type EntryValue, type GlobalConfig, type ReadIdentity as Identity, type Pool, type PortableConfig, type Provider, type When as WhenCondition } from "../wasm/schemas.js";
 
 export {
   addIdentity,

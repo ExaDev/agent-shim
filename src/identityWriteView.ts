@@ -1,5 +1,5 @@
 import { summariseCredential } from "./credential";
-import type { Identity } from "./config/schema";
+import type { ReadIdentity as Identity } from "../wasm/schemas.js";
 
 /**
  * One identity as a write reports it, here and in the door's configuration API: the fields of its `identity.json` that matter to a reader, with the credential block reduced to the target and the kind of each source (`summariseCredential`), because a literal's value or a command's arguments can be the secret itself.

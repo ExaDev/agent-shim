@@ -1,6 +1,7 @@
 import { readJson, writeJsonAtomic } from "./config/store";
 import { ConfigValidationError } from "./config/load";
-import { DirectoryRulesSchema, POOL_SELECTOR_PREFIX, type DirectoryRule, type DirectoryRules } from "./config/schema";
+import { POOL_SELECTOR_PREFIX } from "./config/schema";
+import { DirectoryRulesSchema, type DirectoryRule, type DirectoryRules } from "../wasm/schemas.js";
 import { CliError } from "./cliError";
 import { readIdentity, identityNotFound } from "./identityStore";
 import { PoolNotFoundError, readPools } from "./poolStore";

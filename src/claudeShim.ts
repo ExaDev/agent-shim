@@ -4,6 +4,7 @@ import type { Command } from "commander";
 import { z } from "zod";
 
 import { withExamples, type CommandDeps } from "./cli/commandDeps";
+import { readerOfZod } from "./config/configReader";
 import { readJson, writeJsonAtomic } from "./config/store";
 import { findExecutableInDir, realContentSourcePath, realOwnExecutablePath } from "./realPorts";
 import { CliError } from "./cliError";
@@ -118,7 +119,7 @@ function isLauncherScript(candidate: string): boolean {
  * Deliberately checks candidate files rather than excluding whole directories, the previous shape: an npm global prefix's bin directory holds every globally-installed package's binaries side by side, so a directory-level exclusion hid a genuinely separate `@anthropic-ai/claude-code` install living in the same directory as agent-shim (#188). The layouts the exclusion existed for stay safe, because the only `claude` dropped in them is agent-shim's own shim copy: install.sh's `~/.local/bin`, Homebrew's `/opt/homebrew/bin` and Scoop's shims directory are shared bin directories in exactly the same way, and a different package's claude there is now found instead of hidden.
  */
 export function resolveOwnBinaryCheck(paths: LayoutPaths, contentSourcePath: string): (candidate: string) => boolean {
-  const state = readJson(paths.claudeShimFile, ClaudeShimStateSchema);
+  const state = readJson(paths.claudeShimFile, readerOfZod(ClaudeShimStateSchema));
   const recordedTarget = state === undefined ? undefined : path.resolve(state.targetPath);
   // Statted on first use rather than at build time, since discovery may resolve through the versions directory and never ask about a PATH candidate at all.
   let ownStat: fs.Stats | undefined;
@@ -223,7 +224,7 @@ export function enableClaudeShim(params: EnableShimParams, linkFs: LinkFs = node
   const existing = lstatOrUndefined(targetPath);
   if (existing !== undefined) {
     const ownStat = fs.statSync(realContentPath);
-    const state = readJson(params.paths.claudeShimFile, ClaudeShimStateSchema);
+    const state = readJson(params.paths.claudeShimFile, readerOfZod(ClaudeShimStateSchema));
     const sameInode = existing.dev === ownStat.dev && existing.ino === ownStat.ino;
     const markerMatches = state !== undefined && path.resolve(state.targetPath) === targetPath;
     if (!sameInode && !markerMatches && !params.force) {
@@ -270,7 +271,7 @@ export interface DisableShimParams {
 /** The inverse of `enableClaudeShim`: removes the `claude` command it created, using the same "is this ours" safety check. A no-op, not an error, when nothing is enabled — including clearing a dangling marker whose target has since been deleted by other means. */
 export function disableClaudeShim(params: DisableShimParams): DisableShimResult {
   const realContentPath = fs.realpathSync(params.contentSourcePath);
-  const state = readJson(params.paths.claudeShimFile, ClaudeShimStateSchema);
+  const state = readJson(params.paths.claudeShimFile, readerOfZod(ClaudeShimStateSchema));
   const targetPath =
     params.dir !== undefined
       ? path.join(params.dir, claudeTargetFilename(params.ownExecutablePath))

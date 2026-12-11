@@ -1,4 +1,4 @@
-import type { Job, Pool } from "../config/schema";
+import type { Job, Pool } from "../../wasm/schemas.js";
 import type { LayoutPaths } from "../paths";
 import { rankPoolGraph } from "./poolPick";
 import type { UsageReadFs } from "./read";

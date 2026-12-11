@@ -6,7 +6,7 @@ import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCatalogueKeeper } from "./catalogueKeeper";
-import type { HttpProvider } from "./config/schema";
+import type { HttpProvider } from "../wasm/schemas.js";
 import { servedModelPorts } from "./frontdoor/cachedCatalogue";
 import { keeperCatalogueReaders } from "./frontdoor/keeperCatalogueReaders";
 import * as probe from "./frontdoor/probe";

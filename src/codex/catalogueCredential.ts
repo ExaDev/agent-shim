@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { z } from "zod";
 
-import type { CodexProvider } from "../config/schema";
+import type { CodexProvider } from "../../wasm/schemas.js";
 import type { LayoutPaths } from "../paths";
 
 import type { TolerantReader } from "../storedCatalogue";

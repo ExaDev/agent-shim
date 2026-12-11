@@ -342,7 +342,7 @@
           "pattern": "^[^\u0000-\u001f-      -   　﻿](?:[^\u0000-\u001f-  ]*[^\u0000-\u001f-      -   　﻿])?$"
         }
       ],
-      "description": "An identity's display label: single-line text with no control characters, line or paragraph separators, or white space at either end, within the longest a name may be in UTF-16 code units."
+      "description": "An identity's display label: single-line text with no control characters, line or paragraph separators, or white space at either end, within the longest a name may be in characters (code points, which is what the published `maxLength` counts)."
     },
     "IdentityGrant": {
       "type": "object",

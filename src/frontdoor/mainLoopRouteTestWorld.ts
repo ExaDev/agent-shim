@@ -5,7 +5,7 @@ import { afterEach } from "vitest";
 import { HTTP_STATUS } from "../codex/http";
 import type { CodexRoutePorts } from "../codex/route";
 import { fakeAuth, fakeResponse, recordingFetch, sameUpstreamForEveryLogin } from "../codex/testing";
-import { type ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import { realCatalogueFetch } from "../realCatalogueRefresh";
 import { FAKE_HOME, editableFakeFs, fakeAsyncCredentials, followsLaunchFlag, launchOf, mainLoopRoutesOfLiveSessions } from "../test-helpers";
 import { createUsageMiddleware } from "../usage/middleware";

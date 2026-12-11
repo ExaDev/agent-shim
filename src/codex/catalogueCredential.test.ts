@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CodexProvider } from "../config/schema";
+import type { CodexProvider } from "../../wasm/schemas.js";
 import { TolerantReader, skipUnreadableCatalogue } from "../storedCatalogue";
 import { catalogueCredentialFingerprint, cliCatalogueFingerprint, savedCatalogueFingerprint } from "./catalogueCredential";
 

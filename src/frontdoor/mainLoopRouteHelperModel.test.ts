@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "../codex/http";
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import { inMemoryRouteStore } from "../test-helpers";
 import { createMainLoopRouteRecord } from "./mainLoopRoute";
 import { HAIKU_NAME, launchOfSession, send, startWorld, Z_HAIKU_MODEL } from "./mainLoopRouteTestWorld";

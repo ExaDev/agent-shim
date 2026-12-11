@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "../codex/http";
 import type { SelectorStatePorts } from "../models/selectorPorts";
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import { buildLayoutPaths, type LayoutPaths } from "../paths";
 import { realFsPort } from "../realPorts";
 import { createRouteOverridesReader, withRouteOverride, writeRouteOverrides, NO_ROUTE_OVERRIDES, type RouteOverrideScope } from "../routeOverridesStore";

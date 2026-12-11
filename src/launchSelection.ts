@@ -1,7 +1,7 @@
 import os from "node:os";
 
 import { jsonFileReader } from "./config/load";
-import type { Identity } from "./config/schema";
+import type { ReadIdentity as Identity } from "../wasm/schemas.js";
 import { loadCascadeInput, readDirectorySelections, type LoadedCascade } from "./launcher/cascade";
 import { decideConfigProfile, decideIdentity, loadIdentity, type ConfigProfileDecision, type IdentityDecision } from "./launcher/identity";
 import type { LayoutPaths } from "./paths";

@@ -1,6 +1,7 @@
-import type { z } from "zod";
 
 import { UsageError } from "./cliError";
+import type { ConfigIssue } from "../wasm/schemas.js";
+import { readerOfZod } from "./config/configReader";
 import { writeJsonAtomic, readJson } from "./config/store";
 import { parseIgnoringUnrecognisedKeys } from "./config/unrecognisedKeys";
 import type { FsPort } from "./launcher/ports";
@@ -120,7 +121,7 @@ export function overrideFor(overrides: Readonly<RouteOverrides>, ids: Readonly<O
 
 /** Reads the overrides: none when the file does not exist. A file that exists and is not valid throws (`ConfigFileNotJsonError`, `ConfigValidationError`), so a damaged file is reported, never read as no overrides. */
 export function readRouteOverrides(paths: LayoutPaths): RouteOverrides {
-  return readJson(paths.routeOverridesFile, RouteOverridesSchema) ?? NO_ROUTE_OVERRIDES;
+  return readJson(paths.routeOverridesFile, readerOfZod(RouteOverridesSchema)) ?? NO_ROUTE_OVERRIDES;
 }
 
 /**
@@ -201,7 +202,7 @@ export function withRouteOverride(overrides: Readonly<RouteOverrides>, scope: Ro
 /** Writes the overrides atomically (a temporary file renamed over the old one), so a reader sees the old table or the new one, never a part of either. */
 export function writeRouteOverrides(paths: LayoutPaths, overrides: Readonly<RouteOverrides>): void {
   // Checked against the schema the readers use, so no write leaves a file the door refuses every request over.
-  const checked = RouteOverridesSchema.safeParse(overrides);
+  const checked = readerOfZod(RouteOverridesSchema).safeParse(overrides);
   if (!checked.success) {
     throw new UsageError(`The route overrides would not be readable after this change: ${shapeFault(checked.error.issues)}. Nothing was written; \`agent-shim doctor\` names what is wrong with the file.`);
   }
@@ -210,7 +211,7 @@ export function writeRouteOverrides(paths: LayoutPaths, overrides: Readonly<Rout
 
 /** Reads the overrides for a removal: as `readRouteOverrides` does, except that an entry the readers refuse (an empty scope name, a key or target that is no string they accept) is read as written, so the removal can name and drop it. */
 export function readRouteOverridesForRepair(paths: LayoutPaths): RouteOverrides {
-  return readJson(paths.routeOverridesFile, RepairableRouteOverridesSchema) ?? NO_ROUTE_OVERRIDES;
+  return readJson(paths.routeOverridesFile, readerOfZod(RepairableRouteOverridesSchema)) ?? NO_ROUTE_OVERRIDES;
 }
 
 /** A scope as a message names it. */
@@ -222,7 +223,7 @@ export function describeScope(scope: RouteOverrideScope): string {
 export type RouteOverridesRead = { readonly table: RouteOverrides } | { readonly fault: string };
 
 /** Why a parsed file is not the overrides, from its validation issues: each issue's path and message, which name keys and never values. */
-function shapeFault(issues: readonly z.core.$ZodIssue[]): string {
+function shapeFault(issues: readonly ConfigIssue[]): string {
   return `it is not the overrides file this release writes (${issues.map((issue) => `${issue.path.join(".") || "(top level)"}: ${issue.message}`).join("; ")})`;
 }
 
@@ -267,7 +268,7 @@ export function createRouteOverridesReader(fs: Readonly<Pick<FsPort, "fileRevisi
       return { fault: "the route overrides file is not JSON" };
     }
     // A key this release does not know is ignored, as every configuration reader of this release ignores one (a newer release's setting), and doctor reports it.
-    const result = parseIgnoringUnrecognisedKeys(RouteOverridesSchema, parsed);
+    const result = parseIgnoringUnrecognisedKeys(readerOfZod(RouteOverridesSchema), parsed);
     if (!result.success) {
       return { fault: `the route overrides file cannot be used: ${shapeFault(result.issues)}` };
     }

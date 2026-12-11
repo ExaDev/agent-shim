@@ -7,7 +7,8 @@ import path from "node:path";
 
 import { withExamples, type CommandDeps } from "./cli/commandDeps";
 import { CliError, EXIT_FAILURE, UsageError } from "./cliError";
-import { isRouterProvider, type Credential } from "./config/schema";
+import { isRouterProvider } from "./config/schema";
+import type { IdentityCredential as Credential } from "../wasm/schemas.js";
 import { CREDENTIAL_INTERACTIVE_TIMEOUT_MS, CREDENTIAL_UNAVAILABLE_EXIT, describeCredential, identityCacheKey, resolveCredential, type CredentialPort } from "./credential";
 import { CachedCredentialSchema, effectiveStore, ttlMs, type CredentialCachePort } from "./credentialCache";
 import { identityIdOf, identityNotFound, identityRecords, readIdentityById, requireStoredIdentityId, setIdentityCredential } from "./identityStore";

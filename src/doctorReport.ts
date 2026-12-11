@@ -10,7 +10,6 @@ import { findExecutableInDir, realContentSourcePath, realFarmFs, realFsPort, rea
 import fs from "node:fs";
 import { realpathOrSelf, resolveMiseDispatcher } from "./doctorPath";
 import path from "node:path";
-import type { z } from "zod";
 import { credentialsFilePath, decideSignIn, keychainHasItem } from "./usage/signIn";
 import { describeAccountHolder, groupSharedLogins, joinNames, loginKeyOf, readIdentityAccount, summariseIdentityAccount } from "./identityAccounts";
 import { readUsageSnapshot, UsageSnapshotError } from "./usage/read";
@@ -25,9 +24,11 @@ import { danglingFarmLinks } from "./launcher/farm";
 import { providersWithRedirectedCatalogue } from "./frontdoor/catalogueFailures";
 import { parseSiwcFile } from "./codex/siwcStore";
 import { SIWC_PLAN_SCOPE } from "./codex/siwc";
+import { readerOfZod, type ConfigReader } from "./config/configReader";
 import { ConfigValidationError } from "./config/load";
 import { describeIgnoredKeys, parseIgnoringUnrecognisedKeys } from "./config/unrecognisedKeys";
-import { CategoryClassificationOverlaySchema, ConfigProfileSchema, DirectoryRulesSchema, GlobalConfigSchema, IdentitySchema, isCodexProvider, poolMemberIdentity, ProviderSchema, type Credential, type Provider, type ModelsConfig, isRouterProvider } from "./config/schema";
+import { isCodexProvider, poolMemberIdentity, isRouterProvider } from "./config/schema";
+import { CategoryClassificationOverlaySchema, ConfigProfileSchema, DirectoryRulesSchema, GlobalConfigSchema, IdentitySchema, ProviderSchema, type IdentityCredential as Credential, type Provider, type ModelsConfig } from "../wasm/schemas.js";
 import { describeCredential, identityCacheKey, type CredentialCacheEnv } from "./credential";
 import { describeCachedCredential, formatCachedCredentialState } from "./credentialCache";
 import { realCredentialCacheEnv } from "./realCredentialCache";
@@ -260,10 +261,10 @@ export interface RunDoctorParams {
 }
 
 /** Parses and validates one optional JSON file's raw text against `schema`, without ever throwing — a missing file, invalid JSON, and a schema violation are each reported as their own failure message rather than aborting the caller. */
-function validateJson<S extends z.ZodType>(
-  schema: S,
+function validateJson<T>(
+  schema: Readonly<ConfigReader<T>>,
   input: DoctorFileInput,
-): { readonly ok: true; readonly data: z.infer<S>; readonly warning?: string } | { readonly ok: false; readonly message: string } {
+): { readonly ok: true; readonly data: T; readonly warning?: string } | { readonly ok: false; readonly message: string } {
   if (input.unreadable !== undefined) {
     return { ok: false, message: unreadableMessage(input.path, input.unreadable) };
   }
@@ -513,7 +514,7 @@ export function runDoctor(params: RunDoctorParams): DoctorReport {
     findings.push({ section, severity, message, ...(subject === undefined ? {} : { subject }) });
   };
   /** Validates a user-editable file, reporting any setting this version does not know as a warning: it is ignored, never fatal. */
-  const validate = <S extends z.ZodType>(schema: S, input: DoctorFileInput, section: DoctorSection, subject?: string): ReturnType<typeof validateJson<S>> => {
+  const validate = <T>(schema: Readonly<ConfigReader<T>>, input: DoctorFileInput, section: DoctorSection, subject?: string): ReturnType<typeof validateJson<T>> => {
     const validated = validateJson(schema, input);
     if (validated.ok && validated.warning !== undefined) {
       push(section, "warn", validated.warning, subject);
@@ -599,7 +600,7 @@ export function runDoctor(params: RunDoctorParams): DoctorReport {
     if (input === undefined || (input.raw === undefined && input.unreadable === undefined)) {
       return {};
     }
-    const validated = validate(ProviderAliasesSchema, input, "provider");
+    const validated = validate(readerOfZod(ProviderAliasesSchema), input, "provider");
     if (!validated.ok) {
       push("provider", "fail", validated.message);
       return {};
@@ -862,7 +863,7 @@ export function runDoctor(params: RunDoctorParams): DoctorReport {
   }
 
   if (params.routeOverrides !== undefined) {
-    for (const finding of routeOverrideDoctorFindings(params.routeOverrides.path, isAbsent(params.routeOverrides) ? undefined : validate(RouteOverridesSchema, params.routeOverrides, "route-overrides"), { providers: params.providers.map((entry) => entry.name), identities: params.identities.map((entry) => entry.name), profiles: params.configProfiles.map((entry) => entry.name), pools: Object.keys(pools), models: params.models, targets: params.modelTargets ?? [] }, params.routeOverrideTargetPorts)) {
+    for (const finding of routeOverrideDoctorFindings(params.routeOverrides.path, isAbsent(params.routeOverrides) ? undefined : validate(readerOfZod(RouteOverridesSchema), params.routeOverrides, "route-overrides"), { providers: params.providers.map((entry) => entry.name), identities: params.identities.map((entry) => entry.name), profiles: params.configProfiles.map((entry) => entry.name), pools: Object.keys(pools), models: params.models, targets: params.modelTargets ?? [] }, params.routeOverrideTargetPorts)) {
       push("route-overrides", finding.severity, finding.message);
     }
   }
@@ -886,7 +887,7 @@ export function runDoctor(params: RunDoctorParams): DoctorReport {
     // Claimable, not broken: the single-file design treats this content as absent and the next launch through headroom overwrites it, so it must not fail the audit on a machine that never launches with headroom on.
     push("headroom", "pass", `${params.headroom.state.path} holds a previous release's TCP-port state record; the next launch through headroom claims over it.`);
   } else {
-    const validated = validateJson(HeadroomStateSchema, params.headroom.state);
+    const validated = validateJson(readerOfZod(HeadroomStateSchema), params.headroom.state);
     if (!validated.ok) {
       push("headroom", "fail", validated.message);
     } else {
@@ -947,7 +948,7 @@ export function runDoctor(params: RunDoctorParams): DoctorReport {
   }
 
   if (params.frontDoor !== undefined) {
-    const validated = isAbsent(params.frontDoor.state) ? undefined : validateJson(FrontDoorStateSchema, params.frontDoor.state);
+    const validated = isAbsent(params.frontDoor.state) ? undefined : validateJson(readerOfZod(FrontDoorStateSchema), params.frontDoor.state);
     if (params.frontDoor.state.unreadable !== undefined) {
       push("frontdoor", "fail", unreadableMessage(params.frontDoor.state.path, params.frontDoor.state.unreadable));
     }
@@ -1053,7 +1054,7 @@ export function collectDoctorReport(params: CollectDoctorReportParams): DoctorRe
 
   // The shim record is read as every audited file is: one that cannot be read or does not parse is a finding in its section, never an abort.
   const shimRead = readForDoctor(realFsPort, paths.claudeShimFile);
-  const shimValidated = shimRead.raw === undefined ? undefined : validateJson(ClaudeShimStateSchema, { path: paths.claudeShimFile, raw: shimRead.raw });
+  const shimValidated = shimRead.raw === undefined ? undefined : validateJson(readerOfZod(ClaudeShimStateSchema), { path: paths.claudeShimFile, raw: shimRead.raw });
   const shimState = shimValidated?.ok === true ? shimValidated.data : undefined;
   const shimProblem = shimRead.unreadable !== undefined ? unreadableMessage(paths.claudeShimFile, shimRead.unreadable) : shimValidated?.ok === false ? shimValidated.message : undefined;
 

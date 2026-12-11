@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { applyPatch, readJson, writeJsonAtomic } from "./config/store";
-import { ConfigProfileSchema, expandAllCategoryKey, GlobalConfigSchema, isOverridableCategory, type CategoryMap, type ConfigProfile, type Entries, type GlobalConfig, type LaunchFlags } from "./config/schema";
+import { expandAllCategoryKey, isOverridableCategory, type CategoryMap, type Entries } from "./config/schema";
+import { ConfigProfileSchema, GlobalConfigSchema, type ConfigProfile, type GlobalConfig, type Launch as LaunchFlags } from "../wasm/schemas.js";
 import { CliError } from "./cliError";
 import { applyStatuslineChange, type StatuslineChange } from "./statusline/change";
 import { ConfigValidationError } from "./config/load";

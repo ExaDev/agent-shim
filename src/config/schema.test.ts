@@ -3,36 +3,8 @@ import { z } from "zod";
 
 import categoriesDefaultJson from "./categories.default.json";
 import { MAX_NAME_BYTES } from "./names";
-import {
-  CATEGORY_NAMES,
-  CategoryClassificationSchema,
-  CategoryMapSchema,
-  ConfigProfileSchema,
-  CredentialSchema,
-  CredentialSourceSchema,
-  DirectoryRuleSchema,
-  DirectoryRulesSchema,
-  DURATION_RE,
-  ENTRY_KEY_RE,
-  EntriesSchema,
-  EntryValueSchema,
-  GlobalConfigSchema,
-  IdentitySchema,
-  OVERRIDABLE_CATEGORIES,
-  PortableConfigSchema,
-  isCodexProvider,
-  isAntigravityProvider,
-  ProviderSchema,
-  type Provider,
-  SHIPPED_CATEGORY_DEFAULTS,
-  WhenConditionObjectSchema,
-  WhenSchema,
-} from "./schema";
-
-/** Narrows `z.toJSONSchema`'s emitted output (typed as `unknown` by Zod) down to a plain object so tests can inspect its fields without a type assertion. */
-function isJsonSchemaRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+import { CATEGORY_NAMES, CredentialSourceSchema, DURATION_RE, ENTRY_KEY_RE, OVERRIDABLE_CATEGORIES, isCodexProvider, isAntigravityProvider, SHIPPED_CATEGORY_DEFAULTS } from "./schema";
+import { CategoryClassificationSchema, CategoryMapSchema, ConfigProfileSchema, CredentialSchema, DirectoryRuleSchema, DirectoryRulesSchema, EntryValueSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema, ProviderSchema, type Provider, WhenConditionSchema as WhenSchema } from "../../wasm/schemas.js";
 
 describe("CategoryMapSchema", () => {
   it("accepts the four overridable categories", () => {
@@ -49,9 +21,10 @@ describe("CategoryMapSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("omits `secret` from its shape entirely, so the published JSON Schema cannot suggest it", () => {
-    expect(Object.keys(CategoryMapSchema.in.shape).sort()).toEqual([...OVERRIDABLE_CATEGORIES, "all"].sort());
+  it("lists `secret` among the categories without letting a map toggle it", () => {
     expect(CATEGORY_NAMES).toContain("secret");
+    expect(OVERRIDABLE_CATEGORIES).not.toContain("secret");
+    expect(Object.keys(z.record(z.string(), z.unknown()).parse(CategoryMapSchema.jsonSchema.properties)).sort()).toEqual([...OVERRIDABLE_CATEGORIES, "all"].sort());
   });
 
   it("rejects an unknown category name", () => {
@@ -118,7 +91,7 @@ describe("ENTRY_KEY_RE", () => {
   );
 
   it("rejects a bare, un-prefixed entries key at parse time", () => {
-    expect(EntriesSchema.safeParse({ ".credentials.json": true }).success).toBe(false);
+    expect(ConfigProfileSchema.safeParse({ entries: { ".credentials.json": true } }).success).toBe(false);
   });
 });
 
@@ -142,7 +115,7 @@ describe("EntryValueSchema", () => {
 describe("WhenSchema", () => {
   it.each(["90d", "1w", "500ms", "12h", "30m", "45s", "0d"])("accepts the duration %s", (duration) => {
     expect(DURATION_RE.test(duration)).toBe(true);
-    expect(WhenConditionObjectSchema.parse({ newerThan: duration }).newerThan).toBe(duration);
+    expect(WhenSchema.parse({ newerThan: duration })).toEqual({ newerThan: duration });
   });
 
   it.each(["90", "d", "90 d", "90days", "-1d", "1.5d", ""])("rejects the malformed duration %s", (duration) => {
@@ -150,8 +123,8 @@ describe("WhenSchema", () => {
   });
 
   it("takes zero or more environment-variable checks in one object, not a single fixed pair", () => {
-    const when = WhenConditionObjectSchema.parse({ env: { CI: "1", DEPLOY_ENV: "staging" } });
-    expect(when.env).toEqual({ CI: "1", DEPLOY_ENV: "staging" });
+    const when = WhenSchema.parse({ env: { CI: "1", DEPLOY_ENV: "staging" } });
+    expect(when).toEqual({ env: { CI: "1", DEPLOY_ENV: "staging" } });
   });
 
   it("accepts an empty object, which is vacuously true", () => {
@@ -257,12 +230,6 @@ describe("names in the person's own configuration", () => {
       expect(accepts(name), JSON.stringify(name)).toBe(false);
     }
   });
-
-  it("publishes the length bounds of a name in the JSON Schema, which a refinement alone would not", () => {
-    const published = JSON.stringify(z.toJSONSchema(ConfigProfileSchema, { io: "input" }));
-    expect(published).toContain('"minLength":1');
-    expect(published).toContain(`"maxLength":${String(MAX_NAME_BYTES)}`);
-  });
 });
 
 describe("PortableConfigSchema", () => {
@@ -276,8 +243,8 @@ describe("PortableConfigSchema", () => {
     for (const extra of [{ command: ["date"] }, { command: [] }, {}]) {
       const result = PortableConfigSchema.safeParse({ launch: { statusline: { extra } } });
       expect(result.success, JSON.stringify(extra)).toBe(false);
-      expect(result.error?.issues[0]?.path).toEqual(["launch", "statusline", "extra"]);
-      expect(result.error?.issues[0]?.message).toContain("project file");
+      expect(result.success ? undefined : result.error.issues[0]?.path).toEqual(["launch", "statusline", "extra"]);
+      expect(result.success ? undefined : result.error.issues[0]?.message).toContain("project file");
     }
   });
 
@@ -367,7 +334,7 @@ describe("ProviderSchema", () => {
 
   it("rejects a baseUrl whose scheme is not http or https, or that names port 0, with a message that says what to give instead", () => {
     const messages = (baseUrl: string): string =>
-      JSON.stringify(ProviderSchema.safeParse({ ...base, baseUrl, credential }).error?.issues.map((issue) => issue.message));
+      JSON.stringify((() => { const parsed = ProviderSchema.safeParse({ ...base, baseUrl, credential }); return parsed.success ? [] : parsed.error.issues.map((issue) => issue.message); })());
     expect(messages("ftp://example.com/")).toContain("must be an http or https URL, not ftp");
     expect(messages("http://localhost:0/")).toContain("must not name port 0");
     expect(messages("https://example.com:0")).toContain("must not name port 0");
@@ -540,7 +507,7 @@ describe("CategoryClassificationSchema", () => {
   });
 
   it("includes `secret`, unlike CategoryMapSchema — classification and toggling are separate concepts", () => {
-    expect(Object.keys(CategoryClassificationSchema.shape)).toContain("secret");
+    expect(Object.keys(CategoryClassificationSchema.parse(categoriesDefaultJson))).toContain("secret");
   });
 
   it("classifies the shipped default map's own entries into the README's five categories", () => {
@@ -563,35 +530,5 @@ describe("SHIPPED_CATEGORY_DEFAULTS", () => {
       knowledge: true,
       settings: true,
     });
-  });
-});
-
-describe("JSON Schema generation", () => {
-  it.each([
-    ["CategoryMapSchema", CategoryMapSchema],
-    ["WhenSchema", WhenSchema],
-    ["EntriesSchema", EntriesSchema],
-    ["ConfigProfileSchema", ConfigProfileSchema],
-    ["DirectoryRulesSchema", DirectoryRulesSchema],
-    ["GlobalConfigSchema", GlobalConfigSchema],
-    ["IdentitySchema", IdentitySchema],
-    ["CategoryClassificationSchema", CategoryClassificationSchema],
-    ["PortableConfigSchema", PortableConfigSchema],
-  ])("emits a JSON Schema for %s without any unrepresentable construct", (_name, schema) => {
-    expect(() => z.toJSONSchema(schema, { io: "input" })).not.toThrow();
-  });
-
-  it("emits real propertyNames validation for entries keys, which a bare path key could not express", () => {
-    const jsonSchema = z.toJSONSchema(EntriesSchema, { io: "input" });
-    if (!isJsonSchemaRecord(jsonSchema) || !isJsonSchemaRecord(jsonSchema.propertyNames)) {
-      throw new Error("expected a propertyNames object in the emitted JSON Schema");
-    }
-    expect(jsonSchema.propertyNames.pattern).toBeTypeOf("string");
-  });
-
-  it("leaves a defaulted key optional in the input schema rather than marking it required", () => {
-    const jsonSchema = z.toJSONSchema(IdentitySchema, { io: "input" });
-    const required = isJsonSchemaRecord(jsonSchema) && Array.isArray(jsonSchema.required) ? jsonSchema.required : [];
-    expect(required).not.toContain("allowAmbientCredential");
   });
 });

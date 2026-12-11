@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { Pool } from "./config/schema";
+import type { Pool } from "../wasm/schemas.js";
 import { catalogueCredentialFingerprint } from "./codex/catalogueCredential";
 import { prepareLaunch, resolveLaunch, type PrepareLaunchParams } from "./launcher";
 import { catalogueBindingPath, catalogueCachePath } from "./providerCatalogue";

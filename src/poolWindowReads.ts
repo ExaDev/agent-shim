@@ -1,4 +1,5 @@
-import { poolMemberIdentity, type Job, type Pool, type WhenCondition } from "./config/schema";
+import { poolMemberIdentity } from "./config/schema";
+import type { Job, Pool, When as WhenCondition } from "../wasm/schemas.js";
 import { poolNameOf } from "./launcher/identity";
 import { referencesFact } from "./resolve/conditions";
 import { ANTHROPIC_PROVIDER } from "./usage/middleware";

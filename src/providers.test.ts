@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CliError } from "./cliError";
 import { ConfigValidationError } from "./config/load";
-import { isRouterProvider, type Provider } from "./config/schema";
+import { isRouterProvider } from "./config/schema";
+import type { Provider } from "../wasm/schemas.js";
 import type { FsPort } from "./launcher/ports";
 import { buildLayoutPaths, type LayoutPaths } from "./paths";
 import { InvalidProviderNameError } from "./config/names";

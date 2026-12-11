@@ -185,7 +185,7 @@ function sameFamilyOtherVersion(a: Readonly<ModelIdentity>, b: Readonly<ModelIde
 /** A user's assertion about model identity, overriding what the names alone say: each `same` group is one model under several names, and each `distinct` pair is two models however alike the names look. */
 export interface IdentityAssertions {
   readonly same: readonly (readonly string[])[];
-  readonly distinct: readonly (readonly [string, string])[];
+  readonly distinct: readonly (readonly string[])[];
 }
 
 /** Compares two names with the user's assertions applied on top. */

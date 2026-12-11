@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { GlobalConfigSchema } from "../config/schema";
+import { GlobalConfigSchema } from "../../wasm/schemas.js";
 import { hashSettings, settingsArgs, settingsEnv, settingsOf } from "./settings";
 
 describe("settingsArgs", () => {

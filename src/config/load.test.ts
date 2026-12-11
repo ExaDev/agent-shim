@@ -7,7 +7,7 @@ import {
   loadConfigFile,
   type ConfigFileReader,
 } from "./load";
-import { ConfigProfileSchema, DirectoryRulesSchema } from "./schema";
+import { ConfigProfileSchema, DirectoryRulesSchema } from "../../wasm/schemas.js";
 
 function reader(files: Readonly<Record<string, unknown>>): ConfigFileReader {
   return (filepath: string) => files[filepath];

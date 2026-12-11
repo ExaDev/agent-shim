@@ -2,8 +2,7 @@ import path from "node:path";
 
 import { CliError } from "../cliError";
 import { STORED_NAME_RULE } from "../config/names";
-import { isStoredName } from "../wasm";
-import { IdentitySchema } from "../config/schema";
+import { isFileName, isStoredName } from "../wasm";
 import type { FarmFs } from "../launcher/ports";
 import { AccountMetadataSchema, type AccountMetadata } from "./schema";
 import { ownEntry } from "../ownEntry";
@@ -26,7 +25,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 /** Whether `name` is a valid identity name. */
 export function isIdentityName(name: string): boolean {
-  return IdentitySchema.shape.name.safeParse(name).success;
+  return isFileName(name);
 }
 
 /** Whether `id` is a valid identity directory id under the identities and snapshots directories (a stored name that does not start with a dot, as `readIdentityRecords` reads). */

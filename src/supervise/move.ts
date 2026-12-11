@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import { identityIdOver, identityNameIn, identityRecordsOver } from "../identityRecords";
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { IdentityLockBusyError, acquireIdentityLock } from "../launcher/lock";
 import type { FarmFs, FsPort, LogPort } from "../launcher/ports";
 import type { PoolResolution, ResolvePoolParams } from "../launcher/pool";

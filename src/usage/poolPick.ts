@@ -2,7 +2,7 @@ import path from "node:path";
 import { z } from "zod";
 
 import { CliError } from "../cliError";
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { poolNameOf } from "../launcher/identity";
 import type { FarmFs } from "../launcher/ports";
 import type { LayoutPaths } from "../paths";

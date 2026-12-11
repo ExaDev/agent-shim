@@ -1,4 +1,4 @@
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { identityIdResolver } from "./identity";
 import type { LayoutPaths } from "../paths";
 import type { Candidate, StickyPick } from "../usage/pick";

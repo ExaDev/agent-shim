@@ -4,7 +4,7 @@ import { flattenLayers } from "../resolve/flatten";
 import { loadCascadeInput, readDirectorySelections } from "../launcher/cascade";
 import path from "node:path";
 import { loadConfigFile } from "../config/load";
-import { IdentitySchema } from "../config/schema";
+import { IdentitySchema } from "../../wasm/schemas.js";
 import { IDENTITY_FILE } from "../identityRecords";
 import { decideConfigProfile } from "../launcher/identity";
 import type { FsPort } from "../launcher/ports";

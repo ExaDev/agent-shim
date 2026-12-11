@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Pool } from "./config/schema";
+import type { Pool } from "../wasm/schemas.js";
 import { prepareLaunch, type FarmRuntime, type LaunchDecision } from "./launcher";
 import type { SupervisedLaunch } from "./launcher/claudeSession";
 import { PROMPT_CACHE_TTL_MS } from "./usage/pick";

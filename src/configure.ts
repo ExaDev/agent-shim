@@ -6,16 +6,8 @@ import * as clack from "@clack/prompts";
 
 import { classifyEntries, literalClassificationPattern, loadClassification } from "./config/classify";
 import { jsonFileReader } from "./config/load";
-import {
-  OVERRIDABLE_CATEGORIES,
-  CategoryClassificationOverlaySchema,
-  PortableConfigSchema,
-  SHIPPED_CATEGORY_DEFAULTS,
-  type CategoryMap,
-  type CategoryName,
-  type Entries,
-  type OverridableCategory,
-} from "./config/schema";
+import { OVERRIDABLE_CATEGORIES, SHIPPED_CATEGORY_DEFAULTS, type CategoryMap, type CategoryName, type Entries, type OverridableCategory } from "./config/schema";
+import { CategoryClassificationOverlaySchema, PortableConfigSchema } from "../wasm/schemas.js";
 import { applyPatch, readJson } from "./config/store";
 import { withExamples, type CommandDeps } from "./cli/commandDeps";
 import { CliError, UsageError } from "./cliError";

@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import type { ModelsConfig, ModelsLayer } from "./config/schema";
+import type { ModelsConfig, ModelsLayer } from "../wasm/schemas.js";
 import { writeJsonAtomic } from "./config/store";
 import type { CachedCredential, CredentialCachePort } from "./credentialCache";
 import { addIdentity, readIdentity, setIdentityProvider } from "./identityStore";

@@ -1,4 +1,5 @@
-import type { FamilySettings, ModelsConfig, SelectionModeName } from "../config/schema";
+import type { SelectionModeName } from "../config/schema";
+import type { FamilySettings, ModelsConfig } from "../../wasm/schemas.js";
 import { modelIdentity, relateModels, type IdentityAssertions } from "./identity";
 import { ownEntry } from "../ownEntry";
 

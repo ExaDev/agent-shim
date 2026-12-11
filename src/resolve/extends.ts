@@ -1,4 +1,4 @@
-import type { ConfigProfile } from "../config/schema";
+import type { ConfigProfile } from "../../wasm/schemas.js";
 import { lineariseProfile as lineariseProfileInRust } from "../wasm";
 import { diagnosticsOf, isRecord, member } from "./wire";
 import type { Diagnostic } from "./types";

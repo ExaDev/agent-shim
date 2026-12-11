@@ -6,7 +6,8 @@ import { ORPCError } from "@orpc/client";
 import { openapi } from "@orpc/openapi";
 
 import { CliError } from "../cliError";
-import { type Provider, isAntigravityProvider, isCodexProvider, isHttpProvider, isRouterProvider } from "../config/schema";
+import { isAntigravityProvider, isCodexProvider, isHttpProvider, isRouterProvider } from "../config/schema";
+import type { Provider } from "../../wasm/schemas.js";
 import { applyProfileChange, createProfile, ProfileAlreadyExistsError, ProfileNotFoundError, readProfile, removeProfile, requireProfileExists, setGlobalDefaultProfile } from "../configProfilesStore";
 import { summariseCredential } from "../credential";
 import { identityWriteView } from "../identityWriteView";

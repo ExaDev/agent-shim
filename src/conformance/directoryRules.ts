@@ -1,10 +1,19 @@
 import { z } from "zod";
 
-import { DirectoryRuleSchema, DirectoryRulesSchema } from "../config/schema";
+import { DirectoryRulesSchema, type ModelsLayer } from "../../wasm/schemas.js";
 import { withAddedRule, withUpdatedRule, withoutRule, renameIdentityInRules } from "../directoryRulesStore";
 import { renameAccountModelRefs } from "../modelRefs";
 import type { CaseTable } from "../../conformance/runner/run.mjs";
 import { text } from "./args";
+
+/** The models block of a rule, read as a rule reads it: the one place a case hands over a block on its own. */
+function readModels(models: unknown): ModelsLayer {
+  const parsed = DirectoryRulesSchema.parse({ rules: [{ path: "/p", models }] }).rules[0]?.models;
+  if (parsed === undefined) {
+    throw new Error("a case gave no models block");
+  }
+  return parsed;
+}
 
 function jsonOf(value: unknown): unknown {
   const result: unknown = JSON.parse(JSON.stringify(value ?? null));
@@ -34,5 +43,5 @@ export const directoryRulesTable: CaseTable = {
   },
   removeDirectoryRule: (rules, rulePath) => attempt(() => withoutRule(DirectoryRulesSchema.parse(rules), text(rulePath))),
   renameIdentityInRules: (rules, from, to) => jsonOf(renameIdentityInRules(DirectoryRulesSchema.parse(rules), text(from), text(to))),
-  renameAccountModelRefs: (models, from, to) => jsonOf(renameAccountModelRefs(DirectoryRuleSchema.shape.models.unwrap().parse(models), text(from), text(to))),
+  renameAccountModelRefs: (models, from, to) => jsonOf(renameAccountModelRefs(readModels(models), text(from), text(to))),
 };

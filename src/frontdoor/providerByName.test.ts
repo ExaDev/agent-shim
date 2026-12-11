@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { HTTP_STATUS } from "../codex/http";
 import type { CodexRoutePorts } from "../codex/route";
 import { fakeAuth, recordingFetch, sameUpstreamForEveryLogin } from "../codex/testing";
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import type { CatalogueFetch } from "../providerCatalogue";
 import { realCatalogueFetch } from "../realCatalogueRefresh";
 import { FAKE_HOME, admitLaunchToken, fakeAsyncCredentials, fakeFs, followsLaunchFlag, mainLoopRoutesOfLiveSessions } from "../test-helpers";

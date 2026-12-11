@@ -7,36 +7,8 @@ import { DEFAULT_PROVIDER_CONNECT_TIMEOUT_MS, providerConnectTimeoutMs } from ".
 import { resolveCodexConfig } from "./codex/translate";
 import { savedCatalogueFingerprint } from "./codex/catalogueCredential";
 import { resolveAntigravityConfig } from "./antigravity/translate";
-import {
-  ANTIGRAVITY_EFFORTS,
-  ANTIGRAVITY_MODES,
-  CLAUDE_TIERS,
-  AntigravityProviderConfigSchema,
-  CODEX_EFFORTS,
-  CODEX_LOGINS,
-  CodexProviderConfigSchema,
-  isAntigravityProvider,
-  isCodexProvider,
-  PROVIDER_CREDENTIAL_TARGETS,
-  PROVIDER_KINDS,
-  type AntigravityEffort,
-  type AntigravityMode,
-  type AntigravityProviderConfig,
-  type CodexEffort,
-  type CodexLogin,
-  type CodexProviderConfig,
-  type CredentialSource,
-  PickerModelSchema,
-  ProviderCatalogueSchema,
-  type PickerModel,
-  type ProviderCatalogue,
-  SERVER_TOOLS_MODES,
-  TOOL_REFERENCES_MODES,
-  type ServerToolsMode,
-  type ToolReferencesMode,
-  type Provider,
-  isRouterProvider,
-} from "./config/schema";
+import { ANTIGRAVITY_EFFORTS, ANTIGRAVITY_MODES, CLAUDE_TIERS, AntigravityProviderConfigSchema, CODEX_EFFORTS, CODEX_LOGINS, CodexProviderConfigSchema, isAntigravityProvider, isCodexProvider, PROVIDER_CREDENTIAL_TARGETS, PROVIDER_KINDS, type AntigravityEffort, type AntigravityMode, type AntigravityProviderConfig, type CodexEffort, type CodexLogin, type CodexProviderConfig, type CredentialSource, PickerModelSchema, ProviderCatalogueSchema, type PickerModel, type ProviderCatalogue, SERVER_TOOLS_MODES, TOOL_REFERENCES_MODES, type ServerToolsMode, type ToolReferencesMode, isRouterProvider } from "./config/schema";
+import type { Provider } from "../wasm/schemas.js";
 import { UsageError } from "./cliError";
 import { catalogueMatchesSettings, filterCatalogue, parseCatalogueCache, parseCatalogueSettings } from "./providerCatalogue";
 import { StoredCatalogue, TolerantReader } from "./storedCatalogue";

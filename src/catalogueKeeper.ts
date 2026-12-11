@@ -1,6 +1,7 @@
 import { holdFrom } from "./elapsedWindow";
 import { CATALOGUE_RETRY_MS, catalogueMatchesSettings, catalogueSettingsFingerprint, isCatalogueStale, isRedirectedFailure, parseCatalogueCache, parseCatalogueSettings, type CatalogueCache } from "./providerCatalogue";
-import { isHttpProvider, type Provider } from "./config/schema";
+import { isHttpProvider } from "./config/schema";
+import type { Provider } from "../wasm/schemas.js";
 import { quotedForLog } from "./frontdoor/loggedText";
 import { quietLog } from "./keepTicking";
 import { UnreadableCatalogueError, catalogueReadFault } from "./storedCatalogue";

@@ -1,7 +1,8 @@
 import { AUTO_ALIAS, resolveAntigravityConfig } from "../antigravity/translate";
 import { resolveCodexConfig } from "../codex/translate";
 import { filterCatalogue, type CatalogueModel } from "../providerCatalogue";
-import { CLAUDE_TIERS, type ClaudeTier, type ModelsConfig, type PickerModel, type Provider } from "../config/schema";
+import { CLAUDE_TIERS, type ClaudeTier, type PickerModel } from "../config/schema";
+import type { ModelsConfig, Provider } from "../../wasm/schemas.js";
 import { CONTEXT_MARKER_1M, withoutContextMarker } from "../models/identity";
 import { FAMILY_PREFIX, accountRefsOf, buildFamilies, expandFamilyMembers, familyMode, sharedFamilies } from "../models/families";
 import { expandMembers } from "../modelsStore";

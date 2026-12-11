@@ -1,22 +1,7 @@
 import { z } from "zod";
 
-import {
-  AnchorSchema,
-  CodexProviderConfigSchema,
-  ConfigProfileSchema,
-  CREDENTIAL_TARGETS,
-  IdentityGrantSchema,
-  ToolLoginsSchema,
-  CredentialCacheSchema,
-  DirectoryRuleSchema,
-  DURATION_RE,
-  CompactAtUtilisationSchema,
-  PoolSchema,
-  POOL_PREFERENCES,
-  PROVIDER_CREDENTIAL_TARGETS,
-  PROVIDER_KINDS,
-  RemoteCredentialSourceSchema,
-} from "../config/schema";
+import { AnchorSchema, CodexProviderConfigSchema, CREDENTIAL_TARGETS, IdentityGrantSchema, ToolLoginsSchema, CredentialCacheSchema, DURATION_RE, CompactAtUtilisationSchema, PoolSchema, POOL_PREFERENCES, PROVIDER_CREDENTIAL_TARGETS, PROVIDER_KINDS, RemoteCredentialSourceSchema } from "../config/schema";
+import { ConfigProfileSchema, DirectoryRuleSchema, type ConfigProfile, type DirectoryRule } from "../../wasm/schemas.js";
 import { IdentityLabelSchema } from "../config/names";
 import { KEEP_KEYCHAIN_LOGIN_DESCRIPTION } from "../keychainLogin";
 import { STATUSLINE_EXTRA_GROUP } from "../config/statusline";
@@ -79,7 +64,10 @@ const IdentityValueSchema = z.strictObject({
 });
 
 /** One configuration profile as a write reports it: the file's own content, less its editor-only `$schema` pointer. */
-const ProfileValueSchema = ConfigProfileSchema.omit({ $schema: true });
+const ProfileValueSchema = z.custom<Omit<ConfigProfile, "$schema">>((value) => typeof value === "object" && value !== null && !("$schema" in value) && ConfigProfileSchema.safeParse(value).success);
+
+/** One directory rule as a write reports it: read as the rules file reads each of its rules. */
+const DirectoryRuleValueSchema = z.custom<DirectoryRule>((value) => DirectoryRuleSchema.safeParse(value).success);
 
 /** One provider as a write reports it: its name, kind and display name, the endpoint it fronts, its credential block summarised, and its extra environment entries. */
 const ProviderValueSchema = z.strictObject({
@@ -236,7 +224,7 @@ export const ConfigRuleAddInputSchema = z.strictObject({
   configProfile: z.string().min(1).optional(),
   identity: z.string().min(1).optional(),
 });
-export const ConfigRuleAddOutputSchema = storedMutationOutput("rule", "created", DirectoryRuleSchema);
+export const ConfigRuleAddOutputSchema = storedMutationOutput("rule", "created", DirectoryRuleValueSchema);
 
 /** `configProfile` and `identity` each replace the rule's target, `false` stops pinning it. At least one field must be present. */
 export const ConfigRuleSetInputSchema = z.strictObject({
@@ -244,7 +232,7 @@ export const ConfigRuleSetInputSchema = z.strictObject({
   configProfile: z.union([z.string().min(1), z.literal(false)]).optional(),
   identity: z.union([z.string().min(1), z.literal(false)]).optional(),
 });
-export const ConfigRuleSetOutputSchema = storedMutationOutput("rule", "updated", DirectoryRuleSchema);
+export const ConfigRuleSetOutputSchema = storedMutationOutput("rule", "updated", DirectoryRuleValueSchema);
 
 export const ConfigRuleRemoveInputSchema = z.strictObject({ path: z.string().min(1), confirm: RemovalConfirmationSchema });
 export const ConfigRuleRemoveOutputSchema = mutationOutput("rule", "removed");

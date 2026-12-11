@@ -1,5 +1,6 @@
 import { compareVersions, LATEST_RELEASE_URL, releaseTagFromUrl } from "./update";
-import type { GlobalConfig, UpdateMode } from "../config/schema";
+import type { UpdateMode } from "../config/schema";
+import type { GlobalConfig } from "../../wasm/schemas.js";
 
 /**
  * How long one launch-time update check stands for the next: a full day (86,400,000 milliseconds), so a working day of back-to-back launches makes at most one request to GitHub and a release published today is noticed tomorrow at the latest.

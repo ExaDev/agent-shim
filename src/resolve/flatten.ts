@@ -1,4 +1,5 @@
-import { isOverridableCategory, LaunchSchema, ModelsConfigSchema, type OverridableCategory } from "../config/schema";
+import { isOverridableCategory, type OverridableCategory } from "../config/schema";
+import { ConfigProfileSchema, GlobalConfigSchema } from "../../wasm/schemas.js";
 import { flattenLayers as flattenLayersInRust } from "../wasm";
 import type { FlattenedCascade, Layer } from "./types";
 import { compiledRuleOf, diagnosticsOf, isRecord, member, pairsOf } from "./wire";
@@ -31,8 +32,8 @@ export function flattenedOf(wire: unknown): FlattenedCascade {
   return {
     categories,
     rules,
-    launch: LaunchSchema.parse(member(wire, "launch")),
-    ...(models === undefined ? {} : { models: ModelsConfigSchema.parse(models) }),
+    launch: ConfigProfileSchema.parse({ launch: member(wire, "launch") }).launch ?? {},
+    ...(models === undefined ? {} : { models: GlobalConfigSchema.parse({ models }).models }),
     diagnostics: diagnosticsOf(member(wire, "diagnostics"), "the diagnostics of a flattened cascade"),
   };
 }

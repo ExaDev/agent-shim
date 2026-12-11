@@ -1,13 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { readerOfZod } from "./configReader";
 import { describeIgnoredKeys, noteIgnoredKeys, parseIgnoringUnrecognisedKeys, restoreIgnoredKeys } from "./unrecognisedKeys";
 
-const Schema = z.strictObject({
-  name: z.string(),
-  nested: z.strictObject({ count: z.number() }).optional(),
-  list: z.array(z.strictObject({ id: z.number() })).optional(),
-});
+const Schema = readerOfZod(
+  z.strictObject({
+    name: z.string(),
+    nested: z.strictObject({ count: z.number() }).optional(),
+    list: z.array(z.strictObject({ id: z.number() })).optional(),
+  }),
+);
 
 describe("parseIgnoringUnrecognisedKeys", () => {
   it("passes a file with no unknown key through with nothing ignored", () => {
@@ -22,7 +25,7 @@ describe("parseIgnoringUnrecognisedKeys", () => {
       expect(result.data).toEqual({ name: "a", nested: { count: 2 }, list: [{ id: 1 }] });
       expect(result.ignored).toEqual([
         { path: ["nested"], keys: ["more"], values: { more: 3 } },
-        { path: ["list", 0], keys: ["other"], values: { other: 4 } },
+        { path: ["list", "0"], keys: ["other"], values: { other: 4 } },
         { path: [], keys: ["extra"], values: { extra: 1 } },
       ]);
     }
@@ -38,7 +41,7 @@ describe("parseIgnoringUnrecognisedKeys", () => {
     const result = parseIgnoringUnrecognisedKeys(Schema, { name: 1, extra: 1 });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.issues.map((issue) => issue.code)).toEqual(["invalid_type"]);
+      expect(result.issues.map((issue) => issue.kind)).toEqual(["other"]);
     }
   });
 

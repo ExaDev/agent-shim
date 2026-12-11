@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { isResyncFarmOf } from "../identityRecords";
 import { carryOver } from "./farm";
-import type { CategoryClassification, CategoryClassificationOverlay } from "../config/schema";
+import type { CategoryClassification, CategoryClassificationOverlay } from "../../wasm/schemas.js";
 import type { FarmFs } from "./ports";
 
 /** What to do with one colliding top-level name between a superseded farm and the current one. */

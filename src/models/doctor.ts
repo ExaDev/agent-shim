@@ -1,4 +1,4 @@
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import { expandMembers, memberKindOf } from "../modelsStore";
 import { FAMILY_PREFIX, buildFamilies, familyKeyOf } from "./families";
 import { relateModels } from "./identity";

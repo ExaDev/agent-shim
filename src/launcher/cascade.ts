@@ -1,13 +1,7 @@
 import path from "node:path";
 
 import { loadConfigFile, type ConfigFileReader } from "../config/load";
-import {
-  ConfigProfileSchema,
-  DirectoryRulesSchema,
-  GlobalConfigSchema,
-  PortableConfigSchema,
-  type GlobalConfig,
-} from "../config/schema";
+import { ConfigProfileSchema, DirectoryRulesSchema, GlobalConfigSchema, PortableConfigSchema, type GlobalConfig } from "../../wasm/schemas.js";
 import { expandTilde, normaliseRulePath } from "../pathNorm";
 import { walkDirectoryAncestors, type CascadeInput, type DirectoryLevelSources, type ReadablePredicate } from "../resolve/walk";
 import type { ProfileSource } from "../resolve/extends";

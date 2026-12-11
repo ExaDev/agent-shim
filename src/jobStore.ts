@@ -1,7 +1,8 @@
 import { CliError } from "./cliError";
 import { readGlobalConfig } from "./configProfilesStore";
 import { applyPatch } from "./config/store";
-import { GlobalConfigSchema, PoolNameSchema, type Job } from "./config/schema";
+import { PoolNameSchema } from "./config/schema";
+import { GlobalConfigSchema, type Job } from "../wasm/schemas.js";
 import type { LayoutPaths } from "./paths";
 import { ownEntry } from "./ownEntry";
 

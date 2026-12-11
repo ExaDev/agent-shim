@@ -4,7 +4,8 @@ import type { Command } from "commander";
 import { printJson, reportMutation, withExamples, confirmRemoval, type CommandDeps } from "./cli/commandDeps";
 import { collectRepeated } from "./cli/parsers";
 import { providerModels, targetRefs, type ProviderModel } from "./models/targets";
-import { CLAUDE_TIERS, SELECTION_MODES, type ModelsConfig, type SelectionModeName } from "./config/schema";
+import { CLAUDE_TIERS, SELECTION_MODES, type SelectionModeName } from "./config/schema";
+import type { ModelsConfig } from "../wasm/schemas.js";
 import { UsageError } from "./cliError";
 import { FAMILY_PREFIX, buildFamilies, expandFamilyMembers, familyCapabilities, familyMode, familyNamed, familyOfRef, type Family } from "./models/families";
 import { relateModels } from "./models/identity";
@@ -420,8 +421,8 @@ export function registerModelsCommand(program: Command, deps: CommandDeps): void
     for (const group of found.same ?? []) {
       console.log(`same: ${group.join(" = ")}`);
     }
-    for (const [left, right] of found.distinct ?? []) {
-      console.log(`distinct: ${left} / ${right}`);
+    for (const pair of found.distinct ?? []) {
+      console.log(`distinct: ${pair.join(" / ")}`);
     }
     for (const [key, settings] of Object.entries(found.families ?? {})) {
       console.log(`family ${key}: ${JSON.stringify(settings)}`);

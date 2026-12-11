@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { z } from "zod";
-
+import type { ConfigReader } from "./configReader";
 import { ConfigFileNotJsonError, ConfigValidationError } from "./load";
 import { noteIgnoredKeys, parseIgnoringUnrecognisedKeys, restoreIgnoredKeys } from "./unrecognisedKeys";
 
@@ -68,11 +67,11 @@ export const nodeStoreFs: StoreFs = {
  *
  * Returns undefined when the file does not exist. Throws `ConfigValidationError` (the same error type `src/config/load.ts` throws for every other config file in this project) when it exists but fails validation, and `ConfigFileNotJsonError` when it is not JSON, which names the file and none of its text.
  */
-export function readJson<S extends z.ZodType>(
+export function readJson<T>(
   filePath: string,
-  schema: S,
+  schema: Readonly<ConfigReader<T>>,
   storeFs: StoreFs = nodeStoreFs,
-): z.infer<S> | undefined {
+): T | undefined {
   const raw = storeFs.readFileUtf8(filePath);
   if (raw === undefined) {
     return undefined;
@@ -128,12 +127,12 @@ export interface ApplyPatchOptions<T> {
  *
  * Throws when the file does not exist and no `defaults` were given, and re-throws `ConfigValidationError` (via the underlying `schema.parse`) when the merged result does not validate.
  */
-export function applyPatch<S extends z.ZodType>(
+export function applyPatch<T>(
   filePath: string,
-  schema: S,
-  patch: Readonly<Partial<z.infer<S>>>,
-  options: ApplyPatchOptions<z.infer<S>> = {},
-): z.infer<S> {
+  schema: Readonly<ConfigReader<T>>,
+  patch: Readonly<Partial<T>>,
+  options: ApplyPatchOptions<T> = {},
+): T {
   const storeFs = options.storeFs ?? nodeStoreFs;
   const existing = readJson(filePath, schema, storeFs) ?? options.defaults;
   if (existing === undefined) {

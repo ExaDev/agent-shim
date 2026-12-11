@@ -1,5 +1,5 @@
 import { descendPolicyFor as descendPolicyForInRust, resolveDecisions as resolveDecisionsInRust } from "../wasm";
-import type { CategoryClassification, CategoryClassificationOverlay } from "../config/schema";
+import type { CategoryClassification, CategoryClassificationOverlay } from "../../wasm/schemas.js";
 import { flattenedOf } from "./flatten";
 import type { DescendPolicy } from "./walkPolicy";
 import { assembledCascadeOf, cascadeSpecOf, profileSourceFor, type AssembledCascade, type CascadeInput } from "./walk";

@@ -1,14 +1,8 @@
 import { z } from "zod";
 
 import categoriesDefaultJson from "./categories.default.json";
-import {
-  CATEGORY_NAMES,
-  CategoryClassificationOverlaySchema,
-  CategoryClassificationSchema,
-  type CategoryClassification,
-  type CategoryClassificationOverlay,
-  type CategoryName,
-} from "./schema";
+import { CATEGORY_NAMES, type CategoryName } from "./schema";
+import { CategoryClassificationOverlaySchema, CategoryClassificationSchema, type CategoryClassification, type CategoryClassificationOverlay } from "../../wasm/schemas.js";
 import { readJson } from "./store";
 import type { LayoutPaths } from "../paths";
 import { classifyEntries as classifyEntriesInRust } from "../wasm";

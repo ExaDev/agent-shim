@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { jsonFileReader } from "../config/load";
-import { ConfigProfileSchema } from "../config/schema";
+import { ConfigProfileSchema } from "../../wasm/schemas.js";
 import { UnsafeNameError } from "../config/names";
 import { buildLayoutPaths } from "../paths";
 import { flattenLayers } from "../resolve/flatten";

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createCatalogueKeeper, type CatalogueKeeperDeps } from "./catalogueKeeper";
 import { keepTicking } from "./keepTicking";
-import type { HttpProvider, Provider } from "./config/schema";
+import type { HttpProvider, Provider } from "../wasm/schemas.js";
 import { errorWithCode } from "./test-helpers";
 import { CATALOGUE_MAX_AGE_MS, CATALOGUE_RETRY_MS, CatalogueFetchError, catalogueSettingsFingerprint, catalogueSettingsText, parseCatalogueCache } from "./providerCatalogue";
 

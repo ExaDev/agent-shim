@@ -1,4 +1,4 @@
-import type { WhenCondition } from "../config/schema";
+import type { When as WhenCondition } from "../../wasm/schemas.js";
 import { evaluateWhen, type ConditionContext, type PoolWindowFacts } from "../resolve/conditions";
 import { describeWindow, percent } from "./candidateText";
 import { planOf, planOfProviderQuota, type PlanClass } from "./plan";

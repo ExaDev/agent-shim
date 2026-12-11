@@ -1,6 +1,6 @@
 import { HTTP_STATUS } from "../codex/http";
 import { holdFrom, within } from "../elapsedWindow";
-import type { HttpProvider } from "../config/schema";
+import type { HttpProvider } from "../../wasm/schemas.js";
 import type { CredentialResolution } from "../credential";
 import { CATALOGUE_REFRESH_TIMEOUT_MS, CatalogueFetchError, fetchCatalogue, filterCatalogue, type CatalogueFetch } from "../providerCatalogue";
 

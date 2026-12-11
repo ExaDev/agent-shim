@@ -10,8 +10,9 @@ use trilean_json_shape::{
 };
 
 use crate::config_shapes::{
-    CategoryClassification, CategoryMap, ConfigProfile, DirectoryRule, DirectoryRules, EntryValue,
-    GlobalConfig, Identity, IdentityCredential, PortableConfig, Provider, When,
+    CategoryClassification, CategoryClassificationOverlay, CategoryMap, ConfigProfile,
+    DirectoryRule, DirectoryRules, EntryValue, GlobalConfig, Identity, IdentityCredential,
+    PortableConfig, Provider, When,
 };
 
 /// A schema the configuration is published as: the name it is published under, and the name of the type it reads.
@@ -27,6 +28,10 @@ pub const SCHEMAS: &[Schema] = &[
     Schema {
         name: "CategoryClassification",
         type_name: "CategoryClassification",
+    },
+    Schema {
+        name: "CategoryClassificationOverlay",
+        type_name: "CategoryClassificationOverlay",
     },
     Schema {
         name: "CategoryMap",
@@ -83,6 +88,7 @@ pub const SCHEMAS: &[Schema] = &[
 struct Everything {
     category_map: CategoryMap,
     category_classification: CategoryClassification,
+    category_classification_overlay: CategoryClassificationOverlay,
     config_profile: ConfigProfile,
     credential: IdentityCredential,
     directory_rule: DirectoryRule,
@@ -210,6 +216,28 @@ pub fn json_schema_of(name: &str) -> Option<Value> {
     Some(document)
 }
 
+/// A type a reader returns where it differs from the one the schema describes: a reader fills in a default the file may leave out, so what it returns always has the field the declared type makes optional. Each entry is the schema, the name of the type it returns and that type's declaration.
+pub const READ_TYPES: &[(&str, &str, &str)] = &[(
+    "Identity",
+    "ReadIdentity",
+    "export type ReadIdentity = Identity & { allowAmbientCredential: boolean };",
+)];
+
+/// The name of the type the reader of the schema called `name` returns: the type it describes unless [`READ_TYPES`] says it fills in defaults.
+#[must_use]
+pub fn read_type_of(name: &str) -> Option<&'static str> {
+    READ_TYPES
+        .iter()
+        .find(|(schema, _, _)| *schema == name)
+        .map(|(_, read, _)| *read)
+        .or_else(|| {
+            SCHEMAS
+                .iter()
+                .find(|schema| schema.name == name)
+                .map(|schema| schema.type_name)
+        })
+}
+
 /// A document read as the configuration schema called `name` reads it (the name the corpus uses, `Identity` followed by `Schema`): the value it parses to, or the places it is refused at. The time zone check and the URL parser are the host's own, which the schemas that need them take; `None` when no schema is called `name`.
 #[must_use]
 pub fn read(
@@ -222,6 +250,10 @@ pub fn read(
     Some(match name {
         "CategoryMapSchema" => shapes::category_map_result(value),
         "EntriesSchema" => shapes::entries_result(value),
+        "CredentialSchema" => shapes::identity_credential_result(value),
+        "DirectoryRuleSchema" => shapes::directory_rule_result(value),
+        "EntryValueSchema" => shapes::entry_value_result(value),
+        "WhenConditionSchema" => shapes::when_result(value),
         "CategoryClassificationSchema" => shapes::category_classification_result(value),
         "CategoryClassificationOverlaySchema" => {
             shapes::category_classification_overlay_result(value)
@@ -312,13 +344,18 @@ mod tests {
             readable,
             [
                 "CategoryClassification",
+                "CategoryClassificationOverlay",
                 "CategoryMap",
                 "ConfigProfile",
+                "Credential",
+                "DirectoryRule",
                 "DirectoryRules",
+                "EntryValue",
                 "GlobalConfig",
                 "Identity",
                 "PortableConfig",
                 "Provider",
+                "WhenCondition",
             ]
         );
     }

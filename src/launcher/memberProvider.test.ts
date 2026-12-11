@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ConfigFileNotJsonError, ConfigValidationError } from "../config/load";
-import type { Identity } from "../config/schema";
+import type { ReadIdentity as Identity } from "../../wasm/schemas.js";
 import type { CascadeInput } from "../resolve/walk";
 import { fakeFs, paths } from "../test-helpers";
 import { identityReader } from "./identity";

@@ -1,4 +1,5 @@
-import { isHttpProvider, type HttpProvider, type Provider } from "./config/schema";
+import { isHttpProvider } from "./config/schema";
+import type { HttpProvider, Provider } from "../wasm/schemas.js";
 import { dialTargetOf } from "./baseUrlDial";
 import { displayBaseUrl } from "./baseUrlDisplay";
 import { startAddressProbes, type ListenerVerdict, type ProbeWorkers, type StartedProbe } from "./frontdoor/probe";

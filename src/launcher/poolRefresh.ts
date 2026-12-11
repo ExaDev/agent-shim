@@ -1,4 +1,4 @@
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { poolIdentityNames, type AnthropicUsageRefresher } from "../usage/anthropicUsageRefresh";
 import type { PoolMember } from "../usage/pick";
 

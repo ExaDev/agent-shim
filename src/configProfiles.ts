@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import type { ConfigProfile } from "./config/schema";
+import type { ConfigProfile } from "../wasm/schemas.js";
 import { confirmRemoval, printJson, reportMutation, withExamples, type CommandDeps } from "./cli/commandDeps";
 import { collectBoolPair, collectRepeated, parseDurationLiteral } from "./cli/parsers";
 import { PromptCancelledError, UsageError } from "./cliError";

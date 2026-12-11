@@ -1,4 +1,4 @@
-import type { CategoryClassification } from "../config/schema";
+import type { CategoryClassification } from "../../wasm/schemas.js";
 
 /** Codex's home layout, independent of Claude's classification and local overlay. Unknown entries stay private. */
 export const CODEX_CATEGORIES: CategoryClassification = {

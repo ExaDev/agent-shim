@@ -10,7 +10,7 @@ import { writeFrontDoorCodexHome, writeFrontDoorState } from "./frontdoor/state"
 import { catalogueStatusPublisher } from "./frontdoor/catalogueState";
 import { buildLayoutPaths } from "./paths";
 import { providerFilePath } from "./config/names";
-import type { HttpProvider } from "./config/schema";
+import type { HttpProvider } from "../wasm/schemas.js";
 import { CATALOGUE_REDIRECT_NOTE, catalogueSettingsFingerprint } from "./providerCatalogue";
 import type { BaseUrlBatchProbe, BaseUrlTarget } from "./providerReachability";
 import { addProvider, readProvider, updateProvider } from "./providersStore";

@@ -1,4 +1,4 @@
-import type { HttpProvider } from "../config/schema";
+import type { HttpProvider } from "../../wasm/schemas.js";
 import type { LayoutPaths } from "../paths";
 import { realFarmFs, realFsPort } from "../realPorts";
 import { realCatalogueFetch } from "../realCatalogueRefresh";

@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import categoriesDefaultJson from "../config/categories.default.json";
-import { CategoryClassificationSchema, isOverridableCategory, type ConfigProfile, type OverridableCategory, type WhenCondition } from "../config/schema";
+import { isOverridableCategory, type OverridableCategory } from "../config/schema";
+import { CategoryClassificationSchema, type ConfigProfile, type When as WhenCondition } from "../../wasm/schemas.js";
 import { evaluateWhen, isDuration, matchBranch, parseDuration, referencesFact, type ConditionContext } from "../resolve/conditions";
 import { lineariseProfile, type ProfileLoader, type ProfileSource } from "../resolve/extends";
 import { flattenLayers } from "../resolve/flatten";

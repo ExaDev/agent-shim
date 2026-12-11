@@ -1,6 +1,6 @@
 import type { Command } from "commander";
 import { confirmRemoval, printJson, reportMutation, withExamples, type CommandDeps } from "./cli/commandDeps";
-import type { DirectoryRule } from "./config/schema";
+import type { DirectoryRule } from "../wasm/schemas.js";
 import { UsageError } from "./cliError";
 import { ensureProfileExists } from "./configProfiles";
 import { DirectoryRuleNotFoundError, listDirectoryRules, addDirectoryRule, updateDirectoryRule, removeDirectoryRule, requireRuleSelector } from "./directoryRulesStore";

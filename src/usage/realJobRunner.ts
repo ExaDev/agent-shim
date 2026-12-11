@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { Job } from "../config/schema";
+import type { Job } from "../../wasm/schemas.js";
 import type { FarmFs } from "../launcher/ports";
 import { parseDuration } from "../resolve/conditions";
 import { withIdentityClaude, type IdentityClaudeParams } from "./identityClaude";

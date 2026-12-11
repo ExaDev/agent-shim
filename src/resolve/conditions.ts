@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { type WhenCondition } from "../config/schema";
+import type { When as WhenCondition } from "../../wasm/schemas.js";
 import type { EntryFact } from "./types";
 import { evaluateWhen as evaluateWhenInRust, isDuration as durationText, matchBranch as branchMatched, parseDuration as parsedDuration, referencesFact as referencesFactInRust } from "../wasm";
 

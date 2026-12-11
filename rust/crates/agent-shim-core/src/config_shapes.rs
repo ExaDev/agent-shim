@@ -505,14 +505,14 @@ pub enum StoredName {
     ),
 }
 
-/// An identity's display label: single-line text with no control characters, line or paragraph separators, or white space at either end, within the longest a name may be in UTF-16 code units.
+/// An identity's display label: single-line text with no control characters, line or paragraph separators, or white space at either end, within the longest a name may be in characters (code points, which is what the published `maxLength` counts).
 #[derive(Shape)]
 #[serde(untagged)]
 pub enum IdentityLabel {
     Text(
         #[shape(
             pattern = "^[^\u{0}-\u{1f}\u{7f}-\u{9f}\u{2028}\u{2029} \u{a0}\u{1680}\u{2000}-\u{200a}\u{202f}\u{205f}\u{3000}\u{feff}](?:[^\u{0}-\u{1f}\u{7f}-\u{9f}\u{2028}\u{2029}]*[^\u{0}-\u{1f}\u{7f}-\u{9f}\u{2028}\u{2029} \u{a0}\u{1680}\u{2000}-\u{200a}\u{202f}\u{205f}\u{3000}\u{feff}])?$",
-            max_length_utf16 = 197
+            max_length = 197
         )]
         String,
     ),
@@ -1317,6 +1317,12 @@ static ROUTER_PROVIDER: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
 static IDENTITY: LazyLock<(Definitions, ShapeDef)> =
     LazyLock::new(|| (Definitions::of::<Identity>(), Identity::definition()));
 
+static WHEN: LazyLock<(Definitions, ShapeDef)> =
+    LazyLock::new(|| (Definitions::of::<When>(), When::definition()));
+
+static ENTRY_VALUE: LazyLock<(Definitions, ShapeDef)> =
+    LazyLock::new(|| (Definitions::of::<EntryValue>(), EntryValue::definition()));
+
 static IDENTITY_CREDENTIAL: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
     (
         Definitions::of::<IdentityCredential>(),
@@ -1378,6 +1384,24 @@ pub fn models_config_result(value: &Value) -> Parsed {
 /// The issues found in the value.
 pub fn identity_credential_result(value: &Value) -> Parsed {
     read_as(&IDENTITY_CREDENTIAL, value)
+}
+
+/// A `when` condition, in either of its forms.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn when_result(value: &Value) -> Parsed {
+    read_as(&WHEN, value)
+}
+
+/// An entries value: a boolean, or a boolean guarded by a `when`.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn entry_value_result(value: &Value) -> Parsed {
+    read_as(&ENTRY_VALUE, value)
 }
 
 /// A provider's credential block.
@@ -1464,13 +1488,13 @@ fn launch_checks(raw: &Value, places: &[Place]) -> (Vec<Issue>, Vec<(Place, Valu
         };
         if let Some(entries) = launch.get("proxyBypass").and_then(Value::as_array) {
             for (position, entry) in entries.iter().enumerate() {
-                if let Some(problem) = entry
-                    .as_str()
-                    .and_then(crate::proxy_bypass::proxy_bypass_syntax_problem)
-                {
+                if let Some((host, problem)) = entry.as_str().and_then(|host| {
+                    crate::proxy_bypass::proxy_bypass_syntax_problem(host)
+                        .map(|problem| (host, problem))
+                }) {
                     let mut path = place.clone();
                     path.extend(["proxyBypass".to_owned(), position.to_string()]);
-                    issues.push(Issue::new(path, false, problem));
+                    issues.push(Issue::new(path, false, format!("\"{host}\" {problem}")));
                 }
             }
         }
@@ -1612,6 +1636,33 @@ pub fn directory_rules_result(value: &Value) -> Parsed {
         .map(|position| vec!["rules".to_owned(), position.to_string()])
         .collect();
     read_source(&DIRECTORY_RULES, value, &sources, None)
+}
+
+/// One rule of the directory rules file, read as the file reads each of its rules: the rule it parses to, or the places in it it is refused at.
+///
+/// # Errors
+///
+/// The issues found in the value, each at a path from the rule.
+pub fn directory_rule_result(value: &Value) -> Parsed {
+    let wrapped = Value::Object(
+        [("rules".to_owned(), Value::Array(vec![value.clone()]))]
+            .into_iter()
+            .collect(),
+    );
+    match directory_rules_result(&wrapped) {
+        Ok(parsed) => Ok(parsed
+            .get("rules")
+            .and_then(|rules| rules.get(0))
+            .cloned()
+            .unwrap_or(Value::Null)),
+        Err(issues) => Err(issues
+            .into_iter()
+            .map(|mut issue| {
+                issue.path.drain(..issue.path.len().min(2));
+                issue
+            })
+            .collect()),
+    }
 }
 
 /// A project's portable configuration file: it cannot set the statusline's extra command, which would run a program from a file anyone who clones the project controls.
@@ -1788,14 +1839,21 @@ fn provider_urls(
         let trimmed = text.trim_matches(crate::sanitise::is_js_space);
         match parse_url(trimmed) {
             None => issues.push(Issue::new(path, false, "is not a URL")),
-            Some(url)
-                if must_be_http
-                    && (!matches!(url.scheme.as_str(), "http" | "https") || url.port == "0") =>
-            {
+            Some(url) if must_be_http && !matches!(url.scheme.as_str(), "http" | "https") => {
                 issues.push(Issue::new(
                     path,
                     false,
-                    "is not an http or https URL on a usable port",
+                    format!(
+                        "a provider's base URL must be an http or https URL, not {}",
+                        url.scheme
+                    ),
+                ));
+            }
+            Some(url) if must_be_http && url.port == "0" => {
+                issues.push(Issue::new(
+                    path,
+                    false,
+                    "a provider's base URL must not name port 0, which nothing listens on: give the port the endpoint serves",
                 ));
             }
             Some(_) => fixes.push((

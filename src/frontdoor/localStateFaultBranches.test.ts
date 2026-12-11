@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "../codex/http";
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import { readModels } from "../modelsStore";
 import { buildLayoutPaths, type LayoutPaths } from "../paths";
 import { realFarmFs } from "../realPorts";

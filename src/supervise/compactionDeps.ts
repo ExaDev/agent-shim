@@ -1,4 +1,4 @@
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { IdentityLockBusyError, acquireIdentityLock } from "../launcher/lock";
 import type { FarmFs } from "../launcher/ports";
 import type { LayoutPaths } from "../paths";

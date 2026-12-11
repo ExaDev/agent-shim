@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { z } from "zod";
 
-import { ProviderSchema, type Provider } from "../config/schema";
+import { ProviderSchema, type Provider } from "../../wasm/schemas.js";
 import type { FarmFs } from "../launcher/ports";
 
 /**
@@ -58,7 +58,7 @@ export type HeadroomSession = z.infer<typeof HeadroomSessionSchema>;
 const HeadroomLockSchema = z.strictObject({ pid: z.number().int().positive(), at: z.number() });
 export type HeadroomLock = z.infer<typeof HeadroomLockSchema>;
 
-function parseJson<T>(raw: string | undefined, schema: z.ZodType<T>): T | undefined {
+function parseJson<T>(raw: string | undefined, schema: Readonly<{ safeParse: (value: unknown) => { success: true; data: T } | { success: false } }>): T | undefined {
   if (raw === undefined || raw.trim() === "") {
     return undefined;
   }

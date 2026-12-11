@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { modelIdentity, namesAModel, relateModels, relateWithAssertions, withoutContextMarker } from "../models/identity";
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import { accountRefsOf, buildFamilies, expandFamilyMembers, familyCapabilities, familyKeyOf, familyMode, familyNamed, familyOfRef, sharedFamilies } from "../models/families";
 import { expandSelectorName, parseSelectorName, type SelectorLookup, type SelectorPorts, type SelectorTarget } from "../models/selectors";
 import { claudeNameTier, claudeTierOf, isBareClaudeName, TIER_ENV_VARIABLES } from "../models/tiers";

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { z } from "zod";
 
-import { ModelsConfigSchema, type ModelsConfig } from "../config/schema";
+import { GlobalConfigSchema, type ModelsConfig } from "../../wasm/schemas.js";
 import type { HeadroomFs } from "../headroom/state";
 import { MAX_TCP_PORT } from "../baseUrlDial";
 import { isTransientReadError } from "../readableConfig";
@@ -39,7 +39,7 @@ export const FRONT_DOOR_HANDOVER_PROTOCOL = 6;
 /**
  * The record held in one front-door session-registry file: the launcher's pid plus the per-launch capability token its child presents on every request, and the supervisor of the door the launch was sent to. `sessionId` is the id the launch's requests carry in their session header, and `models` the models block this launch resolved when its directory, profile or committed file added definitions of its own to the global block (absent otherwise, so the door follows the global block live). `supervisorPid` is absent on a record written before it existed and on a door's own transparent-surface record; such a launch cannot be attributed to a door, so a superseded door treats it as its own.
  */
-const FrontDoorSessionSchema = z.strictObject({ pid: z.number().int().positive(), startedAt: z.number(), token: z.string().min(1), supervisorPid: z.number().int().positive().optional(), sessionId: z.string().min(1).optional(), identity: z.string().min(1).optional(), models: ModelsConfigSchema.optional(), configDir: z.string().min(1).optional(), claudeVersion: z.string().min(1).optional() });
+const FrontDoorSessionSchema = z.strictObject({ pid: z.number().int().positive(), startedAt: z.number(), token: z.string().min(1), supervisorPid: z.number().int().positive().optional(), sessionId: z.string().min(1).optional(), identity: z.string().min(1).optional(), models: z.custom<ModelsConfig>((value) => GlobalConfigSchema.safeParse({ models: value }).success).optional(), configDir: z.string().min(1).optional(), claudeVersion: z.string().min(1).optional() });
 export type FrontDoorSession = z.infer<typeof FrontDoorSessionSchema>;
 
 /** What names one launch: its launcher's pid and the time it registered. A launcher that registers again under its own pid (a relaunch after an account move, a `--resume`) writes a new start time, so per-launch state the door keeps never passes from one launch to the next, even when both carry the same session id. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Credential } from "./config/schema";
+import type { IdentityCredential as Credential } from "../wasm/schemas.js";
 import {
   commandArgv,
   CREDENTIAL_COMMAND_TIMEOUT_MS,

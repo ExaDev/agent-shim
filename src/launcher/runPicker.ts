@@ -1,5 +1,6 @@
 import { CliError, UsageError } from "../cliError";
-import { poolMemberIdentity, type Pool } from "../config/schema";
+import { poolMemberIdentity } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { loginKeyOf } from "../identityAccounts";
 import type { LayoutPaths } from "../paths";
 import { isIdentityName } from "../usage/account";

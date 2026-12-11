@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { FAKE_NOW_MS, createFakeFarmFs, paths } from "../test-helpers";
 import { loadPoolMembers, rankPoolGraph, type ProviderOf } from "./poolPick";
 import type { AccountMetadata } from "./schema";

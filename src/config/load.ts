@@ -1,8 +1,8 @@
 import fs from "node:fs";
 
-import type { z } from "zod";
-
 import { CliError } from "../cliError";
+import type { ConfigIssue } from "../../wasm/schemas.js";
+import type { ConfigReader } from "./configReader";
 import { parseIgnoringUnrecognisedKeys, noteIgnoredKeys } from "./unrecognisedKeys";
 
 /**
@@ -51,7 +51,7 @@ export function captureRuleEntryOrders(value: unknown): readonly (readonly strin
 export class ConfigValidationError extends CliError {
   constructor(
     readonly filepath: string,
-    readonly issues: readonly z.core.$ZodIssue[],
+    readonly issues: readonly ConfigIssue[],
   ) {
     const detail = issues.map((issue) => `  ${issue.path.join(".") || "(root)"}: ${issue.message}`).join("\n");
     super(`Invalid configuration in ${filepath}:\n${detail}`);
@@ -105,11 +105,11 @@ export function jsonFileReader(): ConfigFileReader {
  *
  * Returns undefined when the file does not exist or is empty. Throws ConfigValidationError when it exists but does not validate — a malformed config is never silently ignored or half-applied. A key the schema does not know is the one exception: it is dropped with a warning, so a file written by a newer release still loads.
  */
-export function loadConfigFile<S extends z.ZodType>(
+export function loadConfigFile<T>(
   filepath: string,
-  schema: S,
+  schema: Readonly<ConfigReader<T>>,
   read: ConfigFileReader = jsonFileReader(),
-): LoadedFile<z.infer<S>> | undefined {
+): LoadedFile<T> | undefined {
   const raw = read(filepath);
   if (raw === undefined) {
     return undefined;

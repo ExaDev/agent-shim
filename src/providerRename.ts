@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { ConfigProfileSchema, GlobalConfigSchema, ProviderSchema, isHttpProvider, isRouterProvider, type CredentialCacheStore, type LaunchFlags, type ModelsConfig, type ModelsLayer, type Provider } from "./config/schema";
+import { isHttpProvider, isRouterProvider, type CredentialCacheStore } from "./config/schema";
+import { ConfigProfileSchema, GlobalConfigSchema, ProviderSchema, type Launch as LaunchFlags, type ModelsConfig, type ModelsLayer, type Provider } from "../wasm/schemas.js";
 import { applyPatch, writeJsonAtomic } from "./config/store";
 import { ConfigValidationError } from "./config/load";
 import { UsageError } from "./cliError";

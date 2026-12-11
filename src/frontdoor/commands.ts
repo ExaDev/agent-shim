@@ -7,7 +7,7 @@ import type { Command } from "commander";
 import { printJson, withExamples, type CommandDeps } from "../cli/commandDeps";
 import { HTTP_STATUS } from "../codex/http";
 import { readGlobalConfig } from "../configProfilesStore";
-import { FRONTDOOR_DEFAULT_IDLE_SHUTDOWN_MINUTES, type Job } from "../config/schema";
+import { FRONTDOOR_DEFAULT_IDLE_SHUTDOWN_MINUTES } from "../config/schema";
 import { parseDuration } from "../resolve/conditions";
 import { codexHome, collectCodexStatus, createCodexRoutePorts, runCodexLogout } from "../codex/commands";
 import type { LayoutPaths } from "../paths";
@@ -428,7 +428,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
       });
   });
   // The job keeper starts each job whose trigger has fired on the same cadence. A run can last as long as the job's timeout, so the tick only starts it; the set of running jobs outlives the tick so a job is never started again while it is still going.
-  const jobRunner = async (name: string, identity: string, job: Job): Promise<void> => {
+  const jobRunner = async (name: string, identity: string, job: ReturnType<typeof readJobs>[string]): Promise<void> => {
     await runChild({ paths, args: ["__run-job", name, identity], timeoutMs: parseDuration(job.timeout) });
   };
   const runningJobs = new Set<string>();

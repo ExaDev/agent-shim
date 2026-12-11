@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { ANTHROPIC_USAGE_FRESHNESS_MS, createAnthropicUsageRefresher, isAnthropicUsageProbeable, isAnthropicUsageStale, poolIdentityNames, unifiedFromReportedLimits, type AnthropicUsageRefresherDeps, type ReportedRateLimits } from "./anthropicUsageRefresh";
 import type { PoolMember } from "./pick";
 import { SEVEN_DAY_WINDOW_MS } from "./windowLengths";

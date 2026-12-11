@@ -1,7 +1,8 @@
 import { CliError, UsageError } from "./cliError";
 import { readGlobalConfig } from "./configProfilesStore";
 import { applyPatch } from "./config/store";
-import { GlobalConfigSchema, PoolNameSchema, PoolSchema, poolMemberIdentity, type Pool, type PoolPreference } from "./config/schema";
+import { PoolNameSchema, PoolSchema, poolMemberIdentity, type PoolPreference } from "./config/schema";
+import { GlobalConfigSchema, type Pool } from "../wasm/schemas.js";
 
 /** One pool member entry, whichever form it takes: the plain selector string, or the object form carrying its policy condition. */
 export type PoolMemberEntry = Pool["identities"][number];

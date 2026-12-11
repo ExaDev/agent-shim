@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import {
+  CategoryClassificationOverlaySchema,
   CategoryClassificationSchema,
   CategoryMapSchema,
   ConfigParseError,
@@ -20,6 +21,7 @@ const SCHEMA_SUFFIX = "Schema";
 
 /** The generated schema objects by the name of their export, which is the name of the schema followed by `Schema`. */
 const exported: readonly (readonly [string, AgentShimSchema<unknown>])[] = [
+  ["CategoryClassificationOverlaySchema", CategoryClassificationOverlaySchema],
   ["CategoryClassificationSchema", CategoryClassificationSchema],
   ["CategoryMapSchema", CategoryMapSchema],
   ["ConfigProfileSchema", ConfigProfileSchema],
@@ -32,6 +34,7 @@ const exported: readonly (readonly [string, AgentShimSchema<unknown>])[] = [
 
 /** A document the schema called `name` accepts, and one it refuses at a place the test names. */
 const DOCUMENTS: Readonly<Record<string, { readonly valid: unknown; readonly refused: unknown; readonly at: readonly string[] }>> = {
+  CategoryClassificationOverlaySchema: { valid: {}, refused: { secret: 3 }, at: ["secret"] },
   CategoryClassificationSchema: { valid: { secret: [], runtime: [], history: [], knowledge: [], settings: [] }, refused: { secret: 3, runtime: [], history: [], knowledge: [], settings: [] }, at: ["secret"] },
   CategoryMapSchema: { valid: { runtime: true }, refused: { runtime: 3 }, at: ["runtime"] },
   ConfigProfileSchema: { valid: { description: "a profile" }, refused: { description: 3 }, at: ["description"] },
@@ -45,6 +48,13 @@ const DOCUMENTS: Readonly<Record<string, { readonly valid: unknown; readonly ref
 describe("the generated configuration schemas", () => {
   it("has a document for every schema listed, and lists a schema for every document", () => {
     expect(exported.map(([name]) => name).sort()).toEqual(Object.keys(DOCUMENTS).sort());
+  });
+
+  it("gives back the keys of a document in the order it wrote them, which is what orders the entries of a file", () => {
+    const entries = { "knowledge/zeta": true, "knowledge/alpha": false, "history/middle": true };
+    const parsed = ConfigProfileSchema.parse({ entries, description: "d" });
+    expect(Object.keys(parsed.entries ?? {})).toEqual(Object.keys(entries));
+    expect(Object.keys(IdentitySchema.parse({ name: "work", label: "Work" }))).toEqual(["name", "label", "allowAmbientCredential"]);
   });
 
   it("tells a key a closed object does not know apart from every other refusal, and says what is wrong", () => {

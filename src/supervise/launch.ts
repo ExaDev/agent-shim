@@ -5,7 +5,7 @@ import { pipeline } from "node:stream/promises";
 
 import packageJson from "../../package.json";
 
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import type { FarmRuntime, LaunchPlan } from "../launcher";
 import { combineCallerSettings, hasSettingsArgument, initialConversationOf, type SupervisedLaunch } from "../launcher/claudeSession";
 import { isClaudeSubcommand } from "../launcher/claudeSubcommand";

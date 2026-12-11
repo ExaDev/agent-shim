@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "../codex/http";
-import type { ModelsConfig } from "../config/schema";
+import type { ModelsConfig } from "../../wasm/schemas.js";
 import { createIdentityNameReader } from "../identityStore";
 import { doorRoutingState } from "../models/selectorPorts";
 import { buildLayoutPaths } from "../paths";

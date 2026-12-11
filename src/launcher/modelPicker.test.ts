@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogueModel } from "../providerCatalogue";
 
-import type { Provider, ProviderCatalogue } from "../config/schema";
+import type { ProviderCatalogue } from "../config/schema";
+import type { Provider } from "../../wasm/schemas.js";
 import { modelPickerSettings, modelPickerSettingsFromRows, providerModelRows, routedModelRows } from "./modelPicker";
 
 const CREDENTIAL = { sources: [{ env: "PROVIDER_TOKEN" }] };

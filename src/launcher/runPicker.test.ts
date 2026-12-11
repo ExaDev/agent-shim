@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import { parseLauncherArgv } from "./argv";
 import { LAUNCH_CANCELLED_EXIT } from "./hold";
 import { decideIdentity } from "./identity";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Pool } from "./config/schema";
+import type { Pool } from "../wasm/schemas.js";
 import { prepareLaunch, type FarmRuntime, type LaunchDecision } from "./launcher";
 import { collectPoolPick } from "./poolPickReport";
 import { memberProviderResolver } from "./launcher/memberProvider";

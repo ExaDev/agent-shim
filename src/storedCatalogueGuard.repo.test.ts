@@ -4,7 +4,7 @@ import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import type { CodexProvider } from "./config/schema";
+import type { CodexProvider } from "../wasm/schemas.js";
 import { buildLayoutPaths } from "./paths";
 import { StoredCatalogue } from "./storedCatalogue";
 import { savedCatalogueFingerprint } from "./codex/catalogueCredential";

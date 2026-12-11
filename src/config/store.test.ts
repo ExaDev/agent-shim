@@ -4,13 +4,16 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { readerOfZod } from "./configReader";
 import { ConfigValidationError } from "./load";
 import { applyPatch, nodeStoreFs, readJson, writeJsonAtomic, writeTextAtomic, type StoreFs } from "./store";
 
-const schema = z.strictObject({
-  name: z.string().min(1),
-  count: z.number().optional(),
-});
+const schema = readerOfZod(
+  z.strictObject({
+    name: z.string().min(1),
+    count: z.number().optional(),
+  }),
+);
 
 describe("store.ts", () => {
   let dir: string;
@@ -140,14 +143,14 @@ describe("store.ts", () => {
     });
 
     it("throws ConfigValidationError when the merged result fails validation", () => {
-      const refinementSchema = z.strictObject({ name: z.string().min(1), count: z.number().positive().optional() });
+      const refinementSchema = readerOfZod(z.strictObject({ name: z.string().min(1), count: z.number().positive().optional() }));
       const filePath = path.join(dir, "profile.json");
       writeJsonAtomic(filePath, { name: "acme", count: 5 });
       expect(() => applyPatch(filePath, refinementSchema, { count: -1 })).toThrow(ConfigValidationError);
     });
 
     it("does not mutate the on-disk file at all when the patch fails validation", () => {
-      const refinementSchema = z.strictObject({ name: z.string().min(1), count: z.number().positive().optional() });
+      const refinementSchema = readerOfZod(z.strictObject({ name: z.string().min(1), count: z.number().positive().optional() }));
       const filePath = path.join(dir, "profile.json");
       writeJsonAtomic(filePath, { name: "acme", count: 5 });
       const before = fs.readFileSync(filePath, "utf8");
@@ -156,9 +159,11 @@ describe("store.ts", () => {
     });
 
     it("performs only a shallow merge — a nested-object patch key replaces the whole nested object", () => {
-      const nestedSchema = z.strictObject({
-        categories: z.strictObject({ history: z.boolean().optional(), knowledge: z.boolean().optional() }),
-      });
+      const nestedSchema = readerOfZod(
+        z.strictObject({
+          categories: z.strictObject({ history: z.boolean().optional(), knowledge: z.boolean().optional() }),
+        }),
+      );
       const filePath = path.join(dir, "nested.json");
       writeJsonAtomic(filePath, { categories: { history: true, knowledge: true } });
       const result = applyPatch(filePath, nestedSchema, { categories: { history: false } });

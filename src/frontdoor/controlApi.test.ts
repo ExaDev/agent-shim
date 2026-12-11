@@ -7,7 +7,7 @@ import { RPCLink } from "@orpc/client/fetch";
 
 import { DoorWorkerBusyError, DoorWorkerFailedError } from "./doorWorker";
 import { checkReportToJson, runCheck, type CheckReport, type RunCheckParams } from "../checkReport";
-import type { Pool } from "../config/schema";
+import type { Pool } from "../../wasm/schemas.js";
 import type { DoctorReport } from "../doctorReport";
 import type { CascadeInput } from "../resolve/walk";
 import { collectPoolPick } from "../poolPickReport";

@@ -1,8 +1,13 @@
 import { z } from "zod";
 
-import { ConfigProfileSchema } from "../config/schema";
+import { ConfigProfileSchema, type Launch as LaunchFlags } from "../../wasm/schemas.js";
 import { categoriesPatch, entriesPatch, launchPatch, metadataPatch } from "../configProfilesStore";
 import type { CaseTable } from "../../conformance/runner/run.mjs";
+
+/** The launch flags of a patch, read as a profile reads them. */
+function readLaunch(launch: unknown): LaunchFlags {
+  return ConfigProfileSchema.parse({ launch }).launch ?? {};
+}
 
 const ProfileSchema = z.looseObject({});
 const FlagsSchema = z.record(z.string(), z.boolean());
@@ -28,8 +33,9 @@ export const profileEditsTable: CaseTable = {
   profileLaunch: (profile, patch) => {
     // A case writes a cleared setting as null, which is the undefined the store reads.
     const flags = z.record(z.string(), z.unknown()).parse(patch);
-    const cleared = Object.fromEntries(Object.entries(flags).map(([name, value]) => [name, value === null ? undefined : value]));
-    return mergedWith(ProfileSchema.parse(profile), launchPatch(ProfileSchema.parse(profile), ConfigProfileSchema.shape.launch.unwrap().parse(cleared)));
+    const set = readLaunch(Object.fromEntries(Object.entries(flags).filter(([, value]) => value !== null)));
+    const cleared = Object.fromEntries(Object.entries(flags).filter(([, value]) => value === null).map(([name]) => [name, undefined]));
+    return mergedWith(ProfileSchema.parse(profile), launchPatch(ProfileSchema.parse(profile), { ...set, ...cleared }));
   },
   profileMetadata: (profile, patch) => mergedWith(ProfileSchema.parse(profile), metadataPatch(z.looseObject({}).parse(patch))),
 };

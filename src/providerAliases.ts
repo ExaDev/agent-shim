@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { z } from "zod";
 import { CliError } from "./cliError";
+import { readerOfZod } from "./config/configReader";
 import { ConfigValidationError } from "./config/load";
 import { readJson, writeJsonAtomic } from "./config/store";
 import type { FsPort } from "./launcher/ports";
@@ -18,7 +19,7 @@ export type ProviderAliases = z.infer<typeof ProviderAliasesSchema>;
 
 /** Parses the aliases file's JSON, naming the file in the failure. */
 function parseAliases(file: string, raw: unknown): ProviderAliases {
-  const parsed = ProviderAliasesSchema.safeParse(raw);
+  const parsed = readerOfZod(ProviderAliasesSchema).safeParse(raw);
   if (!parsed.success) {
     throw new ConfigValidationError(file, parsed.error.issues);
   }
@@ -27,7 +28,7 @@ function parseAliases(file: string, raw: unknown): ProviderAliases {
 
 /** The aliases recorded under `paths`, or none when no provider was ever renamed. */
 export function readProviderAliases(paths: LayoutPaths): ProviderAliases {
-  return readJson(paths.providerAliasesFile, ProviderAliasesSchema) ?? {};
+  return readJson(paths.providerAliasesFile, readerOfZod(ProviderAliasesSchema)) ?? {};
 }
 
 /** The aliases recorded in `file`, read through the launcher's filesystem port, or none when the file does not exist. */
