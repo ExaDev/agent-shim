@@ -735,9 +735,9 @@ dependencies = [
 
 [[package]]
 name = "trilean-eval"
-version = "3.7.1"
+version = "3.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b3e91a6098f443c7b92ed06a2cda64bebdc24d66abbcd58e2923f3e5945586fb"
+checksum = "51c9a0bb14bbf647fa8c3b0732cc7188a549304bcf3247289868c215598e0bf8"
 dependencies = [
  "trilean-json-shape",
  "trilean-regex",
@@ -745,9 +745,9 @@ dependencies = [
 
 [[package]]
 name = "trilean-json-shape"
-version = "3.7.1"
+version = "3.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9c78fa4689fa71bbdd581a9e983787538626199f62497dec05d4e7b58ef3b28"
+checksum = "f5bdaa15d99a1fc1da2cf3203c84f11ceef9a6bf843eb1ed4ba340520a1d9089"
 dependencies = [
  "serde",
  "serde_json",
@@ -757,9 +757,9 @@ dependencies = [
 
 [[package]]
 name = "trilean-json-shape-derive"
-version = "3.7.1"
+version = "3.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "193f3c4e9b7ba1ab3d297d7a799b317956fd78fd827a11a4884917fd35bedd3b"
+checksum = "c0126986f7a567d81c200d5dc0fd6067b536aa26963800779c89daf40c07c8dc"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -769,15 +769,15 @@ dependencies = [
 
 [[package]]
 name = "trilean-json-shape-pattern"
-version = "3.7.1"
+version = "3.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff9f4ad32b13d6f145467d5206af05b51d3f9bb2aea87d1097b2b358b5996fd4"
+checksum = "c1e3db2eb2cbbc07fe44e2af86aec380376a48f43f9392a339555ac7f0ff00e5"
 
 [[package]]
 name = "trilean-regex"
-version = "2.0.18"
+version = "2.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a9c8ba7b5f6f993197c0f6400ee4686bc50e9008acac8093e6185a9381305161"
+checksum = "06849d9778d2464ae2abeae80a2a336842fefccd9717c8056dc3ba9d60d497cf"
 
 [[package]]
 name = "unicode-ident"

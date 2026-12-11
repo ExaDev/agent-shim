@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import {
+  CategoryClassificationSchema,
   CategoryMapSchema,
   ConfigParseError,
   ConfigProfileSchema,
@@ -19,6 +20,7 @@ const SCHEMA_SUFFIX = "Schema";
 
 /** The generated schema objects by the name of their export, which is the name of the schema followed by `Schema`. */
 const exported: readonly (readonly [string, AgentShimSchema<unknown>])[] = [
+  ["CategoryClassificationSchema", CategoryClassificationSchema],
   ["CategoryMapSchema", CategoryMapSchema],
   ["ConfigProfileSchema", ConfigProfileSchema],
   ["DirectoryRulesSchema", DirectoryRulesSchema],
@@ -30,6 +32,7 @@ const exported: readonly (readonly [string, AgentShimSchema<unknown>])[] = [
 
 /** A document the schema called `name` accepts, and one it refuses at a place the test names. */
 const DOCUMENTS: Readonly<Record<string, { readonly valid: unknown; readonly refused: unknown; readonly at: readonly string[] }>> = {
+  CategoryClassificationSchema: { valid: { secret: [], runtime: [], history: [], knowledge: [], settings: [] }, refused: { secret: 3, runtime: [], history: [], knowledge: [], settings: [] }, at: ["secret"] },
   CategoryMapSchema: { valid: { runtime: true }, refused: { runtime: 3 }, at: ["runtime"] },
   ConfigProfileSchema: { valid: { description: "a profile" }, refused: { description: 3 }, at: ["description"] },
   DirectoryRulesSchema: { valid: { rules: [] }, refused: { rules: 3 }, at: ["rules"] },
@@ -42,6 +45,18 @@ const DOCUMENTS: Readonly<Record<string, { readonly valid: unknown; readonly ref
 describe("the generated configuration schemas", () => {
   it("has a document for every schema listed, and lists a schema for every document", () => {
     expect(exported.map(([name]) => name).sort()).toEqual(Object.keys(DOCUMENTS).sort());
+  });
+
+  it("tells a key a closed object does not know apart from every other refusal, and says what is wrong", () => {
+    const unknownKey = IdentitySchema.safeParse({ name: "work", extra: 1 });
+    expect(unknownKey.success).toBe(false);
+    expect(unknownKey.success ? [] : unknownKey.error.issues.map((found) => ({ path: found.path, kind: found.kind }))).toEqual([{ path: ["extra"], kind: "unexpectedProperty" }]);
+
+    const wrongType = IdentitySchema.safeParse({ name: 3 });
+    expect(wrongType.success).toBe(false);
+    const [issue] = wrongType.success ? [] : wrongType.error.issues;
+    expect(issue?.kind).toBe("other");
+    expect(issue?.message).not.toBe("");
   });
 
   describe.each(exported)("%s", (name, schema) => {

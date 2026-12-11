@@ -11,6 +11,9 @@ use crate::sanitise::is_js_space;
 
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
+/// What an issue is about, for a caller that treats one kind of problem differently from the rest: the validator's own kind, so an unknown key is told apart from every other refusal without matching on a message.
+pub use trilean_json_shape::IssueKind;
+
 /// One reason a document was refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Issue {
@@ -18,6 +21,23 @@ pub struct Issue {
     pub path: Vec<String>,
     /// Whether an enclosing union stops preferring the option this issue came from.
     pub aborts: bool,
+    /// What is wrong at the place, in words for a person.
+    pub message: String,
+    /// What kind of problem it is, which a program reads where the message is for a person.
+    pub kind: IssueKind,
+}
+
+impl Issue {
+    /// An issue of the general kind at `path`.
+    #[must_use]
+    pub fn new(path: Vec<String>, aborts: bool, message: impl Into<String>) -> Self {
+        Issue {
+            path,
+            aborts,
+            message: message.into(),
+            kind: IssueKind::Other,
+        }
+    }
 }
 
 /// The value a document parses to, or every issue found in it.
@@ -27,17 +47,15 @@ pub type Parsed = Result<Value, Vec<Issue>>;
 type Parser<'a> = &'a dyn Fn(&Value) -> Parsed;
 
 fn aborting() -> Vec<Issue> {
-    vec![Issue {
-        path: Vec::new(),
-        aborts: true,
-    }]
+    vec![Issue::new(
+        Vec::new(),
+        true,
+        "is not a value of the kind expected",
+    )]
 }
 
 fn failed_check() -> Vec<Issue> {
-    vec![Issue {
-        path: Vec::new(),
-        aborts: false,
-    }]
+    vec![Issue::new(Vec::new(), false, "fails a check of the schema")]
 }
 
 /// The issues of a member, with the member's key put in front of each path.
@@ -128,10 +146,11 @@ fn strict_object(value: &Value, members: &[Member<'_>]) -> Parsed {
                 }
                 Err(found) => issues.extend(within(member.name, found)),
             },
-            None if member.required => issues.push(Issue {
-                path: vec![member.name.to_owned()],
-                aborts: true,
-            }),
+            None if member.required => issues.push(Issue::new(
+                vec![member.name.to_owned()],
+                true,
+                "is required",
+            )),
             None => {}
         }
     }
@@ -139,10 +158,11 @@ fn strict_object(value: &Value, members: &[Member<'_>]) -> Parsed {
         .keys()
         .any(|key| members.iter().all(|member| member.name != key))
     {
-        issues.push(Issue {
-            path: Vec::new(),
-            aborts: false,
-        });
+        issues.push(Issue::new(
+            Vec::new(),
+            false,
+            "has a key the schema does not know",
+        ));
     }
     if issues.is_empty() {
         Ok(Value::Object(parsed))
@@ -160,10 +180,11 @@ fn record(value: &Value, key: impl Fn(&str) -> bool, member: Parser<'_>) -> Pars
     let mut parsed = Map::new();
     for (name, found) in object {
         if !key(name) {
-            issues.push(Issue {
-                path: vec![name.clone()],
-                aborts: true,
-            });
+            issues.push(Issue::new(
+                vec![name.clone()],
+                true,
+                "is not an allowed key",
+            ));
             continue;
         }
         match member(found) {
@@ -382,6 +403,30 @@ pub type UrlParser<'a> = &'a dyn Fn(&str) -> Option<ParsedUrl>;
 /// The issues found in the value, as the `ProviderSchema` schema reports them.
 pub fn parse_provider(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
     crate::config_shapes::provider_result(value, parse_url)
+}
+
+/// A parse as a consumer of the schemas reads it: `{ok: true, data}`, or `{ok: false, issues}` with every issue found, in the order the validator found them, each its path as a list of keys, its message and its kind (`unexpectedProperty` for a key a closed object declares no field for, `other` for the rest).
+#[must_use]
+pub fn parse_issues_json(parsed: Parsed) -> Value {
+    match parsed {
+        Ok(data) => serde_json::json!({ "ok": true, "data": data }),
+        Err(issues) => {
+            let issues: Vec<Value> = issues
+                .into_iter()
+                .map(|issue| {
+                    serde_json::json!({
+                        "path": issue.path,
+                        "message": issue.message,
+                        "kind": match issue.kind {
+                            IssueKind::UnexpectedProperty => "unexpectedProperty",
+                            _ => "other",
+                        },
+                    })
+                })
+                .collect();
+            serde_json::json!({ "ok": false, "issues": issues })
+        }
+    }
 }
 
 /// A parse as the corpus records it: `{ok: true, data}`, or `{ok: false, paths}` with each distinct path once, its keys joined by dots, in the order of UTF-16 code units.

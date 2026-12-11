@@ -79,7 +79,7 @@ fn readable() -> impl Iterator<Item = (&'static str, String)> {
 /// The generated module: the host's own time zone and URL checks, which the schemas that need them are told, and one frozen Standard Schema for each readable schema.
 fn schemas_js(package: &Package<'_>) -> String {
     let mut text = format!(
-        "import \"#init\";\nimport {{ validateConfig }} from \"./{glue}.js\";\n\n",
+        "import \"#init\";\nimport {{ readConfig }} from \"./{glue}.js\";\n\n",
         glue = package.glue
     );
     text.push_str(
@@ -92,13 +92,13 @@ fn schemas_js(package: &Package<'_>) -> String {
         "function parseUrl(text) {\n  try {\n    const url = new URL(text);\n    return { protocol: url.protocol, port: url.port };\n  } catch {\n    return null;\n  }\n}\n\n",
     );
     text.push_str(
-        "// A path is the keys from the document's root to the member, joined by dots; the root is the empty text.\nfunction issuesOf(paths) {\n  return paths.map((path) => ({ message: \"is not valid\", path: path === \"\" ? [] : path.split(\".\") }));\n}\n\n",
+        "// An issue is the keys from the document's root to the member (empty for the root), what is wrong there, and what kind of problem it is.\nfunction issuesOf(issues) {\n  return issues.map((issue) => ({ message: issue.message, path: issue.path, kind: issue.kind }));\n}\n\n",
     );
     text.push_str(
         "/** The error `parse` throws: the issues of the document, each the keys from its root to the member the schema refuses. */\nexport class ConfigParseError extends Error {\n  constructor(issues) {\n    super(`the document is not valid at: ${issues.map((issue) => issue.path.join(\".\") || \"(root)\").join(\", \")}`);\n    this.name = \"ConfigParseError\";\n    this.issues = issues;\n  }\n}\n\n",
     );
     text.push_str(
-        "function schema(name, source) {\n  const read = (value) => validateConfig(name, value, isTimeZone, parseUrl);\n  const safeParse = (value) => {\n    const answer = read(value);\n    return answer.ok ? { success: true, data: answer.data } : { success: false, error: { issues: issuesOf(answer.paths) } };\n  };\n  return Object.freeze({\n    \"~standard\": Object.freeze({\n      version: 1,\n      vendor: \"agent-shim\",\n      validate: (value) => {\n        const answer = read(value);\n        return answer.ok ? { value: answer.data } : { issues: issuesOf(answer.paths) };\n      },\n    }),\n    jsonSchema: freeze(JSON.parse(source)),\n    safeParse,\n    parse: (value) => {\n      const result = safeParse(value);\n      if (!result.success) throw new ConfigParseError(result.error.issues);\n      return result.data;\n    },\n  });\n}\n\n",
+        "function schema(name, source) {\n  const read = (value) => readConfig(name, value, isTimeZone, parseUrl);\n  const safeParse = (value) => {\n    const answer = read(value);\n    return answer.ok ? { success: true, data: answer.data } : { success: false, error: { issues: issuesOf(answer.issues) } };\n  };\n  return Object.freeze({\n    \"~standard\": Object.freeze({\n      version: 1,\n      vendor: \"agent-shim\",\n      validate: (value) => {\n        const answer = read(value);\n        return answer.ok ? { value: answer.data } : { issues: issuesOf(answer.issues) };\n      },\n    }),\n    jsonSchema: freeze(JSON.parse(source)),\n    safeParse,\n    parse: (value) => {\n      const result = safeParse(value);\n      if (!result.success) throw new ConfigParseError(result.error.issues);\n      return result.data;\n    },\n  });\n}\n\n",
     );
     for (name, exported) in readable() {
         let source = json_schema_of(name)
@@ -117,7 +117,7 @@ fn schemas_js(package: &Package<'_>) -> String {
 fn schemas_declarations() -> String {
     let mut text = String::from(STANDARD_SCHEMA_TYPES);
     text.push_str(
-        "\n/** One place a document is refused at: the keys from its root to the member, empty for the root itself. */\nexport interface ConfigIssue {\n  readonly message: string;\n  readonly path: readonly string[];\n}\n\n/** The error `parse` throws. */\nexport declare class ConfigParseError extends Error {\n  readonly issues: readonly ConfigIssue[];\n  constructor(issues: readonly ConfigIssue[]);\n}\n\n/** What `safeParse` returns: the value the document parses to, or every place it is refused at. */\nexport type ConfigParseResult<T> =\n  | { readonly success: true; readonly data: T }\n  | { readonly success: false; readonly error: { readonly issues: readonly ConfigIssue[] } };\n\n/** A schema of this package: a Standard Schema whose `validate` reads a value as the Rust type does, its JSON Schema (with the definitions it refers to under `$defs`), and `safeParse` and `parse`, which read a document the same way and answer in the shape the callers use. */\nexport interface AgentShimSchema<T> extends StandardSchemaV1<unknown, T> {\n  readonly jsonSchema: JsonSchema;\n  safeParse(value: unknown): ConfigParseResult<T>;\n  parse(value: unknown): T;\n}\n\n",
+        "\n/** One place a document is refused at: the keys from its root to the member (empty for the root itself), what is wrong there, and its kind. */\nexport interface ConfigIssue {\n  readonly message: string;\n  readonly path: readonly string[];\n  /** `unexpectedProperty` for a key a closed object declares no field for, `other` for every other problem. */\n  readonly kind: \"unexpectedProperty\" | \"other\";\n}\n\n/** The error `parse` throws. */\nexport declare class ConfigParseError extends Error {\n  readonly issues: readonly ConfigIssue[];\n  constructor(issues: readonly ConfigIssue[]);\n}\n\n/** What `safeParse` returns: the value the document parses to, or every place it is refused at. */\nexport type ConfigParseResult<T> =\n  | { readonly success: true; readonly data: T }\n  | { readonly success: false; readonly error: { readonly issues: readonly ConfigIssue[] } };\n\n/** A schema of this package: a Standard Schema whose `validate` reads a value as the Rust type does, its JSON Schema (with the definitions it refers to under `$defs`), and `safeParse` and `parse`, which read a document the same way and answer in the shape the callers use. */\nexport interface AgentShimSchema<T> extends StandardSchemaV1<unknown, T> {\n  readonly jsonSchema: JsonSchema;\n  safeParse(value: unknown): ConfigParseResult<T>;\n  parse(value: unknown): T;\n}\n\n",
     );
     text.push_str(&typescript());
     text.push('\n');

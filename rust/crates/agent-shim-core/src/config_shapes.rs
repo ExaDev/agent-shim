@@ -142,6 +142,8 @@ fn refusals(issues: Vec<trilean_json_shape::Issue>) -> Vec<Issue> {
                 })
                 .collect(),
             aborts: true,
+            message: issue.message,
+            kind: issue.kind,
         })
         .collect()
 }
@@ -178,12 +180,8 @@ pub fn entries_result(value: &Value) -> Parsed {
     if !issues.is_empty() {
         return Err(refusals(issues));
     }
-    plain(&normalise(definitions, shape, &given)).ok_or_else(|| {
-        vec![Issue {
-            path: Vec::new(),
-            aborts: true,
-        }]
-    })
+    plain(&normalise(definitions, shape, &given))
+        .ok_or_else(|| vec![Issue::new(Vec::new(), true, "cannot be read as JSON")])
 }
 
 /// A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field.
@@ -1351,12 +1349,8 @@ fn read_as(shape: &(Definitions, ShapeDef), value: &Value) -> Parsed {
     if !issues.is_empty() {
         return Err(refusals(issues));
     }
-    plain(&normalise(definitions, root, &given)).ok_or_else(|| {
-        vec![Issue {
-            path: Vec::new(),
-            aborts: true,
-        }]
-    })
+    plain(&normalise(definitions, root, &given))
+        .ok_or_else(|| vec![Issue::new(Vec::new(), true, "cannot be read as JSON")])
 }
 
 /// The models block of one layer.
@@ -1409,9 +1403,12 @@ fn unknown_time_zones_in(
         .enumerate()
         .filter_map(|(position, anchor)| {
             let zone = anchor.get("timeZone")?.as_str()?;
-            (!is_time_zone(zone)).then(|| Issue {
-                path: [at, &[position.to_string(), "timeZone".to_owned()]].concat(),
-                aborts: false,
+            (!is_time_zone(zone)).then(|| {
+                Issue::new(
+                    [at, &[position.to_string(), "timeZone".to_owned()]].concat(),
+                    false,
+                    "is not an IANA time zone",
+                )
             })
         })
         .collect()
@@ -1467,15 +1464,13 @@ fn launch_checks(raw: &Value, places: &[Place]) -> (Vec<Issue>, Vec<(Place, Valu
         };
         if let Some(entries) = launch.get("proxyBypass").and_then(Value::as_array) {
             for (position, entry) in entries.iter().enumerate() {
-                if entry.as_str().is_some_and(|host| {
-                    crate::proxy_bypass::proxy_bypass_syntax_problem(host).is_some()
-                }) {
+                if let Some(problem) = entry
+                    .as_str()
+                    .and_then(crate::proxy_bypass::proxy_bypass_syntax_problem)
+                {
                     let mut path = place.clone();
                     path.extend(["proxyBypass".to_owned(), position.to_string()]);
-                    issues.push(Issue {
-                        path,
-                        aborts: false,
-                    });
+                    issues.push(Issue::new(path, false, problem));
                 }
             }
         }
@@ -1487,7 +1482,7 @@ fn launch_checks(raw: &Value, places: &[Place]) -> (Vec<Issue>, Vec<(Place, Valu
                 Err(places) => issues.extend(places.into_iter().map(|inside| {
                     let mut path = at.clone();
                     path.extend(inside);
-                    Issue { path, aborts: true }
+                    Issue::new(path, true, "is not valid in a statusline layer")
                 })),
             }
         }
@@ -1630,11 +1625,14 @@ pub fn portable_config_result(value: &Value) -> Parsed {
         .and_then(|launch| launch.get("statusline"))
         .and_then(|statusline| statusline.get("extra"))
         .is_some();
-    let extra = runs_a_program.then(|| Issue {
-        path: ["launch", "statusline", "extra"]
-            .map(str::to_owned)
-            .to_vec(),
-        aborts: false,
+    let extra = runs_a_program.then(|| {
+        Issue::new(
+            ["launch", "statusline", "extra"]
+                .map(str::to_owned)
+                .to_vec(),
+            false,
+            "runs a program, which a project file may not set",
+        )
     });
     read_source(&PORTABLE_CONFIG, value, &[Vec::new()], extra)
 }
@@ -1650,19 +1648,28 @@ pub fn launch_result(value: &Value) -> Parsed {
 
 /// The rules a global configuration adds beside its shape, each an issue at the field it is about, which apply only when no part of the document was refused outright: a pool that compacts must resume and a utilisation needs compacting, a pool names an identity once, and a rollout channel allows only the options built for it.
 fn global_rules(raw: &Value) -> Vec<Issue> {
-    let at = |keys: &[&str]| Issue {
-        path: keys.iter().map(|key| (*key).to_owned()).collect(),
-        aborts: false,
+    let at = |keys: &[&str], message: &str| {
+        Issue::new(
+            keys.iter().map(|key| (*key).to_owned()).collect(),
+            false,
+            message,
+        )
     };
     let on = |value: &Value, name: &str| value.get(name).and_then(Value::as_bool) == Some(true);
     let mut broken = Vec::new();
     if let Some(pools) = raw.get("pools").and_then(Value::as_object) {
         for (name, pool) in pools {
             if on(pool, "compactBeforeLimit") && !on(pool, "resumeOnLimit") {
-                broken.push(at(&["pools", name, "compactBeforeLimit"]));
+                broken.push(at(
+                    &["pools", name, "compactBeforeLimit"],
+                    "needs resumeOnLimit",
+                ));
             }
             if pool.get("compactAtUtilisation").is_some() && !on(pool, "compactBeforeLimit") {
-                broken.push(at(&["pools", name, "compactAtUtilisation"]));
+                broken.push(at(
+                    &["pools", name, "compactAtUtilisation"],
+                    "needs compactBeforeLimit",
+                ));
             }
             let names: Vec<&str> = pool
                 .get("identities")
@@ -1683,7 +1690,10 @@ fn global_rules(raw: &Value) -> Vec<Issue> {
                 .enumerate()
                 .any(|(position, name)| names[..position].contains(name))
             {
-                broken.push(at(&["pools", name, "identities"]));
+                broken.push(at(
+                    &["pools", name, "identities"],
+                    "names an identity twice",
+                ));
             }
         }
     }
@@ -1693,10 +1703,16 @@ fn global_rules(raw: &Value) -> Vec<Issue> {
             .and_then(Value::as_str)
             .unwrap_or("");
         if on(headroom, "interceptToolResults") && !["canary", "dev"].contains(&channel) {
-            broken.push(at(&["headroom", "interceptToolResults"]));
+            broken.push(at(
+                &["headroom", "interceptToolResults"],
+                "needs the canary or dev rollout channel",
+            ));
         }
         if on(headroom, "readMaturation") && !["beta", "dev"].contains(&channel) {
-            broken.push(at(&["headroom", "readMaturation"]));
+            broken.push(at(
+                &["headroom", "readMaturation"],
+                "needs the beta or dev rollout channel",
+            ));
         }
     }
     broken
@@ -1771,18 +1787,16 @@ fn provider_urls(
         let path: Place = keys.iter().map(|key| (*key).to_owned()).collect();
         let trimmed = text.trim_matches(crate::sanitise::is_js_space);
         match parse_url(trimmed) {
-            None => issues.push(Issue {
-                path,
-                aborts: false,
-            }),
+            None => issues.push(Issue::new(path, false, "is not a URL")),
             Some(url)
                 if must_be_http
                     && (!matches!(url.scheme.as_str(), "http" | "https") || url.port == "0") =>
             {
-                issues.push(Issue {
+                issues.push(Issue::new(
                     path,
-                    aborts: false,
-                });
+                    false,
+                    "is not an http or https URL on a usable port",
+                ));
             }
             Some(_) => fixes.push((
                 path,
@@ -1817,10 +1831,7 @@ const MODEL_ENV_VARIABLES: [&str; 6] = [
 
 /// The rules a provider adds beside its shape, each an issue at the field it is about, which apply only when no part of the document was refused outright: the environment names no reserved variable and no model that does not exist, and no model is listed twice in the picker.
 fn provider_rules(raw: &Value) -> Vec<Issue> {
-    let at = |key: &str| Issue {
-        path: vec![key.to_owned()],
-        aborts: false,
-    };
+    let at = |key: &str, message: &str| Issue::new(vec![key.to_owned()], false, message);
     let mut broken = Vec::new();
     if let Some(env) = raw.get("env").and_then(Value::as_object) {
         let reserved = env
@@ -1832,7 +1843,10 @@ fn provider_rules(raw: &Value) -> Vec<Issue> {
                 .is_some_and(|model| !model.is_empty() && !crate::models::names_a_model(model))
         });
         if reserved || names_nothing {
-            broken.push(at("env"));
+            broken.push(at(
+                "env",
+                "sets a reserved variable or names a model that does not exist",
+            ));
         }
     }
     if let Some(models) = raw.get("pickerModels").and_then(Value::as_array) {
@@ -1845,7 +1859,7 @@ fn provider_rules(raw: &Value) -> Vec<Issue> {
             .enumerate()
             .any(|(position, name)| names[..position].contains(name))
         {
-            broken.push(at("pickerModels"));
+            broken.push(at("pickerModels", "lists a model twice"));
         }
     }
     broken
@@ -1858,10 +1872,7 @@ fn provider_rules(raw: &Value) -> Vec<Issue> {
 /// The issues found in the value.
 pub fn provider_result(value: &Value, parse_url: crate::config_parse::UrlParser<'_>) -> Parsed {
     let Some(object) = value.as_object() else {
-        return Err(vec![Issue {
-            path: Vec::new(),
-            aborts: true,
-        }]);
+        return Err(vec![Issue::new(Vec::new(), true, "is not an object")]);
     };
     let shape = match object.get("kind").map(Value::as_str) {
         None | Some(Some("http")) => &HTTP_PROVIDER,
@@ -1869,10 +1880,11 @@ pub fn provider_result(value: &Value, parse_url: crate::config_parse::UrlParser<
         Some(Some("antigravity")) => &ANTIGRAVITY_PROVIDER,
         Some(Some("router")) => &ROUTER_PROVIDER,
         Some(_) => {
-            return Err(vec![Issue {
-                path: vec!["kind".to_owned()],
-                aborts: true,
-            }]);
+            return Err(vec![Issue::new(
+                vec!["kind".to_owned()],
+                true,
+                "is not a provider kind",
+            )]);
         }
     };
     let (always, fixes) = provider_urls(value, parse_url);

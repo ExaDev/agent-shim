@@ -522,6 +522,32 @@ pub fn validate_config_js(
     is_time_zone: &js_sys::Function,
     parse_url: &js_sys::Function,
 ) -> Result<JsValue, JsValue> {
+    let parsed = read_config(schema, value, is_time_zone, parse_url)?;
+    JSON::parse(&agent_shim_core::config_parse::parse_result_json(parsed).to_string())
+}
+
+/// Parses a configuration document as `validateConfig` does and answers with every issue in full: `{ ok: true, data }`, or `{ ok: false, issues }` with each issue's `path` (a list of keys), `message` and `kind` (`unexpectedProperty` or `other`).
+///
+/// # Errors
+/// An `Error` when `schema` names no configuration schema or `value` is not JSON.
+#[wasm_bindgen(js_name = readConfig)]
+pub fn read_config_js(
+    schema: &str,
+    value: &JsValue,
+    is_time_zone: &js_sys::Function,
+    parse_url: &js_sys::Function,
+) -> Result<JsValue, JsValue> {
+    let parsed = read_config(schema, value, is_time_zone, parse_url)?;
+    JSON::parse(&agent_shim_core::config_parse::parse_issues_json(parsed).to_string())
+}
+
+/// The configuration schema `schema` reading `value`, with the host's own time zone and URL checks.
+fn read_config(
+    schema: &str,
+    value: &JsValue,
+    is_time_zone: &js_sys::Function,
+    parse_url: &js_sys::Function,
+) -> Result<agent_shim_core::config_parse::Parsed, JsValue> {
     use agent_shim_core::config_parse as parse;
     let value = json_of(value)?;
     let time_zone = |name: &str| {
@@ -549,14 +575,9 @@ pub fn validate_config_js(
             port,
         })
     };
-    let Some(parsed) =
-        agent_shim_core::config_schemas::read(schema, &value, &time_zone, &url_parts)
-    else {
-        return Err(
-            js_sys::Error::new(&format!("no configuration schema is called {schema}")).into(),
-        );
-    };
-    JSON::parse(&parse::parse_result_json(parsed).to_string())
+    agent_shim_core::config_schemas::read(schema, &value, &time_zone, &url_parts).ok_or_else(|| {
+        js_sys::Error::new(&format!("no configuration schema is called {schema}")).into()
+    })
 }
 
 /// Whether a predicate-tree `when` names the reference `key`; the object form and no condition name none.
