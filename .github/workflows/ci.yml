@@ -568,7 +568,7 @@ jobs:
       - run: pnpm build:bundle
         if: steps.published.outputs.already != 'true'
 
-      - run: npm publish
+      - run: sh scripts/publish-with-retry.sh
         if: steps.published.outputs.already != 'true'
         env:
           # Blanked, not omitted -- an inherited NPM_TOKEN/NODE_AUTH_TOKEN would otherwise be used in preference to the OIDC exchange.
@@ -619,7 +619,7 @@ jobs:
         if: steps.published.outputs.already != 'true'
         run: npm pkg set name="claude-use"
 
-      - run: npm publish
+      - run: sh scripts/publish-with-retry.sh
         if: steps.published.outputs.already != 'true'
         env:
           NODE_AUTH_TOKEN: ""
