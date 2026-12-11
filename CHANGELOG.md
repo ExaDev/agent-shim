@@ -1,3 +1,13 @@
+## [15.16.0](https://github.com/ExaDev/agent-shim/compare/v15.15.0...v15.16.0) (2026-12-11)
+
+### Features
+
+* define the category classification as json-shape types ([449b74e](https://github.com/ExaDev/agent-shim/commit/449b74efbbd9613b78773bf48e56307a9844a26a))
+
+### Bug Fixes
+
+* write the shared definitions of the schemas in the order the types register them ([a423414](https://github.com/ExaDev/agent-shim/commit/a423414a2f4e4e426b78bb9a1969b4038a5f87c3))
+
 ## [15.15.0](https://github.com/ExaDev/agent-shim/compare/v15.14.0...v15.15.0) (2026-12-10)
 
 ### Features
