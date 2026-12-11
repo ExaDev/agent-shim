@@ -1,3 +1,9 @@
+## [15.17.0](https://github.com/ExaDev/agent-shim/compare/v15.16.0...v15.17.0) (2026-12-11)
+
+### Features
+
+* report every configuration issue with its message and kind ([deea4c4](https://github.com/ExaDev/agent-shim/commit/deea4c4412716fe4f91fba73eb33d4df3b33ea98))
+
 ## [15.16.0](https://github.com/ExaDev/agent-shim/compare/v15.15.0...v15.16.0) (2026-12-11)
 
 ### Features
