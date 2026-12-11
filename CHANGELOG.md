@@ -1,3 +1,9 @@
+## [18.0.1](https://github.com/ExaDev/agent-shim/compare/v18.0.0...v18.0.1) (2026-12-11)
+
+### Bug Fixes
+
+* retry npm publish when the transparency log fails with a server error ([09ea0c4](https://github.com/ExaDev/agent-shim/commit/09ea0c487b0e4a4fc3bf85f4e15485de619f8b6d)), closes [#1089](https://github.com/ExaDev/agent-shim/issues/1089)
+
 ## [18.0.0](https://github.com/ExaDev/agent-shim/compare/v17.0.0...v18.0.0) (2026-12-11)
 
 ### ⚠ BREAKING CHANGES
