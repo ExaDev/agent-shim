@@ -3,7 +3,7 @@ import { z } from "zod";
 import { CREDENTIAL_TARGETS, DURATION_RE, POOL_PREFERENCES, PROVIDER_CREDENTIAL_TARGETS, PROVIDER_KINDS } from "../config/schema";
 import { AnchorSchema, CodexProviderConfigSchema, IdentityGrantSchema, ToolLoginsSchema, CredentialCacheSchema, CompactAtUtilisationSchema, PoolSchema, RemoteCredentialSourceSchema } from "../config/fragments";
 import { ConfigProfileSchema, DirectoryRuleSchema, type ConfigProfile, type DirectoryRule } from "../../wasm/schemas.js";
-import { IdentityLabelSchema } from "../config/names";
+import { IdentityLabelSchema } from "../config/fragments";
 import { KEEP_KEYCHAIN_LOGIN_DESCRIPTION } from "../keychainLogin";
 import { STATUSLINE_EXTRA_GROUP } from "../config/statusline";
 import { TOOL_SURFACES } from "../toolLogins";

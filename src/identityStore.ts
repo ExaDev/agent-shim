@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ConfigFileNotJsonError, ConfigValidationError } from "./config/load";
-import { FileNameSchema, UnsafeNameError } from "./config/names";
-import { isStoredName } from "./wasm";
+import { UnsafeNameError } from "./config/names";
+import { isFileName, isStoredName } from "./wasm";
 import { applyPatch, nodeStoreFs, readJson, writeJsonAtomic, writeTextAtomic } from "./config/store";
 import { type CredentialTarget } from "./config/schema";
 import { type Anchor, type CredentialCache, type CredentialSource } from "./config/fragments";
@@ -962,7 +962,7 @@ export function renamedFarmEntry(entry: string, from: string, to: string): strin
 
 /** Throws `InvalidIdentityNameError` unless `name` has the shape a new identity is given: the rule `IdentitySchema` holds `name` to, which `identity add` and `identity rename` both apply. */
 export function requireNewIdentityName(name: string): void {
-  if (!FileNameSchema.safeParse(name).success) {
+  if (!isFileName(name)) {
     throw new InvalidIdentityNameError(name);
   }
 }

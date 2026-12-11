@@ -105,6 +105,14 @@ export const CredentialCacheSchema = fragment(
 /** The cache on a credential block: how long a resolved token is kept, and where. */
 export type CredentialCache = WholeCredentialCache;
 
+/** An identity's display label: free text drawn beside its name, never used to look the identity up, read by the generated schema of an identity. */
+export const IdentityLabelSchema = fragment(
+  IdentitySchema,
+  (label) => ({ name: NAME, label }),
+  ["label"],
+  (identity): string | undefined => identity.label,
+);
+
 /** A wall-clock time on some weekdays at which an identity should have a five-hour window open. */
 export const AnchorSchema = fragment(
   IdentitySchema,

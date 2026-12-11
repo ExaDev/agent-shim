@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import categoriesDefaultJson from "../config/categories.default.json";
 import { classifyEntries } from "../config/classify";
-import { FileNameSchema, profileFilePath, providerFilePath, requireNewProviderName, StoredNameSchema } from "../config/names";
+import { profileFilePath, providerFilePath, requireNewProviderName } from "../config/names";
 import { CategoryClassificationOverlaySchema, CategoryClassificationSchema, CategoryMapSchema, ConfigProfileSchema, DirectoryRulesSchema, GlobalConfigSchema, IdentitySchema, PortableConfigSchema, ProviderSchema, validateDocument } from "../../wasm/schemas.js";
 import { isFileName, isStoredName } from "../wasm";
 import fs from "node:fs";
@@ -108,8 +108,8 @@ export const configTable: CaseTable = {
   },
   isFileName: (name) => isFileName(text(name)),
   isStoredName: (name) => isStoredName(text(name)),
-  "FileNameSchema.accepts": (name) => FileNameSchema.safeParse(name).success,
-  "StoredNameSchema.accepts": (name) => StoredNameSchema.safeParse(name).success,
+  "FileNameSchema.accepts": (name) => isFileName(text(name)),
+  "StoredNameSchema.accepts": (name) => isStoredName(text(name)),
   "CategoryMapSchema.parse": (value) => {
     const result = CategoryMapSchema.safeParse(value);
     const read: unknown = result.success ? JSON.parse(JSON.stringify({ data: result.data })) : { refused: true };
