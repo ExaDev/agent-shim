@@ -1929,7 +1929,10 @@ fn provider_rules(raw: &Value) -> Vec<Issue> {
             .enumerate()
             .any(|(position, name)| names[..position].contains(name))
         {
-            broken.push(at("pickerModels", "pickerModels names a model more than once"));
+            broken.push(at(
+                "pickerModels",
+                "pickerModels names a model more than once",
+            ));
         }
     }
     broken
