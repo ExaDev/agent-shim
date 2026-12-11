@@ -1,3 +1,15 @@
+## [18.0.0](https://github.com/ExaDev/agent-shim/compare/v17.0.0...v18.0.0) (2026-12-11)
+
+### ⚠ BREAKING CHANGES
+
+* `ResolvedStatuslineSchema` is no longer exported, and an
+  undrawable combination of resolved settings is a `ConfigParseError` with the
+  shape's messages where it was a `ZodError` with Zod's.
+
+### Code Refactoring
+
+* derive the resolved statusline and the keys listing from the Rust types ([c634fab](https://github.com/ExaDev/agent-shim/commit/c634fabca16ef5afe5dd9ea3695268998e92d1e3))
+
 ## [17.0.0](https://github.com/ExaDev/agent-shim/compare/v16.0.1...v17.0.0) (2026-12-11)
 
 ### ⚠ BREAKING CHANGES
