@@ -1434,7 +1434,7 @@ jobs:
         run: rustup toolchain install
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-deny@0.20.2
+          tool: cargo-deny@0.22.3
       - name: Check the dependency allowlist
         run: sh scripts/rust.sh deny
       - name: Check each third-party crate stays inside the crates that may use it
