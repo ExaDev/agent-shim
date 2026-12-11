@@ -1,3 +1,42 @@
+## [16.0.0](https://github.com/ExaDev/agent-shim/compare/v15.17.0...v16.0.0) (2026-12-11)
+
+### ⚠ BREAKING CHANGES
+
+* the paths a configuration file is refused at, and the
+  messages that name them, are the json-shape validator's and no longer Zod's.
+  A refusal that Zod reported at an object (an unknown key) is reported at the
+  key, and a union reports where its alternatives disagree.
+  The published schemas and the library's `*Schema` exports keep their names,
+  and what a file may hold is unchanged.
+
+  The Zod definitions of the nine configuration schemas, and the fragments only
+  they used, are deleted from `src/config/schema.ts`.
+  Their names are the generated schemas of `wasm/schemas.js`, which read a
+  document with the one wasm validator and answer `safeParse` and `parse` as the
+  callers expect, and their types are the declarations json-shape writes.
+  Callers import them from the generated module directly.
+
+  The shared plumbing takes any reader that answers `safeParse`: loading,
+  storing, patching and the unknown-key tolerance, which now reads the kind of
+  an issue and no longer Zod's `unrecognized_keys` code.
+  `readerOfZod` adapts the schemas that are still Zod's (route overrides, the
+  headroom and front-door state, the shim record) until they move.
+
+  Two limits Zod counted differently are made equal and pinned in the corpus:
+  an identity label is counted in characters, not UTF-16 code units, and a
+  provider's base URL keeps its two messages (a scheme that is not http or
+  https, and port 0).
+  The reader keeps the keys of a document in the order it wrote them, which is
+  what orders the entries of a file.
+
+### Features
+
+* read every configuration file through the schemas the Rust types write ([67ec385](https://github.com/ExaDev/agent-shim/commit/67ec3854622692c14519ab2d942534fbce8b5ee9))
+
+### Tests
+
+* account for the schema tests that left with the Zod schemas ([ee02e12](https://github.com/ExaDev/agent-shim/commit/ee02e12c5e1a97246c42fe7947d3d97911be88c5))
+
 ## [15.17.0](https://github.com/ExaDev/agent-shim/compare/v15.16.0...v15.17.0) (2026-12-11)
 
 ### Features
