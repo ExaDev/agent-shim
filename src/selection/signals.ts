@@ -1,3 +1,4 @@
+import { selectionCall } from "../wasm";
 import type { UsageRecord } from "../usage/schema";
 
 /** What has been observed about one target (`provider/model` or `acct:identity/model`), as the ranked and adaptive modes read it. */
@@ -13,18 +14,6 @@ export interface TargetObservation {
 /** The key an observation is held under: the record's provider and model together. */
 export function targetOf(record: Readonly<Pick<UsageRecord, "provider"> & { readonly model?: string }>): string | undefined {
   return record.model === undefined ? undefined : `${record.provider}/${record.model}`;
-}
-
-/** The median of a list of numbers, or undefined for an empty one. */
-function median(values: readonly number[]): number | undefined {
-  if (values.length === 0) {
-    return undefined;
-  }
-  const sorted = [...values].sort((left, right) => left - right);
-  const middle = Math.floor(sorted.length / 2);
-  const above = sorted[middle];
-  const below = sorted[middle - 1];
-  return sorted.length % 2 === 0 && above !== undefined && below !== undefined ? (above + below) / 2 : sorted[middle];
 }
 
 /** How many recent records per target the observation carries: enough to be stable, few enough that one bad minute ages out. */
@@ -45,26 +34,29 @@ export function observeRecord(observations: ReadonlyMap<string, readonly UsageRe
 /** What an observation reads of a record: how it ended, how long it took and the tokens it carried. */
 export type ObservedRecord = Readonly<Pick<UsageRecord, "outcome" | "latencyMs" | "usage">>;
 
-/** The observation a target's recent records give: its median latency, its success rate and the tokens it has served. */
+/** The observation a target's recent records give: its median latency, its success rate and the tokens it has served. The reading is Rust's, pinned by the conformance corpus to the answers the TypeScript it replaced gave. */
 export function observationOf(records: readonly ObservedRecord[]): TargetObservation {
-  const completed = records.filter((record) => record.outcome === "completed");
-  const latencies = completed.map((record) => record.latencyMs);
-  const usage = records.flatMap((record) => (record.usage === undefined ? [] : [record.usage]));
-  const input = usage.reduce((sum, entry) => sum + (entry.inputTokens ?? 0), 0);
-  const output = usage.reduce((sum, entry) => sum + (entry.outputTokens ?? 0), 0);
-  const cacheRead = usage.reduce((sum, entry) => sum + (entry.cacheReadInputTokens ?? 0), 0);
+  const observation = selectionCall("observationOf", [records]);
+  if (typeof observation !== "object" || observation === null) {
+    throw new Error("the wasm binding returned an observation of an unexpected shape");
+  }
+  const latencyMs: unknown = Reflect.get(observation, "latencyMs");
+  const successRate: unknown = Reflect.get(observation, "successRate");
+  const tokenMix: unknown = Reflect.get(observation, "tokenMix");
   return {
-    latencyMs: median(latencies),
-    successRate: records.length === 0 ? undefined : completed.length / records.length,
-    tokenMix: input + output + cacheRead === 0 ? undefined : { input, output, cacheRead },
+    latencyMs: typeof latencyMs === "number" ? latencyMs : undefined,
+    successRate: typeof successRate === "number" ? successRate : undefined,
+    tokenMix: isTokenMix(tokenMix) ? tokenMix : undefined,
   };
 }
 
-/** Blends a target's input and output prices into the per-million-token figure the `cheapest` mode ranks by, weighted by the tokens the session has actually been sending. Cache reads count in the denominator at nothing, because a cache hit costs a fraction of either price and the blend needs only to rank. */
+/** Whether a value the binding returned is a token mix: the input, output and cache-read tokens served. */
+function isTokenMix(value: unknown): value is NonNullable<TargetObservation["tokenMix"]> {
+  return typeof value === "object" && value !== null && typeof Reflect.get(value, "input") === "number" && typeof Reflect.get(value, "output") === "number" && typeof Reflect.get(value, "cacheRead") === "number";
+}
+
+/** Blends a target's input and output prices into the per-million-token figure the `cheapest` mode ranks by, weighted by the tokens the session has actually been sending; undefined when the mix is empty. Rust's, pinned by the corpus. */
 export function blendedPricePerMTok(prices: Readonly<{ input: number; output: number }>, mix: Readonly<{ input: number; output: number; cacheRead: number }>): number | undefined {
-  const total = mix.input + mix.output + mix.cacheRead;
-  if (total === 0) {
-    return undefined;
-  }
-  return (prices.input * mix.input + prices.output * mix.output) / total;
+  const price = selectionCall("blendedPricePerMTok", [prices, mix]);
+  return typeof price === "number" ? price : undefined;
 }

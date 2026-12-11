@@ -58,6 +58,7 @@ pub mod render;
 pub mod resolve;
 pub mod sanitise;
 pub mod selection;
+pub mod selection_wire;
 pub mod selectors;
 pub mod session;
 pub mod session_format;

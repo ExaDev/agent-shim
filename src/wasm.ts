@@ -379,3 +379,12 @@ export function statuslineKeyRecords(): readonly StatuslineKeyRecord[] {
   }
   return table.map(keyRecordOf);
 }
+
+/**
+ * A function of the selection engine, called by name with its arguments and answered as the binding gives it, for the caller to check: `selectMember`, `candidateOf`, `observationOf` or `blendedPricePerMTok`.
+ *
+ * The functions are Rust's, pinned by the conformance corpus to the answers the TypeScript they replaced gave.
+ */
+export function selectionCall(name: string, args: readonly unknown[]): unknown {
+  return binding.selectionCall(name, [...args]);
+}
