@@ -1,3 +1,13 @@
+## [16.0.1](https://github.com/ExaDev/agent-shim/compare/v16.0.0...v16.0.1) (2026-12-11)
+
+### Code Refactoring
+
+* read the parts of a configuration file through the file's own schema ([87c44d5](https://github.com/ExaDev/agent-shim/commit/87c44d52a7dabf5427a687aea506c2b565fee6ea))
+
+### Styles
+
+* wrap the picker model message the way rustfmt writes it ([8c9b9cb](https://github.com/ExaDev/agent-shim/commit/8c9b9cba7bd705f55f7b64b6ce2720d4c28b2b8d))
+
 ## [16.0.0](https://github.com/ExaDev/agent-shim/compare/v15.17.0...v16.0.0) (2026-12-11)
 
 ### ⚠ BREAKING CHANGES
