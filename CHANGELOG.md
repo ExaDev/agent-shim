@@ -1,3 +1,15 @@
+## [17.0.0](https://github.com/ExaDev/agent-shim/compare/v16.0.1...v17.0.0) (2026-12-11)
+
+### ⚠ BREAKING CHANGES
+
+* an invalid statusline layer is refused with a
+  `ConfigParseError` and the shape's messages, where it was a `ZodError` with
+  Zod's, and `StatuslineSchema` is no longer exported.
+
+### Code Refactoring
+
+* read the statusline settings of a layer through the schema the Rust type writes ([7a33827](https://github.com/ExaDev/agent-shim/commit/7a33827598f5112054eee0ecbd8843d85a691dd2))
+
 ## [16.0.1](https://github.com/ExaDev/agent-shim/compare/v16.0.0...v16.0.1) (2026-12-11)
 
 ### Code Refactoring
