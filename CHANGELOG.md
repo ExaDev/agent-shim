@@ -1,3 +1,9 @@
+## [18.0.4](https://github.com/ExaDev/agent-shim/compare/v18.0.3...v18.0.4) (2026-12-12)
+
+### Code Refactoring
+
+* read model identity, tiers and families through the Rust rules ([4ab23df](https://github.com/ExaDev/agent-shim/commit/4ab23dff8b1dd94f671323c7abd10940fe27eed2))
+
 ## [18.0.3](https://github.com/ExaDev/agent-shim/compare/v18.0.2...v18.0.3) (2026-12-12)
 
 ### Code Refactoring
