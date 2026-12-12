@@ -1,3 +1,9 @@
+## [18.0.3](https://github.com/ExaDev/agent-shim/compare/v18.0.2...v18.0.3) (2026-12-12)
+
+### Code Refactoring
+
+* choose a virtual model's member through the Rust selection engine ([173359a](https://github.com/ExaDev/agent-shim/commit/173359a4fdfe17a014813d46ba5184b2015b4bd3))
+
 ## [18.0.2](https://github.com/ExaDev/agent-shim/compare/v18.0.1...v18.0.2) (2026-12-11)
 
 ### Code Refactoring
