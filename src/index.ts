@@ -124,6 +124,7 @@ export {
   injectRcUserMessage,
   interruptRcSession,
   unarchiveRcSession,
+  setRcSessionTitle,
   isRcContextUsageDetail,
   isRcPermissionMode,
   isRcReadFileEncoding,

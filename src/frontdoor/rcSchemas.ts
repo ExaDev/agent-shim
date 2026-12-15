@@ -220,6 +220,18 @@ export const RcSessionLifecycleOutputSchema = z.strictObject({
   after: RcServerStateSchema,
 });
 
+/** The rename operation's input: one non-empty session id and the non-empty title claude.ai should list it under. */
+export const RcRenameSessionInputSchema = z.strictObject({
+  session: z.string().min(1),
+  title: z.string().min(1),
+});
+
+/** What a rename answers: the session and the title the host accepted for it. */
+export const RcRenameSessionOutputSchema = z.strictObject({
+  session: z.string(),
+  title: z.string(),
+});
+
 /** The get-usage operation's input: one non-empty session id and the optional flag that skips the worker's local-transcript scan for the response's behaviours section. */
 export const RcGetUsageInputSchema = z.strictObject({
   session: z.string().min(1),

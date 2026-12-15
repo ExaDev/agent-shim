@@ -243,6 +243,7 @@ describe("the page's script against the door's protocol", () => {
       endSession: unexercised,
       archive: unexercisedCommand,
       unarchive: unexercisedCommand,
+      rename: unexercisedCommand,
       getUsage: unexercised,
       getContextUsage: unexercised,
       readFile: unexercised,

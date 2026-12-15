@@ -15,7 +15,7 @@ import { NO_PLUGIN_TURNS } from "../supervise/sessionPluginTurns";
 import { createRcSessionCommands, type RcSupervisedTarget } from "./rcSessionCommands";
 import { createRcSessionTracker, RC_IDLE_EXPIRY_MS, RC_PENDING_PER_SESSION_MAX, type RcSessionTracker } from "./rcSessions";
 import { RC_SESSION_COMMAND_VERIFIED_VERSIONS } from "../supervise/verifiedVersions";
-import { RC_SEND_DELIVERY_NOTE, answerRcControlRequest, archiveRcSession, endRcSession, unarchiveRcSession, injectRcUserMessage, rcSessionNotObservedMessage, setRcSessionModel, type RcAnswerDecision, type RcEventDial, type RcObservedCredential } from "./rcWrites";
+import { RC_SEND_DELIVERY_NOTE, answerRcControlRequest, archiveRcSession, endRcSession, setRcSessionTitle, unarchiveRcSession, injectRcUserMessage, rcSessionNotObservedMessage, setRcSessionModel, type RcAnswerDecision, type RcEventDial, type RcObservedCredential } from "./rcWrites";
 import type { RcStreamEvent } from "./rcSchemas";
 import { RC_SESSION_EVENT_LOG_CAPACITY, createRcSessionEventLog } from "./rcEventLog";
 import { createRcEventFanout } from "./rcStream";
@@ -97,6 +97,7 @@ const EXPECTED_REST_PATHS = [
   "/rest/rc/session-events",
   "/rest/rc/session-events/page",
   "/rest/rc/sessions",
+  "/rest/rc/rename",
   "/rest/rc/set-model",
   "/rest/rc/set-permission-mode",
   "/rest/rc/status",
@@ -167,6 +168,7 @@ const WRITE_DIAL: RcEventDial = {
   writeTeleportEvents: async () => await Promise.reject(new Error("no REST test drives the teleport dial")),
   readSession: async () => await Promise.reject(new Error("ECONNREFUSED")),
   postSessionLifecycle: async () => await Promise.reject(new Error("no REST test sends a lifecycle write past its guards")),
+  putSessionTitle: async () => await Promise.reject(new Error("the title write is not under test")),
 };
 
 /** The credential the write operations read: the tracker's, except that the worker-only session holds none a client-half write can use (only a worker JWT crossed the door), as the tracker reports for one it observed only through its worker. */
@@ -257,6 +259,7 @@ describe("the door's typed API served as REST with an OpenAPI document", () => {
       endSession: async (sessionId, reason) => await endRcSession({ credentialOf: (id) => writeCredentialOf(tracker, id), noteSequenceNums: tracker.noteSequenceNums, dial: WRITE_DIAL, newUuid: () => "req_1" }, sessionId, reason),
       archive: async (sessionId, force) => await archiveRcSession({ credentialOf: (id) => writeCredentialOf(tracker, id), dial: WRITE_DIAL }, sessionId, { force }),
       unarchive: async (sessionId, force) => await unarchiveRcSession({ credentialOf: (id) => writeCredentialOf(tracker, id), dial: WRITE_DIAL }, sessionId, { force }),
+      rename: async (sessionId, title) => await setRcSessionTitle({ credentialOf: (id) => writeCredentialOf(tracker, id), dial: WRITE_DIAL }, sessionId, title),
       getUsage: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),
       getContextUsage: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),
       readFile: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),

@@ -133,6 +133,7 @@ describe("the door's typed API with the control plane mounted beside Remote Cont
       endSession: unexercised,
       archive: unexercisedCommand,
       unarchive: unexercisedCommand,
+      rename: unexercisedCommand,
       getUsage: unexercised,
       getContextUsage: unexercised,
       readFile: unexercised,

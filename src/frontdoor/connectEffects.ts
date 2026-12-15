@@ -208,7 +208,7 @@ export interface RcDialTarget {
  */
 export function realRcEventDial(target: RcDialTarget = { host: CONNECT_INTERCEPT_HOST, port: HTTPS_PORT }): RcEventDial {
   const agent = new ExemptTlsAgent();
-  const send = async (method: "GET" | "POST", path: string, headers: Readonly<Record<string, string>>, body: string | undefined): Promise<RcDialAnswer> =>
+  const send = async (method: "GET" | "POST" | "PUT", path: string, headers: Readonly<Record<string, string>>, body: string | undefined): Promise<RcDialAnswer> =>
     await new Promise<RcDialAnswer>((resolve, reject) => {
       const options: https.RequestOptions = {
         host: target.host,
@@ -248,6 +248,7 @@ export function realRcEventDial(target: RcDialTarget = { host: CONNECT_INTERCEPT
     readSession: async (sessionId, headers) => await send("GET", `/v1/code/sessions/${encodeURIComponent(sessionId)}`, headers, undefined),
     // The body is `{}`, as Claude Code's own archive and unarchive helpers post it (`archiveCodeSession` and `unarchiveCodeSession`, verified in the 2.1.309 bundle).
     postSessionLifecycle: async (sessionId, action, headers) => await post(`/v1/code/sessions/${encodeURIComponent(sessionId)}/${action}`, headers, "{}"),
+    putSessionTitle: async (sessionId, headers, body) => await send("PUT", `/v1/code/sessions/${encodeURIComponent(sessionId)}`, headers, body),
     writeEvents: async (sessionId, headers, body) => await post(`/v1/code/sessions/${encodeURIComponent(sessionId)}/events`, headers, body),
     writeTeleportEvents: async (sessionId, headers, body) => await post(`/v1/code/sessions/${encodeURIComponent(sessionId)}/teleport-events`, headers, body),
   };
@@ -280,6 +281,7 @@ export function lateRcEventDial(resolve: () => RcDialTarget | undefined): RcEven
     writeTeleportEvents: async (sessionId, headers, body) => await dialFor().writeTeleportEvents(sessionId, headers, body),
     readSession: async (sessionId, headers) => await dialFor().readSession(sessionId, headers),
     postSessionLifecycle: async (sessionId, action, headers) => await dialFor().postSessionLifecycle(sessionId, action, headers),
+    putSessionTitle: async (sessionId, headers, body) => await dialFor().putSessionTitle(sessionId, headers, body),
   };
 }
 

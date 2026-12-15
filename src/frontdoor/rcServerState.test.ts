@@ -18,6 +18,7 @@ function dialAnswering(answer: () => Promise<RcDialAnswer>, onRead: (read: Read)
     writeEvents: refused,
     writeTeleportEvents: refused,
     postSessionLifecycle: refused,
+    putSessionTitle: async () => await Promise.reject(new Error("the title write is not under test")),
     readSession: async (sessionId, headers) => {
       onRead({ sessionId, headers });
       return await answer();

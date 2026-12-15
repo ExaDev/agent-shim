@@ -14,7 +14,7 @@ import { createRcControlHandler, frontDoorRcControl, realRcControlTransport, typ
 import { createRcCredentialStore } from "./rcCredentialStore";
 import { RC_SESSION_EVENT_LOG_CAPACITY, createRcSessionEventLog, type RcSessionEventLog } from "./rcEventLog";
 import { RC_IDLE_EXPIRY_MS, createRcSessionTracker, type RcSessionTracker } from "./rcSessions";
-import { answerRcControlRequest, archiveRcSession, authenticateRcSessionMcpServer, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcServerState, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, teleportRcSession, unarchiveRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcEventDial, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
+import { answerRcControlRequest, archiveRcSession, authenticateRcSessionMcpServer, endRcSession, getRcSessionContextUsage, getRcSessionMcpStatus, getRcSessionUsage, injectRcUserMessage, interruptRcSession, readRcServerState, readRcSessionFile, reconnectRcSessionMcpServer, sendRcKeepAlive, setRcSessionModel, setRcSessionPermissionMode, setRcSessionTitle, submitRcSessionMcpOAuthCallbackUrl, suggestRcSessionFiles, teleportRcSession, unarchiveRcSession, type RcAnswerDecision, type RcContextUsageDetail, type RcEventDial, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions } from "./rcWrites";
 import { RC_STREAM_BACKOFF_MS, createRcEventFanout, createRcStreamHub, type RcStreamHub } from "./rcStream";
 import type { RcStreamEvent } from "./rcSchemas";
 import { createFrontDoorServer } from "./server";
@@ -97,6 +97,7 @@ function controlRequestOperations(tracker: RcSessionTracker, dial: RcEventDial, 
     endSession: async (sessionId: string, reason: string | undefined) => await endRcSession(deps, sessionId, reason),
     archive: async (sessionId: string, force: boolean) => await archiveRcSession(deps, sessionId, { force }),
     unarchive: async (sessionId: string, force: boolean) => await unarchiveRcSession(deps, sessionId, { force }),
+    rename: async (sessionId: string, title: string) => await setRcSessionTitle(deps, sessionId, title),
     getUsage: async (sessionId: string, skipBehaviors: boolean | undefined) => await getRcSessionUsage(deps, sessionId, skipBehaviors),
     getContextUsage: async (sessionId: string, detail: RcContextUsageDetail | undefined) => await getRcSessionContextUsage(deps, sessionId, detail),
     readFile: async (sessionId: string, path: string, options: RcReadFileOptions | undefined) => await readRcSessionFile(deps, sessionId, path, options),
