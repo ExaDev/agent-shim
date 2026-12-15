@@ -69,6 +69,7 @@ describe("the captured 2.1.319 question exchange", () => {
       writeTeleportEvents: async () => await Promise.reject(new Error("the answer path never teleports")),
       readSession: async () => await Promise.reject(new Error("the status read is not under test")),
       postSessionLifecycle: async () => await Promise.reject(new Error("the lifecycle writes are not under test")),
+      putSessionTitle: async () => await Promise.reject(new Error("the title write is not under test")),
     };
     const credentialOf = () => ({ authorization: "Bearer sk-ant-oat", anthropicVersion: undefined, anthropicClientPlatform: undefined });
     // The choices the live session was answered with, resolved by the door's own path, not the fixture's answers fed back in.
@@ -92,6 +93,7 @@ describe("the captured 2.1.319 question exchange", () => {
       writeTeleportEvents: async () => await Promise.reject(new Error("the answer path never teleports")),
       readSession: async () => await Promise.reject(new Error("the status read is not under test")),
       postSessionLifecycle: async () => await Promise.reject(new Error("the lifecycle writes are not under test")),
+      putSessionTitle: async () => await Promise.reject(new Error("the title write is not under test")),
     };
     const credentialOf = () => ({ authorization: "Bearer sk-ant-oat", anthropicVersion: undefined, anthropicClientPlatform: undefined });
     const freeTextId = fixture.freeTextQuestion.payload.request_id;

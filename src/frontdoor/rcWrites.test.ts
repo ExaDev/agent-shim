@@ -107,6 +107,7 @@ function dialOf(writeEvents: RcEventDial["writeEvents"]): RcEventDial {
     writeTeleportEvents: async () => await Promise.reject(new Error("no operation but the teleport write posts to the teleport-events path")),
     readSession: async () => await Promise.reject(new Error("no write operation reads the session record")),
     postSessionLifecycle: async () => await Promise.reject(new Error("no event write archives the session")),
+    putSessionTitle: async () => await Promise.reject(new Error("no event write sets the session title")),
   };
 }
 
@@ -804,6 +805,7 @@ describe("the teleport write and the read-receipt body", () => {
         },
         readSession: async () => await Promise.reject(new Error("a write never reads the session record")),
         postSessionLifecycle: async () => await Promise.reject(new Error("an event write never archives the session")),
+        putSessionTitle: async () => await Promise.reject(new Error("an event write never sets the session title")),
       },
     };
   };
@@ -840,7 +842,7 @@ describe("the teleport write and the read-receipt body", () => {
       expect(empty.message).toContain("non-empty marker");
       expect(empty.refusal).toBe("invalid-input");
     }
-    const unreachable = await teleportRcSession({ ...deps, dial: { writeEvents: deps.dial.writeEvents, writeTeleportEvents: async () => await Promise.reject(new Error("ECONNREFUSED")), readSession: deps.dial.readSession, postSessionLifecycle: deps.dial.postSessionLifecycle } }, SESSION_ID, MARKER);
+    const unreachable = await teleportRcSession({ ...deps, dial: { writeEvents: deps.dial.writeEvents, writeTeleportEvents: async () => await Promise.reject(new Error("ECONNREFUSED")), readSession: deps.dial.readSession, postSessionLifecycle: deps.dial.postSessionLifecycle, putSessionTitle: deps.dial.putSessionTitle } }, SESSION_ID, MARKER);
     expect(unreachable.ok).toBe(false);
     if (!unreachable.ok) {
       expect(unreachable.message).toContain("could not reach the API host");

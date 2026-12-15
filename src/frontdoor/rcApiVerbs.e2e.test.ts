@@ -75,6 +75,10 @@ describe("the wider control-verb family on the door's typed API, end to end over
       endSession: async (session, reason) => note("endSession", [session, reason]),
       archive: async (session, force) => noteLifecycle("archive", [session, force], { before: { kind: "read", status: "active", connectionStatus: "disconnected" }, after: { kind: "read", status: "archived", connectionStatus: "disconnected" } }),
       unarchive: async (session, force) => noteLifecycle("unarchive", [session, force], { before: { kind: "read", status: "archived" }, after: { kind: "unknown", reason: "the host answered 401 to the session read" } }),
+      rename: async (session, title) => {
+        calls.push({ op: "rename", args: [session, title] });
+        return await Promise.resolve({ ok: true as const, title });
+      },
       getUsage: async (session, skipBehaviors) => note("getUsage", [session, skipBehaviors]),
       getContextUsage: async (session, detail) => note("getContextUsage", [session, detail]),
       readFile: async (session, path, options) => note("readFile", [session, path, options]),
@@ -196,6 +200,7 @@ describe("the wider control-verb family on the door's typed API, end to end over
       endSession: async () => await Promise.resolve({ ok: false, message: "the front door has not observed Remote Control session cse_missing" }),
       archive: async () => await Promise.resolve({ ok: false, message: "session cse_running's worker is still connected", refusal: "session-state" as const }),
       unarchive: async () => await Promise.resolve({ ok: false, message: "the API host refused to unarchive session cse_refused (HTTP 403): untrusted device" }),
+      rename: async () => await Promise.resolve({ ok: false, message: "the API host refused to title session cse_refused (HTTP 403): untrusted device" }),
       getUsage: async () => await Promise.resolve({ ok: false, message: "unexercised" }),
       getContextUsage: async () => await Promise.resolve({ ok: false, message: "unexercised" }),
       readFile: async () => await Promise.resolve({ ok: false, message: "unexercised" }),
@@ -246,6 +251,13 @@ describe("the wider control-verb family on the door's typed API, end to end over
     ]);
   });
 
+  it("sets a session's title through the real mount, handing the session and the title to the operation", async () => {
+    const api = frontDoorRcApiClient(port, ca.certPem, CONTROL_TOKEN);
+    const callsBefore = calls.length;
+    expect(await api.rc.rename({ session: SESSION_ID, title: "quentin" })).toEqual({ session: SESSION_ID, title: "quentin" });
+    expect(calls.slice(callsBefore)).toEqual([{ op: "rename", args: [SESSION_ID, "quentin"] }]);
+  });
+
   it("lists a pending question's questions and carries an answer's choices to the operation, through the typed client", async () => {
     const session = "cse_00000000-0000-4000-8000-0000000000d1";
     const tracker = createRcSessionTracker({ now: () => Date.now(), idleMs: RC_IDLE_EXPIRY_MS });
@@ -273,6 +285,7 @@ describe("the wider control-verb family on the door's typed API, end to end over
       endSession: unused,
       archive: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
       unarchive: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
+      rename: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
       getUsage: unused,
       getContextUsage: unused,
       readFile: unused,

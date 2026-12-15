@@ -82,6 +82,7 @@ describe("the MCP server over a real door handler", () => {
       endSession: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),
       archive: async () => await Promise.resolve({ ok: true, before: { kind: "read" as const, status: "active" }, after: { kind: "read" as const, status: "archived" } }),
       unarchive: async () => await Promise.resolve({ ok: true, before: { kind: "read" as const, status: "archived" }, after: { kind: "read" as const, status: "active" } }),
+      rename: async (_session: string, title: string) => await Promise.resolve({ ok: true as const, title }),
       getUsage: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),
       getContextUsage: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),
       readFile: async () => await Promise.resolve({ ok: true, sequenceNums: WRITE_SEQUENCE_NUMS, requestId: "req_1" }),

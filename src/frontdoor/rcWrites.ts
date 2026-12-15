@@ -62,6 +62,8 @@ export interface RcEventDial {
   readonly readSession: (sessionId: string, headers: Readonly<Record<string, string>>) => Promise<RcDialAnswer>;
   /** Archives or unarchives the session, `POST /v1/code/sessions/{id}/archive` or `/unarchive` with a `{}` JSON body: the lifecycle writes Claude Code's own code-session helpers send (its OAuth headers and an optional trusted-device token, no beta or organisation header on this path), and the only writes on the session record itself. */
   readonly postSessionLifecycle: (sessionId: string, action: RcSessionLifecycleAction, headers: Readonly<Record<string, string>>) => Promise<RcDialAnswer>;
+  /** Sets the session's title, `PUT /v1/code/sessions/{id}` with a `{"title": ...}` JSON body: the write claude.ai's sidebar rename sends, the id in the form the sidebar addresses it by (the `session_` form, not the `cse_` one the events path takes). Claude Code's own `/rename` reaches the title only when the CLI itself pushes it, which a session linked after it launched never does. */
+  readonly putSessionTitle: (sessionId: string, headers: Readonly<Record<string, string>>, body: string) => Promise<RcDialAnswer>;
 }
 
 /** The two lifecycle writes the session record takes, each named by the path segment it is posted to. */
@@ -758,4 +760,38 @@ export async function archiveRcSession(deps: Pick<RcControlRequestDeps, "credent
 /** Unarchives one observed Remote Control session, `POST /v1/code/sessions/{id}/unarchive`; unless forced, only one the host reports archived. The result carries the host's state read before and after. */
 export async function unarchiveRcSession(deps: Pick<RcControlRequestDeps, "credentialOf" | "dial">, sessionId: string, options: RcLifecycleOptions): Promise<RcSessionLifecycleResult> {
   return await changeRcSessionLifecycle(deps, "unarchive", sessionId, options);
+}
+
+/** What a title write produced: the title the host now holds for the session, or a verbose failure. */
+export type RcSessionTitleResult = { readonly ok: true; readonly title: string } | { readonly ok: false; readonly message: string; readonly refusal?: RcRefusalKind };
+
+/** The id the sidebar addresses a session by: the `session_` form of a `cse_` id (the two share their suffix). */
+export function rcSidebarSessionId(sessionId: string): string {
+  return sessionId.startsWith("cse_") ? `session_${sessionId.slice("cse_".length)}` : sessionId;
+}
+
+/**
+ * Sets the claude.ai title of one observed Remote Control session, as the sidebar's rename does: `PUT /v1/code/sessions/session_{id}` with `{"title": ...}`, authenticated by the observed bearer. The title is the one thing `/rename` cannot be relied on for: Claude Code pushes a title to claude.ai only from a session that derives or renames it itself while linked from launch, so a session linked later keeps "Chat on <host>". A refusal reports the status and the host's answer verbatim.
+ */
+export async function setRcSessionTitle(deps: Pick<RcControlRequestDeps, "credentialOf" | "dial">, sessionId: string, title: string): Promise<RcSessionTitleResult> {
+  if (title.trim().length === 0) {
+    return { ok: false, message: "a session title cannot be empty", refusal: "invalid-input" };
+  }
+  const credential = deps.credentialOf(sessionId);
+  if (credential === undefined) {
+    return { ok: false, message: rcSessionNotObservedMessage(sessionId), refusal: "not-observed" };
+  }
+  if (credential.authorization === undefined) {
+    return { ok: false, message: noOAuthCredentialMessage(sessionId), refusal: "session-state" };
+  }
+  let answer: RcDialAnswer;
+  try {
+    answer = await deps.dial.putSessionTitle(rcSidebarSessionId(sessionId), rcWriteHeaders(credential), JSON.stringify({ title }));
+  } catch (error) {
+    return { ok: false, message: `the door could not reach the API host to title session ${sessionId}: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (!isSuccessful(answer.status)) {
+    return { ok: false, message: `the API host refused to title session ${sessionId} (HTTP ${String(answer.status)}): ${answer.body}` };
+  }
+  return { ok: true, title };
 }

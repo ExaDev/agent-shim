@@ -468,6 +468,7 @@ describe("library surface", () => {
       "setProfileMetadata",
       "setRcSessionModel",
       "setRcSessionPermissionMode",
+      "setRcSessionTitle",
       "showSession",
       "snapshotPath",
       "spawnClaude",

@@ -443,6 +443,24 @@ export function registerRcCommand(frontdoor: Command, paths: LayoutPaths): void 
     ["agent-shim frontdoor rc end-session --session cse_00000000-0000-4000-8000-000000000000 --reason done for today"],
   );
 
+  withExamples(
+    rc
+      .command("rename")
+      .description("Set the title claude.ai lists one observed Remote Control session under, as renaming it in the sidebar does. Claude Code's own /rename reaches claude.ai only from a session linked at launch, so a session linked later with /remote-control keeps \"Chat on <host>\" until this runs.")
+      .requiredOption("--session <id>", "The cse_ session id, as `frontdoor rc list` shows it.")
+      .requiredOption("--title <text>", "The title to show in claude.ai.")
+      .option("--json", "Print the session and the accepted title as JSON.")
+      .action(async (options: Readonly<{ session: string; title: string; json?: boolean }>) => {
+        const result = await frontDoorRcApiFromState(realFarmFs, paths).rc.rename({ session: options.session, title: options.title });
+        if (options.json === true) {
+          printJson(result);
+          return;
+        }
+        console.log(`titled ${result.session} ${JSON.stringify(result.title)}`);
+      }),
+    ['agent-shim frontdoor rc rename --session cse_00000000-0000-4000-8000-000000000000 --title "my session"'],
+  );
+
   for (const lifecycle of [
     {
       verb: "archive",

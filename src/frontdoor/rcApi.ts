@@ -14,7 +14,7 @@ import { HTTP_STATUS } from "../codex/http";
 import { isLiveCapability } from "./capability";
 import { CONTROL_BODY_CAP_BYTES } from "./rcControl";
 import type { RcPendingRequestSummary, RcSessionStatus, RcSessionSummary } from "./rcSessions";
-import { RC_SEND_DELIVERY_NOTE, rcSessionNotObservedMessage, type RcAnswerDecision, type RcContextUsageDetail, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions, type RcRefusalKind, type RcSessionLifecycleResult } from "./rcWrites";
+import { RC_SEND_DELIVERY_NOTE, rcSessionNotObservedMessage, type RcAnswerDecision, type RcContextUsageDetail, type RcEventWriteResult, type RcPermissionMode, type RcReadFileOptions, type RcRefusalKind, type RcSessionLifecycleResult, type RcSessionTitleResult } from "./rcWrites";
 import {
   RcAnswerInputSchema,
   RcAnswerOutputSchema,
@@ -35,6 +35,8 @@ import {
   RcReadFileInputSchema,
   RcSendInputSchema,
   RcSessionLifecycleInputSchema,
+  RcRenameSessionInputSchema,
+  RcRenameSessionOutputSchema,
   RcSessionLifecycleOutputSchema,
   RcSessionQuerySchema,
   RcSetModelInputSchema,
@@ -97,6 +99,8 @@ export interface RcApiDeps {
   readonly archive: (sessionId: string, force: boolean) => Promise<RcSessionLifecycleResult>;
   /** The unarchive operation, wired the same way: refuses a session the host does not report archived unless forced. */
   readonly unarchive: (sessionId: string, force: boolean) => Promise<RcSessionLifecycleResult>;
+  /** The rename operation, already wired to the tracker and the door's API-host dial: sets the title claude.ai lists the session under. */
+  readonly rename: (sessionId: string, title: string) => Promise<RcSessionTitleResult>;
   /** The get-usage operation, already wired to the tracker and the door's API-host dial. */
   readonly getUsage: (sessionId: string, skipBehaviors: boolean | undefined) => Promise<RcEventWriteResult>;
   /** The get-context-usage operation, already wired to the tracker and the door's API-host dial. */
@@ -215,6 +219,13 @@ export function createRcApiRouter(deps: RcApiDeps) {
     }
     return { before: result.before, after: result.after };
   };
+  // A title write that did not go out, or that the host refused, becomes the same verbose message under the code of whose fault it is.
+  const titled = (result: RcSessionTitleResult): { readonly title: string } => {
+    if (!result.ok) {
+      throw refusalOf(result);
+    }
+    return { title: result.title };
+  };
   // A goal, compaction or turn verb that did not reach an outcome becomes the same verbose message, carried as an oRPC error whose code follows who is at fault, the same codes the other typed routes use: a request that can never succeed as written is BAD_REQUEST, a session the door does not observe is NOT_FOUND (as `rc.status` and `rc.pending` answer it), a session whose state does not let the verb run now is CONFLICT, and a verb that was attempted and not delivered (no answer within the wait, a refusal in the session's own words) stays BAD_GATEWAY.
   const commanded = <T>(sessionId: string, result: RcSessionCommandResult<T>): { readonly session: string } & T => {
     if (!result.ok) {
@@ -298,6 +309,11 @@ export function createRcApiRouter(deps: RcApiDeps) {
         .input(RcSessionLifecycleInputSchema)
         .output(RcSessionLifecycleOutputSchema)
         .handler(async ({ input }) => ({ session: input.session, ...changed(await deps.unarchive(input.session, input.force === true)) })),
+      rename: authed
+        .meta(openapi({ method: "POST", path: "/rest/rc/rename", summary: "Set the title claude.ai lists a session under", tags: [RC_API_TAG] }))
+        .input(RcRenameSessionInputSchema)
+        .output(RcRenameSessionOutputSchema)
+        .handler(async ({ input }) => ({ session: input.session, ...titled(await deps.rename(input.session, input.title)) })),
       getUsage: authed
         .meta(openapi({ method: "POST", path: "/rest/rc/get-usage", summary: "Ask a session for its usage snapshot", tags: [RC_API_TAG] }))
         .input(RcGetUsageInputSchema)

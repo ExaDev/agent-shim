@@ -59,6 +59,7 @@ function makeWorld(answer: readonly RcStreamEvent[] = [], injectResult?: RcEvent
     writeTeleportEvents: async () => await Promise.reject(new Error("unused")),
     readSession: async () => await Promise.reject(new Error("the status read is not under test")),
     postSessionLifecycle: async () => await Promise.reject(new Error("the lifecycle writes are not under test")),
+    putSessionTitle: async () => await Promise.reject(new Error("the title write is not under test")),
   });
   const deps: RcSelfHostCommandDeps = {
     fanout,
