@@ -1,3 +1,17 @@
+## [18.1.0](https://github.com/ExaDev/agent-shim/compare/v18.0.4...v18.1.0) (2026-12-15)
+
+### Features
+
+* **frontdoor:** set a Remote Control session's claude.ai title with frontdoor rc rename ([92b9a1f](https://github.com/ExaDev/agent-shim/commit/92b9a1f5688d903000245a2cef025e4865cdca1f))
+
+### Bug Fixes
+
+* **rust:** list frontdoor rc rename in the command table ([44cc3df](https://github.com/ExaDev/agent-shim/commit/44cc3dfcbc550a5f5a6ba45492b7c336788157cf))
+
+### Tests
+
+* **conformance:** record the help of frontdoor rc rename ([42c3266](https://github.com/ExaDev/agent-shim/commit/42c3266c25a84021bd35771b702c294108b39990))
+
 ## [18.0.4](https://github.com/ExaDev/agent-shim/compare/v18.0.3...v18.0.4) (2026-12-12)
 
 ### Code Refactoring
