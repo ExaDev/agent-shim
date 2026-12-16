@@ -4,80 +4,85 @@
   "type": "object",
   "properties": {
     "$schema": {
-      "type": "string"
+      "type": "string",
+      "description": "Optional editor schema pointer."
     },
     "schemaVersion": {
-      "type": "number",
-      "const": 1
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1,
+      "description": "Schema format version (always `1`)."
     },
     "global": {
       "type": "object",
-      "propertyNames": {
-        "type": "string",
-        "minLength": 1
-      },
       "additionalProperties": {
-        "type": "string",
-        "minLength": 1
-      }
+        "$ref": "#/$defs/NonEmptyText"
+      },
+      "propertyNames": {
+        "pattern": "^(?:.|[\n\r  ])+$"
+      },
+      "description": "Global model overrides applying unless narrowed by a more specific scope."
     },
     "providers": {
       "type": "object",
-      "propertyNames": {
-        "type": "string",
-        "minLength": 1
-      },
       "additionalProperties": {
-        "type": "object",
-        "propertyNames": {
-          "type": "string",
-          "minLength": 1
-        },
-        "additionalProperties": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
+        "$ref": "#/$defs/OverrideGroup"
+      },
+      "propertyNames": {
+        "pattern": "^(?:.|[\n\r  ])+$"
+      },
+      "description": "Per-provider overrides, keyed by provider name."
     },
     "identities": {
       "type": "object",
-      "propertyNames": {
-        "type": "string",
-        "minLength": 1
-      },
       "additionalProperties": {
-        "type": "object",
-        "propertyNames": {
-          "type": "string",
-          "minLength": 1
-        },
-        "additionalProperties": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
+        "$ref": "#/$defs/OverrideGroup"
+      },
+      "propertyNames": {
+        "pattern": "^(?:.|[\n\r  ])+$"
+      },
+      "description": "Per-identity overrides, keyed by identity name."
     },
     "sessions": {
       "type": "object",
-      "propertyNames": {
-        "type": "string",
-        "minLength": 1
-      },
       "additionalProperties": {
-        "type": "object",
-        "propertyNames": {
-          "type": "string",
-          "minLength": 1
-        },
-        "additionalProperties": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
+        "$ref": "#/$defs/OverrideGroup"
+      },
+      "propertyNames": {
+        "pattern": "^(?:.|[\n\r  ])+$"
+      },
+      "description": "Per-session overrides, keyed by client session ID."
     }
   },
   "required": [
     "schemaVersion"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "Persisted live routing overrides (`route-overrides.json`).",
+  "$defs": {
+    "NonEmptyText": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "description": "A text of at least one character, as a list member or a record value: a newtype variant is the one way a derive attaches a constraint to a type that is not a field."
+    },
+    "OverrideGroup": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/NonEmptyText"
+          },
+          "propertyNames": {
+            "pattern": "^(?:.|[\n\r  ])+$"
+          },
+          "description": "Non-empty model key mapped to a non-empty target model string."
+        }
+      ],
+      "description": "A per-scope table mapping requested model names to replacement model names."
+    }
+  }
 }

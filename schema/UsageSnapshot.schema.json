@@ -4,372 +4,29 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "type": "number",
-      "const": 1
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1,
+      "description": "Schema format version (`1`)."
     },
     "identity": {
-      "type": "string"
+      "type": "string",
+      "description": "Identity name this snapshot belongs to."
     },
     "updatedAt": {
-      "type": "string",
-      "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "$ref": "#/$defs/IsoUtcDateTime",
+      "description": "Timestamp of last update (UTC ISO-8601)."
     },
     "account": {
-      "type": "object",
-      "properties": {
-        "accountUuid": {
-          "type": "string"
-        },
-        "emailAddress": {
-          "type": "string"
-        },
-        "displayName": {
-          "type": "string"
-        },
-        "organizationUuid": {
-          "type": "string"
-        },
-        "organizationName": {
-          "type": "string"
-        },
-        "organizationType": {
-          "type": "string"
-        },
-        "organizationRole": {
-          "type": "string"
-        },
-        "workspaceRole": {
-          "type": "string"
-        },
-        "billingType": {
-          "type": "string"
-        },
-        "seatTier": {
-          "type": "string"
-        },
-        "organizationRateLimitTier": {
-          "type": "string"
-        },
-        "userRateLimitTier": {
-          "type": "string"
-        },
-        "hasExtraUsageEnabled": {
-          "type": "boolean"
-        },
-        "subscriptionCreatedAt": {
-          "type": "string"
-        },
-        "accountCreatedAt": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false
+      "$ref": "#/$defs/UsageAccountMetadata",
+      "description": "Cached account / tier metadata."
     },
     "providers": {
       "type": "object",
-      "propertyNames": {
-        "type": "string"
-      },
       "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "lastRequestAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "lastStatus": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "lastModel": {
-            "type": "string"
-          },
-          "rateLimit": {
-            "type": "object",
-            "properties": {
-              "observedAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              "headers": {
-                "type": "object",
-                "propertyNames": {
-                  "type": "string"
-                },
-                "additionalProperties": {
-                  "type": "string"
-                }
-              },
-              "unified": {
-                "type": "object",
-                "properties": {
-                  "status": {
-                    "type": "string"
-                  },
-                  "fiveHour": {
-                    "type": "object",
-                    "properties": {
-                      "utilization": {
-                        "type": "number",
-                        "minimum": 0
-                      },
-                      "resetsAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                      },
-                      "status": {
-                        "type": "string"
-                      },
-                      "graceUtilization": {
-                        "type": "number",
-                        "minimum": 0
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "sevenDay": {
-                    "type": "object",
-                    "properties": {
-                      "utilization": {
-                        "type": "number",
-                        "minimum": 0
-                      },
-                      "resetsAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                      },
-                      "status": {
-                        "type": "string"
-                      },
-                      "graceUtilization": {
-                        "type": "number",
-                        "minimum": 0
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "sevenDayOverageIncluded": {
-                    "type": "object",
-                    "properties": {
-                      "utilization": {
-                        "type": "number",
-                        "minimum": 0
-                      },
-                      "resetsAt": {
-                        "type": "string",
-                        "format": "date-time",
-                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                      },
-                      "status": {
-                        "type": "string"
-                      },
-                      "graceUtilization": {
-                        "type": "number",
-                        "minimum": 0
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "representativeClaim": {
-                    "type": "string"
-                  },
-                  "resetAt": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                  },
-                  "overageStatus": {
-                    "type": "string"
-                  },
-                  "overageUtilization": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "overageResetsAt": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                  },
-                  "overageDisabledReason": {
-                    "type": "string"
-                  },
-                  "overageInUse": {
-                    "type": "boolean"
-                  },
-                  "extraUsageSpend": {
-                    "type": "object",
-                    "properties": {
-                      "usedMinor": {
-                        "type": "number",
-                        "minimum": 0
-                      },
-                      "limitMinor": {
-                        "type": "number",
-                        "minimum": 0
-                      },
-                      "currency": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "usedMinor",
-                      "currency"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "fallbackAvailable": {
-                    "type": "boolean"
-                  }
-                },
-                "additionalProperties": false
-              },
-              "planWindowsUnavailableAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              }
-            },
-            "required": [
-              "observedAt",
-              "headers"
-            ],
-            "additionalProperties": false
-          },
-          "lastLimit": {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "rate-limited",
-                  "quota-exhausted"
-                ]
-              },
-              "retryAfterSeconds": {
-                "type": "number",
-                "minimum": 0
-              },
-              "resetAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              "window": {
-                "type": "string"
-              },
-              "evidence": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "observedAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              "status": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": [
-              "kind",
-              "evidence",
-              "observedAt",
-              "status"
-            ],
-            "additionalProperties": false
-          },
-          "quota": {
-            "type": "object",
-            "properties": {
-              "observedAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              "source": {
-                "type": "string"
-              },
-              "level": {
-                "type": "string"
-              },
-              "account": {
-                "type": "object",
-                "properties": {
-                  "email": {
-                    "type": "string"
-                  },
-                  "accountId": {
-                    "type": "string"
-                  }
-                },
-                "additionalProperties": false
-              },
-              "windows": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "measures": {
-                      "type": "string"
-                    },
-                    "periodMs": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "period": {
-                      "type": "string"
-                    },
-                    "utilization": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "resetsAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    },
-                    "limit": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "used": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "remaining": {
-                      "type": "number",
-                      "minimum": 0
-                    }
-                  },
-                  "required": [
-                    "measures",
-                    "utilization"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "required": [
-              "observedAt",
-              "source",
-              "windows"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/ProviderUsageState"
+      },
+      "description": "Per-provider latest telemetry state."
     }
   },
   "required": [
@@ -378,5 +35,412 @@
     "updatedAt",
     "providers"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "Per-identity folded usage snapshot stored on disk.",
+  "$defs": {
+    "IsoUtcDateTime": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:(?:[0-9][0-9][2468][048]|[0-9][0-9][13579][26]|[0-9][0-9]0[48]|[02468][048]00|[13579][26]00)-02-29|[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|(?:02)-(?:0[1-9]|1[0-9]|2[0-8])))T(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]+)?(?:Z))$",
+          "description": "Strict UTC ISO-8601 date-time string."
+        }
+      ],
+      "description": "A UTC ISO-8601 timestamp with leap-year validation and `Z` suffix."
+    },
+    "UsageLimitKind": {
+      "enum": [
+        "rate-limited",
+        "quota-exhausted"
+      ],
+      "description": "Rate-limit / quota-exhaustion classification."
+    },
+    "UsageAccountMetadata": {
+      "type": "object",
+      "properties": {
+        "accountUuid": {
+          "type": "string",
+          "description": "Account UUID."
+        },
+        "emailAddress": {
+          "type": "string",
+          "description": "Primary email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name."
+        },
+        "organizationUuid": {
+          "type": "string",
+          "description": "Organization UUID."
+        },
+        "organizationName": {
+          "type": "string",
+          "description": "Organization name."
+        },
+        "organizationType": {
+          "type": "string",
+          "description": "Organization type string."
+        },
+        "organizationRole": {
+          "type": "string",
+          "description": "Role within organization."
+        },
+        "workspaceRole": {
+          "type": "string",
+          "description": "Role within workspace."
+        },
+        "billingType": {
+          "type": "string",
+          "description": "Account billing type."
+        },
+        "seatTier": {
+          "type": "string",
+          "description": "Seat tier name."
+        },
+        "organizationRateLimitTier": {
+          "type": "string",
+          "description": "Organization rate limit tier string (used to infer subscription plan capacity)."
+        },
+        "userRateLimitTier": {
+          "type": "string",
+          "description": "Per-user rate limit tier string."
+        },
+        "hasExtraUsageEnabled": {
+          "type": "boolean",
+          "description": "Whether extra/overage usage is enabled."
+        },
+        "subscriptionCreatedAt": {
+          "type": "string",
+          "description": "Subscription creation time."
+        },
+        "accountCreatedAt": {
+          "type": "string",
+          "description": "Account creation time."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Cached OAuth/account metadata persisted inside an identity's [`UsageSnapshot`]."
+    },
+    "ProviderUsageState": {
+      "type": "object",
+      "properties": {
+        "lastRequestAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Timestamp of the last completed request (UTC ISO-8601)."
+        },
+        "lastStatus": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Last HTTP status returned."
+        },
+        "lastModel": {
+          "type": "string",
+          "description": "Model served on the last request."
+        },
+        "rateLimit": {
+          "$ref": "#/$defs/UsageRateLimitState",
+          "description": "Latest rate-limit headers / unified observation."
+        },
+        "lastLimit": {
+          "$ref": "#/$defs/UsageObservedLimit",
+          "description": "Latest rejection/exhaustion limit observation."
+        },
+        "quota": {
+          "$ref": "#/$defs/UsageQuotaState",
+          "description": "Latest queried quota probe snapshot."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Folded telemetry state for a single provider within an identity's snapshot."
+    },
+    "UsageRateLimitState": {
+      "type": "object",
+      "properties": {
+        "observedAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "When these headers/probe metrics were observed (UTC ISO-8601)."
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Filtered rate-limit HTTP headers."
+        },
+        "unified": {
+          "$ref": "#/$defs/UnifiedRateLimitState",
+          "description": "Parsed Anthropic unified rate-limit summary."
+        },
+        "planWindowsUnavailableAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Timestamp when Anthropic stopped reporting plan windows for this identity."
+        }
+      },
+      "required": [
+        "observedAt",
+        "headers"
+      ],
+      "additionalProperties": false,
+      "description": "Rate-limit observation stored per provider in [`UsageSnapshot`]."
+    },
+    "UnifiedRateLimitState": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Overall unified limit status."
+        },
+        "fiveHour": {
+          "$ref": "#/$defs/UnifiedRateLimitWindow",
+          "description": "Five-hour window snapshot."
+        },
+        "sevenDay": {
+          "$ref": "#/$defs/UnifiedRateLimitWindow",
+          "description": "Seven-day window snapshot."
+        },
+        "sevenDayOverageIncluded": {
+          "$ref": "#/$defs/UnifiedRateLimitWindow",
+          "description": "Seven-day overage-included window snapshot."
+        },
+        "representativeClaim": {
+          "type": "string",
+          "description": "Claim identifying which window is representative."
+        },
+        "resetAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Earliest reset time (UTC ISO-8601)."
+        },
+        "overageStatus": {
+          "type": "string",
+          "description": "Overage limit status."
+        },
+        "overageUtilization": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Overage utilization ratio."
+        },
+        "overageResetsAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Overage reset time (UTC ISO-8601)."
+        },
+        "overageDisabledReason": {
+          "type": "string",
+          "description": "Reason overage is disabled, if applicable."
+        },
+        "overageInUse": {
+          "type": "boolean",
+          "description": "Whether overage credits are currently being drawn."
+        },
+        "extraUsageSpend": {
+          "$ref": "#/$defs/ExtraUsageSpend",
+          "description": "Extra usage spend totals."
+        },
+        "fallbackAvailable": {
+          "type": "boolean",
+          "description": "Whether fallback allowance is available."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Normalized Anthropic `anthropic-ratelimit-unified-*` snapshot."
+    },
+    "UnifiedRateLimitWindow": {
+      "type": "object",
+      "properties": {
+        "utilization": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Normalized utilization ratio (`>= 0`)."
+        },
+        "resetsAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Window reset timestamp (UTC ISO-8601)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Window status (`allowed`, `allowed_warning`, `rejected`, etc.)."
+        },
+        "graceUtilization": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Effective utilization including any grace allowance."
+        }
+      },
+      "additionalProperties": false,
+      "description": "One Anthropic unified rate-limit window snapshot."
+    },
+    "ExtraUsageSpend": {
+      "type": "object",
+      "properties": {
+        "usedMinor": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Spend in minor currency units (e.g. cents)."
+        },
+        "limitMinor": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Monthly spend cap in minor currency units."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency code (`\"USD\"`, etc.)."
+        }
+      },
+      "required": [
+        "usedMinor",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "Extra-usage spend metrics reported by Anthropic."
+    },
+    "UsageObservedLimit": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/UsageLimitKind",
+          "description": "Limit kind (`rate-limited` vs `quota-exhausted`)."
+        },
+        "retryAfterSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Parsed `retry-after` seconds."
+        },
+        "resetAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Parsed reset timestamp (UTC ISO-8601)."
+        },
+        "window": {
+          "type": "string",
+          "description": "Limiting window name, if known."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Evidence strings behind classification."
+        },
+        "observedAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "When this limit was observed (UTC ISO-8601)."
+        },
+        "status": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "HTTP status code that triggered the limit."
+        }
+      },
+      "required": [
+        "kind",
+        "evidence",
+        "observedAt",
+        "status"
+      ],
+      "additionalProperties": false,
+      "description": "Latest limit-rejection event folded into a provider state."
+    },
+    "UsageQuotaState": {
+      "type": "object",
+      "properties": {
+        "observedAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "When the quota probe completed (UTC ISO-8601)."
+        },
+        "source": {
+          "type": "string",
+          "description": "Quota source identifier (`codex-quota`, `antigravity-quota`, etc.)."
+        },
+        "level": {
+          "type": "string",
+          "description": "Plan/tier level string reported by the quota source."
+        },
+        "account": {
+          "$ref": "#/$defs/UsageQuotaAccount",
+          "description": "Account identifiers reported by the probe."
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UsageQuotaWindow"
+          },
+          "description": "Measured quota windows."
+        }
+      },
+      "required": [
+        "observedAt",
+        "source",
+        "windows"
+      ],
+      "additionalProperties": false,
+      "description": "Provider quota probe result persisted inside [`UsageSnapshot`]."
+    },
+    "UsageQuotaAccount": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Account email."
+        },
+        "accountId": {
+          "type": "string",
+          "description": "Account identifier."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Account info attached to a third-party/provider quota probe."
+    },
+    "UsageQuotaWindow": {
+      "type": "object",
+      "properties": {
+        "measures": {
+          "type": "string",
+          "description": "What dimension is measured (e.g. `\"requests\"`, `\"tokens\"`, `\"spend\"`)."
+        },
+        "periodMs": {
+          "type": "integer",
+          "minimum": 0,
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Window period duration in milliseconds (`> 0`)."
+        },
+        "period": {
+          "type": "string",
+          "description": "Window period label."
+        },
+        "utilization": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Normalized utilization (`0..`)."
+        },
+        "resetsAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Window reset timestamp (UTC ISO-8601)."
+        },
+        "limit": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Numeric cap for the window, if known."
+        },
+        "used": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Amount consumed in the window."
+        },
+        "remaining": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Remaining amount in the window."
+        }
+      },
+      "required": [
+        "measures",
+        "utilization"
+      ],
+      "additionalProperties": false,
+      "description": "Single normalized quota window inside a provider quota probe response."
+    }
+  }
 }

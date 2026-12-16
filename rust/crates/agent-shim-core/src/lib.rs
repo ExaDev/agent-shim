@@ -58,6 +58,7 @@ pub mod reader;
 pub mod record;
 pub mod render;
 pub mod resolve;
+pub mod runtime_shapes;
 pub mod sanitise;
 pub mod selection;
 pub mod selection_wire;
