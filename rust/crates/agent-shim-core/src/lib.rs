@@ -27,6 +27,7 @@ pub mod credentials;
 pub mod daily_ledger;
 pub mod directory_rules;
 pub mod doctor;
+pub mod door_api_shapes;
 pub mod elapsed_window;
 pub mod elements;
 pub mod enrich;
