@@ -1,0 +1,24 @@
+[package]
+name = "agent-shim-net"
+description = "Async networking, RFC 5280 X.509 CA/leaf minting, RFC 1035 DNS bypass, source-port rotation, TLS MITM/SNI/CONNECT proxy, HTTP/UDS clients, and probes."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+agent-shim-core = { path = "../agent-shim-core" }
+ring = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pki-types = "1"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal", "process"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "1"
+
+[target.'cfg(unix)'.dependencies]
+agent-shim-os = { path = "../agent-shim-os" }
+
+[lints]
+workspace = true
