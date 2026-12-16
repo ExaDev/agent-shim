@@ -2486,6 +2486,12 @@ pub async fn run_claude(
         refresh_launch_pool_usage(paths, argv, &env, &home, &cwd, log_warn).await;
     }
 
+    let default_update_hook = crate::update::launch_hook::real_update_check_hook(
+        paths.clone(),
+        env!("AGENT_SHIM_VERSION").to_owned(),
+    );
+    let effective_update_hook = options.update_hook.as_ref().unwrap_or(&default_update_hook);
+
     if let Some(pool_name) = launch_decision.pool.as_deref() {
         if let Some(sup_hook) = options.supervise_hook.as_ref() {
             if let Some(code) = sup_hook(pool_name, &pools, &parsed_native.rest) {
@@ -2510,7 +2516,7 @@ pub async fn run_claude(
                     &pools,
                     allow_missing_config_profile,
                     &update_mode,
-                    options.update_hook.as_ref(),
+                    Some(effective_update_hook),
                 );
                 if let Some(code) = crate::supervise::launch::run_supervised(
                     &crate::supervise::launch::RunSupervisedParams {
@@ -2576,7 +2582,7 @@ pub async fn run_claude(
         probe_reachability: true,
         allow_missing_config_profile,
         update_mode: Some(&update_mode),
-        update_hook: options.update_hook.as_ref(),
+        update_hook: Some(effective_update_hook),
         supervised: None,
         hold: Some(hold_port),
         has_stored_login: Some(&|fid| {
