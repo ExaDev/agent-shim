@@ -2430,23 +2430,55 @@ fn header_map_to_btree(headers: &HeaderMap) -> BTreeMap<String, String> {
     out
 }
 
+/// Optional callback invoked once an observed Remote Control exchange finishes settling.
+pub type OnExchangeSettledFn = Arc<dyn Fn() + Send + Sync>;
+
 /// Wraps an inner [`FrontDoorRoute`] to tap Remote Control exchanges into [`RcSessionTracker`]
 /// without delaying or failing the proxied HTTP stream (`observingRoutedRoute`).
 pub struct ObservingRoutedRoute {
     inner: Arc<dyn FrontDoorRoute>,
     tracker: Arc<RcSessionTracker>,
+    on_exchange_settled: Option<OnExchangeSettledFn>,
+    force_no_headroom: bool,
 }
 
 impl ObservingRoutedRoute {
     #[must_use]
     pub fn new(inner: Arc<dyn FrontDoorRoute>, tracker: Arc<RcSessionTracker>) -> Self {
-        Self { inner, tracker }
+        Self::with_options(inner, tracker, None, false)
+    }
+
+    #[must_use]
+    pub fn with_options(
+        inner: Arc<dyn FrontDoorRoute>,
+        tracker: Arc<RcSessionTracker>,
+        on_exchange_settled: Option<OnExchangeSettledFn>,
+        force_no_headroom: bool,
+    ) -> Self {
+        Self {
+            inner,
+            tracker,
+            on_exchange_settled,
+            force_no_headroom,
+        }
     }
 }
 
 struct ObservingRoutedResponse {
     inner: Arc<dyn RoutedResponse>,
     observer: Arc<dyn RcExchangeObserver>,
+    on_exchange_settled: Option<OnExchangeSettledFn>,
+    settled: std::sync::atomic::AtomicBool,
+}
+
+impl ObservingRoutedResponse {
+    fn mark_settled(&self) {
+        if !self.settled.swap(true, std::sync::atomic::Ordering::SeqCst)
+            && let Some(ref cb) = self.on_exchange_settled
+        {
+            cb();
+        }
+    }
 }
 
 impl RoutedResponse for ObservingRoutedResponse {
@@ -2470,15 +2502,21 @@ impl RoutedResponse for ObservingRoutedResponse {
 
     fn end(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
         let obs = Arc::clone(&self.observer);
+        let settled_cb = self.on_exchange_settled.clone();
+        let already = self.settled.swap(true, std::sync::atomic::Ordering::SeqCst);
         let inner = Arc::clone(&self.inner);
         Box::pin(async move {
             obs.on_end();
+            if !already && let Some(ref cb) = settled_cb {
+                cb();
+            }
             inner.end().await;
         })
     }
 
     fn destroy(&self) {
         self.observer.on_end();
+        self.mark_settled();
         self.inner.destroy();
     }
 
@@ -2493,7 +2531,7 @@ impl FrontDoorRoute for ObservingRoutedRoute {
     }
 
     fn headroom_eligible(&self) -> bool {
-        self.inner.headroom_eligible()
+        !self.force_no_headroom && self.inner.headroom_eligible()
     }
 
     fn headroom_upstream(&self) -> Option<&str> {
@@ -2546,11 +2584,52 @@ impl FrontDoorRoute for ObservingRoutedRoute {
             let wrapped_resp: Arc<dyn RoutedResponse> = Arc::new(ObservingRoutedResponse {
                 inner: response,
                 observer: obs,
+                on_exchange_settled: self.on_exchange_settled.clone(),
+                settled: std::sync::atomic::AtomicBool::new(false),
             });
             return self.inner.serve(request, wrapped_resp);
         }
         self.inner.serve(request, response)
     }
+}
+
+/// Wraps a [`ResolveRouteFn`] so every resolved route observes Remote Control exchanges through
+/// `tracker`, disables the headroom hop on `/v1/code/sessions*` routes, and notifies `hub` to
+/// reconcile stream attachments once each observed exchange settles (`rcObservingResolver`).
+#[must_use]
+pub fn rc_observing_resolver(
+    resolve: crate::pipeline::ResolveRouteFn,
+    tracker: Arc<RcSessionTracker>,
+    hub: Option<Arc<crate::rc_stream::RcStreamHub>>,
+) -> crate::pipeline::ResolveRouteFn {
+    Arc::new(move |request| {
+        let resolve = Arc::clone(&resolve);
+        let tracker = Arc::clone(&tracker);
+        let hub = hub.clone();
+        let req_url = request.url.clone();
+        Box::pin(async move {
+            match resolve(request).await {
+                crate::pipeline::RouteResolution::Ok(mut resolved) => {
+                    let on_settled: Option<OnExchangeSettledFn> = hub.map(|h| {
+                        Arc::new(move || {
+                            h.reconcile();
+                        }) as OnExchangeSettledFn
+                    });
+                    let force_no_headroom = is_rc_session_exchange(&req_url);
+                    let wrapped: Arc<dyn FrontDoorRoute> =
+                        Arc::new(ObservingRoutedRoute::with_options(
+                            Arc::clone(&resolved.route),
+                            tracker,
+                            on_settled,
+                            force_no_headroom,
+                        ));
+                    resolved.route = wrapped;
+                    crate::pipeline::RouteResolution::Ok(resolved)
+                }
+                err @ crate::pipeline::RouteResolution::Err { .. } => err,
+            }
+        })
+    })
 }
 
 /// Best-effort mirror helper relaying controller client events onto one observed target session

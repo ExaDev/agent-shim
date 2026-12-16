@@ -929,7 +929,7 @@ pub async fn fetch_catalogue(
     target: agent_shim_core::credentials::CredentialTarget,
     token: &str,
     fetch: &dyn CatalogueFetch,
-    now_ms: &dyn Fn() -> f64,
+    now_ms: &(dyn Fn() -> f64 + Sync),
 ) -> Result<CatalogueCache, CatalogueFetchError> {
     let hdr_pairs = catalogue_headers(target, token);
     let headers: BTreeMap<String, String> = hdr_pairs.into_iter().collect();

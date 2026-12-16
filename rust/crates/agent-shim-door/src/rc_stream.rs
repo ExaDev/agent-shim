@@ -2,7 +2,7 @@
 //! upstream worker client (`RcUpstreamPorts`, `RcUpstreamWorker`) matching
 //! `src/frontdoor/{rcStream,rcUpstreamPorts,rcUpstreamWorker}.ts`.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -629,6 +629,52 @@ impl RcStreamHub {
             && let Some(ctrl) = inner.tasks.get(session_id)
         {
             ctrl.wake_notify.notify_one();
+        }
+    }
+
+    /// Synchronizes active attachments with [`RcSessionTracker::list`], detaching sessions no
+    /// longer tracked and attaching tracked sessions that now hold a client `authorization` bearer.
+    pub fn reconcile(self: &Arc<Self>) {
+        let tracked = self.cfg.tracker.list();
+        let live: HashSet<String> = tracked
+            .iter()
+            .filter_map(|s| s.get("id").and_then(Value::as_str).map(str::to_owned))
+            .collect();
+        let stale: Vec<String> = {
+            let Ok(inner) = self.inner.lock() else {
+                return;
+            };
+            if inner.closed {
+                return;
+            }
+            inner
+                .tasks
+                .keys()
+                .filter(|id| !live.contains(id.as_str()))
+                .cloned()
+                .collect()
+        };
+        for id in stale {
+            self.detach(&id);
+        }
+        for id in live {
+            let has_task = self
+                .inner
+                .lock()
+                .ok()
+                .is_some_and(|g| g.closed || g.tasks.contains_key(&id));
+            if has_task {
+                continue;
+            }
+            if self
+                .cfg
+                .tracker
+                .credential_of(&id)
+                .and_then(|c| c.authorization)
+                .is_some()
+            {
+                self.attach(&id);
+            }
         }
     }
 
