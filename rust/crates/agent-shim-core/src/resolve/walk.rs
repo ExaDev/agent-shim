@@ -50,6 +50,7 @@ pub struct DirectoryLevel {
 }
 
 /// One-off overrides from the command line or environment, composed last so they beat everything.
+#[derive(Clone, Debug)]
 pub struct CliOverride {
     pub categories: Option<Value>,
     pub entries: Option<Value>,

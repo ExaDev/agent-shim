@@ -417,7 +417,7 @@ pub fn describe_credential(credential: &CredentialBlock) -> String {
     format_credential_summary(&summarise_credential(credential))
 }
 
-fn decode_standard_base64(input: &str) -> Option<Vec<u8>> {
+pub(crate) fn decode_standard_base64(input: &str) -> Option<Vec<u8>> {
     fn sextet(b: u8) -> Option<u8> {
         match b {
             b'A'..=b'Z' => Some(b - b'A'),
