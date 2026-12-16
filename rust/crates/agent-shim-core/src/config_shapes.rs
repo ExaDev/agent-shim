@@ -1329,6 +1329,20 @@ static IDENTITY_CREDENTIAL: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(||
     )
 });
 
+static CREDENTIAL_SOURCE: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<CredentialSource>(),
+        CredentialSource::definition(),
+    )
+});
+
+static IDENTITY_LABEL: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
+    (
+        Definitions::of::<IdentityLabel>(),
+        IdentityLabel::definition(),
+    )
+});
+
 static PROVIDER_CREDENTIAL: LazyLock<(Definitions, ShapeDef)> = LazyLock::new(|| {
     (
         Definitions::of::<ProviderCredential>(),
@@ -1383,6 +1397,21 @@ pub fn models_config_result(value: &Value) -> Parsed {
 /// The issues found in the value.
 pub fn identity_credential_result(value: &Value) -> Parsed {
     read_as(&IDENTITY_CREDENTIAL, value)
+}
+
+/// One source entry of a credential block.
+///
+/// # Errors
+///
+/// The issues found in the value.
+pub fn credential_source_result(value: &Value) -> Parsed {
+    read_as(&CREDENTIAL_SOURCE, value)
+}
+
+/// Whether `text` satisfies `IdentityLabel`'s single-line non-whitespace-bounded rule.
+#[must_use]
+pub fn is_valid_identity_label(text: &str) -> bool {
+    read_as(&IDENTITY_LABEL, &Value::String(text.to_owned())).is_ok()
 }
 
 /// A `when` condition, in either of its forms.

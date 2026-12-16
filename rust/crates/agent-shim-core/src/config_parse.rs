@@ -405,6 +405,21 @@ pub fn parse_provider(value: &Value, parse_url: UrlParser<'_>) -> Parsed {
     crate::config_shapes::provider_result(value, parse_url)
 }
 
+/// Validates a single credential source object against `CredentialSourceSchema`.
+///
+/// # Errors
+///
+/// Returns schema validation issues when `value` is not a valid credential source.
+pub fn parse_credential_source(value: &Value) -> Parsed {
+    crate::config_shapes::credential_source_result(value)
+}
+
+/// Whether `text` satisfies `IdentityLabel`'s single-line non-whitespace-bounded rule.
+#[must_use]
+pub fn is_valid_identity_label(text: &str) -> bool {
+    crate::config_shapes::is_valid_identity_label(text)
+}
+
 /// A parse as a consumer of the schemas reads it: `{ok: true, data}`, or `{ok: false, issues}` with every issue found, in the order the validator found them, each its path as a list of keys, its message and its kind (`unexpectedProperty` for a key a closed object declares no field for, `other` for the rest).
 #[must_use]
 pub fn parse_issues_json(parsed: Parsed) -> Value {
