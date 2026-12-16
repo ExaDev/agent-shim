@@ -380,6 +380,14 @@ pub struct LaunchResolution {
     pub environment: Vec<String>,
 }
 
+/// Optional lifecycle callbacks wired into [`LaunchPlan::from_parts`].
+#[derive(Default)]
+pub struct LaunchPlanCallbacks {
+    pub hold: Option<Box<dyn FnOnce() -> HoldOutcome + Send>>,
+    pub mark_started: Option<Box<dyn FnOnce() + Send>>,
+    pub releases: Vec<ReleaseFn>,
+}
+
 /// Fully prepared launch plan ready to hold, spawn, and cleanly release (`src/launcher.ts::LaunchPlan`).
 pub struct LaunchPlan {
     pub bin: String,
@@ -405,6 +413,29 @@ impl std::fmt::Debug for LaunchPlan {
 }
 
 impl LaunchPlan {
+    /// Constructs a [`LaunchPlan`] from resolved fields and lifecycle callbacks.
+    #[must_use]
+    pub fn from_parts(
+        bin: String,
+        args: Vec<String>,
+        env: BTreeMap<String, String>,
+        session_id: String,
+        decision: LaunchDecision,
+        callbacks: LaunchPlanCallbacks,
+    ) -> Self {
+        Self {
+            bin,
+            args,
+            env,
+            session_id,
+            decision,
+            hold_fn: Mutex::new(callbacks.hold),
+            mark_started_fn: Mutex::new(callbacks.mark_started),
+            releases: Mutex::new(callbacks.releases),
+            released: AtomicBool::new(false),
+        }
+    }
+
     /// Executes any configured `--delay` or `--pause` pre-launch hold (`LaunchHold`).
     #[must_use]
     pub fn hold(self) -> (Self, HoldOutcome) {
@@ -2303,13 +2334,16 @@ pub async fn run_claude(
     };
 
     #[cfg(unix)]
-    let stdin_tty = agent_shim_os::tty::isatty_stdin();
+    let (stdin_tty, stdout_tty) = (
+        agent_shim_os::tty::isatty_stdin(),
+        agent_shim_os::tty::isatty_stdout(),
+    );
     #[cfg(windows)]
-    let stdin_tty = agent_shim_win::console::is_console_stdin();
-    #[cfg(unix)]
-    let interactive = stdin_tty && agent_shim_os::tty::isatty_stdout();
-    #[cfg(windows)]
-    let interactive = stdin_tty && agent_shim_win::console::is_console_stdout();
+    let (stdin_tty, stdout_tty) = (
+        agent_shim_win::console::is_console_stdin(),
+        agent_shim_win::console::is_console_stdout(),
+    );
+    let interactive = stdin_tty && stdout_tty;
 
     let prompts = TtyPrompts;
     let initial_decision = decide_identity(&DecideIdentityParams {
@@ -2452,12 +2486,56 @@ pub async fn run_claude(
         refresh_launch_pool_usage(paths, argv, &env, &home, &cwd, log_warn).await;
     }
 
-    if let (Some(pool_name), Some(sup_hook)) = (
-        launch_decision.pool.as_deref(),
-        options.supervise_hook.as_ref(),
-    ) && let Some(code) = sup_hook(pool_name, &pools, &parsed_native.rest)
-    {
-        return Ok(code);
+    if let Some(pool_name) = launch_decision.pool.as_deref() {
+        if let Some(sup_hook) = options.supervise_hook.as_ref() {
+            if let Some(code) = sup_hook(pool_name, &pools, &parsed_native.rest) {
+                return Ok(code);
+            }
+        } else {
+            let policy = crate::supervise::launch::parse_supervise_pool_policy(
+                loaded.global_config.as_ref().and_then(|g| g.get("pools")),
+                pool_name,
+            );
+            if crate::supervise::launch::supervises_launch(policy.as_ref(), &parsed_native.rest) {
+                let extra_flags =
+                    split_extra_flags(env.get("CLAUDE_EXTRA_FLAGS").map(String::as_str));
+                let prepare_cb = build_supervise_prepare_fn(
+                    paths,
+                    &env,
+                    argv,
+                    &farm,
+                    &selections,
+                    picked_identity.as_deref(),
+                    global_default_profile.as_deref(),
+                    &pools,
+                    allow_missing_config_profile,
+                    &update_mode,
+                    options.update_hook.as_ref(),
+                );
+                if let Some(code) = crate::supervise::launch::run_supervised(
+                    &crate::supervise::launch::RunSupervisedParams {
+                        paths,
+                        pool: pool_name,
+                        pools: &pools,
+                        policy,
+                        claude_home: &farm.claude_home,
+                        home: &home,
+                        cwd: &cwd,
+                        env: &env,
+                        passthrough: &parsed_native.rest,
+                        extra_flags: &extra_flags,
+                        prepare: prepare_cb,
+                        log: &log,
+                        stdin_tty,
+                        stdout_tty,
+                    },
+                )
+                .await?
+                {
+                    return Ok(code);
+                }
+            }
+        }
     }
 
     let lock_tok = next_token();
@@ -2471,6 +2549,11 @@ pub async fn run_claude(
         resolve_real_claude_binary(paths, &env, None, pinned)
             .map_err(|e| LaunchError::refused(e.to_string()))
     };
+    let default_control_plugin = crate::supervise::control::real_stage_control_plugin_hook(paths);
+    let stage_control_plugin = options
+        .stage_control_plugin
+        .as_ref()
+        .unwrap_or(&default_control_plugin);
     let plan = prepare_launch(&PrepareLaunchParams {
         paths,
         fs: &fs,
@@ -2505,11 +2588,123 @@ pub async fn run_claude(
             let config_dir = join_path(&paths.identities_dir, fid);
             stored_login_usable(&run, claude_bin, &config_dir, &env)
         }),
-        stage_control_plugin: options.stage_control_plugin.as_ref(),
+        stage_control_plugin: Some(stage_control_plugin),
         provider_targets: None,
         session_id_override: None,
     })?;
     run_launch_plan(plan, &RealSpawnChildPort)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_supervise_prepare_fn(
+    paths: &LayoutPaths,
+    env: &BTreeMap<String, String>,
+    argv: &[String],
+    farm: &FarmRuntime<'_>,
+    selections: &agent_shim_core::launcher_core::identity::DirectorySelections,
+    picked_identity: Option<&str>,
+    global_default_profile: Option<&str>,
+    pools: &BTreeMap<String, PoolDefinition>,
+    allow_missing_config_profile: bool,
+    update_mode: &str,
+    update_hook: Option<&UpdateCheckHook>,
+) -> crate::supervise::launch::SupervisePrepareFn {
+    let paths_sup = paths.clone();
+    let env_sup = env.clone();
+    let argv_sup = argv.to_vec();
+    let claude_home_sup = farm.claude_home.clone();
+    let home_sup = farm.home.clone();
+    let cwd_sup = farm.cwd.clone();
+    let branch_sup = farm.branch.clone();
+    let branch_det_sup = farm.branch_detached;
+    let class_defaults_sup = farm.classification_defaults.clone();
+    let class_overlay_sup = farm.classification_overlay.clone();
+    let dir_id_sup = selections.identity.clone();
+    let dir_prof_sup = selections.config_profile.clone();
+    let picked_sup = picked_identity.map(str::to_owned);
+    let global_prof_sup = global_default_profile.map(str::to_owned);
+    let pools_sup = pools.clone();
+    let update_mode_sup = update_mode.to_owned();
+    let update_hook_sup = update_hook.cloned();
+
+    Arc::new(move |supervised: &SupervisedLaunch| {
+        let fs = RealConfigFs;
+        let farm_fs = RealFarmFs::new();
+        let run = RealRunPort;
+        let log = StdioLogPort::detect();
+        let farm_sup = FarmRuntime {
+            fs: &farm_fs,
+            claude_home: claude_home_sup.clone(),
+            home: home_sup.clone(),
+            cwd: cwd_sup.clone(),
+            branch: branch_sup.clone(),
+            branch_detached: branch_det_sup,
+            classification_defaults: class_defaults_sup.clone(),
+            classification_overlay: class_overlay_sup.clone(),
+            now_ms: &now_epoch_ms,
+            unique_suffix: next_token(),
+            pid: std::process::id(),
+            is_running: &real_is_process_running,
+            sleep_u64: &sleep_sync_u64,
+            sleep_f64: &sleep_sync,
+            stale_after_ms: None,
+            retry_delay_ms: None,
+            max_attempts: None,
+        };
+        let lock_tok = next_token();
+        let names_lock = real_identity_names_lock_ports(&farm_fs, &lock_tok);
+        let creds = RealCredentialPort::with_cache(paths_sup.clone(), &home_sup);
+        let fd_port = RealFrontDoorLaunchPort;
+        let hr_port = RealHeadroomLaunchPort;
+        let hold_port: Arc<dyn HoldPort + Send + Sync> = Arc::new(RealHoldPort);
+        let is_alive = real_is_process_running;
+        let resolve_bin = |pinned: Option<&str>| {
+            resolve_real_claude_binary(&paths_sup, &env_sup, None, pinned)
+                .map_err(|e| LaunchError::refused(e.to_string()))
+        };
+        prepare_launch(&PrepareLaunchParams {
+            paths: &paths_sup,
+            fs: &fs,
+            env: &env_sup,
+            argv: &argv_sup,
+            is_pid_alive: &is_alive,
+            log: &log,
+            resolve_claude_binary: &resolve_bin,
+            picked_identity: picked_sup.as_deref(),
+            directory_pinned_identity: dir_id_sup.as_deref(),
+            directory_rule_config_profile: dir_prof_sup.as_deref(),
+            cli_flag_config_profile: None,
+            global_default_config_profile: global_prof_sup.as_deref(),
+            pools: (!pools_sup.is_empty()).then_some(&pools_sup),
+            farm: Some(&farm_sup),
+            names_lock: Some(&names_lock),
+            frontdoor: Some(&fd_port),
+            headroom: Some(&hr_port),
+            credentials: Some(&creds),
+            probe_reachability: true,
+            allow_missing_config_profile,
+            update_mode: Some(&update_mode_sup),
+            update_hook: if supervised.member.is_none() {
+                update_hook_sup.as_ref()
+            } else {
+                None
+            },
+            supervised: Some(supervised),
+            hold: Some(hold_port),
+            has_stored_login: Some(&|fid| {
+                let farm_root = join_path(&paths_sup.identities_dir, fid);
+                identity_sign_in(&farm_fs, &run, &farm_root, false, None).state
+                    != agent_shim_core::check_report::SignInState::SignedOut
+            }),
+            has_usable_login: Some(&|fid, claude_bin| {
+                let config_dir = join_path(&paths_sup.identities_dir, fid);
+                stored_login_usable(&run, claude_bin, &config_dir, &env_sup)
+            }),
+            stage_control_plugin: None,
+            provider_targets: None,
+            session_id_override: None,
+        })
+    })
 }
 
 /// Ensures `KeychainLoginCheck` trait object isn't flagged dead if unused in non-interactive builds.

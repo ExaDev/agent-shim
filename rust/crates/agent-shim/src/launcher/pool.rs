@@ -294,12 +294,12 @@ pub fn resolve_pool_launch(
 
 /// Refreshes Anthropic rate-limit windows for stale subscription members across `pool_names`
 /// (`src/launcher/poolRefresh.ts::refreshStalePoolMembers`).
-pub async fn refresh_stale_pool_members(
+pub fn refresh_stale_pool_members<'a>(
     pool_names: &[String],
     pools: &Map<String, Value>,
     load_members: &dyn Fn(&[String]) -> Vec<PoolMember>,
-    refresher: &AnthropicUsageRefresher,
-) {
+    refresher: &'a AnthropicUsageRefresher,
+) -> impl std::future::Future<Output = ()> + Send + 'a {
     let mut unique = Vec::new();
     let mut seen = BTreeSet::new();
     for pool_name in pool_names {
@@ -309,14 +309,19 @@ pub async fn refresh_stale_pool_members(
             }
         }
     }
-    if unique.is_empty() {
-        return;
+    let members: Vec<PoolMember> = if unique.is_empty() {
+        Vec::new()
+    } else {
+        load_members(&unique)
+            .into_iter()
+            .filter(|m| m.provider.is_none() && m.provider_error.is_none())
+            .collect()
+    };
+    async move {
+        if !members.is_empty() {
+            refresher.refresh_stale(&members).await;
+        }
     }
-    let members: Vec<PoolMember> = load_members(&unique)
-        .into_iter()
-        .filter(|m| m.provider.is_none() && m.provider_error.is_none())
-        .collect();
-    refresher.refresh_stale(&members).await;
 }
 
 /// Production [`AnthropicUsageRefresher`] driving headless `claude --print` `usage` probes
@@ -403,7 +408,7 @@ pub fn real_anthropic_usage_refresher(
 
 /// Refreshes stale subscription members of `pool_names` against this machine's usage store
 /// (`src/poolUsageRefresh.ts::refreshPools`).
-pub async fn refresh_pools(
+pub fn refresh_pools(
     paths: &LayoutPaths,
     cwd: &str,
     env: &BTreeMap<String, String>,
@@ -411,29 +416,45 @@ pub async fn refresh_pools(
     pool_names: &[String],
     provider_of: Option<&dyn Fn(&str) -> ProviderResolution>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
-) {
-    if pool_names.is_empty() {
-        return;
+) -> impl std::future::Future<Output = ()> + Send + 'static {
+    let maybe_work = if pool_names.is_empty() {
+        None
+    } else {
+        let fs = RealConfigFs;
+        let pools = read_pools(&fs, paths, &is_time_zone).unwrap_or_default();
+        let refresher = real_anthropic_usage_refresher(
+            paths.clone(),
+            cwd.to_owned(),
+            env.clone(),
+            home.to_owned(),
+            log,
+        );
+        let id_of = |name: &str| identity_id_of(&fs, paths, name).ok().flatten();
+        let mut unique = Vec::new();
+        let mut seen = BTreeSet::new();
+        for pool_name in pool_names {
+            for id in pool_identity_names(&pools, pool_name) {
+                if seen.insert(id.clone()) {
+                    unique.push(id);
+                }
+            }
+        }
+        if unique.is_empty() {
+            None
+        } else {
+            let members: Vec<PoolMember> =
+                load_pool_members(&fs, paths, &unique, now_epoch_ms(), &id_of, provider_of)
+                    .into_iter()
+                    .filter(|m| m.provider.is_none() && m.provider_error.is_none())
+                    .collect();
+            (!members.is_empty()).then_some((refresher, members))
+        }
+    };
+    async move {
+        if let Some((refresher, members)) = maybe_work {
+            refresher.refresh_stale(&members).await;
+        }
     }
-    let fs = RealConfigFs;
-    let pools = read_pools(&fs, paths, &is_time_zone).unwrap_or_default();
-    let refresher = real_anthropic_usage_refresher(
-        paths.clone(),
-        cwd.to_owned(),
-        env.clone(),
-        home.to_owned(),
-        log,
-    );
-    let id_of = |name: &str| identity_id_of(&fs, paths, name).ok().flatten();
-    refresh_stale_pool_members(
-        pool_names,
-        &pools,
-        &|identities| {
-            load_pool_members(&fs, paths, identities, now_epoch_ms(), &id_of, provider_of)
-        },
-        &refresher,
-    )
-    .await;
 }
 
 /// Pool name selected by a launch configuration (read-only), or `None` if an individual
