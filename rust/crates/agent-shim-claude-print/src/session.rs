@@ -76,10 +76,26 @@ impl ClaudePrintSession {
             .stderr(Stdio::piped())
             .kill_on_drop(true);
 
-        let mut child = cmd.spawn().map_err(|source| ClaudePrintError::Spawn {
-            bin: launch.bin.clone(),
-            source,
-        })?;
+        const MAX_SPAWN_ATTEMPTS: usize = 5;
+        let mut attempt = 0;
+        let mut child = loop {
+            attempt += 1;
+            match cmd.spawn() {
+                Ok(child) => break child,
+                Err(source)
+                    if source.kind() == std::io::ErrorKind::ExecutableFileBusy
+                        && attempt < MAX_SPAWN_ATTEMPTS =>
+                {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(source) => {
+                    return Err(ClaudePrintError::Spawn {
+                        bin: launch.bin.clone(),
+                        source,
+                    });
+                }
+            }
+        };
         let stdin = child.stdin.take();
         let stdout = child
             .stdout
