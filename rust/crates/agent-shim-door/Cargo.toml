@@ -9,6 +9,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+agent-shim-claude-print = { path = "../agent-shim-claude-print" }
 agent-shim-core = { path = "../agent-shim-core" }
 agent-shim-host = { path = "../agent-shim-host" }
 agent-shim-net = { path = "../agent-shim-net" }

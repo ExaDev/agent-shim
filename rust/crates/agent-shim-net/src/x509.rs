@@ -843,6 +843,105 @@ where
     Ok(ca)
 }
 
+/// Fills `len` cryptographically secure random bytes using `ring::rand::SystemRandom`.
+///
+/// # Errors
+///
+/// Returns [`NetError::X509`] if the platform RNG fails.
+pub fn random_bytes(len: usize) -> Result<Vec<u8>, NetError> {
+    let mut out = vec![0u8; len];
+    SystemRandom::new()
+        .fill(&mut out)
+        .map_err(|_| NetError::X509("random number generation failed".to_owned()))?;
+    Ok(out)
+}
+
+pub fn decode_base64url(input: &str) -> Result<Vec<u8>, NetError> {
+    fn sextet(b: u8) -> Option<u8> {
+        match b {
+            b'A'..=b'Z' => Some(b - b'A'),
+            b'a'..=b'z' => Some(b - b'a' + 26),
+            b'0'..=b'9' => Some(b - b'0' + 52),
+            b'-' | b'+' => Some(62),
+            b'_' | b'/' => Some(63),
+            _ => None,
+        }
+    }
+
+    let trimmed = input.trim_end_matches('=');
+    let rem = trimmed.len() % 4;
+    if rem == 1 {
+        return Err(NetError::InvalidInput(
+            "invalid base64url length".to_owned(),
+        ));
+    }
+    let mut out = Vec::with_capacity((trimmed.len() / 4) * 3 + 2);
+    let bytes = trimmed.as_bytes();
+    let mut i = 0;
+    while i + 4 <= bytes.len() {
+        let a = sextet(bytes[i])
+            .ok_or_else(|| NetError::InvalidInput("invalid base64url character".to_owned()))?;
+        let b = sextet(bytes[i + 1])
+            .ok_or_else(|| NetError::InvalidInput("invalid base64url character".to_owned()))?;
+        let c = sextet(bytes[i + 2])
+            .ok_or_else(|| NetError::InvalidInput("invalid base64url character".to_owned()))?;
+        let d = sextet(bytes[i + 3])
+            .ok_or_else(|| NetError::InvalidInput("invalid base64url character".to_owned()))?;
+        out.push((a << 2) | (b >> 4));
+        out.push((b << 4) | (c >> 2));
+        out.push((c << 6) | d);
+        i += 4;
+    }
+    match bytes.len() - i {
+        2 => {
+            let a = sextet(bytes[i])
+                .ok_or_else(|| NetError::InvalidInput("invalid base64url character".to_owned()))?;
+            let b = sextet(bytes[i + 1])
+                .ok_or_else(|| NetError::InvalidInput("invalid base64url character".to_owned()))?;
+            out.push((a << 2) | (b >> 4));
+        }
+        3 => {
+            let a = sextet(bytes[i])
+                .ok_or_else(|| NetError::InvalidInput("invalid base64url character".to_owned()))?;
+            let b = sextet(bytes[i + 1])
+                .ok_or_else(|| NetError::InvalidInput("invalid base64url character".to_owned()))?;
+            let c = sextet(bytes[i + 2])
+                .ok_or_else(|| NetError::InvalidInput("invalid base64url character".to_owned()))?;
+            out.push((a << 2) | (b >> 4));
+            out.push((b << 4) | (c >> 2));
+        }
+        _ => {}
+    }
+    Ok(out)
+}
+
+/// Verifies an RS256 (RSASSA-PKCS1-v1_5 + SHA-256) JWT signature against a raw JWK RSA public key
+/// (`n` and `e` in unpadded or padded base64url encoding).
+///
+/// # Errors
+///
+/// Returns [`NetError::InvalidInput`] if `n_b64url`, `e_b64url`, or `sig_b64url` is not valid
+/// base64url or yields an empty modulus/exponent.
+pub fn verify_rs256_jwk(
+    n_b64url: &str,
+    e_b64url: &str,
+    message: &[u8],
+    sig_b64url: &str,
+) -> Result<bool, NetError> {
+    let n = decode_base64url(n_b64url)?;
+    let e = decode_base64url(e_b64url)?;
+    let sig = decode_base64url(sig_b64url)?;
+    if n.is_empty() || e.is_empty() {
+        return Err(NetError::InvalidInput(
+            "JWK RSA modulus or exponent cannot be empty".to_owned(),
+        ));
+    }
+    let pk = ring::signature::RsaPublicKeyComponents { n: &n, e: &e };
+    Ok(pk
+        .verify(&ring::signature::RSA_PKCS1_2048_8192_SHA256, message, &sig)
+        .is_ok())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1030,5 +1129,89 @@ mod tests {
             & 0o777;
         assert_eq!(mode, 0o600);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn random_bytes_and_rs256_jwk_verification_work() {
+        fn encode_base64url(data: &[u8]) -> String {
+            const URL: &[u8; 64] =
+                b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+            let mut out = String::new();
+            for chunk in data.chunks(3) {
+                let b0 = chunk[0];
+                let b1 = *chunk.get(1).unwrap_or(&0);
+                let b2 = *chunk.get(2).unwrap_or(&0);
+                let triple = (u32::from(b0) << 16) | (u32::from(b1) << 8) | u32::from(b2);
+                out.push(char::from(URL[((triple >> 18) & 0x3f) as usize]));
+                out.push(char::from(URL[((triple >> 12) & 0x3f) as usize]));
+                if chunk.len() > 1 {
+                    out.push(char::from(URL[((triple >> 6) & 0x3f) as usize]));
+                }
+                if chunk.len() > 2 {
+                    out.push(char::from(URL[(triple & 0x3f) as usize]));
+                }
+            }
+            out
+        }
+
+        let rnd = random_bytes(32).unwrap();
+        assert_eq!(rnd.len(), 32);
+
+        // Synthetic test-only RSA-2048 private key matching tls.rs fixture.
+        const TEST_RSA_KEY_PEM: &str = "\
+-----BEGIN PRIVATE KEY-----
+MIIEvwIBADANBgkqhkiG9w0BAQEFAASCBKkwggSlAgEAAoIBAQC3M8eJMdhlUfHP
+Op7VOuiEXYQLkzWTvCSRCZan/urD6C9tycr9qnHP6yHmGakS8nHtRx0+i5kG9pcU
+L6gKa9FFLtziUal9N1zS5B3SdyWo6kRNtWaGYP7GXtJlvH2qvYY/wCeC6pzgqBtp
+de6O/VwCog5eR0SMPRJ3wsiyVy0lJDV3mh8xmij2lNPEgeuB7yV/uz8pgv8K/J+I
+6XRTCi3WLSzSfbifjVMIorlzN6VCVRWCaokSi25+rkppPLrENYDITbOM7tRfsaj9
+igm1nKFO3nJ0j4z/TT53lopQqp/2Xdz1qqykptkS2kS2m3kNnPZ5K+1dQcLX1n+J
+ko1bFOaVAgMBAAECggEAT6O9PolCGk2EkkLX8DbTBFOIxuVgGZBkzv39lZst4CsL
+jyz1Rs90+V8sVdRa2Oc3GmBbOKjDxbClnXtYD+utxebo06OPS+Uov261/huYbfUk
+6ykL4CfDKWXoDZzifjo0ZXs5UeJ+fvTlMbO4GEXQXT6og1h01ofoAtLUnx5hfC6k
+hnoJEqTUO9tk7/T8/6qyLNHJSFJBvTqkhecAHeQsRYWB/R8yKyzf5TdnOmOS1Oi+
+R9Ogflz29BNzLVdMrj09vEMUl/4OXGYYN1Tt6my005decJUxDcSbwfjjbmZ46dcS
+60YAOjpohoLqP94D5JnNN5/KOnUTjWeTBOsb+nUxQwKBgQDfJfHdq5fPqVpkxkma
+iMbOvhOPr8jB/azJ9Jjl9e3F/qTDpHRfmj5+v6Cbrc/VCMDrwjajkaYmccQ1xBG7
+S4DpfUnuYicevsaBGe98k1FuTWqNpq9RXdICFSeUzv9oWJ/ZnwXMRPKMJlFiGEKo
+6XJ0jwjjOfhwKFVMTGxLKzVHLwKBgQDSLFfjBeZlLLiZnk1Vm8jjlfP93cnD7bEn
+AgonB0NJG936TH36+hNIz9GsrZl5yVdkAUBjaYKzQ4WRbYvYqWCmksNjcjzyttgg
+nsjwJ2fSNnr/KhUJXDsqyQAKIXj5mkPN5aBUZDo3s0cm6Y4vqK+20IFBtmvOR8x/
+P+FFcHK9ewKBgQCiGtWWnAX/tF5XYPitS3lpTQm20xM7YcY5O/gq7joaIH+fJIPp
+w4ps11acYWrerqo/WmoI71DNEs5f5Jyg/BudAwhHJYSXwC1CMg4Y6Ig6YgDrAFDS
+Ah8Cpk2Hu8wtCFyvYed7Wgb9KwTqBwe930DnTdU+BKnnCFXWxJnTDYN5vwKBgQCp
+FSuPZIu6EYRhcc1ddfrjvRuRvQA5M9w1OZrZUyp6goTOfQNNCirBhQ92ECNMqwI3
+Xhpi39taRJQML0k2gO1UlPXD53/I8/hkJdoZ+lm38ER7S2upIB4piZMSk2MzyzuJ
+RZb6zbdYYE55q6PMC7VxKcUTDKMmTPTj2oxsxM5KSQKBgQDantXuY4lUNmPYpGYr
+LnXiec+n/VSbMSoReZ099ynEKsoz9prL53916sXoBntCdEGppSxO8ar1MiGHhCKM
+HNilz6dx0l/im/013R8MbPElCUaCzKbQF6VEOrLgvn9dTzx5tfQzSg3civkF9Myd
+kSnksCVJQFm5tUji/iM4qh3crg==
+-----END PRIVATE KEY-----
+";
+        let PrivateKeyDer::Pkcs8(pkcs8) =
+            PrivateKeyDer::from_pem_slice(TEST_RSA_KEY_PEM.as_bytes()).unwrap()
+        else {
+            panic!("expected pkcs8");
+        };
+        let kp = rsa::KeyPair::from_pkcs8(pkcs8.secret_pkcs8_der()).unwrap();
+        let msg = b"header.payload";
+        let rng = SystemRandom::new();
+        let mut sig = vec![0u8; kp.public().modulus_len()];
+        kp.sign(&RSA_PKCS1_SHA256, &rng, msg, &mut sig).unwrap();
+
+        let pub_der = kp.public().as_ref();
+        let seq = read_element(pub_der, 0).unwrap();
+        let n_el = read_element(pub_der, seq.content_start).unwrap();
+        let e_el = read_element(pub_der, n_el.end).unwrap();
+        fn trim_zero(b: &[u8]) -> &[u8] {
+            if b.len() > 1 && b[0] == 0 { &b[1..] } else { b }
+        }
+        let n_b64 = encode_base64url(trim_zero(&pub_der[n_el.content_start..n_el.end]));
+        let e_b64 = encode_base64url(trim_zero(&pub_der[e_el.content_start..e_el.end]));
+        let sig_b64 = encode_base64url(&sig);
+
+        assert!(verify_rs256_jwk(&n_b64, &e_b64, msg, &sig_b64).unwrap());
+        assert!(!verify_rs256_jwk(&n_b64, &e_b64, b"tampered", &sig_b64).unwrap());
+        assert!(verify_rs256_jwk("!", &e_b64, msg, &sig_b64).is_err());
     }
 }
