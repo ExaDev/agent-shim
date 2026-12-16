@@ -68,17 +68,20 @@ impl CliIo {
 
     /// Appends a raw line plus trailing `\n` to stderr.
     pub fn err_line(&mut self, line: &str) {
+        self.err_raw(line.as_bytes());
+        self.err_raw(b"\n");
+    }
+
+    /// Appends raw bytes to stderr without an extra newline.
+    pub fn err_raw(&mut self, bytes: &[u8]) {
         match &self.sink {
             IoSink::Stdio => {
                 let mut stderr = std::io::stderr().lock();
-                let _ = stderr.write_all(line.as_bytes());
-                let _ = stderr.write_all(b"\n");
+                let _ = stderr.write_all(bytes);
                 let _ = stderr.flush();
             }
             IoSink::Buffered { stderr, .. } => {
-                let mut buf = stderr.borrow_mut();
-                buf.extend_from_slice(line.as_bytes());
-                buf.push(b'\n');
+                stderr.borrow_mut().extend_from_slice(bytes);
             }
         }
     }

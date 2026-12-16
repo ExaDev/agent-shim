@@ -1,11 +1,15 @@
 //! Native Rust CLI command handlers, error taxonomy, custom parsers, and output formatters.
 
+pub mod credential;
 pub mod error;
 pub mod format;
 pub mod identity;
+pub mod job;
+pub mod model;
 pub mod parsers;
 pub mod pool;
 pub mod profile;
+pub mod provider;
 pub mod route;
 pub mod rule;
 
@@ -14,7 +18,7 @@ use crate::parse::Parsed;
 use self::error::CliError;
 use self::format::CliContext;
 
-/// Dispatches native configuration commands (`identity`, `profile`, `pool`, `rule`, `route`).
+/// Dispatches native configuration, catalog, job, and credential CLI commands.
 ///
 /// Returns `Ok(true)` if handled cleanly or `Ok(false)` when `parsed` targets a command outside this layer.
 ///
@@ -44,6 +48,34 @@ pub fn dispatch_config_command(
         }
         Some("route") => {
             route::handle_route(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("provider") => {
+            provider::handle_provider(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("model") => {
+            model::handle_model(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("job") => {
+            job::handle_job(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("credential") => {
+            credential::handle_credential(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("__open-window") => {
+            job::handle_open_window(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("__run-job") => {
+            job::handle_run_job(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("__identity-lock-v1") => {
+            credential::handle_identity_lock_v1(parsed, ctx)?;
             Ok(true)
         }
         _ => Ok(false),

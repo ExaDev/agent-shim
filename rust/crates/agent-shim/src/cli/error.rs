@@ -62,9 +62,9 @@ impl std::error::Error for CliError {}
 impl From<ConfigStoreError> for CliError {
     fn from(err: ConfigStoreError) -> Self {
         match err {
-            ConfigStoreError::UnsafeName { message, .. } | ConfigStoreError::Usage(message) => {
-                Self::Usage(message)
-            }
+            ConfigStoreError::UnsafeName { message, .. }
+            | ConfigStoreError::Usage(message)
+            | ConfigStoreError::KindMismatch(message) => Self::Usage(message),
             other => Self::Failure(other.to_string()),
         }
     }

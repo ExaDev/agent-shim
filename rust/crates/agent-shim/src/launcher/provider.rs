@@ -548,14 +548,14 @@ pub fn listed_provider_catalogues(
     out
 }
 
-/// Convenience over [`ConfigFs`] returning every `<provider>/<model>` ref offered on this machine
-/// (`src/models/targets.ts::targetRefs`).
+/// Convenience over [`ConfigFs`] returning every `(provider, model)` pair offered on this machine
+/// (`src/models/targets.ts::providerModels`).
 #[must_use]
-pub fn target_refs_real(
+pub fn provider_models_real(
     paths: &LayoutPaths,
     env: &BTreeMap<String, String>,
     home: &str,
-) -> Vec<String> {
+) -> Vec<(String, String)> {
     let door_fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
     let cfg_fs = DoorConfigFs(Arc::clone(&door_fs));
     let reader = TolerantReader::new(Arc::clone(&door_fs), OnUnreadable::Skip);
@@ -587,7 +587,7 @@ pub fn target_refs_real(
     }
 
     let entries = list_providers(&cfg_fs, paths, &parse_url, &mut |_, _| {}).unwrap_or_default();
-    let mut refs = Vec::new();
+    let mut models = Vec::new();
     for entry in entries {
         let kind = provider_kind(&entry.provider);
         if kind == "codex" && supervisor_pid.is_some() && door_record.is_none() {
@@ -642,10 +642,24 @@ pub fn target_refs_real(
         }
         let cat_models = catalogue.as_ref().map(|c| c.models.as_slice());
         for row in provider_model_rows(&entry.provider, cat_models) {
-            refs.push(format!("{}/{}", entry.name, row.model));
+            models.push((entry.name.clone(), row.model));
         }
     }
-    refs
+    models
+}
+
+/// Convenience over [`ConfigFs`] returning every `<provider>/<model>` ref offered on this machine
+/// (`src/models/targets.ts::targetRefs`).
+#[must_use]
+pub fn target_refs_real(
+    paths: &LayoutPaths,
+    env: &BTreeMap<String, String>,
+    home: &str,
+) -> Vec<String> {
+    provider_models_real(paths, env, home)
+        .into_iter()
+        .map(|(provider, model)| format!("{provider}/{model}"))
+        .collect()
 }
 
 /// Builds the `--settings` JSON string for Claude's `/model` picker from resolved `models`
