@@ -38,11 +38,13 @@ version = "0.0.0"
 dependencies = [
  "agent-shim-core",
  "agent-shim-os",
+ "agent-shim-win",
  "icu_calendar",
  "icu_datetime",
  "icu_locale",
  "icu_time",
  "jiff",
+ "serde_json",
  "url",
 ]
 
