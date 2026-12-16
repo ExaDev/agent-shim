@@ -1,0 +1,577 @@
+{
+  "cases": [
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (compact CLI args)",
+      "id": "claude-print.cli-args.compact",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "maxTurns": 1,
+              "model": "haiku",
+              "permissionMode": "dontAsk",
+              "persistSession": true,
+              "resume": "sess_1",
+              "settingSources": [],
+              "strictMcpConfig": true,
+              "thinking": {
+                "type": "disabled"
+              },
+              "tools": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "--output-format",
+              "stream-json",
+              "--verbose",
+              "--input-format",
+              "stream-json",
+              "--thinking=disabled",
+              "--max-turns=1",
+              "--model=haiku",
+              "--resume=sess_1",
+              "--tools=",
+              "--setting-sources=",
+              "--strict-mcp-config",
+              "--permission-mode=dontAsk"
+            ]
+          },
+          "fn": "claudePrint.buildCliArgs"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (mcp config CLI args)",
+      "id": "claude-print.cli-args.mcp-non-empty",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowedTools": [
+                "Read",
+                "Grep"
+              ],
+              "mcpConfigJson": "{\"mcpServers\":{\"s\":{\"command\":\"bin\"}}}",
+              "thinking": {
+                "budgetTokens": 1024,
+                "type": "enabled"
+              }
+            }
+          ],
+          "expect": {
+            "value": [
+              "--output-format",
+              "stream-json",
+              "--verbose",
+              "--input-format",
+              "stream-json",
+              "--max-thinking-tokens=1024",
+              "--allowedTools=Read,Grep",
+              "--mcp-config",
+              "{\"mcpServers\":{\"s\":{\"command\":\"bin\"}}}"
+            ]
+          },
+          "fn": "claudePrint.buildCliArgs"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (usage probe CLI args)",
+      "id": "claude-print.cli-args.usage-probe",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "permissionMode": "dontAsk",
+              "persistSession": false,
+              "settingSources": [],
+              "strictMcpConfig": true,
+              "tools": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "--output-format",
+              "stream-json",
+              "--verbose",
+              "--input-format",
+              "stream-json",
+              "--tools=",
+              "--setting-sources=",
+              "--strict-mcp-config",
+              "--permission-mode=dontAsk",
+              "--no-session-persistence"
+            ]
+          },
+          "fn": "claudePrint.buildCliArgs"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (window opener and job runner CLI args)",
+      "id": "claude-print.cli-args.window-and-job",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "maxTurns": 1,
+              "model": "haiku",
+              "permissionMode": "dontAsk",
+              "persistSession": false,
+              "settingSources": [],
+              "strictMcpConfig": true,
+              "thinking": {
+                "type": "disabled"
+              },
+              "tools": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "--output-format",
+              "stream-json",
+              "--verbose",
+              "--input-format",
+              "stream-json",
+              "--thinking=disabled",
+              "--max-turns=1",
+              "--model=haiku",
+              "--tools=",
+              "--setting-sources=",
+              "--strict-mcp-config",
+              "--permission-mode=dontAsk",
+              "--no-session-persistence"
+            ]
+          },
+          "fn": "claudePrint.buildCliArgs"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (child process env defaults)",
+      "id": "claude-print.env.defaults-and-scrub",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "DEBUG": "1",
+              "NODE_OPTIONS": "--max-old-space-size=4096",
+              "PATH": "/usr/bin"
+            }
+          ],
+          "expect": {
+            "value": {
+              "CLAUDE_AGENT_SDK_VERSION": "0.3.319",
+              "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1",
+              "PATH": "/usr/bin"
+            }
+          },
+          "fn": "claudePrint.applyChildEnvDefaults"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (get_usage control_request)",
+      "id": "claude-print.frame.get-usage",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            "req_1",
+            true
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "skip_behaviors": true,
+                "subtype": "get_usage"
+              },
+              "request_id": "req_1",
+              "type": "control_request"
+            }
+          },
+          "fn": "claudePrint.encodeGetUsageRequest"
+        },
+        {
+          "args": [
+            "req_2",
+            false
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "subtype": "get_usage"
+              },
+              "request_id": "req_2",
+              "type": "control_request"
+            }
+          },
+          "fn": "claudePrint.encodeGetUsageRequest"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (initialize control_request)",
+      "id": "claude-print.frame.initialize",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            "req_1",
+            null
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "subtype": "initialize",
+                "systemPrompt": [
+                  ""
+                ]
+              },
+              "request_id": "req_1",
+              "type": "control_request"
+            }
+          },
+          "fn": "claudePrint.encodeInitializeRequest"
+        },
+        {
+          "args": [
+            "req_2",
+            "Reply with OK."
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "subtype": "initialize",
+                "systemPrompt": [
+                  "Reply with OK."
+                ]
+              },
+              "request_id": "req_2",
+              "type": "control_request"
+            }
+          },
+          "fn": "claudePrint.encodeInitializeRequest"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (single-turn user frame)",
+      "id": "claude-print.frame.user-turn",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            "hi"
+          ],
+          "expect": {
+            "value": {
+              "message": {
+                "content": [
+                  {
+                    "text": "hi",
+                    "type": "text"
+                  }
+                ],
+                "role": "user"
+              },
+              "parent_tool_use_id": null,
+              "session_id": "",
+              "type": "user"
+            }
+          },
+          "fn": "claudePrint.encodeUserMessage"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (compact_boundary frames)",
+      "id": "claude-print.parse.compact-boundary",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"compact_metadata\":{\"trigger\":\"manual\",\"pre_tokens\":42000,\"post_tokens\":11000}}"
+          ],
+          "expect": {
+            "value": {
+              "ok": true,
+              "value": {
+                "kind": "compactBoundary",
+                "post_tokens": 11000,
+                "pre_tokens": 42000,
+                "trigger": "manual"
+              }
+            }
+          },
+          "fn": "claudePrint.parseStdoutLine"
+        },
+        {
+          "args": [
+            "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"compact_metadata\":{\"trigger\":\"auto\",\"pre_tokens\":150000}}"
+          ],
+          "expect": {
+            "value": {
+              "ok": true,
+              "value": {
+                "kind": "compactBoundary",
+                "post_tokens": null,
+                "pre_tokens": 150000,
+                "trigger": "auto"
+              }
+            }
+          },
+          "fn": "claudePrint.parseStdoutLine"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (control_response error)",
+      "id": "claude-print.parse.control-error",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            "{\"type\":\"control_response\",\"response\":{\"subtype\":\"error\",\"request_id\":\"req_2\",\"error\":\"not authenticated\",\"error_code\":\"auth_required\"}}"
+          ],
+          "expect": {
+            "value": {
+              "ok": true,
+              "value": {
+                "error": "not authenticated",
+                "error_code": "auth_required",
+                "kind": "controlError",
+                "request_id": "req_2"
+              }
+            }
+          },
+          "fn": "claudePrint.parseStdoutLine"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (get_usage control_response)",
+      "id": "claude-print.parse.control-usage-success",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            "{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"req_1\",\"response\":{\"rate_limits_available\":true,\"rate_limits\":{\"five_hour\":{\"utilization\":0.12,\"resets_at\":\"2026-12-16T15:00:00Z\"},\"seven_day\":{\"utilization\":0.34,\"resets_at\":\"2026-12-20T00:00:00Z\"},\"extra_usage\":{\"is_enabled\":true,\"monthly_limit\":5000,\"used_credits\":250,\"utilization\":0.05,\"currency\":\"USD\"}},\"subscription_type\":\"max\"}}}"
+          ],
+          "expect": {
+            "value": {
+              "ok": true,
+              "value": {
+                "kind": "controlSuccess",
+                "request_id": "req_1",
+                "response": {
+                  "rate_limits": {
+                    "extra_usage": {
+                      "currency": "USD",
+                      "is_enabled": true,
+                      "monthly_limit": 5000,
+                      "used_credits": 250,
+                      "utilization": 0.05
+                    },
+                    "five_hour": {
+                      "resets_at": "2026-12-16T15:00:00Z",
+                      "utilization": 0.12
+                    },
+                    "seven_day": {
+                      "resets_at": "2026-12-20T00:00:00Z",
+                      "utilization": 0.34
+                    }
+                  },
+                  "rate_limits_available": true,
+                  "subscription_type": "max"
+                }
+              }
+            }
+          },
+          "fn": "claudePrint.parseStdoutLine"
+        },
+        {
+          "args": [
+            {
+              "rate_limits": {
+                "extra_usage": {
+                  "currency": "USD",
+                  "is_enabled": true,
+                  "monthly_limit": 5000,
+                  "used_credits": 250,
+                  "utilization": 0.05
+                },
+                "five_hour": {
+                  "resets_at": "2026-12-16T15:00:00Z",
+                  "utilization": 0.12
+                },
+                "seven_day": {
+                  "resets_at": "2026-12-20T00:00:00Z",
+                  "utilization": 0.34
+                }
+              },
+              "rate_limits_available": true,
+              "subscription_type": "max"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": true,
+              "value": {
+                "extraUsage": {
+                  "currency": "USD",
+                  "isEnabled": true,
+                  "monthlyLimit": 5000,
+                  "usedCredits": 250,
+                  "utilization": 0.05
+                },
+                "fiveHour": {
+                  "resetsAt": "2026-12-16T15:00:00Z",
+                  "utilization": 0.12
+                },
+                "sevenDay": {
+                  "resetsAt": "2026-12-20T00:00:00Z",
+                  "utilization": 0.34
+                },
+                "subscriptionType": "max"
+              }
+            }
+          },
+          "fn": "claudePrint.extractGetUsage"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (unavailable rate limits)",
+      "id": "claude-print.parse.control-usage-unavailable",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            {
+              "rate_limits": null,
+              "rate_limits_available": false,
+              "subscription_type": null
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": true,
+              "value": null
+            }
+          },
+          "fn": "claudePrint.extractGetUsage"
+        }
+      ]
+    },
+    {
+      "from": "recorded: rust/crates/agent-shim-core/src/claude_print_protocol.rs (result evaluation)",
+      "id": "claude-print.parse.result-and-evaluate",
+      "kind": "function",
+      "reason": "Rust-only Claude Code stream-json protocol module replacing @anthropic-ai/claude-agent-sdk.",
+      "skip": "ts",
+      "steps": [
+        {
+          "args": [
+            "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"OK\"}"
+          ],
+          "expect": {
+            "value": {
+              "ok": true,
+              "value": {
+                "errors": [],
+                "is_error": false,
+                "kind": "result",
+                "result": "OK",
+                "subtype": "success"
+              }
+            }
+          },
+          "fn": "claudePrint.parseStdoutLine"
+        },
+        {
+          "args": [
+            {
+              "errors": [],
+              "is_error": false,
+              "result": "OK",
+              "subtype": "success"
+            }
+          ],
+          "expect": {
+            "value": {
+              "ok": true,
+              "value": "OK"
+            }
+          },
+          "fn": "claudePrint.evaluateSdkResult"
+        },
+        {
+          "args": [
+            {
+              "errors": [],
+              "is_error": false,
+              "result": null,
+              "subtype": "error_max_turns"
+            }
+          ],
+          "expect": {
+            "value": {
+              "error": "the run ended as error_max_turns",
+              "ok": false
+            }
+          },
+          "fn": "claudePrint.evaluateSdkResult"
+        },
+        {
+          "args": [
+            {
+              "errors": [],
+              "is_error": true,
+              "result": "boom",
+              "subtype": "success"
+            }
+          ],
+          "expect": {
+            "value": {
+              "error": "the run ended on an error: boom",
+              "ok": false
+            }
+          },
+          "fn": "claudePrint.evaluateSdkResult"
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,27 @@
         "ts": []
       }
     },
+    "function/claude-print-protocol.json": {
+      "cases": 13,
+      "skip": {
+        "rust": [],
+        "ts": [
+          "claude-print.cli-args.compact",
+          "claude-print.cli-args.mcp-non-empty",
+          "claude-print.cli-args.usage-probe",
+          "claude-print.cli-args.window-and-job",
+          "claude-print.env.defaults-and-scrub",
+          "claude-print.frame.get-usage",
+          "claude-print.frame.initialize",
+          "claude-print.frame.user-turn",
+          "claude-print.parse.compact-boundary",
+          "claude-print.parse.control-error",
+          "claude-print.parse.control-usage-success",
+          "claude-print.parse.control-usage-unavailable",
+          "claude-print.parse.result-and-evaluate"
+        ]
+      }
+    },
     "function/cli-help.json": {
       "cases": 1,
       "skip": {

@@ -293,6 +293,14 @@ fn registered(name: &str) -> bool {
             | "removeDirectoryRule"
             | "renameIdentityInRules"
             | "renameAccountModelRefs"
+            | "claudePrint.buildCliArgs"
+            | "claudePrint.applyChildEnvDefaults"
+            | "claudePrint.encodeInitializeRequest"
+            | "claudePrint.encodeGetUsageRequest"
+            | "claudePrint.encodeUserMessage"
+            | "claudePrint.parseStdoutLine"
+            | "claudePrint.extractGetUsage"
+            | "claudePrint.evaluateSdkResult"
             | "readIdentityRecords"
             | "duplicateIdentityNames"
             | "identityIdIn"
@@ -551,6 +559,89 @@ fn call(name: &str, args: &[Value]) -> Option<Value> {
         .filter_map(|arg| arg.as_str().map(str::to_owned))
         .collect();
     match name {
+        "claudePrint.buildCliArgs" => {
+            let options = agent_shim_core::claude_print_protocol::CliArgsOptions::from_json(
+                args.first()?,
+            )
+            .ok()?;
+            Some(json!(
+                agent_shim_core::claude_print_protocol::build_cli_args(&options)
+            ))
+        }
+        "claudePrint.applyChildEnvDefaults" => {
+            let base: std::collections::BTreeMap<String, String> = args
+                .first()?
+                .as_object()?
+                .iter()
+                .filter_map(|(key, val)| val.as_str().map(|s| (key.clone(), s.to_owned())))
+                .collect();
+            Some(json!(
+                agent_shim_core::claude_print_protocol::apply_child_env_defaults(&base)
+            ))
+        }
+        "claudePrint.encodeInitializeRequest" => {
+            let request_id = args.first()?.as_str()?;
+            let system_prompt = args
+                .get(1)
+                .filter(|val| !val.is_null() && val.get("$undefined") != Some(&Value::Bool(true)))
+                .and_then(Value::as_str);
+            Some(
+                agent_shim_core::claude_print_protocol::encode_initialize_request(
+                    request_id,
+                    system_prompt,
+                ),
+            )
+        }
+        "claudePrint.encodeGetUsageRequest" => {
+            let request_id = args.first()?.as_str()?;
+            let skip_behaviors = args.get(1).and_then(Value::as_bool).unwrap_or(false);
+            Some(
+                agent_shim_core::claude_print_protocol::encode_get_usage_request(
+                    request_id,
+                    skip_behaviors,
+                ),
+            )
+        }
+        "claudePrint.encodeUserMessage" => Some(
+            agent_shim_core::claude_print_protocol::encode_user_message(args.first()?.as_str()?),
+        ),
+        "claudePrint.parseStdoutLine" => {
+            let line = args.first()?.as_str()?;
+            Some(
+                match agent_shim_core::claude_print_protocol::parse_stdout_line(line) {
+                    Ok(frame) => {
+                        let json_frame = frame
+                            .as_ref()
+                            .map_or(Value::Null, |item| item.to_json());
+                        json!({ "ok": true, "value": json_frame })
+                    }
+                    Err(error) => json!({ "ok": false, "error": error }),
+                },
+            )
+        }
+        "claudePrint.extractGetUsage" => {
+            Some(
+                match agent_shim_core::claude_print_protocol::extract_get_usage(args.first()?) {
+                    Ok(usage) => {
+                        let json_usage = usage
+                            .as_ref()
+                            .map_or(Value::Null, |item| item.to_json());
+                        json!({ "ok": true, "value": json_usage })
+                    }
+                    Err(error) => json!({ "ok": false, "error": error }),
+                },
+            )
+        }
+        "claudePrint.evaluateSdkResult" => {
+            let turn = agent_shim_core::claude_print_protocol::TurnResult::from_json(args.first()?)
+                .ok()?;
+            Some(
+                match agent_shim_core::claude_print_protocol::evaluate_sdk_result(&turn) {
+                    Ok(text) => json!({ "ok": true, "value": text }),
+                    Err(error) => json!({ "ok": false, "error": error }),
+                },
+            )
+        }
         "commandHelp" => {
             let mut with_help = strings;
             with_help.push("--help".to_owned());
