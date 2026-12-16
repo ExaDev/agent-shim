@@ -11,21 +11,35 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
+use agent_shim_host::{ParsedWebUrl, canonical_ipv6_literal, parse_web_url, resolve_web_url};
 use bytes::Bytes;
-use http::header::{CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HOST, HeaderName, HeaderValue};
+use http::header::{
+    ACCEPT, CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HOST, HeaderName, HeaderValue, LOCATION,
+    USER_AGENT,
+};
 use http::{HeaderMap, Method, Request, Response, StatusCode, Uri};
 use http_body::{Body, Frame, SizeHint};
 use http_body_util::{BodyExt, Empty, Full};
 use hyper::body::Incoming;
 use hyper::client::conn::http1;
 use hyper_util::rt::TokioIo;
+use rustls_pki_types::ServerName;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Mutex;
 
 use crate::dial::{DoorDialer, TlsDialOptions};
 use crate::error::NetError;
 use crate::tap::PassthroughObserver;
+use crate::tls::{TlsClientOptions, tls_connector};
+
+/// Default HTTP timeout applied to release metadata/binary fetches (`30s`).
+pub const DEFAULT_UPDATE_HTTP_TIMEOUT: Duration = Duration::from_secs(30);
+/// Maximum HTTP redirect hops followed by [`fetch_effective_url`] and
+/// [`fetch_bytes_following_redirects`].
+pub const MAX_HTTP_REDIRECTS: usize = 10;
+/// Default maximum response size permitted by [`fetch_bytes_following_redirects`] (`256 MiB`).
+pub const DEFAULT_MAX_DOWNLOAD_BYTES: usize = 256 * 1024 * 1024;
 
 /// Maximum idle time for a pooled keep-alive connection (`POOLED_SOCKET_IDLE_MS = 30s`).
 pub const POOLED_SOCKET_IDLE: Duration = Duration::from_secs(30);
@@ -825,6 +839,243 @@ pub async fn dial_http_target_stream(
     }
 }
 
+fn public_host_header(parsed: &ParsedWebUrl) -> String {
+    let base = if parsed.dial_host.contains(':') {
+        let canon =
+            canonical_ipv6_literal(&parsed.dial_host).unwrap_or_else(|| parsed.dial_host.clone());
+        format!("[{canon}]")
+    } else {
+        parsed.dial_host.clone()
+    };
+    let default_port = if parsed.protocol == "https:" { 443 } else { 80 };
+    if parsed.effective_port == default_port {
+        base
+    } else {
+        format!("{base}:{}", parsed.effective_port)
+    }
+}
+
+fn is_redirect_status(status: StatusCode) -> bool {
+    matches!(
+        status,
+        StatusCode::MOVED_PERMANENTLY
+            | StatusCode::FOUND
+            | StatusCode::SEE_OTHER
+            | StatusCode::TEMPORARY_REDIRECT
+            | StatusCode::PERMANENT_REDIRECT
+    )
+}
+
+async fn send_public_get_once(
+    parsed: &ParsedWebUrl,
+    user_agent: &str,
+    timeout: Duration,
+) -> Result<Response<Incoming>, NetError> {
+    if parsed.protocol != "http:" && parsed.protocol != "https:" {
+        return Err(NetError::InvalidInput(format!(
+            "unsupported URL scheme \"{}\" (expected http: or https:)",
+            parsed.protocol
+        )));
+    }
+    if parsed.dial_host.is_empty() || parsed.effective_port == 0 {
+        return Err(NetError::InvalidInput(format!(
+            "URL missing host or port: {}",
+            parsed.href
+        )));
+    }
+
+    let host_owned = parsed.dial_host.clone();
+    let port = parsed.effective_port;
+    let is_tls = parsed.protocol == "https:";
+    let path_and_query = if parsed.path_and_query.is_empty() {
+        "/"
+    } else {
+        &parsed.path_and_query
+    };
+    let uri: Uri = path_and_query
+        .parse()
+        .map_err(|err| NetError::InvalidInput(format!("invalid request path: {err}")))?;
+    let host_header = HeaderValue::from_str(&public_host_header(parsed))
+        .map_err(|err| NetError::InvalidInput(format!("invalid Host header: {err}")))?;
+    let ua_header = HeaderValue::from_str(user_agent)
+        .map_err(|err| NetError::InvalidInput(format!("invalid User-Agent header: {err}")))?;
+
+    let req = Request::builder()
+        .method(Method::GET)
+        .uri(uri)
+        .header(HOST, host_header)
+        .header(USER_AGENT, ua_header)
+        .header(ACCEPT, HeaderValue::from_static("*/*"))
+        .header(CONNECTION, HeaderValue::from_static("close"))
+        .body(empty_body())
+        .map_err(|err| NetError::InvalidInput(err.to_string()))?;
+
+    let fut = async {
+        let mut addrs = tokio::net::lookup_host((&host_owned[..], port))
+            .await
+            .map_err(|err| NetError::Dial(format!("DNS lookup for {host_owned} failed: {err}")))?;
+        let mut last_err = None;
+        let mut connected = None;
+        for addr in addrs.by_ref() {
+            match TcpStream::connect(addr).await {
+                Ok(sock) => {
+                    connected = Some(sock);
+                    break;
+                }
+                Err(err) => last_err = Some(err),
+            }
+        }
+        let tcp = match connected {
+            Some(s) => s,
+            None => {
+                let reason = last_err.map_or_else(
+                    || format!("no addresses resolved for {host_owned}:{port}"),
+                    |e| e.to_string(),
+                );
+                return Err(NetError::Dial(format!(
+                    "connect to {host_owned}:{port} failed: {reason}"
+                )));
+            }
+        };
+
+        let stream: BoxedStream = if is_tls {
+            let connector = tls_connector(&TlsClientOptions::default())?;
+            let server_name = ServerName::try_from(host_owned.clone())
+                .map_err(|_| NetError::Tls(format!("invalid TLS server name: {host_owned}")))?;
+            let tls = connector.connect(server_name, tcp).await.map_err(|err| {
+                NetError::Tls(format!("TLS handshake with {host_owned} failed: {err}"))
+            })?;
+            Box::pin(tls)
+        } else {
+            Box::pin(tcp)
+        };
+
+        let (mut sender, conn) = http1::handshake(TokioIo::new(stream))
+            .await
+            .map_err(|err| NetError::Http(err.to_string()))?;
+        tokio::spawn(async move {
+            let _ = conn.await;
+        });
+        sender
+            .ready()
+            .await
+            .map_err(|err| NetError::Http(err.to_string()))?;
+        sender
+            .send_request(req)
+            .await
+            .map_err(|err| NetError::Http(err.to_string()))
+    };
+
+    tokio::time::timeout(timeout, fut)
+        .await
+        .map_err(|_| NetError::Http(format!("HTTP request to {} timed out", parsed.href)))?
+}
+
+async fn follow_redirects_to_ok(
+    url: &str,
+    user_agent: &str,
+    timeout: Duration,
+) -> Result<(String, Response<Incoming>, Instant), NetError> {
+    let deadline = Instant::now() + timeout;
+    let mut current =
+        parse_web_url(url).ok_or_else(|| NetError::InvalidInput(format!("invalid URL: {url}")))?;
+
+    for hop in 0..=MAX_HTTP_REDIRECTS {
+        let remaining = deadline
+            .checked_duration_since(Instant::now())
+            .filter(|d| !d.is_zero())
+            .ok_or_else(|| NetError::Http(format!("HTTP request to {url} timed out")))?;
+        let resp = send_public_get_once(&current, user_agent, remaining).await?;
+        let status = resp.status();
+        if is_redirect_status(status) {
+            if hop >= MAX_HTTP_REDIRECTS {
+                return Err(NetError::Http(format!(
+                    "too many redirects (>{MAX_HTTP_REDIRECTS}) fetching {url}"
+                )));
+            }
+            let location = resp
+                .headers()
+                .get(LOCATION)
+                .and_then(|v| v.to_str().ok())
+                .ok_or_else(|| {
+                    NetError::Http(format!(
+                        "redirect HTTP {} without Location header for {}",
+                        status.as_u16(),
+                        current.href
+                    ))
+                })?;
+            current = resolve_web_url(&current.href, location).ok_or_else(|| {
+                NetError::Http(format!(
+                    "invalid redirect Location \"{location}\" from {}",
+                    current.href
+                ))
+            })?;
+            continue;
+        }
+        if !status.is_success() {
+            return Err(NetError::Http(format!("HTTP {}", status.as_u16())));
+        }
+        return Ok((current.href, resp, deadline));
+    }
+
+    Err(NetError::Http(format!("too many redirects fetching {url}")))
+}
+
+/// Resolves `url` across HTTP/HTTPS redirects (up to [`MAX_HTTP_REDIRECTS`]) without buffering
+/// the final response body, returning the landed effective URL on any `2xx` status.
+///
+/// # Errors
+///
+/// Returns [`NetError`] on invalid URL, network/TLS error, redirect overflow, timeout, or non-2xx status.
+pub async fn fetch_effective_url(
+    url: &str,
+    user_agent: &str,
+    timeout: Duration,
+) -> Result<String, NetError> {
+    let (final_url, resp, _deadline) = follow_redirects_to_ok(url, user_agent, timeout).await?;
+    drop(resp);
+    Ok(final_url)
+}
+
+/// Downloads `url` across HTTP/HTTPS redirects (up to [`MAX_HTTP_REDIRECTS`]) into memory,
+/// enforcing `max_bytes` and returning `(effective_url, bytes)`.
+///
+/// # Errors
+///
+/// Returns [`NetError`] on invalid URL, network/TLS error, redirect overflow, timeout, body overflow, or non-2xx status.
+pub async fn fetch_bytes_following_redirects(
+    url: &str,
+    user_agent: &str,
+    timeout: Duration,
+    max_bytes: usize,
+) -> Result<(String, Vec<u8>), NetError> {
+    let (final_url, resp, deadline) = follow_redirects_to_ok(url, user_agent, timeout).await?;
+    let mut body = resp.into_body();
+    let mut out = Vec::new();
+    let read_fut = async {
+        while let Some(frame_res) = body.frame().await {
+            let frame = frame_res.map_err(|err| NetError::Http(err.to_string()))?;
+            if let Some(data) = frame.data_ref() {
+                if out.len().saturating_add(data.len()) > max_bytes {
+                    return Err(NetError::Http(format!(
+                        "download exceeded maximum allowed size of {max_bytes} bytes"
+                    )));
+                }
+                out.extend_from_slice(data);
+            }
+        }
+        Ok(())
+    };
+    let remaining = deadline
+        .checked_duration_since(Instant::now())
+        .filter(|d| !d.is_zero())
+        .ok_or_else(|| NetError::Http(format!("download of {final_url} timed out")))?;
+    tokio::time::timeout(remaining, read_fut)
+        .await
+        .map_err(|_| NetError::Http(format!("download of {final_url} timed out")))??;
+    Ok((final_url, out))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -960,5 +1211,117 @@ mod tests {
         let body = resp.into_body().collect().await.unwrap().to_bytes();
         assert_eq!(body.as_ref(), br#"{"ready":true,"path":"/health"}"#);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn public_fetch_follows_redirects_enforces_limit_size_and_errors() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+
+        tokio::spawn(async move {
+            loop {
+                let Ok((sock, _)) = listener.accept().await else {
+                    break;
+                };
+                tokio::spawn(async move {
+                    let _ = server_http1::Builder::new()
+                        .serve_connection(
+                            TokioIo::new(sock),
+                            service_fn(move |req: Request<Incoming>| async move {
+                                let path = req.uri().path().to_owned();
+                                let resp = match path.as_str() {
+                                    "/latest" => Response::builder()
+                                        .status(StatusCode::FOUND)
+                                        .header(LOCATION, "/rel/tag/v19.0.0")
+                                        .body(empty_body())
+                                        .unwrap(),
+                                    "/rel/tag/v19.0.0" => Response::builder()
+                                        .status(StatusCode::TEMPORARY_REDIRECT)
+                                        .header(
+                                            LOCATION,
+                                            format!("http://127.0.0.1:{port}/download/v19.0.0"),
+                                        )
+                                        .body(empty_body())
+                                        .unwrap(),
+                                    "/download/v19.0.0" => Response::builder()
+                                        .status(StatusCode::OK)
+                                        .body(full_body("payload-bytes-123"))
+                                        .unwrap(),
+                                    "/missing" => Response::builder()
+                                        .status(StatusCode::NOT_FOUND)
+                                        .body(empty_body())
+                                        .unwrap(),
+                                    p if p.starts_with("/loop/") => {
+                                        let n: usize =
+                                            p.trim_start_matches("/loop/").parse().unwrap_or(0);
+                                        Response::builder()
+                                            .status(StatusCode::FOUND)
+                                            .header(LOCATION, format!("/loop/{}", n + 1))
+                                            .body(empty_body())
+                                            .unwrap()
+                                    }
+                                    _ => Response::builder()
+                                        .status(StatusCode::NOT_FOUND)
+                                        .body(empty_body())
+                                        .unwrap(),
+                                };
+                                Ok::<_, Infallible>(resp)
+                            }),
+                        )
+                        .await;
+                });
+            }
+        });
+
+        let eff = fetch_effective_url(
+            &format!("http://127.0.0.1:{port}/latest"),
+            "agent-shim-test",
+            DEFAULT_UPDATE_HTTP_TIMEOUT,
+        )
+        .await
+        .unwrap();
+        assert_eq!(eff, format!("http://127.0.0.1:{port}/download/v19.0.0"));
+
+        let (final_url, bytes) = fetch_bytes_following_redirects(
+            &format!("http://127.0.0.1:{port}/latest"),
+            "agent-shim-test",
+            DEFAULT_UPDATE_HTTP_TIMEOUT,
+            1024,
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            final_url,
+            format!("http://127.0.0.1:{port}/download/v19.0.0")
+        );
+        assert_eq!(bytes, b"payload-bytes-123");
+
+        let err_404 = fetch_effective_url(
+            &format!("http://127.0.0.1:{port}/missing"),
+            "agent-shim-test",
+            DEFAULT_UPDATE_HTTP_TIMEOUT,
+        )
+        .await
+        .unwrap_err();
+        assert!(err_404.to_string().contains("HTTP 404"));
+
+        let err_loop = fetch_effective_url(
+            &format!("http://127.0.0.1:{port}/loop/0"),
+            "agent-shim-test",
+            DEFAULT_UPDATE_HTTP_TIMEOUT,
+        )
+        .await
+        .unwrap_err();
+        assert!(err_loop.to_string().contains("too many redirects"));
+
+        let err_size = fetch_bytes_following_redirects(
+            &format!("http://127.0.0.1:{port}/download/v19.0.0"),
+            "agent-shim-test",
+            DEFAULT_UPDATE_HTTP_TIMEOUT,
+            4,
+        )
+        .await
+        .unwrap_err();
+        assert!(err_size.to_string().contains("maximum allowed size"));
     }
 }
