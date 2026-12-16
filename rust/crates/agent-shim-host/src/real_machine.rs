@@ -1,19 +1,25 @@
 //! What the statusline asks of the machine beyond reading files: the headroom proxy's socket, who owns a path, how much memory is in use, and where and how the machine tells the time.
 
 use std::collections::BTreeMap;
+#[cfg(unix)]
 use std::io::{Read, Write};
+#[cfg(unix)]
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
+#[cfg(unix)]
 use std::os::unix::net::UnixStream;
+#[cfg(unix)]
 use std::time::Duration;
 
-use agent_shim_core::headroom::{
-    HeadroomGet, HeadroomTarget, SocketPathKind, SocketPathStat, SocketTrust,
-};
+#[cfg(unix)]
+use agent_shim_core::headroom::SocketPathKind;
+use agent_shim_core::headroom::{HeadroomGet, HeadroomTarget, SocketPathStat, SocketTrust};
 use agent_shim_core::memory::{memory_use_from_meminfo, used_bytes_from_vm_stat};
 
 /// The permission bits of a path's mode.
+#[cfg(unix)]
 const PERMISSION_BITS: u32 = 0o777;
 /// The most of a proxy's answer that is read.
+#[cfg(unix)]
 const MAX_RESPONSE_BYTES: usize = 1_048_576;
 
 /// Authenticates the daemon's socket against the real file system and the user this process runs as.
@@ -21,32 +27,47 @@ pub struct RealSocketTrust;
 
 impl SocketTrust for RealSocketTrust {
     fn has_unix_sockets(&self) -> bool {
-        true
+        cfg!(unix)
     }
 
     fn current_uid(&self) -> u32 {
-        agent_shim_os::current_uid()
+        #[cfg(unix)]
+        {
+            agent_shim_os::current_uid()
+        }
+        #[cfg(not(unix))]
+        {
+            0
+        }
     }
 
     fn lstat(&self, path: &str) -> Option<SocketPathStat> {
-        let metadata = std::fs::symlink_metadata(path).ok()?;
-        let file_type = metadata.file_type();
-        let kind = if file_type.is_symlink() {
-            SocketPathKind::Symlink
-        } else if file_type.is_dir() {
-            SocketPathKind::Directory
-        } else if file_type.is_file() {
-            SocketPathKind::File
-        } else if file_type.is_socket() {
-            SocketPathKind::Socket
-        } else {
-            SocketPathKind::Other
-        };
-        Some(SocketPathStat {
-            kind,
-            uid: metadata.uid(),
-            mode: metadata.mode() & PERMISSION_BITS,
-        })
+        #[cfg(unix)]
+        {
+            let metadata = std::fs::symlink_metadata(path).ok()?;
+            let file_type = metadata.file_type();
+            let kind = if file_type.is_symlink() {
+                SocketPathKind::Symlink
+            } else if file_type.is_dir() {
+                SocketPathKind::Directory
+            } else if file_type.is_file() {
+                SocketPathKind::File
+            } else if file_type.is_socket() {
+                SocketPathKind::Socket
+            } else {
+                SocketPathKind::Other
+            };
+            Some(SocketPathStat {
+                kind,
+                uid: metadata.uid(),
+                mode: metadata.mode() & PERMISSION_BITS,
+            })
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = path;
+            None
+        }
     }
 }
 
@@ -60,36 +81,45 @@ impl HeadroomGet for UnixHeadroomGet {
         request_path: &str,
         timeout_ms: u64,
     ) -> Option<(u16, String)> {
-        let HeadroomTarget::Socket(socket_path) = target else {
-            return None;
-        };
-        let timeout = Some(Duration::from_millis(timeout_ms));
-        let mut stream = UnixStream::connect(socket_path).ok()?;
-        stream.set_read_timeout(timeout).ok()?;
-        stream.set_write_timeout(timeout).ok()?;
-        stream.write_all(format!("GET {request_path} HTTP/1.1\r\nHost: localhost\r\nAccept: application/json\r\nConnection: close\r\n\r\n").as_bytes()).ok()?;
-        let mut received: Vec<u8> = Vec::new();
-        let mut chunk = [0_u8; 8192];
-        loop {
-            if response_is_complete(&received) {
-                break;
-            }
-            match stream.read(&mut chunk) {
-                Ok(0) => break,
-                Ok(count) => {
-                    received.extend_from_slice(&chunk[..count]);
-                    if received.len() > MAX_RESPONSE_BYTES {
-                        return None;
-                    }
+        #[cfg(unix)]
+        {
+            let HeadroomTarget::Socket(socket_path) = target else {
+                return None;
+            };
+            let timeout = Some(Duration::from_millis(timeout_ms));
+            let mut stream = UnixStream::connect(socket_path).ok()?;
+            stream.set_read_timeout(timeout).ok()?;
+            stream.set_write_timeout(timeout).ok()?;
+            stream.write_all(format!("GET {request_path} HTTP/1.1\r\nHost: localhost\r\nAccept: application/json\r\nConnection: close\r\n\r\n").as_bytes()).ok()?;
+            let mut received: Vec<u8> = Vec::new();
+            let mut chunk = [0_u8; 8192];
+            loop {
+                if response_is_complete(&received) {
+                    break;
                 }
-                Err(_) => return None,
+                match stream.read(&mut chunk) {
+                    Ok(0) => break,
+                    Ok(count) => {
+                        received.extend_from_slice(&chunk[..count]);
+                        if received.len() > MAX_RESPONSE_BYTES {
+                            return None;
+                        }
+                    }
+                    Err(_) => return None,
+                }
             }
+            parse_response(&received)
         }
-        parse_response(&received)
+        #[cfg(not(unix))]
+        {
+            let _ = (target, request_path, timeout_ms);
+            None
+        }
     }
 }
 
 /// Where a response's head ends and its body begins, and what the head says of the body.
+#[cfg(unix)]
 struct Head {
     status: u16,
     body_start: usize,
@@ -97,6 +127,7 @@ struct Head {
     chunked: bool,
 }
 
+#[cfg(unix)]
 fn parse_head(bytes: &[u8]) -> Option<Head> {
     let end = bytes.windows(4).position(|window| window == b"\r\n\r\n")?;
     let head = std::str::from_utf8(&bytes[..end]).ok()?;
@@ -122,6 +153,7 @@ fn parse_head(bytes: &[u8]) -> Option<Head> {
 }
 
 /// Whether what has been read is the whole response, so reading can stop without waiting for the proxy to close the connection.
+#[cfg(unix)]
 fn response_is_complete(bytes: &[u8]) -> bool {
     let Some(head) = parse_head(bytes) else {
         return false;
@@ -135,6 +167,7 @@ fn response_is_complete(bytes: &[u8]) -> bool {
 }
 
 /// A chunked body decoded, or None when it is not complete yet or is malformed.
+#[cfg(unix)]
 fn decode_chunked(mut body: &[u8]) -> Option<Vec<u8>> {
     let mut decoded = Vec::new();
     loop {
@@ -157,6 +190,7 @@ fn decode_chunked(mut body: &[u8]) -> Option<Vec<u8>> {
     }
 }
 
+#[cfg(unix)]
 fn parse_response(bytes: &[u8]) -> Option<(u16, String)> {
     let head = parse_head(bytes)?;
     let body = &bytes[head.body_start..];
@@ -180,10 +214,14 @@ pub fn memory_use(run: &dyn Fn(&str, &[&str]) -> Option<String>) -> Option<(f64,
             .ok()?;
         return Some((used, total));
     }
-    let meminfo = std::fs::read("/proc/meminfo")
-        .ok()
-        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())?;
-    memory_use_from_meminfo(&meminfo).map(|usage| (usage.used_bytes, usage.total_bytes))
+    if cfg!(target_os = "linux") {
+        let meminfo = std::fs::read("/proc/meminfo")
+            .ok()
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())?;
+        return memory_use_from_meminfo(&meminfo)
+            .map(|usage| (usage.used_bytes, usage.total_bytes));
+    }
+    None
 }
 
 /// The locale a machine tells the time in, from its environment as `Intl.DateTimeFormat` reads it: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set, without its code set or modifier, written as a BCP 47 tag; the C locale is `en-US`.
@@ -215,16 +253,38 @@ pub fn time_zone_of(env: &BTreeMap<String, String>) -> Option<String> {
 
 /// What stat says of a path in the one respect the comparison needs, or None when the path has no such answer because of what it names or points through (it does not exist, a component is not a directory, a link loops, the name is too long, it may not be reached): a fault of the path's own. Any other failure is a failure of the moment, which is reported.
 fn reachable_identity(path: &str) -> Result<Option<(u64, u64)>, std::io::Error> {
-    match std::fs::metadata(path) {
-        Ok(metadata) => Ok(Some((metadata.dev(), metadata.ino()))),
-        Err(error)
-            if error
-                .raw_os_error()
-                .is_some_and(agent_shim_os::is_file_fault) =>
-        {
-            Ok(None)
+    #[cfg(unix)]
+    {
+        match std::fs::metadata(path) {
+            Ok(metadata) => Ok(Some((metadata.dev(), metadata.ino()))),
+            Err(error)
+                if error
+                    .raw_os_error()
+                    .is_some_and(agent_shim_os::is_file_fault) =>
+            {
+                Ok(None)
+            }
+            Err(error) => Err(error),
         }
-        Err(error) => Err(error),
+    }
+    #[cfg(windows)]
+    {
+        match agent_shim_win::fs::file_identity(std::path::Path::new(path)) {
+            Ok(id) => Ok(Some((u64::from(id.volume_serial), id.file_index))),
+            Err(error)
+                if error
+                    .raw_os_error()
+                    .is_some_and(agent_shim_os::is_file_fault) =>
+            {
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = path;
+        Ok(None)
     }
 }
 

@@ -2,10 +2,9 @@
 
 pub mod anchor;
 pub mod keychain;
-#[cfg(unix)]
 mod real_machine;
-#[cfg(unix)]
 mod real_ports;
+pub mod tty_prompts;
 mod wall_clock;
 pub mod watcher;
 mod web_url;
@@ -24,16 +23,18 @@ pub use keychain::{
     read_generic_password, require_no_leftover_keychain_login, unpack_keyring_token,
     write_generic_password,
 };
+pub use real_machine::{
+    RealSocketTrust, UnixHeadroomGet, ignores_case, locale_of, memory_use, same_directory,
+    time_zone_of,
+};
+pub use real_ports::RealPorts;
+pub use tty_prompts::{
+    ConfirmParams, ConfirmState, KeyEvent, MultiselectParams, MultiselectState, PromptOption,
+    PromptOutcome, PromptStep, PromptsPort, ScriptedAnswer, ScriptedPrompts, SelectParams,
+    SelectState, TextParams, TextState, TtyPrompts, ValidateFn, decode_key_bytes,
+};
 pub use wall_clock::{
     ClockError, HourCycle, WallClock, format_wall_clock, is_time_zone, local_day,
 };
 pub use watcher::{DEFAULT_POLL_INTERVAL, DirectorySnapshot, DirectoryWatcher, EntryStamp};
 pub use web_url::parse_url;
-
-#[cfg(unix)]
-pub use real_machine::{
-    RealSocketTrust, UnixHeadroomGet, ignores_case, locale_of, memory_use, same_directory,
-    time_zone_of,
-};
-#[cfg(unix)]
-pub use real_ports::RealPorts;
