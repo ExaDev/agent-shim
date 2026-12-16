@@ -212,6 +212,7 @@ fn registered(name: &str) -> bool {
             | "isDuration"
             | "evaluateWhen"
             | "evaluateWhen.reasonContains"
+            | "referencesFact"
             | "resolveEntry"
             | "resolveEntry.hasDiagnostic"
             | "selectRule"
@@ -1294,6 +1295,13 @@ let policy =
                     matches!(&evaluated, resolve::conditions::WhenEvaluation::Indeterminate { reason, .. } if reason.contains(wanted))
                 )
             })
+        }
+        "referencesFact" => {
+            let when = args
+                .first()
+                .filter(|when| !when.get("$undefined").is_some_and(|flag| flag == true));
+            let key = args.get(1)?.as_str()?;
+            Some(json!(resolve::conditions::references_fact(when, key)))
         }
         "resolveEntry"
         | "resolveEntry.hasDiagnostic"
