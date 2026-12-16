@@ -92,6 +92,57 @@ pub fn dial_target_of(base_url: &str) -> Result<(String, u16), String> {
     Ok((host, port))
 }
 
+/// Parsed URL fields needed by the Remote Control web-fetch proxy (`new URL(...)` + `dialHostOf`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedWebUrl {
+    pub href: String,
+    pub protocol: String,
+    pub dial_host: String,
+    pub port: Option<u16>,
+    pub effective_port: u16,
+    pub path_and_query: String,
+}
+
+fn web_url_from_parsed(parsed: url::Url) -> ParsedWebUrl {
+    let protocol = format!("{}:", parsed.scheme());
+    let raw_host = parsed.host_str().unwrap_or("");
+    let unbracketed = raw_host
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .unwrap_or(raw_host);
+    let dial_host = unbracketed
+        .strip_suffix('.')
+        .unwrap_or(unbracketed)
+        .to_owned();
+    let port = parsed.port();
+    let effective_port = port.unwrap_or_else(|| parsed.port_or_known_default().unwrap_or(0));
+    let path_and_query = match parsed.query() {
+        Some(q) => format!("{}?{q}", parsed.path()),
+        None => parsed.path().to_owned(),
+    };
+    ParsedWebUrl {
+        href: parsed.into(),
+        protocol,
+        dial_host,
+        port,
+        effective_port,
+        path_and_query,
+    }
+}
+
+/// Parses an absolute URL string for SSRF-checked web proxy fetching.
+#[must_use]
+pub fn parse_web_url(raw: &str) -> Option<ParsedWebUrl> {
+    url::Url::parse(raw).ok().map(web_url_from_parsed)
+}
+
+/// Resolves a potentially relative redirect `Location` against a `base` URL string.
+#[must_use]
+pub fn resolve_web_url(base: &str, relative: &str) -> Option<ParsedWebUrl> {
+    let base_url = url::Url::parse(base).ok()?;
+    base_url.join(relative).ok().map(web_url_from_parsed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,5 +216,29 @@ mod tests {
             ("::1".to_owned(), 8080)
         );
         assert!(dial_target_of("ftp://example.com").is_err());
+    }
+
+    #[test]
+    fn parse_and_resolve_web_url_handle_ipv6_root_dots_redirects_and_schemes() {
+        let parsed = parse_web_url("https://[::1]:8443/a?b=1#frag").expect("valid v6");
+        assert_eq!(parsed.protocol, "https:");
+        assert_eq!(parsed.dial_host, "::1");
+        assert_eq!(parsed.port, Some(8443));
+        assert_eq!(parsed.effective_port, 8443);
+        assert_eq!(parsed.path_and_query, "/a?b=1");
+
+        let dotted = parse_web_url("http://example.com./path").expect("root dot");
+        assert_eq!(dotted.dial_host, "example.com");
+        assert_eq!(dotted.port, None);
+        assert_eq!(dotted.effective_port, 80);
+
+        let redirected = resolve_web_url(&parsed.href, "../next?x=2").expect("relative join");
+        assert_eq!(redirected.href, "https://[::1]:8443/next?x=2");
+        assert_eq!(redirected.path_and_query, "/next?x=2");
+
+        let ftp = parse_web_url("file:///etc/passwd").expect("non-http scheme parses");
+        assert_eq!(ftp.protocol, "file:");
+
+        assert_eq!(parse_web_url("not a url"), None);
     }
 }

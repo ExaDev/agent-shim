@@ -1152,13 +1152,20 @@ impl SessionEntry {
 
 /// Callback invoked on Remote Control session lifecycle events.
 pub type RcTrackerHookFn = Arc<dyn Fn(&str) + Send + Sync>;
+/// Callback invoked on every [`RcSessionTransition`] produced by the tracker.
+pub type RcTransitionHookFn = Arc<dyn Fn(&RcSessionTransition) + Send + Sync>;
+/// Callback invoked on every accepted `worker/events` payload (`(session_id, identity, payload)`).
+pub type RcWorkerEventHookFn = Arc<dyn Fn(&str, Option<&str>, &Map<String, Value>) + Send + Sync>;
 
-/// Optional callbacks fired on Remote Control session lifecycle events (used by `RcStreamHub`).
+/// Optional callbacks fired on Remote Control session lifecycle events (used by `RcStreamHub`
+/// and [`crate::rc_mirror::RcTapMirror`]).
 #[derive(Clone, Default)]
 pub struct RcTrackerHooks {
     pub on_session_observed: Option<RcTrackerHookFn>,
     pub on_oauth_refreshed: Option<RcTrackerHookFn>,
     pub on_session_ended: Option<RcTrackerHookFn>,
+    pub on_transition: Option<RcTransitionHookFn>,
+    pub on_worker_event: Option<RcWorkerEventHookFn>,
 }
 
 /// Configuration for [`RcSessionTracker`].
@@ -1217,6 +1224,7 @@ struct DeferredEffects {
     ended: Vec<String>,
     remove_store: Vec<String>,
     write_store: Vec<(String, RcObservedCredential)>,
+    worker_events: Vec<(String, Option<String>, Map<String, Value>)>,
 }
 
 impl RcSessionTracker {
@@ -1252,12 +1260,17 @@ impl RcSessionTracker {
             }
         }
         if let Some(ref log) = self.event_log {
-            for t in effects.transitions {
-                log.append(t);
+            for t in &effects.transitions {
+                log.append(t.clone());
             }
         }
         let hooks = self.hooks.lock().ok().map(|h| h.clone());
         if let Some(h) = hooks {
+            if let Some(ref cb) = h.on_transition {
+                for t in &effects.transitions {
+                    cb(t);
+                }
+            }
             for id in effects.observed {
                 if let Some(ref cb) = h.on_session_observed {
                     cb(&id);
@@ -1271,6 +1284,11 @@ impl RcSessionTracker {
             for id in effects.ended {
                 if let Some(ref cb) = h.on_session_ended {
                     cb(&id);
+                }
+            }
+            if let Some(ref cb) = h.on_worker_event {
+                for (session_id, identity, payload) in &effects.worker_events {
+                    cb(session_id, identity.as_deref(), payload);
                 }
             }
         }
@@ -1666,7 +1684,7 @@ impl RcSessionTracker {
         input: &ObservedRcExchangeInput,
     ) -> Option<Arc<dyn RcExchangeObserver>> {
         self.sweep_expired();
-        let path_only = input.url.split('?').next().unwrap_or(&input.url);
+        let path_only = pathname_of_url(&input.url);
         let route = classify_rc_path(&input.method, path_only)?;
         let facts = extract_exchange_facts(
             &input.headers,
@@ -1961,6 +1979,29 @@ enum RcExchangeKind {
 struct ClassifiedRoute {
     kind: RcExchangeKind,
     is_client_write: bool,
+}
+
+/// Extracts the URL pathname without scheme, authority, query string, or fragment, matching
+/// `pathnameOf` in `src/frontdoor/rcSessions.ts`.
+#[must_use]
+fn pathname_of_url(raw_url: &str) -> &str {
+    let no_frag = raw_url.split('#').next().unwrap_or(raw_url);
+    let no_query = no_frag.split('?').next().unwrap_or(no_frag);
+    if let Some(idx) = no_query.find("://") {
+        let after = &no_query[idx + 3..];
+        after.find('/').map_or("/", |slash| &after[slash..])
+    } else if no_query.is_empty() {
+        "/"
+    } else {
+        no_query
+    }
+}
+
+/// Whether `url` targets `/v1/code/sessions` or one of its child resources (`isRcSessionExchange`).
+#[must_use]
+pub fn is_rc_session_exchange(url: &str) -> bool {
+    let path = pathname_of_url(url);
+    path == "/v1/code/sessions" || path.starts_with("/v1/code/sessions/")
 }
 
 fn classify_rc_path(method: &str, path: &str) -> Option<ClassifiedRoute> {
@@ -2264,6 +2305,10 @@ impl RcExchangeObserver for ExchangeStateObserver {
                             && let Ok(req_json) = serde_json::from_slice::<Value>(&bufs.req_bytes)
                             && let Some(events) = req_json.get("events").and_then(Value::as_array)
                         {
+                            let session_identity = inner
+                                .sessions
+                                .get(session_id)
+                                .and_then(|e| e.identity.clone());
                             for ev in events {
                                 let payload = ev.get("payload").unwrap_or(ev);
                                 let raw_len = if bufs.req_capped {
@@ -2279,6 +2324,15 @@ impl RcExchangeObserver for ExchangeStateObserver {
                                     now,
                                     &mut effects,
                                 );
+                                if !bufs.req_capped
+                                    && let Some(obj) = payload.as_object()
+                                {
+                                    effects.worker_events.push((
+                                        session_id.to_owned(),
+                                        session_identity.clone(),
+                                        obj.clone(),
+                                    ));
+                                }
                             }
                         }
                     }
