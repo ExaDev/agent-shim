@@ -13,7 +13,14 @@ name = "agent-shim"
 version = "0.0.0"
 dependencies = [
  "agent-shim-core",
+ "agent-shim-door",
  "agent-shim-host",
+ "agent-shim-net",
+ "agent-shim-os",
+ "agent-shim-win",
+ "http",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
