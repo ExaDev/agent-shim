@@ -18,6 +18,7 @@ pub mod config_shapes;
 pub mod config_store;
 pub mod context_frame;
 pub mod cost;
+pub mod credentials;
 pub mod daily_ledger;
 pub mod directory_rules;
 pub mod elapsed_window;
