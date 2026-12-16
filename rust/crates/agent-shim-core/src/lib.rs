@@ -7,6 +7,7 @@ pub mod cache_file;
 pub mod canonical_json;
 pub mod cascade_loader;
 pub mod classify;
+pub mod claude_print_protocol;
 pub mod colour;
 pub mod config_counts;
 pub mod config_parse;
