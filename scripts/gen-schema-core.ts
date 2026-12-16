@@ -36,8 +36,8 @@ function main(): void {
 
   for (const [name, schema] of Object.entries(schemas)) {
     const jsonSchema = z.toJSONSchema(schema, { io: "input" });
-    // A placeholder $id, later rewritten to a version-pinned GitHub Release asset URL by scripts/stamp-schema-ids.mts at publish time — never left pointing at nothing, and never guessed at a real tag here, since this script has no notion of a release tag.
-    const withId = { $id: `https://github.com/ExaDev/agent-shim/schema/${name}.schema.json`, ...jsonSchema };
+    // Canonical raw GitHub URL for committed schemas, later rewritten to a version-pinned GitHub Release asset URL by scripts/stamp-schema-ids.mts at publish time — never left pointing at nothing, and never guessed at a real tag here, since this script has no notion of a release tag.
+    const withId = { $id: `https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/${name}.schema.json`, ...jsonSchema };
     const outPath = path.join(outDir, `${name}.schema.json`);
     fs.writeFileSync(outPath, `${JSON.stringify(withId, null, 2)}\n`);
     console.log(`Wrote ${path.relative(rootDir, outPath)}`);

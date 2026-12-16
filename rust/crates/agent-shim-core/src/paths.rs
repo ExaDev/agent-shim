@@ -8,6 +8,18 @@ pub const HOME_DIRNAME: &str = ".agent-shim";
 /// The name the state root had before the rename, still used in place when it exists and the current one does not.
 pub const LEGACY_HOME_DIRNAME: &str = ".claude-use";
 
+/// Environment variable naming the active agent-shim identity when exposed to downstream session tools.
+pub const ENV_IDENTITY_ID: &str = "AGENT_SHIM_IDENTITY_ID";
+
+/// Environment variable overriding the agent-shim state root directory.
+pub const ENV_STATE_ROOT: &str = "AGENT_SHIM_HOME";
+
+/// Environment variable pinning the exact Claude Code identity configuration directory (Keychain-sensitive, never relocated).
+pub const ENV_CLAUDE_CONFIG_DIR: &str = "CLAUDE_CONFIG_DIR";
+
+/// Environment variable naming the active Claude Code task list root for multi-identity scoping.
+pub const ENV_CLAUDE_CODE_TASK_LIST_ID: &str = "CLAUDE_CODE_TASK_LIST_ID";
+
 /// Where each path of the layout sits under the state root, as the path segments between them: the one place the layout's shape is written, which `LayoutPaths::build` joins with POSIX separators and a host joins with its own, so Windows gets its own separators from the host and not from here. The names are the ones the TypeScript gives the fields.
 pub const SEGMENTS: [(&str, &[&str]); 50] = [
     ("identitiesDir", &["identities"]),
@@ -293,12 +305,46 @@ pub fn resolve_agent_shim_home(
     let current = join_path(home, HOME_DIRNAME);
     let legacy = join_path(home, LEGACY_HOME_DIRNAME);
     choose_agent_shim_home(
-        env("AGENT_SHIM_HOME").as_deref(),
+        env(ENV_STATE_ROOT).as_deref(),
         &current,
         &legacy,
         is_directory(&current),
         is_directory(&legacy),
     )
+}
+
+#[cfg(test)]
+mod env_contract_tests {
+    use super::*;
+
+    #[test]
+    fn identity_env_contract_constants_match_specification() {
+        assert_eq!(ENV_IDENTITY_ID, "AGENT_SHIM_IDENTITY_ID");
+        assert_eq!(ENV_STATE_ROOT, "AGENT_SHIM_HOME");
+        assert_eq!(ENV_CLAUDE_CONFIG_DIR, "CLAUDE_CONFIG_DIR");
+        assert_eq!(ENV_CLAUDE_CODE_TASK_LIST_ID, "CLAUDE_CODE_TASK_LIST_ID");
+    }
+
+    #[test]
+    fn resolves_state_root_preserving_legacy_root_in_place() {
+        let env_set = |key: &str| (key == ENV_STATE_ROOT).then(|| "/custom/agent-shim".to_owned());
+        assert_eq!(
+            resolve_agent_shim_home(&env_set, "/Users/alice", &|_| false),
+            "/custom/agent-shim"
+        );
+
+        let env_empty = |key: &str| (key == ENV_STATE_ROOT).then(String::new);
+        assert_eq!(
+            resolve_agent_shim_home(&env_empty, "/Users/alice", &|path| {
+                path == "/Users/alice/.claude-use"
+            }),
+            "/Users/alice/.claude-use"
+        );
+        assert_eq!(
+            resolve_agent_shim_home(&env_empty, "/Users/alice", &|_| true),
+            "/Users/alice/.agent-shim"
+        );
+    }
 }
 
 #[cfg(test)]

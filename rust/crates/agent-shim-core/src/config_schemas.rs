@@ -279,7 +279,7 @@ pub fn published_text(name: &str) -> Option<String> {
         unreachable!("a standalone schema document is an object");
     };
     let id = Value::String(format!(
-        "https://github.com/ExaDev/agent-shim/schema/{name}.schema.json"
+        "https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/{name}.schema.json"
     ));
     let with_id = Value::Object(
         std::iter::once(("$id".to_owned(), id))

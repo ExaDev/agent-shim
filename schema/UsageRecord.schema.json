@@ -1,5 +1,5 @@
 {
-  "$id": "https://github.com/ExaDev/agent-shim/schema/UsageRecord.schema.json",
+  "$id": "https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/UsageRecord.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
