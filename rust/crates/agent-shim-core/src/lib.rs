@@ -83,6 +83,7 @@ pub mod truncate;
 /// Generated data, kept as `scripts/width-tables.mjs` writes it.
 #[rustfmt::skip]
 pub mod unicode_tables;
+pub mod usage;
 pub mod usage_schema;
 pub mod usage_store;
 pub mod vcs;
