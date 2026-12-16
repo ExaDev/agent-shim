@@ -1031,6 +1031,8 @@ pub enum CheckConfigProfileDecisionSource {
     DirectoryRule,
     /// Identity default profile.
     IdentityDefault,
+    /// User-global `config.json` default profile.
+    GlobalDefault,
     /// No profile resolved.
     None,
 }
@@ -1945,6 +1947,66 @@ static PROVIDER_ALIASES: std::sync::LazyLock<(
     )
 });
 
+static CLAUDE_SHIM_STATE: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<ClaudeShimState>(),
+        ClaudeShimState::definition(),
+    )
+});
+
+static HEADROOM_STATE: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<HeadroomState>(),
+        HeadroomState::definition(),
+    )
+});
+
+static FRONT_DOOR_STATE: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<FrontDoorState>(),
+        FrontDoorState::definition(),
+    )
+});
+
+static CHECK_REPORT: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<CheckReport>(),
+        CheckReport::definition(),
+    )
+});
+
+static AGENT_TREE: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<AgentTree>(),
+        AgentTree::definition(),
+    )
+});
+
+static MERGED_AGENT_TREE: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<MergedAgentTree>(),
+        MergedAgentTree::definition(),
+    )
+});
+
 fn read_runtime_shape(
     shape: &(
         trilean_json_shape::Definitions,
@@ -2041,6 +2103,60 @@ pub fn usage_snapshot_result(value: &serde_json::Value) -> crate::config_parse::
 /// The schema issues found in `value`.
 pub fn provider_aliases_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
     read_runtime_shape(&PROVIDER_ALIASES, value)
+}
+
+/// Validates a `claude-shim.json` state record.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn claude_shim_state_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&CLAUDE_SHIM_STATE, value)
+}
+
+/// Validates a `headroom/state.json` record.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn headroom_state_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&HEADROOM_STATE, value)
+}
+
+/// Validates a `frontdoor/state.json` record.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn front_door_state_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&FRONT_DOOR_STATE, value)
+}
+
+/// Validates a `CheckReport` JSON payload.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn check_report_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&CHECK_REPORT, value)
+}
+
+/// Validates an [`AgentTree`] JSON payload.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn agent_tree_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&AGENT_TREE, value)
+}
+
+/// Validates a [`MergedAgentTree`] JSON payload.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn merged_agent_tree_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&MERGED_AGENT_TREE, value)
 }
 
 #[cfg(test)]

@@ -1,13 +1,16 @@
 //! The pure parts of agent-shim, free of the operating system: they take text and return text, so they run unchanged natively and in the wasm build.
 
 pub mod activity;
+pub mod agents;
 pub mod ansi;
 pub mod bar_grid;
 pub mod cache_file;
 pub mod canonical_json;
 pub mod cascade_loader;
+pub mod check_report;
 pub mod classify;
 pub mod claude_print_protocol;
+pub mod claude_shim;
 pub mod colour;
 pub mod config_counts;
 pub mod config_parse;
@@ -21,6 +24,7 @@ pub mod cost;
 pub mod credentials;
 pub mod daily_ledger;
 pub mod directory_rules;
+pub mod doctor;
 pub mod elapsed_window;
 pub mod elements;
 pub mod enrich;
@@ -87,4 +91,5 @@ pub mod usage;
 pub mod usage_schema;
 pub mod usage_store;
 pub mod vcs;
+pub mod version_discovery;
 pub mod width;

@@ -171,7 +171,7 @@ fn validate_optional_command_fields(obj: &Map<String, Value>) -> bool {
     true
 }
 
-fn parse_credential_source(value: &Value) -> Option<CredentialSource> {
+pub(crate) fn parse_credential_source(value: &Value) -> Option<CredentialSource> {
     let obj = value.as_object()?;
     if let Some(env_val) = obj.get("env") {
         if obj.len() != 1 {

@@ -167,3 +167,54 @@ pub fn last_main_loop_record(
                 .is_none_or(|class| class.as_str() == Some("main"))
         })
 }
+
+/// Usage records matching `client_session_id` (optionally from `since_ms` inclusive), oldest first.
+pub(crate) fn client_session_records_since(
+    ports: &dyn Ports,
+    log_dir: &str,
+    since_ms: Option<f64>,
+    conversation_id: &str,
+) -> Vec<Value> {
+    let finder = memchr::memmem::Finder::new(conversation_id.as_bytes());
+    let mut records: Vec<Value> = Vec::new();
+    for segment in log_segments(ports, log_dir) {
+        if let Some(cutoff) = since_ms
+            && segment.ends_at <= cutoff
+        {
+            continue;
+        }
+        let Some(contents) = ports.read_text(&join_path(log_dir, &segment.name)) else {
+            continue;
+        };
+        let bytes = contents.as_bytes();
+        let mut from = 0;
+        while let Some(found) = finder.find(&bytes[from..]) {
+            let at = from + found;
+            let start = memchr::memrchr(b'\n', &bytes[..at]).map_or(0, |newline| newline + 1);
+            let Some(length) = memchr::memchr(b'\n', &bytes[at..]) else {
+                break;
+            };
+            let end = at + length;
+            from = end + 1;
+            let Ok(record) = serde_json::from_slice::<Value>(&bytes[start..end]) else {
+                continue;
+            };
+            if !shape::holds(&record, &USAGE_RECORD)
+                || record["clientSessionId"].as_str() != Some(conversation_id)
+            {
+                continue;
+            }
+            if let Some(cutoff) = since_ms
+                && !record["at"]
+                    .as_str()
+                    .and_then(parse_iso_ms)
+                    .is_some_and(|instant| instant >= cutoff)
+            {
+                continue;
+            }
+            records.push(record);
+        }
+    }
+    records.sort_by(|left, right| left["at"].as_str().cmp(&right["at"].as_str()));
+    records
+}
