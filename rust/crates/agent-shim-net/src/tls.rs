@@ -255,6 +255,30 @@ pub fn tls_connector(opts: &TlsClientOptions) -> Result<tokio_rustls::TlsConnect
     Ok(tokio_rustls::TlsConnector::from(client_config(opts)?))
 }
 
+/// Performs a client-side TLS handshake over an already-connected `stream` (e.g. after HTTP
+/// `CONNECT`) using `server_name` for SNI and certificate verification.
+///
+/// # Errors
+///
+/// Returns [`NetError::Tls`] if `server_name`, CA parsing, or the TLS handshake fails.
+pub async fn handshake_tls_client<S>(
+    stream: S,
+    server_name: &str,
+    opts: &TlsClientOptions,
+) -> Result<crate::http_client::BoxedStream, NetError>
+where
+    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+{
+    let connector = tls_connector(opts)?;
+    let sni = ServerName::try_from(server_name.to_owned())
+        .map_err(|err| NetError::Tls(format!("invalid TLS server name: {err}")))?;
+    let tls = connector
+        .connect(sni, stream)
+        .await
+        .map_err(|err| NetError::Tls(format!("TLS handshake failed: {err}")))?;
+    Ok(Box::pin(tls))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

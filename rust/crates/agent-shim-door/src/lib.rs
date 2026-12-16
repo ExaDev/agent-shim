@@ -3,6 +3,7 @@
 
 pub mod antigravity;
 pub mod capability;
+pub mod capture;
 pub mod codex;
 pub mod control_api;
 pub mod custody;
@@ -28,10 +29,12 @@ pub mod rc_sessions;
 pub mod rc_stream;
 pub mod rc_web_fetch;
 pub mod rc_writes;
+pub mod real_port;
 pub mod registry;
 pub mod replacement;
 pub mod request_scan;
 pub mod route;
+pub mod runtime;
 pub mod splice;
 pub mod state;
 pub mod supervisor;

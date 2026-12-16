@@ -15,8 +15,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use bytes::Bytes;
+use http::Method;
 use http::header::CONTENT_LENGTH;
-use http::{HeaderMap, Method};
 use serde_json::{Value, json};
 use tokio::sync::watch;
 
@@ -2344,42 +2344,6 @@ impl FrontDoorRoute for ObservingAnthropicRoute {
     }
 }
 
-struct ServingRewrittenRoute {
-    inner: Arc<dyn FrontDoorRoute>,
-    url: String,
-    headers: HeaderMap,
-    body_holder: Mutex<Option<agent_shim_net::http_client::BoxBody>>,
-}
-
-impl FrontDoorRoute for ServingRewrittenRoute {
-    fn name(&self) -> &str {
-        self.inner.name()
-    }
-    fn headroom_eligible(&self) -> bool {
-        self.inner.headroom_eligible()
-    }
-    fn headroom_upstream(&self) -> Option<&str> {
-        self.inner.headroom_upstream()
-    }
-    fn observe_dispatch(&self, request: &RoutedRequest) -> Result<(), String> {
-        self.inner.observe_dispatch(request)
-    }
-    fn serve<'a>(
-        &'a self,
-        mut request: RoutedRequest,
-        response: Arc<dyn RoutedResponse>,
-    ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
-        request.url.clone_from(&self.url);
-        request.headers = self.headers.clone();
-        if let Ok(mut g) = self.body_holder.lock()
-            && let Some(b) = g.take()
-        {
-            request.body = b;
-        }
-        self.inner.serve(request, response)
-    }
-}
-
 fn assertions_from_models(models: &Value) -> IdentityAssertions {
     let parse_groups = |k: &str| {
         models
@@ -3583,13 +3547,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                     };
                     return match sync_res {
                         RouteResolution::Ok(mut res) => {
-                            let rewritten = Arc::new(ServingRewrittenRoute {
-                                inner: Arc::clone(&res.route),
-                                url: current.url.clone(),
-                                headers: current.headers.clone(),
-                                body_holder: Mutex::new(Some(current.body)),
-                            });
-                            res.route = rewritten;
+                            res.request = Some(current);
                             res.model_choice = model_choice;
                             res.requested_model = requested_model;
                             res.served_model = served_model;
@@ -3695,12 +3653,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                     };
                     return match sync_res {
                         RouteResolution::Ok(mut res) => {
-                            res.route = Arc::new(ServingRewrittenRoute {
-                                inner: Arc::clone(&res.route),
-                                url: current.url.clone(),
-                                headers: current.headers.clone(),
-                                body_holder: Mutex::new(Some(current.body)),
-                            });
+                            res.request = Some(current);
                             res.model_choice = model_choice;
                             res.requested_model = requested_model;
                             res.served_model = served_model;
@@ -3762,6 +3715,7 @@ mod tests {
     use agent_shim_net::dial::{DoorDialer, SourcePortRange};
     use agent_shim_net::dns::DoorLookup;
     use agent_shim_net::http_client::full_body;
+    use http::HeaderMap;
     use http_body_util::BodyExt;
     use std::net::Ipv4Addr;
 

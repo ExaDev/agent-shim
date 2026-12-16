@@ -163,9 +163,6 @@ impl FrontDoorSessionStatus {
         let mut obj = Map::new();
         obj.insert("pid".to_owned(), Value::from(self.pid));
         obj.insert("startedAt".to_owned(), Value::from(self.started_at));
-        if let Some(sup) = self.supervisor_pid {
-            obj.insert("supervisorPid".to_owned(), Value::from(sup));
-        }
         obj.insert("alive".to_owned(), Value::Bool(self.alive));
         Value::Object(obj)
     }
