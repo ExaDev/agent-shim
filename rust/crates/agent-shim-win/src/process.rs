@@ -1,0 +1,131 @@
+//! Windows process liveness (`OpenProcess` + `GetExitCodeProcess`) and
+//! detached process spawning flags (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`).
+
+/// Win32 `STILL_ACTIVE` status value returned by `GetExitCodeProcess` while a
+/// process has not yet terminated.
+pub const WIN_STILL_ACTIVE: u32 = 259;
+
+/// Creation flags passed to `CreateProcessW` to detach a background daemon cleanly
+/// from the caller's console (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`).
+pub const WIN_DETACHED_CREATION_FLAGS: u32 = 0x0000_0008 | 0x0000_0200;
+
+/// Return `true` when `GetExitCodeProcess` reported `STILL_ACTIVE` (`259`).
+pub fn is_exit_code_still_active(exit_code: u32) -> bool {
+    exit_code == WIN_STILL_ACTIVE
+}
+
+#[cfg(windows)]
+mod imp {
+    use std::collections::HashSet;
+    use std::ffi::OsStr;
+    use std::io;
+    use std::os::windows::process::CommandExt;
+    use std::path::Path;
+    use std::process::{Child, Command, Stdio};
+
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::System::Threading::{
+        CREATE_NEW_PROCESS_GROUP, DETACHED_PROCESS, GetExitCodeProcess, OpenProcess,
+        PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+
+    use super::is_exit_code_still_active;
+
+    struct OwnedHandle(HANDLE);
+
+    impl Drop for OwnedHandle {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                // SAFETY: `self.0` is an open Win32 process handle owned by this guard.
+                unsafe { CloseHandle(self.0) };
+            }
+        }
+    }
+
+    /// Check whether Windows process `pid` exists and is still active.
+    pub fn is_pid_alive(pid: u32) -> bool {
+        if pid == 0 {
+            return false;
+        }
+        // SAFETY: `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` is safe for any `pid`.
+        let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+        if handle.is_null() {
+            return false;
+        }
+        let guard = OwnedHandle(handle);
+        let mut exit_code: u32 = 0;
+        // SAFETY: `guard.0` is a valid non-null process handle and `exit_code` is stack-allocated.
+        let ok = unsafe { GetExitCodeProcess(guard.0, &mut exit_code) };
+        ok != 0 && is_exit_code_still_active(exit_code)
+    }
+
+    /// Return the subset of `pids` that are currently active, deduplicated in
+    /// input order.
+    pub fn running_among(pids: &[u32]) -> Vec<u32> {
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        for &pid in pids {
+            if pid != 0 && seen.insert(pid) && is_pid_alive(pid) {
+                out.push(pid);
+            }
+        }
+        out
+    }
+
+    /// Options for [`spawn_detached`].
+    pub struct SpawnDetachedSpec<'a> {
+        /// Executable program path or name.
+        pub program: &'a OsStr,
+        /// Command-line arguments passed to the child process.
+        pub args: &'a [&'a OsStr],
+        /// Optional working directory override.
+        pub cwd: Option<&'a Path>,
+        /// Clear inherited environment variables when true.
+        pub env_clear: bool,
+        /// Environment variables set on the child process.
+        pub envs: &'a [(&'a OsStr, &'a OsStr)],
+        /// Standard input redirection.
+        pub stdin: Stdio,
+        /// Standard output redirection.
+        pub stdout: Stdio,
+        /// Standard error redirection.
+        pub stderr: Stdio,
+    }
+
+    /// Spawn a detached background child process using
+    /// `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`.
+    pub fn spawn_detached(spec: SpawnDetachedSpec<'_>) -> io::Result<Child> {
+        let mut cmd = Command::new(spec.program);
+        cmd.args(spec.args);
+        if let Some(dir) = spec.cwd {
+            cmd.current_dir(dir);
+        }
+        if spec.env_clear {
+            cmd.env_clear();
+        }
+        for (k, v) in spec.envs {
+            cmd.env(k, v);
+        }
+        cmd.stdin(spec.stdin)
+            .stdout(spec.stdout)
+            .stderr(spec.stderr);
+        cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP);
+        cmd.spawn()
+    }
+}
+
+#[cfg(windows)]
+pub use imp::{SpawnDetachedSpec, is_pid_alive, running_among, spawn_detached};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exit_code_and_creation_flags_match_win32_constants() {
+        assert!(is_exit_code_still_active(259));
+        assert!(!is_exit_code_still_active(0));
+        assert!(!is_exit_code_still_active(1));
+        assert_eq!(WIN_DETACHED_CREATION_FLAGS, 0x0208);
+    }
+}
