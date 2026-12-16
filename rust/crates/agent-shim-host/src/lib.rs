@@ -38,5 +38,6 @@ pub use wall_clock::{
 };
 pub use watcher::{DEFAULT_POLL_INTERVAL, DirectorySnapshot, DirectoryWatcher, EntryStamp};
 pub use web_url::{
-    canonical_ipv6_literal, canonical_request_target, dial_target_of, domain_to_ascii, parse_url,
+    ParsedWebUrl, canonical_ipv6_literal, canonical_request_target, dial_target_of,
+    domain_to_ascii, parse_url, parse_web_url, resolve_web_url,
 };

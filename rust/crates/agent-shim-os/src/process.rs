@@ -1,6 +1,6 @@
 //! Unix process inspection, signaling, zombie-aware liveness, and detached spawning.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 #[cfg(unix)]
 use std::ffi::{OsStr, OsString};
 #[cfg(unix)]
@@ -534,6 +534,164 @@ fn peer_pid_lsof(client_port: u16, server_port: u16) -> Option<u32> {
     parse_lsof_pids(&text).into_iter().next()
 }
 
+/// Parses `/proc/net/tcp` or `/proc/net/tcp6` for the socket inode of an `ESTABLISHED`
+/// (`01`) connection whose local address ends with `:<PORT_HEX>`.
+pub fn parse_proc_net_tcp_established_inode(proc_net_tcp: &str, port: u16) -> Option<String> {
+    if port == 0 {
+        return None;
+    }
+    let suffix = format!(":{port:04X}");
+    for row in proc_net_tcp.lines().skip(1) {
+        let fields: Vec<&str> = row.split_whitespace().collect();
+        if fields.len() <= 9 || fields[3] != "01" {
+            continue;
+        }
+        let local = fields[1];
+        if local.len() >= suffix.len()
+            && local[local.len() - suffix.len()..].eq_ignore_ascii_case(&suffix)
+        {
+            return Some(fields[9].to_owned());
+        }
+    }
+    None
+}
+
+/// Parses `lsof -F pn` output and returns the first PID whose socket's local endpoint uses `port`.
+pub fn pid_holding_local_port(lsof_fields: &str, port: u16) -> Option<u32> {
+    if port == 0 {
+        return None;
+    }
+    let mut pid: Option<u32> = None;
+    for line in lsof_fields.lines() {
+        if let Some(rest) = line.strip_prefix('p') {
+            pid = rest.trim().parse::<u32>().ok().filter(|&p| p > 0);
+        } else if let Some(rest) = line.strip_prefix('n')
+            && let Some(current_pid) = pid
+        {
+            let local = rest.split("->").next().unwrap_or("");
+            if local.contains('@') || local.chars().any(char::is_whitespace) {
+                continue;
+            }
+            if let Some((host, port_str)) = local.rsplit_once(':')
+                && !host.is_empty()
+                && if host.contains(':') {
+                    host.starts_with('[') && host.ends_with(']')
+                } else {
+                    !host.contains('[') && !host.contains(']')
+                }
+                && port_str.parse::<u16>().ok() == Some(port)
+            {
+                return Some(current_pid);
+            }
+        }
+    }
+    None
+}
+
+/// Parses `ps -A -o pid=,ppid=` output into a `pid -> ppid` map.
+pub fn parse_parent_table(ps_output: &str) -> BTreeMap<u32, u32> {
+    let mut parents = BTreeMap::new();
+    for line in ps_output.lines() {
+        let mut fields = line.split_whitespace();
+        let Some(pid_str) = fields.next() else {
+            continue;
+        };
+        let Some(ppid_str) = fields.next() else {
+            continue;
+        };
+        if let (Ok(pid), Ok(ppid)) = (pid_str.parse::<u32>(), ppid_str.parse::<u32>()) {
+            parents.insert(pid, ppid);
+        }
+    }
+    parents
+}
+
+/// Resolves the PID of the local process holding a TCP socket whose local port is `port`.
+#[cfg(target_os = "linux")]
+pub fn peer_pid_by_local_port(port: u16) -> Option<u32> {
+    let inode = ["/proc/net/tcp", "/proc/net/tcp6"]
+        .into_iter()
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .find_map(|table| parse_proc_net_tcp_established_inode(&table, port))?;
+    if inode.is_empty() || inode == "0" {
+        return None;
+    }
+    let target = format!("socket:[{inode}]");
+    let proc_entries = std::fs::read_dir("/proc").ok()?;
+    for entry in proc_entries.flatten() {
+        let name = entry.file_name();
+        let Some(name_str) = name.to_str() else {
+            continue;
+        };
+        let Ok(pid) = name_str.parse::<u32>() else {
+            continue;
+        };
+        let Ok(fds) = std::fs::read_dir(entry.path().join("fd")) else {
+            continue;
+        };
+        for fd_entry in fds.flatten() {
+            if let Ok(link) = std::fs::read_link(fd_entry.path())
+                && link.as_os_str() == OsStr::new(&target)
+            {
+                return Some(pid);
+            }
+        }
+    }
+    None
+}
+
+/// Resolves the PID of the local process holding a TCP socket whose local port is `port`.
+#[cfg(target_os = "macos")]
+pub fn peer_pid_by_local_port(port: u16) -> Option<u32> {
+    if port == 0 {
+        return None;
+    }
+    let out = Command::new("lsof")
+        .args([
+            "-nP",
+            &format!("-iTCP:{port}"),
+            "-sTCP:ESTABLISHED",
+            "-F",
+            "pn",
+        ])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    pid_holding_local_port(&text, port)
+}
+
+/// Resolves the PID of the local process holding a TCP socket whose local port is `port`.
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub fn peer_pid_by_local_port(_port: u16) -> Option<u32> {
+    None
+}
+
+/// Reads every process's parent PID via `ps -A -o pid=,ppid=`, or returns `None` on failure.
+#[cfg(unix)]
+pub fn parent_table() -> Option<BTreeMap<u32, u32>> {
+    let out = Command::new("ps")
+        .args(["-A", "-o", "pid=,ppid="])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    Some(parse_parent_table(&String::from_utf8_lossy(&out.stdout)))
+}
+
+/// Reads every process's parent PID (unsupported off Unix).
+#[cfg(not(unix))]
+pub fn parent_table() -> Option<BTreeMap<u32, u32>> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -686,5 +844,30 @@ mod tests {
                 Some(current_pid())
             );
         }
+    }
+
+    #[test]
+    fn parses_proc_net_tcp_established_inode_and_lsof_and_parent_table() {
+        let proc_tcp = "\
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 0100007F:B8E4 0100007F:01BB 01 00000000:00000000 00:00000000 00000000  1000        0 998877 1
+   1: 0100007F:01BB 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 112233 1\n";
+        assert_eq!(
+            parse_proc_net_tcp_established_inode(proc_tcp, 0xB8E4).as_deref(),
+            Some("998877")
+        );
+        assert_eq!(parse_proc_net_tcp_established_inode(proc_tcp, 0x01BB), None);
+
+        let lsof = "p100\nn127.0.0.1:443->127.0.0.1:50001\np200\nn[::1]:50001->[::1]:443\n";
+        assert_eq!(pid_holding_local_port(lsof, 50001), Some(200));
+        assert_eq!(pid_holding_local_port(lsof, 443), Some(100));
+        assert_eq!(pid_holding_local_port(lsof, 9999), None);
+
+        let ps = "  1   0\n 42   1\n 99  42\nbad line\n";
+        let tree = parse_parent_table(ps);
+        assert_eq!(tree.get(&1), Some(&0));
+        assert_eq!(tree.get(&42), Some(&1));
+        assert_eq!(tree.get(&99), Some(&42));
+        assert_eq!(tree.len(), 3);
     }
 }
