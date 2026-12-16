@@ -4,6 +4,7 @@ pub mod embedded;
 pub mod entry;
 pub mod headroom;
 pub mod help;
+pub mod launcher;
 pub mod model;
 pub mod parse;
 pub mod statusline;

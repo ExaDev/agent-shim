@@ -17,6 +17,7 @@ name = "agent-shim"
 path = "src/main.rs"
 
 [dependencies]
+agent-shim-claude-print = { path = "../agent-shim-claude-print" }
 agent-shim-core = { path = "../agent-shim-core" }
 agent-shim-door = { path = "../agent-shim-door" }
 agent-shim-host = { path = "../agent-shim-host" }
