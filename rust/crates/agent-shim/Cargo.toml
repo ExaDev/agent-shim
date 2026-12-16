@@ -18,7 +18,18 @@ path = "src/main.rs"
 
 [dependencies]
 agent-shim-core = { path = "../agent-shim-core" }
+agent-shim-door = { path = "../agent-shim-door" }
 agent-shim-host = { path = "../agent-shim-host" }
+agent-shim-net = { path = "../agent-shim-net" }
+http = "1"
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal", "process"] }
+
+[target.'cfg(unix)'.dependencies]
+agent-shim-os = { path = "../agent-shim-os" }
+
+[target.'cfg(windows)'.dependencies]
+agent-shim-win = { path = "../agent-shim-win" }
 
 [lints]
 workspace = true
