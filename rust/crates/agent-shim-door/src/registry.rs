@@ -6,7 +6,7 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use agent_shim_core::launcher_core::flags::is_live_capability;
+use crate::capability::is_live_capability;
 use serde_json::Value;
 
 use crate::state::{

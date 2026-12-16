@@ -441,6 +441,19 @@ pub async fn check_health_once(port: u16, ca_pem: Option<&str>, timeout: Duratio
     )
 }
 
+/// Compares two arbitrary-length secret strings in constant time by hashing both with SHA-256
+/// first so string length differences never leak through comparison timing.
+#[must_use]
+pub fn constant_time_sha256_eq(a: &str, b: &str) -> bool {
+    let da = ring::digest::digest(&ring::digest::SHA256, a.as_bytes());
+    let db = ring::digest::digest(&ring::digest::SHA256, b.as_bytes());
+    let mut diff = 0u8;
+    for (&x, &y) in da.as_ref().iter().zip(db.as_ref().iter()) {
+        diff |= std::hint::black_box(x ^ y);
+    }
+    std::hint::black_box(diff) == 0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -473,6 +486,10 @@ mod tests {
         assert_eq!(a.len(), 36);
         assert_eq!(&a[14..15], "4");
         assert!(matches!(a.as_bytes()[19], b'8' | b'9' | b'a' | b'b'));
+        assert!(constant_time_sha256_eq(&a, &a));
+        assert!(!constant_time_sha256_eq(&a, &b));
+        assert!(!constant_time_sha256_eq("short", "much-longer-token"));
+        assert!(constant_time_sha256_eq("", ""));
     }
 
     #[tokio::test]

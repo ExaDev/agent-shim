@@ -60,6 +60,71 @@ pub fn full_body(bytes: impl Into<Bytes>) -> BoxBody {
     BoxBody::new(Full::new(bytes.into()).map_err(|never| match never {}))
 }
 
+struct ChannelBody {
+    rx: tokio::sync::mpsc::Receiver<Result<Bytes, io::Error>>,
+}
+
+impl Body for ChannelBody {
+    type Data = Bytes;
+    type Error = io::Error;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        match self.rx.poll_recv(cx) {
+            Poll::Ready(Some(Ok(bytes))) => Poll::Ready(Some(Ok(Frame::data(bytes)))),
+            Poll::Ready(Some(Err(err))) => Poll::Ready(Some(Err(err))),
+            Poll::Ready(None) => Poll::Ready(None),
+            Poll::Pending => Poll::Pending,
+        }
+    }
+}
+
+/// Wraps a bounded mpsc chunk receiver as a streaming backpressure-aware [`BoxBody`].
+#[must_use]
+pub fn channel_body(rx: tokio::sync::mpsc::Receiver<Result<Bytes, io::Error>>) -> BoxBody {
+    BoxBody::new(ChannelBody { rx })
+}
+
+struct SegmentsBody {
+    segments: VecDeque<Bytes>,
+}
+
+impl Body for SegmentsBody {
+    type Data = Bytes;
+    type Error = io::Error;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        _cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        while let Some(seg) = self.segments.pop_front() {
+            if !seg.is_empty() {
+                return Poll::Ready(Some(Ok(Frame::data(seg))));
+            }
+        }
+        Poll::Ready(None)
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.segments.iter().all(Bytes::is_empty)
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        let total: u64 = self.segments.iter().map(|s| s.len() as u64).sum();
+        SizeHint::with_exact(total)
+    }
+}
+
+/// Wraps an ordered list of zero-copy [`Bytes`] slices as a streaming [`BoxBody`].
+#[must_use]
+pub fn segments_body(segments: Vec<Bytes>) -> BoxBody {
+    BoxBody::new(SegmentsBody {
+        segments: VecDeque::from(segments),
+    })
+}
+
 /// Reads up to `max_bytes` from `body`, returning `Ok(None)` if the body exceeds `max_bytes`.
 ///
 /// # Errors
@@ -207,6 +272,50 @@ impl PooledHttpClient {
         req: Request<BoxBody>,
     ) -> Result<Response<BoxBody>, NetError> {
         let mut sender = self.checkout_or_connect(target).await?;
+        sender
+            .ready()
+            .await
+            .map_err(|err| NetError::Http(err.to_string()))?;
+        let prepared = prepare_outbound_request(target, req);
+        let resp = sender
+            .send_request(prepared)
+            .await
+            .map_err(|err| NetError::Http(err.to_string()))?;
+
+        let (parts, incoming) = resp.into_parts();
+        let body = BoxBody::new(PooledReturnBody {
+            inner: incoming,
+            sender: Some(sender),
+            target: target.clone(),
+            pool: Arc::clone(&self.pool),
+            rt_handle: tokio::runtime::Handle::current(),
+            eof: false,
+        });
+        Ok(Response::from_parts(parts, body))
+    }
+
+    /// Like [`PooledHttpClient::send`], but applies `connect_timeout` strictly to acquiring or
+    /// opening the TCP/TLS connection, never to waiting for the upstream response headers/stream.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`NetError::Dial`] on connect timeout or [`NetError`] on transport failure.
+    pub async fn send_with_connect_timeout(
+        &self,
+        target: &HttpTarget,
+        req: Request<BoxBody>,
+        connect_timeout: Duration,
+    ) -> Result<Response<BoxBody>, NetError> {
+        let mut sender =
+            match tokio::time::timeout(connect_timeout, self.checkout_or_connect(target)).await {
+                Ok(res) => res?,
+                Err(_) => {
+                    return Err(NetError::Dial(format!(
+                        "no connection within {}ms",
+                        connect_timeout.as_millis()
+                    )));
+                }
+            };
         sender
             .ready()
             .await

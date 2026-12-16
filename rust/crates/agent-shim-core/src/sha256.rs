@@ -166,3 +166,114 @@ pub fn base64url(bytes: &[u8]) -> String {
 pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
+
+/// Incremental SHA-256 hasher supporting mid-stream digest snapshotting via `Clone`.
+#[derive(Clone, Debug)]
+pub struct Sha256Hasher {
+    state: [u32; 8],
+    buf: [u8; BLOCK_BYTES],
+    buf_len: usize,
+    total_bits: u64,
+}
+
+impl Default for Sha256Hasher {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Sha256Hasher {
+    /// Initializes an empty SHA-256 computation.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            state: INITIAL_STATE,
+            buf: [0u8; BLOCK_BYTES],
+            buf_len: 0,
+            total_bits: 0,
+        }
+    }
+
+    /// Feeds arbitrary byte chunks into the running digest state.
+    pub fn update(&mut self, mut data: &[u8]) {
+        self.total_bits = self
+            .total_bits
+            .wrapping_add((data.len() as u64).wrapping_mul(8));
+        if self.buf_len > 0 {
+            let take = (BLOCK_BYTES - self.buf_len).min(data.len());
+            self.buf[self.buf_len..self.buf_len + take].copy_from_slice(&data[..take]);
+            self.buf_len += take;
+            data = &data[take..];
+            if self.buf_len == BLOCK_BYTES {
+                let block = self.buf;
+                compress(&mut self.state, &block);
+                self.buf_len = 0;
+            }
+        }
+        let (chunks, rem) = data.as_chunks::<BLOCK_BYTES>();
+        for chunk in chunks {
+            compress(&mut self.state, chunk);
+        }
+        if !rem.is_empty() {
+            self.buf[..rem.len()].copy_from_slice(rem);
+            self.buf_len = rem.len();
+        }
+    }
+
+    /// Completes padding and returns the 32-byte digest.
+    #[must_use]
+    pub fn finalize(mut self) -> [u8; 32] {
+        self.buf[self.buf_len] = 0x80;
+        self.buf_len += 1;
+        if self.buf_len > BLOCK_BYTES - LENGTH_BYTES {
+            self.buf[self.buf_len..].fill(0);
+            let block = self.buf;
+            compress(&mut self.state, &block);
+            self.buf_len = 0;
+        }
+        self.buf[self.buf_len..BLOCK_BYTES - LENGTH_BYTES].fill(0);
+        self.buf[BLOCK_BYTES - LENGTH_BYTES..].copy_from_slice(&self.total_bits.to_be_bytes());
+        let block = self.buf;
+        compress(&mut self.state, &block);
+        let mut digest = [0u8; 32];
+        for (bytes, word) in digest.as_chunks_mut::<4>().0.iter_mut().zip(self.state) {
+            bytes.copy_from_slice(&word.to_be_bytes());
+        }
+        digest
+    }
+
+    /// Completes padding and returns the lowercase hexadecimal digest.
+    #[must_use]
+    pub fn finalize_hex(self) -> String {
+        hex(&self.finalize())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn incremental_hasher_and_clone_match_one_shot_sha256() {
+        for len in [0usize, 1, 55, 56, 63, 64, 65, 119, 128, 250] {
+            let input: Vec<u8> = (0..len)
+                .map(|i| (i.wrapping_mul(37) & 0xff) as u8)
+                .collect();
+            let mut hasher = Sha256Hasher::new();
+            for chunk in input.chunks(7) {
+                hasher.update(chunk);
+            }
+            assert_eq!(hasher.finalize(), sha256(&input), "mismatch at len={len}");
+        }
+
+        let mut h = Sha256Hasher::new();
+        h.update(b"prefix-message-");
+        let snapshot = h.clone();
+        h.update(b"suffix-message");
+        assert_eq!(snapshot.finalize_hex(), hex(&sha256(b"prefix-message-")));
+        assert_eq!(
+            h.finalize_hex(),
+            hex(&sha256(b"prefix-message-suffix-message"))
+        );
+    }
+}
