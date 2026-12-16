@@ -1055,6 +1055,33 @@ pub fn route_override_doctor_findings(
     models: Option<&Value>,
     targets: &[String],
 ) -> Vec<OverrideFinding> {
+    route_override_doctor_findings_with_ports(
+        file,
+        validated,
+        providers,
+        identities,
+        profiles,
+        pools,
+        models,
+        targets,
+        &|_| None,
+    )
+}
+
+/// Top-level doctor findings for `route-overrides.json`, allowing per-scope custom [`SelectorPorts`] overrides.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn route_override_doctor_findings_with_ports(
+    file: &str,
+    validated: Option<&Result<Value, String>>,
+    providers: &[String],
+    identities: &[String],
+    profiles: &[String],
+    pools: &[String],
+    models: Option<&Value>,
+    targets: &[String],
+    ports_for: &dyn Fn(&RouteOverrideScope) -> Option<Box<dyn SelectorPorts>>,
+) -> Vec<OverrideFinding> {
     let Some(res) = validated else {
         return vec![OverrideFinding {
             severity: OverrideFindingSeverity::Pass,
@@ -1127,7 +1154,7 @@ pub fn route_override_doctor_findings(
         virtual_models,
         family: &family_fn,
     };
-    let findings = route_override_findings(overrides, &names);
+    let findings = route_override_findings_with_ports(overrides, &names, ports_for);
     if findings.is_empty() {
         vec![OverrideFinding {
             severity: OverrideFindingSeverity::Pass,
