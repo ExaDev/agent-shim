@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::convert::Infallible;
 use std::future::Future;
 use std::net::SocketAddr;
+#[cfg(unix)]
+use std::os::fd::{AsFd, OwnedFd};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -400,6 +402,10 @@ impl ConnectionLedger {
 pub struct ConnectServerHandle {
     port: u16,
     transparent_port: Option<u16>,
+    #[cfg(unix)]
+    listening_fd: Mutex<Option<OwnedFd>>,
+    accept_done: Arc<AtomicBool>,
+    accept_stopped: Arc<Notify>,
     ledger: Arc<ConnectionLedger>,
     stop_tx: Arc<Mutex<Option<watch::Sender<bool>>>>,
     revalidator_handle: tokio::task::JoinHandle<()>,
@@ -425,6 +431,37 @@ impl ConnectServerHandle {
         self.transparent_port
     }
 
+    /// Duplicates the bound CONNECT listening socket descriptor while the listener is active.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`std::io::ErrorKind::NotConnected`] after `drain` or `close`, or any `dup` error.
+    #[cfg(unix)]
+    pub async fn clone_listening_fd(&self) -> std::io::Result<OwnedFd> {
+        let guard = self.listening_fd.lock().await;
+        let Some(ref fd) = *guard else {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::NotConnected,
+                "CONNECT listening socket already closed",
+            ));
+        };
+        fd.as_fd().try_clone_to_owned()
+    }
+
+    async fn stop_accepting(&self) {
+        #[cfg(unix)]
+        {
+            *self.listening_fd.lock().await = None;
+        }
+        if let Some(tx) = self.stop_tx.lock().await.take() {
+            let _ = tx.send(true);
+        }
+        let notified = self.accept_stopped.notified();
+        if !self.accept_done.load(Ordering::SeqCst) {
+            notified.await;
+        }
+    }
+
     pub async fn open_tunnels(&self) -> usize {
         self.ledger.open_tunnels().await
     }
@@ -433,9 +470,7 @@ impl ConnectServerHandle {
     /// sessions while allowing blind tunnels to finish naturally, and resolves once all open
     /// connections have closed.
     pub async fn drain(&self) {
-        if let Some(tx) = self.stop_tx.lock().await.take() {
-            let _ = tx.send(true);
-        }
+        self.stop_accepting().await;
         for tx in self.ledger.retire_terminated().await {
             let _ = tx.send(());
         }
@@ -446,9 +481,7 @@ impl ConnectServerHandle {
     /// Stops accepting new connections and immediately closes every pending, terminated, and blind
     /// tunnel connection.
     pub async fn close(&self) {
-        if let Some(tx) = self.stop_tx.lock().await.take() {
-            let _ = tx.send(true);
-        }
+        self.stop_accepting().await;
         for tx in self.ledger.cancel_all_connections().await {
             let _ = tx.send(());
         }
@@ -1176,6 +1209,16 @@ pub async fn start_connect_server(
         .map_err(NetError::Io)
         .map(|a: SocketAddr| a.port())?;
 
+    #[cfg(unix)]
+    let listening_fd = Mutex::new(Some(
+        listener
+            .as_fd()
+            .try_clone_to_owned()
+            .map_err(NetError::Io)?,
+    ));
+    let accept_done = Arc::new(AtomicBool::new(false));
+    let accept_stopped = Arc::new(Notify::new());
+
     let transparent_listener = match config.transparent_source.take() {
         Some(src)
             if config
@@ -1233,6 +1276,8 @@ pub async fn start_connect_server(
     // CONNECT accept loop (owns the TcpListener and drops it immediately when stop fires).
     let state_accept = Arc::clone(&state);
     let mut stop_rx_connect = stop_rx.clone();
+    let accept_done_task = Arc::clone(&accept_done);
+    let accept_stopped_task = Arc::clone(&accept_stopped);
     tokio::spawn(async move {
         loop {
             tokio::select! {
@@ -1253,6 +1298,9 @@ pub async fn start_connect_server(
                 }
             }
         }
+        drop(listener);
+        accept_done_task.store(true, Ordering::SeqCst);
+        accept_stopped_task.notify_waiters();
     });
 
     if let Some(t_listener) = transparent_listener {
@@ -1286,6 +1334,10 @@ pub async fn start_connect_server(
     Ok(ConnectServerHandle {
         port,
         transparent_port,
+        #[cfg(unix)]
+        listening_fd,
+        accept_done,
+        accept_stopped,
         ledger,
         stop_tx: Arc::new(Mutex::new(Some(stop_tx))),
         revalidator_handle,

@@ -7,6 +7,7 @@ pub mod dial;
 pub mod dns;
 pub mod error;
 pub mod http_client;
+pub mod http_server;
 pub mod prefixed_io;
 pub mod probe;
 pub mod tap;
