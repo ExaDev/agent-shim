@@ -450,6 +450,15 @@ pub trait ConfigFs {
     fn fault_code(&self, err: &std::io::Error) -> Option<String> {
         default_io_fault_code(err)
     }
+
+    /// Appends `text` to an owner-only file, creating it if absent.
+    /// Real host filesystems override this with atomic `O_APPEND`; in-memory
+    /// filesystems inherit read-concat-write_private semantics.
+    fn append_private(&self, path: &Path, text: &str) -> std::io::Result<()> {
+        let mut buf = self.read_utf8(path)?.unwrap_or_default();
+        buf.push_str(text);
+        self.write_private(path, &buf, false)
+    }
 }
 
 fn default_io_fault_code(err: &std::io::Error) -> Option<String> {
