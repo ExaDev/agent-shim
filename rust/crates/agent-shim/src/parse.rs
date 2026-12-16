@@ -2,7 +2,7 @@
 //!
 //! A value a command parses further (a duration, a pair, an anchor) is not checked here: the option or argument is marked `custom_parser` in the table and the command that runs reads the value itself.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use crate::help::{output_help, visible_options};
 use crate::model::{Cmd, Opt, Takes};
@@ -21,6 +21,28 @@ pub enum Outcome {
     Command(Parsed),
 }
 
+/// Where an option's recorded value came from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OptSource {
+    Default,
+    Cli,
+    Env,
+}
+
+/// Value captured for one option (`attribute_name()` key).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OptValue {
+    Bool(bool),
+    Values(Vec<String>),
+}
+
+/// Option value paired with whether it came from defaults, CLI argv, or environment.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedOpt {
+    pub value: OptValue,
+    pub source: OptSource,
+}
+
 /// A valid command line.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Parsed {
@@ -28,14 +50,112 @@ pub struct Parsed {
     pub path: Vec<&'static str>,
     /// The operands and the unrecognised options that follow the command's name, in the order typed: what a command with a variadic argument receives.
     pub args: Vec<String>,
+    /// Parsed options for the dispatched command keyed by Commander camelCase `attribute_name()`.
+    pub options: BTreeMap<String, RecordedOpt>,
 }
 
-/// Where an option's value came from.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Source {
-    Default,
-    Cli,
-    Env,
+impl Parsed {
+    /// Returns `true` when the boolean flag `attr` is `true` (whether by default or CLI).
+    #[must_use]
+    pub fn flag(&self, attr: &str) -> bool {
+        matches!(
+            self.options.get(attr),
+            Some(RecordedOpt {
+                value: OptValue::Bool(true),
+                ..
+            })
+        )
+    }
+
+    /// Returns `Some(b)` only when `attr` was explicitly set/negated via CLI or env (not default).
+    #[must_use]
+    pub fn tri_bool(&self, attr: &str) -> Option<bool> {
+        let rec = self.options.get(attr)?;
+        if rec.source == OptSource::Default {
+            return None;
+        }
+        match rec.value {
+            OptValue::Bool(b) => Some(b),
+            OptValue::Values(_) => None,
+        }
+    }
+
+    /// Returns the last string value supplied for `attr` when given explicitly (CLI or env).
+    #[must_use]
+    pub fn str_opt(&self, attr: &str) -> Option<&str> {
+        let rec = self.options.get(attr)?;
+        if rec.source == OptSource::Default {
+            return None;
+        }
+        match &rec.value {
+            OptValue::Values(list) => list.last().map(String::as_str),
+            OptValue::Bool(_) => None,
+        }
+    }
+
+    /// Returns all values supplied in order for repeatable/variadic option `attr` when given explicitly.
+    #[must_use]
+    pub fn str_list(&self, attr: &str) -> Option<&[String]> {
+        let rec = self.options.get(attr)?;
+        if rec.source == OptSource::Default {
+            return None;
+        }
+        match &rec.value {
+            OptValue::Values(list) => Some(list.as_slice()),
+            OptValue::Bool(_) => None,
+        }
+    }
+
+    /// Returns `true` when `--no-<name>` was explicitly passed (and not later overridden by `<name>`).
+    #[must_use]
+    pub fn is_negated(&self, attr: &str) -> bool {
+        self.tri_bool(attr) == Some(false)
+    }
+
+    /// Returns `true` when `attr` was explicitly supplied by CLI or env.
+    #[must_use]
+    pub fn is_explicit(&self, attr: &str) -> bool {
+        self.options
+            .get(attr)
+            .is_some_and(|r| r.source != OptSource::Default)
+    }
+
+    /// Returns `true` if any option other than those named in `skip` was explicitly passed.
+    #[must_use]
+    pub fn has_any_explicit_except(&self, skip: &[&str]) -> bool {
+        self.options
+            .iter()
+            .any(|(k, v)| v.source != OptSource::Default && !skip.contains(&k.as_str()))
+    }
+
+    /// For options with both `--<opt> <val>` and `--no-<opt>`: `None` if absent/default, `Some(None)`
+    /// if negated (`--no-<opt>`), `Some(Some(val))` if given a string value.
+    #[must_use]
+    pub fn opt_str_or_negated(&self, attr: &str) -> Option<Option<&str>> {
+        let rec = self.options.get(attr)?;
+        if rec.source == OptSource::Default {
+            return None;
+        }
+        match &rec.value {
+            OptValue::Bool(false) => Some(None),
+            OptValue::Bool(true) => None,
+            OptValue::Values(list) => Some(list.last().map(String::as_str)),
+        }
+    }
+
+    /// Repeatable variant of [`Self::opt_str_or_negated`].
+    #[must_use]
+    pub fn opt_list_or_negated(&self, attr: &str) -> Option<Option<&[String]>> {
+        let rec = self.options.get(attr)?;
+        if rec.source == OptSource::Default {
+            return None;
+        }
+        match &rec.value {
+            OptValue::Bool(false) => Some(None),
+            OptValue::Bool(true) => None,
+            OptValue::Values(list) => Some(Some(list.as_slice())),
+        }
+    }
 }
 
 /// The parse reached a point where the process ends with this status.
@@ -44,7 +164,7 @@ struct Exit(i32);
 /// One command on the path from the root, with the options it has seen.
 struct Level {
     cmd: &'static Cmd,
-    values: HashMap<String, Source>,
+    values: BTreeMap<String, RecordedOpt>,
 }
 
 struct Parser<'a> {
@@ -184,12 +304,35 @@ fn suggest_similar(word: &str, candidates: &[String]) -> String {
     }
 }
 
+fn default_opt_value(default_json: &str) -> OptValue {
+    match serde_json::from_str::<serde_json::Value>(default_json) {
+        Ok(serde_json::Value::Bool(b)) => OptValue::Bool(b),
+        Ok(serde_json::Value::String(s)) => OptValue::Values(vec![s]),
+        Ok(serde_json::Value::Array(arr)) => OptValue::Values(
+            arr.into_iter()
+                .filter_map(|v| match v {
+                    serde_json::Value::String(s) => Some(s),
+                    _ => None,
+                })
+                .collect(),
+        ),
+        Ok(serde_json::Value::Number(n)) => OptValue::Values(vec![n.to_string()]),
+        _ => OptValue::Values(Vec::new()),
+    }
+}
+
 impl Parser<'_> {
     fn enter(&mut self, cmd: &'static Cmd) {
-        let mut values = HashMap::new();
+        let mut values = BTreeMap::new();
         for option in cmd.options {
-            if option.default_json.is_some() {
-                values.insert(option.attribute_name(), Source::Default);
+            if let Some(default_json) = option.default_json {
+                values.insert(
+                    option.attribute_name(),
+                    RecordedOpt {
+                        value: default_opt_value(default_json),
+                        source: OptSource::Default,
+                    },
+                );
             }
         }
         // A negatable option with no positive twin reads as true until it is negated.
@@ -203,7 +346,10 @@ impl Parser<'_> {
             if !has_positive {
                 values
                     .entry(option.attribute_name())
-                    .or_insert(Source::Default);
+                    .or_insert(RecordedOpt {
+                        value: OptValue::Bool(true),
+                        source: OptSource::Default,
+                    });
             }
         }
         self.levels.push(Level { cmd, values });
@@ -257,9 +403,9 @@ impl Parser<'_> {
         &mut self,
         option: &'static Opt,
         value: Option<&str>,
-        source: Source,
+        source: OptSource,
     ) -> Result<(), Exit> {
-        if source == Source::Cli && option.long == Some("--version") && self.levels.len() == 1 {
+        if source == OptSource::Cli && option.long == Some("--version") && self.levels.len() == 1 {
             self.stdout.push_str(self.version);
             self.stdout.push('\n');
             return Err(Exit(0));
@@ -270,7 +416,7 @@ impl Parser<'_> {
         {
             let allowed = format!("Allowed choices are {}.", option.choices.join(", "));
             let message = match source {
-                Source::Env => format!(
+                OptSource::Env => format!(
                     "error: option '{}' value '{value}' from env '{}' is invalid. {allowed}",
                     option.flags,
                     option.env.unwrap_or("")
@@ -283,7 +429,42 @@ impl Parser<'_> {
             return Err(self.error(&message));
         }
         if let Some(level) = self.levels.last_mut() {
-            level.values.insert(option.attribute_name(), source);
+            let attr = option.attribute_name();
+            if option.takes == Takes::Nothing {
+                level.values.insert(
+                    attr,
+                    RecordedOpt {
+                        value: OptValue::Bool(!option.negate),
+                        source,
+                    },
+                );
+            } else if let Some(val) = value {
+                match level.values.get_mut(&attr) {
+                    Some(existing) if existing.source == source => match existing.value {
+                        OptValue::Values(ref mut list) => list.push(val.to_owned()),
+                        OptValue::Bool(_) => {
+                            existing.value = OptValue::Values(vec![val.to_owned()]);
+                        }
+                    },
+                    _ => {
+                        level.values.insert(
+                            attr,
+                            RecordedOpt {
+                                value: OptValue::Values(vec![val.to_owned()]),
+                                source,
+                            },
+                        );
+                    }
+                }
+            } else {
+                level.values.insert(
+                    attr,
+                    RecordedOpt {
+                        value: OptValue::Bool(true),
+                        source,
+                    },
+                );
+            }
         }
         Ok(())
     }
@@ -320,7 +501,7 @@ impl Parser<'_> {
             if let Some(option) = active_variadic
                 && (!is_maybe_option(&arg) || self.negative_number_is_operand(&arg))
             {
-                self.handle_option(option, Some(&arg), Source::Cli)?;
+                self.handle_option(option, Some(&arg), OptSource::Cli)?;
                 continue;
             }
             active_variadic = None;
@@ -337,7 +518,7 @@ impl Parser<'_> {
                             )));
                         };
                         i += 1;
-                        self.handle_option(option, Some(value), Source::Cli)?;
+                        self.handle_option(option, Some(value), OptSource::Cli)?;
                     }
                     Takes::Optional => {
                         let value = args.get(i).filter(|next| {
@@ -346,9 +527,9 @@ impl Parser<'_> {
                         if value.is_some() {
                             i += 1;
                         }
-                        self.handle_option(option, value.map(String::as_str), Source::Cli)?;
+                        self.handle_option(option, value.map(String::as_str), OptSource::Cli)?;
                     }
-                    Takes::Nothing => self.handle_option(option, None, Source::Cli)?,
+                    Takes::Nothing => self.handle_option(option, None, OptSource::Cli)?,
                 }
                 active_variadic = if option.variadic { Some(option) } else { None };
                 continue;
@@ -362,9 +543,9 @@ impl Parser<'_> {
             {
                 let rest: String = chars[2..].iter().collect();
                 if option.takes == Takes::Required {
-                    self.handle_option(option, Some(&rest), Source::Cli)?;
+                    self.handle_option(option, Some(&rest), OptSource::Cli)?;
                 } else {
-                    self.handle_option(option, None, Source::Cli)?;
+                    self.handle_option(option, None, OptSource::Cli)?;
                     group = Some(format!("-{rest}"));
                 }
                 continue;
@@ -376,7 +557,7 @@ impl Parser<'_> {
                 && let Some(option) = self.find_option(&arg[..equals])
                 && option.takes != Takes::Nothing
             {
-                self.handle_option(option, Some(&arg[equals + 1..]), Source::Cli)?;
+                self.handle_option(option, Some(&arg[equals + 1..]), OptSource::Cli)?;
                 continue;
             }
 
@@ -430,13 +611,15 @@ impl Parser<'_> {
             let Some(value) = (self.env)(name) else {
                 continue;
             };
-            let current = self
-                .levels
-                .last()
-                .and_then(|level| level.values.get(&option.attribute_name()).copied());
-            if current.is_none() || current != Some(Source::Cli) {
+            let current = self.levels.last().and_then(|level| {
+                level
+                    .values
+                    .get(&option.attribute_name())
+                    .map(|rec| rec.source)
+            });
+            if current != Some(OptSource::Cli) {
                 let value = (option.takes != Takes::Nothing).then_some(value);
-                self.handle_option(option, value.as_deref(), Source::Env)?;
+                self.handle_option(option, value.as_deref(), OptSource::Env)?;
             }
         }
         Ok(())
@@ -591,9 +774,15 @@ impl Parser<'_> {
         self.check_mandatory_options()?;
 
         let path: Vec<&'static str> = self.levels.iter().map(|level| level.cmd.name).collect();
+        let options = self
+            .levels
+            .last()
+            .map(|level| level.values.clone())
+            .unwrap_or_default();
         let finish = |args: Vec<String>| Parsed {
             path: path.clone(),
             args,
+            options: options.clone(),
         };
         if cmd.has_action {
             if let Some(flag) = unknown.first() {
