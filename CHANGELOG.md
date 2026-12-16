@@ -1,3 +1,9 @@
+## [18.2.0](https://github.com/ExaDev/agent-shim/compare/v18.1.0...v18.2.0) (2026-12-16)
+
+### Features
+
+* **schema:** use canonical raw GitHub schema URLs and export identity env constants ([#1107](https://github.com/ExaDev/agent-shim/issues/1107)) ([90543cc](https://github.com/ExaDev/agent-shim/commit/90543cc7c20265a871670f455382a0cb18ed6ffc))
+
 ## [18.1.0](https://github.com/ExaDev/agent-shim/compare/v18.0.4...v18.1.0) (2026-12-15)
 
 ### Features
