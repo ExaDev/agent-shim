@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 agent-shim-core = { path = "../agent-shim-core" }
+agent-shim-host = { path = "../agent-shim-host" }
 ring = "0.17"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-pki-types = "1"
@@ -19,6 +20,9 @@ webpki-roots = "1"
 
 [target.'cfg(unix)'.dependencies]
 agent-shim-os = { path = "../agent-shim-os" }
+
+[target.'cfg(windows)'.dependencies]
+agent-shim-win = { path = "../agent-shim-win" }
 
 [lints]
 workspace = true

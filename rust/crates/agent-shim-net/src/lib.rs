@@ -1,6 +1,9 @@
 //! Async networking, RFC 5280 X.509 CA/leaf minting, RFC 1035 DNS bypass,
 //! source-port rotation, TLS MITM/SNI/CONNECT proxy, HTTP/UDS clients, and probes.
 
+pub mod authority;
+pub mod dial;
+pub mod dns;
 pub mod error;
 pub mod tls;
 pub mod trust;

@@ -37,4 +37,6 @@ pub use wall_clock::{
     ClockError, HourCycle, WallClock, format_wall_clock, is_time_zone, local_day,
 };
 pub use watcher::{DEFAULT_POLL_INTERVAL, DirectorySnapshot, DirectoryWatcher, EntryStamp};
-pub use web_url::parse_url;
+pub use web_url::{
+    canonical_ipv6_literal, canonical_request_target, dial_target_of, domain_to_ascii, parse_url,
+};
