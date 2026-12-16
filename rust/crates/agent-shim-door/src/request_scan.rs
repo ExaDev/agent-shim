@@ -115,6 +115,12 @@ impl RequestScan {
             }
         })
     }
+
+    /// Returns the scanned opening bytes of the request body (exact prefix of `replayed.body`).
+    #[must_use]
+    pub fn head_bytes_buf(&self) -> Bytes {
+        self.inspect_source.clone()
+    }
 }
 
 fn skip_ws(bytes: &[u8], mut at: usize) -> usize {
