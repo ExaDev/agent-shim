@@ -25,6 +25,7 @@ skip = [
 
 allow = [
     { crate = "agent-shim", reason = "The command line: the command table, the argument parser and the help it prints." },
+    { crate = "agent-shim-claude-print", reason = "Async stream-json client over claude --input-format stream-json --output-format stream-json for usage probing, window opening, unattended jobs, and session compaction." },
     { crate = "agent-shim-core", reason = "The pure parts of agent-shim: display width, graphemes and truncation." },
     { crate = "agent-shim-wasm", reason = "The wasm binding of agent-shim-core, built into the npm package; the one crate allowed to allow unsafe_code, for the code the wasm-bindgen macro generates." },
     { crate = "wasm-bindgen", reason = "The glue between the binding crate and JavaScript; deny-boundaries.toml limits it to the binding crate." },

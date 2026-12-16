@@ -1,0 +1,20 @@
+[package]
+name = "agent-shim-claude-print"
+description = "Async stream-json client over claude --input-format stream-json --output-format stream-json for usage probing, window opening, unattended jobs, and session compaction."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+agent-shim-core = { path = "../agent-shim-core" }
+serde_json.workspace = true
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "rt", "macros"] }
+
+[target.'cfg(unix)'.dependencies]
+agent-shim-os = { path = "../agent-shim-os" }
+
+[lints]
+workspace = true
