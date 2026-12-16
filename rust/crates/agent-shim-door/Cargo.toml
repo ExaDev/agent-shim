@@ -12,7 +12,11 @@ publish = false
 agent-shim-core = { path = "../agent-shim-core" }
 agent-shim-host = { path = "../agent-shim-host" }
 agent-shim-net = { path = "../agent-shim-net" }
+brotli-decompressor = "5"
+bytes = "1"
 http = "1"
+http-body-util = "0.1"
+miniz_oxide = "0.8"
 serde_json.workspace = true
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal", "process"] }
 

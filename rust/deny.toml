@@ -180,6 +180,11 @@ allow = [
     { crate = "windows_x86_64_gnullvm", reason = "Windows x86_64-gnullvm import libraries for windows-targets." },
     { crate = "windows_x86_64_msvc", reason = "Windows x86_64-msvc import libraries for windows-targets." },
     { crate = "zeroize", reason = "Secure memory zeroization for private keys and TLS secrets in rustls and rustls-pki-types." },
+    { crate = "adler2", reason = "Adler-32 checksum calculation used by miniz_oxide zlib/deflate decompression." },
+    { crate = "alloc-no-stdlib", reason = "Slice allocator interface used internally by brotli-decompressor." },
+    { crate = "alloc-stdlib", reason = "Standard-library allocator adapter backing brotli-decompressor." },
+    { crate = "brotli-decompressor", reason = "Pure-Rust streaming Brotli response body decompression for frontdoor usage middleware." },
+    { crate = "miniz_oxide", reason = "Pure-Rust streaming deflate/zlib/gzip response body decompression for frontdoor usage middleware." },
 ]
 
 # Crates the port does not use, by name, so a dependency that would bring one fails with the reason and not only as an unlisted crate.
