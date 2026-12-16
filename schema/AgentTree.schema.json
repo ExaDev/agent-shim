@@ -4,128 +4,44 @@
   "type": "object",
   "properties": {
     "project": {
-      "type": "string"
+      "type": "string",
+      "description": "Project directory or encoded project path."
     },
     "sessionId": {
-      "type": "string"
+      "type": "string",
+      "description": "Session identifier."
     },
     "superseded": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Whether this session was superseded (e.g., compacted/continued)."
     },
     "agents": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema0"
-      }
+        "$ref": "#/$defs/AgentNode"
+      },
+      "description": "Top-level child agents in the session."
     },
     "tasks": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "activeForm": {
-            "type": "string"
-          },
-          "owner": {
-            "type": "string"
-          },
-          "metadata": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
-          },
-          "blocks": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "blockedBy": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "taskList": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "subject",
-          "status",
-          "blocks",
-          "blockedBy"
-        ],
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/AgentTask"
+      },
+      "description": "Session task entries."
     },
     "workflowRuns": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "runId": {
-            "type": "string"
-          },
-          "workflowName": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "startTime": {
-            "type": "number"
-          },
-          "phases": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "summary": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "runId",
-          "phases"
-        ],
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/AgentWorkflowRun"
+      },
+      "description": "Workflow runs in the session."
     },
     "problems": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "path",
-          "reason"
-        ],
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/AgentTreeProblem"
+      },
+      "description": "Non-fatal problems hit while scanning disk state."
     }
   },
   "required": [
@@ -138,65 +54,75 @@
     "problems"
   ],
   "additionalProperties": false,
+  "description": "Strict on-disk agent tree returned for one Claude Code session.",
   "$defs": {
-    "__schema0": {
+    "AgentNode": {
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "Agent identifier."
         },
         "kind": {
-          "type": "string",
-          "enum": [
-            "subagent",
-            "fork",
-            "workflow-agent",
-            "teammate"
-          ]
+          "$ref": "#/$defs/AgentKind",
+          "description": "Invocation kind."
         },
         "agentType": {
-          "type": "string"
+          "type": "string",
+          "description": "Agent type / role name."
         },
         "description": {
-          "type": "string"
+          "type": "string",
+          "description": "Optional short description."
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "Optional display name."
         },
         "toolUseId": {
-          "type": "string"
+          "type": "string",
+          "description": "Originating `tool_use` block ID, when known."
         },
         "spawnDepth": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991
+          "maximum": 9007199254740991,
+          "description": "Nesting depth (`0` for direct children)."
         },
         "model": {
-          "type": "string"
+          "type": "string",
+          "description": "Model used by this child agent."
         },
         "background": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the agent ran in the background."
         },
         "workflowRunId": {
-          "type": "string"
+          "type": "string",
+          "description": "Associated workflow run ID."
         },
         "workflowPhase": {
-          "type": "string"
+          "type": "string",
+          "description": "Associated workflow phase."
         },
         "teamName": {
-          "type": "string"
+          "type": "string",
+          "description": "Swarm / team name."
         },
         "stoppedByUser": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the user interrupted this agent."
         },
         "transcript": {
-          "type": "string"
+          "type": "string",
+          "description": "Path to the agent's transcript file."
         },
         "children": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema0"
-          }
+            "$ref": "#/$defs/AgentNode"
+          },
+          "description": "Nested child agents."
         }
       },
       "required": [
@@ -206,7 +132,135 @@
         "transcript",
         "children"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "One node in a session's on-disk agent tree."
+    },
+    "AgentKind": {
+      "enum": [
+        "subagent",
+        "fork",
+        "workflow-agent",
+        "teammate"
+      ],
+      "description": "Child agent invocation kind recorded in Claude Code transcripts."
+    },
+    "AgentTask": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Task identifier."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Task subject line."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional detailed task description."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current task status."
+        },
+        "activeForm": {
+          "type": "string",
+          "description": "Present-continuous form shown while active."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Owner identifier."
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": {},
+          "description": "Arbitrary metadata bag."
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Downstream task IDs blocked by this task."
+        },
+        "blockedBy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Upstream task IDs blocking this task."
+        },
+        "taskList": {
+          "type": "string",
+          "description": "Optional task-list identifier."
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "status",
+        "blocks",
+        "blockedBy"
+      ],
+      "additionalProperties": false,
+      "description": "Recorded Claude Code task entry associated with a session."
+    },
+    "AgentWorkflowRun": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "description": "Workflow run identifier."
+        },
+        "workflowName": {
+          "type": "string",
+          "description": "Workflow name."
+        },
+        "status": {
+          "type": "string",
+          "description": "Run status."
+        },
+        "startTime": {
+          "type": "number",
+          "description": "Unix epoch start timestamp."
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ordered workflow phases observed."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Optional completion summary."
+        }
+      },
+      "required": [
+        "runId",
+        "phases"
+      ],
+      "additionalProperties": false,
+      "description": "Recorded workflow execution run in a session."
+    },
+    "AgentTreeProblem": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "File or directory path involved."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Explanation of why it could not be read cleanly."
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "description": "Problem encountered while reading transcript/agent metadata from disk."
     }
   }
 }

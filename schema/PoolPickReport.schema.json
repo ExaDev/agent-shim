@@ -4,156 +4,42 @@
   "type": "object",
   "properties": {
     "pool": {
-      "type": "string"
+      "type": "string",
+      "description": "Selected pool selector/name."
     },
     "directory": {
-      "type": "string"
+      "type": "string",
+      "description": "Working directory inspected."
     },
     "pick": {
-      "type": "string"
+      "type": "string",
+      "description": "Chosen identity name, if one was feasible."
     },
     "candidates": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "identity": {
-            "type": "string"
-          },
-          "class": {
-            "type": "string",
-            "enum": [
-              "scored",
-              "unknown",
-              "pay-per-use",
-              "ineligible"
-            ]
-          },
-          "score": {
-            "type": "number"
-          },
-          "scoreWindow": {
-            "type": "string",
-            "enum": [
-              "sevenDay",
-              "fiveHour"
-            ]
-          },
-          "feasible": {
-            "type": "boolean"
-          },
-          "blockedUntil": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "plan": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "const": "subscription"
-                  },
-                  "capacity": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "recognised": {
-                    "type": "boolean"
-                  },
-                  "tier": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "kind",
-                  "capacity",
-                  "recognised"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "const": "pay-per-use"
-                  },
-                  "tier": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "kind"
-                ],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "provider": {
-            "type": "string"
-          },
-          "reasons": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "identity",
-          "class",
-          "feasible",
-          "plan",
-          "reasons"
-        ],
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/PoolCandidateReport"
+      },
+      "description": "Detailed per-candidate ranking outcomes."
     },
     "missing": {
       "type": "array",
       "items": {
         "type": "string"
-      }
+      },
+      "description": "Configured pool members whose identity files were absent."
     },
     "earliestReturn": {
-      "type": "object",
-      "properties": {
-        "identity": {
-          "type": "string"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time",
-          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-        }
-      },
-      "required": [
-        "identity",
-        "at"
-      ],
-      "additionalProperties": false
+      "$ref": "#/$defs/EarliestReturn",
+      "description": "Soonest returning blocked member when relevant."
     },
     "movedOff": {
-      "type": "object",
-      "properties": {
-        "identity": {
-          "type": "string"
-        },
-        "reason": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "identity",
-        "reason"
-      ],
-      "additionalProperties": false
+      "$ref": "#/$defs/MovedOff",
+      "description": "Information when a sticky assignment was moved off."
     },
     "stickyProblem": {
-      "type": "string"
+      "type": "string",
+      "description": "Diagnostic when sticky state could not be read cleanly."
     }
   },
   "required": [
@@ -162,5 +48,175 @@
     "candidates",
     "missing"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "Output of `agent-shim pool pick --json` and `collectPoolPick`.",
+  "$defs": {
+    "PoolCandidateReport": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "string",
+          "description": "Candidate identity name."
+        },
+        "class": {
+          "$ref": "#/$defs/PoolCandidateClass",
+          "description": "Selection bucket (`scored`, `unknown`, `pay-per-use`, `ineligible`)."
+        },
+        "score": {
+          "type": "number",
+          "description": "Numeric priority score when in `scored`."
+        },
+        "scoreWindow": {
+          "$ref": "#/$defs/PoolScoreWindow",
+          "description": "Window determining `score`."
+        },
+        "feasible": {
+          "type": "boolean",
+          "description": "Whether this candidate could immediately take traffic."
+        },
+        "blockedUntil": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Earliest time this candidate unblocks, if currently blocked (UTC ISO-8601)."
+        },
+        "plan": {
+          "$ref": "#/$defs/CandidatePlan",
+          "description": "Capacity / billing plan used in ranking."
+        },
+        "provider": {
+          "type": "string",
+          "description": "Effective provider serving this candidate, if configured."
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Human-readable rationale strings explaining candidate placement."
+        }
+      },
+      "required": [
+        "identity",
+        "class",
+        "feasible",
+        "plan",
+        "reasons"
+      ],
+      "additionalProperties": false,
+      "description": "Evaluation details for one candidate identity considered in pool ranking."
+    },
+    "PoolCandidateClass": {
+      "enum": [
+        "scored",
+        "unknown",
+        "pay-per-use",
+        "ineligible"
+      ],
+      "description": "Eligibility classification of a pool member during selection."
+    },
+    "PoolScoreWindow": {
+      "enum": [
+        "sevenDay",
+        "fiveHour"
+      ],
+      "description": "Limiting quota window used to score a pool candidate."
+    },
+    "IsoUtcDateTime": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:(?:[0-9][0-9][2468][048]|[0-9][0-9][13579][26]|[0-9][0-9]0[48]|[02468][048]00|[13579][26]00)-02-29|[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|(?:02)-(?:0[1-9]|1[0-9]|2[0-8])))T(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]+)?(?:Z))$",
+          "description": "Strict UTC ISO-8601 date-time string."
+        }
+      ],
+      "description": "A UTC ISO-8601 timestamp with leap-year validation and `Z` suffix."
+    },
+    "CandidatePlan": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "subscription"
+            },
+            "capacity": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Positive capacity multiplier representing subscription size."
+            },
+            "recognised": {
+              "type": "boolean",
+              "description": "Whether the plan tier string was recognized cleanly."
+            },
+            "tier": {
+              "type": "string",
+              "description": "Optional raw subscription tier name."
+            }
+          },
+          "required": [
+            "kind",
+            "capacity",
+            "recognised"
+          ],
+          "additionalProperties": false,
+          "description": "Fixed subscription plan with rolling quota windows."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "pay-per-use"
+            },
+            "tier": {
+              "type": "string",
+              "description": "Optional tier or billing label."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "Usage-based / API-key billing plan."
+        }
+      ],
+      "description": "Candidate plan descriptor discriminated on `kind`."
+    },
+    "EarliestReturn": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "string",
+          "description": "Identity expected to unblock first."
+        },
+        "at": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Expected recovery timestamp (UTC ISO-8601)."
+        }
+      },
+      "required": [
+        "identity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Earliest blocked candidate recovery info."
+    },
+    "MovedOff": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "string",
+          "description": "Previously sticky identity moved away from."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why the sticky member was replaced."
+        }
+      },
+      "required": [
+        "identity",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "description": "Sticky-member displacement metadata."
+    }
+  }
 }

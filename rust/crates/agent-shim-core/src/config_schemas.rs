@@ -14,6 +14,10 @@ use crate::config_shapes::{
     DirectoryRule, DirectoryRules, EntryValue, GlobalConfig, Identity, IdentityCredential,
     PortableConfig, Provider, When,
 };
+use crate::runtime_shapes::{
+    AgentTree, MergedAgentTree, PoolPickReport, ResetSchedule, RouteOverrides, UsageRecord,
+    UsageSnapshot,
+};
 use crate::statusline_resolved::StatuslineResolved;
 
 /// A schema the configuration is published as: the name it is published under, and the name of the type it reads.
@@ -26,6 +30,10 @@ pub struct Schema {
 
 /// Every schema the configuration is published as, in the order of their names.
 pub const SCHEMAS: &[Schema] = &[
+    Schema {
+        name: "AgentTree",
+        type_name: "AgentTree",
+    },
     Schema {
         name: "CategoryClassification",
         type_name: "CategoryClassification",
@@ -67,6 +75,14 @@ pub const SCHEMAS: &[Schema] = &[
         type_name: "Identity",
     },
     Schema {
+        name: "MergedAgentTree",
+        type_name: "MergedAgentTree",
+    },
+    Schema {
+        name: "PoolPickReport",
+        type_name: "PoolPickReport",
+    },
+    Schema {
         name: "PortableConfig",
         type_name: "PortableConfig",
     },
@@ -75,12 +91,28 @@ pub const SCHEMAS: &[Schema] = &[
         type_name: "Provider",
     },
     Schema {
+        name: "ResetSchedule",
+        type_name: "ResetSchedule",
+    },
+    Schema {
+        name: "RouteOverrides",
+        type_name: "RouteOverrides",
+    },
+    Schema {
         name: "StatuslineLayer",
         type_name: "StatuslineLayer",
     },
     Schema {
         name: "StatuslineResolved",
         type_name: "StatuslineResolved",
+    },
+    Schema {
+        name: "UsageRecord",
+        type_name: "UsageRecord",
+    },
+    Schema {
+        name: "UsageSnapshot",
+        type_name: "UsageSnapshot",
     },
     Schema {
         name: "WhenCondition",
@@ -95,6 +127,7 @@ pub const SCHEMAS: &[Schema] = &[
     reason = "the type is only described, and no code reads its fields"
 )]
 struct Everything {
+    agent_tree: AgentTree,
     category_map: CategoryMap,
     category_classification: CategoryClassification,
     category_classification_overlay: CategoryClassificationOverlay,
@@ -105,9 +138,15 @@ struct Everything {
     entry_value: EntryValue,
     global_config: GlobalConfig,
     identity: Identity,
+    merged_agent_tree: MergedAgentTree,
+    pool_pick_report: PoolPickReport,
     portable_config: PortableConfig,
     provider: Provider,
+    reset_schedule: ResetSchedule,
+    route_overrides: RouteOverrides,
     statusline_resolved: StatuslineResolved,
+    usage_record: UsageRecord,
+    usage_snapshot: UsageSnapshot,
     when: When,
 }
 
@@ -273,14 +312,19 @@ pub fn typescript() -> String {
 ///
 /// Never, in practice: a document of this module is plain data, which writes.
 #[must_use]
-pub fn published_text(name: &str) -> Option<String> {
+pub fn published_text_for_tag(name: &str, tag: Option<&str>) -> Option<String> {
     let document = json_schema_of(name)?;
     let Value::Object(pairs) = document else {
         unreachable!("a standalone schema document is an object");
     };
-    let id = Value::String(format!(
-        "https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/{name}.schema.json"
-    ));
+    let id = match tag {
+        Some(tag) => Value::String(format!(
+            "https://github.com/ExaDev/agent-shim/releases/download/{tag}/{name}.schema.json"
+        )),
+        None => Value::String(format!(
+            "https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/{name}.schema.json"
+        )),
+    };
     let with_id = Value::Object(
         std::iter::once(("$id".to_owned(), id))
             .chain(pairs)
@@ -289,6 +333,12 @@ pub fn published_text(name: &str) -> Option<String> {
     let mut text = serde_json::to_string_pretty(&with_id).expect("plain data writes");
     text.push('\n');
     Some(text)
+}
+
+/// The text of the file a schema is published as: the document with the placeholder `$id` first (which the release rewrites to a version-pinned address), written with two-space indentation and a final line break.
+#[must_use]
+pub fn published_text(name: &str) -> Option<String> {
+    published_text_for_tag(name, None)
 }
 
 #[cfg(test)]

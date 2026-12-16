@@ -34,9 +34,22 @@ fn main() -> ExitCode {
         ["schema"] => schemas::run(&schemas::Mode::Write),
         ["schema", "--check"] => schemas::run(&schemas::Mode::Check),
         ["schema", "--out", directory] => schemas::run(&schemas::Mode::WriteTo(directory.into())),
+        ["schema", "--stamp", tag] => schemas::run(&schemas::Mode::Stamp {
+            tag: (*tag).to_owned(),
+            out: None,
+        }),
+        ["schema", "--stamp"] => {
+            let tag = std::env::var("GITHUB_REF_NAME").unwrap_or_default();
+            schemas::run(&schemas::Mode::Stamp { tag, out: None })
+        }
+        ["schema", "--stamp", tag, "--out", directory]
+        | ["schema", "--out", directory, "--stamp", tag] => schemas::run(&schemas::Mode::Stamp {
+            tag: (*tag).to_owned(),
+            out: Some(directory.into()),
+        }),
         _ => {
             eprintln!(
-                "usage: xtask lint-config | corpus scrub-check | corpus scrub-suggest | corpus scrub-classes | npm | schema [--check | --out <directory>]"
+                "usage: xtask lint-config | corpus scrub-check | corpus scrub-suggest | corpus scrub-classes | npm | schema [--check | --out <directory> | --stamp [<tag>] [--out <directory>]]"
             );
             return ExitCode::from(USAGE_OR_FAULT);
         }

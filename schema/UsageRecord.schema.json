@@ -4,160 +4,111 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "type": "number",
-      "const": 1
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1,
+      "description": "Schema format version (`1`)."
     },
     "at": {
-      "type": "string",
-      "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "$ref": "#/$defs/IsoUtcDateTime",
+      "description": "Timestamp when the request finished (UTC ISO-8601)."
     },
     "identity": {
-      "type": "string"
+      "type": "string",
+      "description": "Identity name owning the launch/credential, if applicable."
     },
     "provider": {
-      "type": "string"
+      "type": "string",
+      "description": "Provider serving the request."
     },
     "sessionId": {
-      "type": "string"
+      "type": "string",
+      "description": "Front door session key, if associated with a launch."
     },
     "clientSessionId": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "description": "Client session identifier extracted from request metadata/headers."
     },
     "project": {
-      "type": "string"
+      "type": "string",
+      "description": "Project directory path, when known."
     },
     "viaHeadroom": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Whether the request passed through the Headroom hop."
     },
     "route": {
-      "type": "string"
+      "type": "string",
+      "description": "Route kind handling the request (`http`, `anthropic`, `codex`, `antigravity`, etc.)."
     },
     "method": {
-      "type": "string"
+      "type": "string",
+      "description": "HTTP method (`POST`, `GET`, etc.)."
     },
     "endpoint": {
-      "type": "string"
+      "type": "string",
+      "description": "Normalized request path."
     },
     "model": {
-      "type": "string"
+      "type": "string",
+      "description": "Model served upstream, if rewritten or selected."
     },
     "requestedModel": {
-      "type": "string"
+      "type": "string",
+      "description": "Model originally requested by the client."
     },
     "requestClass": {
-      "type": "string",
-      "enum": [
-        "main",
-        "subagent",
-        "workflow",
-        "compaction",
-        "auxiliary",
-        "side_reply",
-        "unknown"
-      ]
+      "$ref": "#/$defs/UsageRequestClass",
+      "description": "Classified request role."
     },
     "candidateProviders": {
       "type": "array",
       "items": {
         "type": "string"
-      }
+      },
+      "description": "Candidate providers considered for router selection."
     },
     "status": {
       "type": "integer",
       "minimum": -9007199254740991,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "HTTP status code (or synthetic status on error)."
     },
     "latencyMs": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Time to first response byte/header in milliseconds."
     },
     "durationMs": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Total request duration in milliseconds."
     },
     "outcome": {
-      "type": "string",
-      "enum": [
-        "completed",
-        "aborted"
-      ]
+      "$ref": "#/$defs/UsageOutcome",
+      "description": "Whether the stream completed or aborted."
     },
     "usage": {
-      "type": "object",
-      "properties": {
-        "inputTokens": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "outputTokens": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "cacheCreationInputTokens": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "cacheReadInputTokens": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        }
-      },
-      "additionalProperties": false
+      "$ref": "#/$defs/UsageTokens",
+      "description": "Token breakdown extracted from response/SSE."
     },
     "rateLimitHeaders": {
       "type": "object",
-      "propertyNames": {
-        "type": "string"
-      },
       "additionalProperties": {
         "type": "string"
-      }
+      },
+      "description": "Normalized quota/rate-limit headers retained from the response."
     },
     "limit": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "rate-limited",
-            "quota-exhausted"
-          ]
-        },
-        "retryAfterSeconds": {
-          "type": "number",
-          "minimum": 0
-        },
-        "resetAt": {
-          "type": "string",
-          "format": "date-time",
-          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-        },
-        "window": {
-          "type": "string"
-        },
-        "evidence": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "kind",
-        "evidence"
-      ],
-      "additionalProperties": false
+      "$ref": "#/$defs/UsageLimit",
+      "description": "Rate-limit / exhaustion classification if triggered."
     },
     "requestId": {
-      "type": "string"
+      "type": "string",
+      "description": "Upstream request identifier header, if present."
     }
   },
   "required": [
@@ -172,5 +123,110 @@
     "durationMs",
     "outcome"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "Single JSONL usage telemetry record appended by the front door.",
+  "$defs": {
+    "IsoUtcDateTime": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:(?:[0-9][0-9][2468][048]|[0-9][0-9][13579][26]|[0-9][0-9]0[48]|[02468][048]00|[13579][26]00)-02-29|[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|(?:02)-(?:0[1-9]|1[0-9]|2[0-8])))T(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]+)?(?:Z))$",
+          "description": "Strict UTC ISO-8601 date-time string."
+        }
+      ],
+      "description": "A UTC ISO-8601 timestamp with leap-year validation and `Z` suffix."
+    },
+    "UsageRequestClass": {
+      "enum": [
+        "main",
+        "subagent",
+        "workflow",
+        "compaction",
+        "auxiliary",
+        "side_reply",
+        "unknown"
+      ],
+      "description": "Frontdoor request classification recorded per API turn."
+    },
+    "UsageOutcome": {
+      "enum": [
+        "completed",
+        "aborted"
+      ],
+      "description": "Completion outcome of an upstream request."
+    },
+    "UsageTokens": {
+      "type": "object",
+      "properties": {
+        "inputTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Prompt input tokens."
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Completion output tokens."
+        },
+        "cacheCreationInputTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Prompt cache write tokens."
+        },
+        "cacheReadInputTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Prompt cache read tokens."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Token accounting reported in one request's telemetry."
+    },
+    "UsageLimit": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/UsageLimitKind",
+          "description": "Limit kind (`rate-limited` vs `quota-exhausted`)."
+        },
+        "retryAfterSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Parsed `retry-after` delay in seconds."
+        },
+        "resetAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "Parsed reset timestamp (UTC ISO-8601)."
+        },
+        "window": {
+          "type": "string",
+          "description": "Affected quota window name, if known."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Diagnostic evidence strings justifying classification."
+        }
+      },
+      "required": [
+        "kind",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "description": "Structured rate-limit classification recorded with a request."
+    },
+    "UsageLimitKind": {
+      "enum": [
+        "rate-limited",
+        "quota-exhausted"
+      ],
+      "description": "Rate-limit / quota-exhaustion classification."
+    }
+  }
 }

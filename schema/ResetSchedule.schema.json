@@ -4,53 +4,74 @@
   "type": "object",
   "properties": {
     "resets": {
-      "readOnly": true,
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "identity": {
-            "type": "string"
-          },
-          "provider": {
-            "type": "string"
-          },
-          "window": {
-            "type": "string"
-          },
-          "observedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "resetsAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "reset": {
-            "type": "boolean"
-          },
-          "utilization": {
-            "type": "number"
-          },
-          "status": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "identity",
-          "provider",
-          "window",
-          "observedAt",
-          "reset"
-        ],
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/ResetEntry"
+      },
+      "description": "Reset status entries across inspected identities and providers."
     }
   },
   "required": [
     "resets"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "JSON report printed by `agent-shim usage --resets --json` and returned by `usage.resets`.",
+  "$defs": {
+    "IsoUtcDateTime": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:(?:[0-9][0-9][2468][048]|[0-9][0-9][13579][26]|[0-9][0-9]0[48]|[02468][048]00|[13579][26]00)-02-29|[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|(?:02)-(?:0[1-9]|1[0-9]|2[0-8])))T(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]+)?(?:Z))$",
+          "description": "Strict UTC ISO-8601 date-time string."
+        }
+      ],
+      "description": "A UTC ISO-8601 timestamp with leap-year validation and `Z` suffix."
+    },
+    "ResetEntry": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "string",
+          "description": "Identity name."
+        },
+        "provider": {
+          "type": "string",
+          "description": "Provider name."
+        },
+        "window": {
+          "type": "string",
+          "description": "Quota window label (e.g. `\"fiveHour\"`, `\"sevenDay\"`)."
+        },
+        "observedAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "When the observation was recorded (UTC ISO-8601)."
+        },
+        "resetsAt": {
+          "$ref": "#/$defs/IsoUtcDateTime",
+          "description": "When the window resets, if known (UTC ISO-8601)."
+        },
+        "reset": {
+          "type": "boolean",
+          "description": "Whether the reset boundary has already passed as of inspection."
+        },
+        "utilization": {
+          "type": "number",
+          "description": "Utilization fraction reported for this window."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status string reported alongside the window."
+        }
+      },
+      "required": [
+        "identity",
+        "provider",
+        "window",
+        "observedAt",
+        "reset"
+      ],
+      "additionalProperties": false,
+      "description": "One quota window's observed usage and reset status for an identity and provider."
+    }
+  }
 }

@@ -4,211 +4,58 @@
   "type": "object",
   "properties": {
     "project": {
-      "type": "string"
+      "type": "string",
+      "description": "Project directory or encoded project path."
     },
     "sessionId": {
-      "type": "string"
+      "type": "string",
+      "description": "Local session identifier."
     },
     "superseded": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Whether this session was superseded."
     },
     "agents": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema0"
-      }
+        "$ref": "#/$defs/MergedAgentNode"
+      },
+      "description": "Top-level merged child agents."
     },
     "tasks": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "activeForm": {
-            "type": "string"
-          },
-          "owner": {
-            "type": "string"
-          },
-          "metadata": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
-          },
-          "blocks": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "blockedBy": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "taskList": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "subject",
-          "status",
-          "blocks",
-          "blockedBy"
-        ],
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/AgentTask"
+      },
+      "description": "Session task entries."
     },
     "workflowRuns": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "runId": {
-            "type": "string"
-          },
-          "workflowName": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "startTime": {
-            "type": "number"
-          },
-          "phases": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "summary": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "runId",
-          "phases"
-        ],
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/AgentWorkflowRun"
+      },
+      "description": "Workflow runs in the session."
     },
     "problems": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "path",
-          "reason"
-        ],
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/AgentTreeProblem"
+      },
+      "description": "Non-fatal problems hit while scanning disk state."
     },
     "remoteSessions": {
       "type": "array",
       "items": {
         "type": "string"
-      }
+      },
+      "description": "Remote RC session IDs observed alongside live tasks."
     },
     "liveOnly": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "taskId": {
-            "type": "string"
-          },
-          "sessionId": {
-            "type": "string"
-          },
-          "runId": {
-            "type": "string"
-          },
-          "toolUseId": {
-            "type": "string"
-          },
-          "taskType": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "subagentType": {
-            "type": "string"
-          },
-          "spawnDepth": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "parentTaskId": {
-            "type": "string"
-          },
-          "backgrounded": {
-            "type": "boolean"
-          },
-          "status": {
-            "type": "string"
-          },
-          "outputFile": {
-            "type": "string"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "lastToolName": {
-            "type": "string"
-          },
-          "usage": {
-            "type": "object",
-            "properties": {
-              "totalTokens": {
-                "type": "number"
-              },
-              "toolUses": {
-                "type": "number"
-              },
-              "durationMs": {
-                "type": "number"
-              }
-            },
-            "additionalProperties": false
-          },
-          "observedAt": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "taskId",
-          "sessionId",
-          "status",
-          "observedAt"
-        ],
-        "additionalProperties": false
-      }
+        "$ref": "#/$defs/LiveTask"
+      },
+      "description": "Live tasks matched to this session that have no corresponding disk agent node."
     }
   },
   "required": [
@@ -223,146 +70,210 @@
     "liveOnly"
   ],
   "additionalProperties": false,
+  "description": "Session agent tree merged with live task stream telemetry.",
   "$defs": {
-    "__schema0": {
+    "AgentKind": {
+      "enum": [
+        "subagent",
+        "fork",
+        "workflow-agent",
+        "teammate"
+      ],
+      "description": "Child agent invocation kind recorded in Claude Code transcripts."
+    },
+    "AgentTask": {
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
-        },
-        "kind": {
           "type": "string",
-          "enum": [
-            "subagent",
-            "fork",
-            "workflow-agent",
-            "teammate"
-          ]
+          "description": "Task identifier."
         },
-        "agentType": {
-          "type": "string"
+        "subject": {
+          "type": "string",
+          "description": "Task subject line."
         },
         "description": {
-          "type": "string"
+          "type": "string",
+          "description": "Optional detailed task description."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current task status."
+        },
+        "activeForm": {
+          "type": "string",
+          "description": "Present-continuous form shown while active."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Owner identifier."
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": {},
+          "description": "Arbitrary metadata bag."
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Downstream task IDs blocked by this task."
+        },
+        "blockedBy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Upstream task IDs blocking this task."
+        },
+        "taskList": {
+          "type": "string",
+          "description": "Optional task-list identifier."
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "status",
+        "blocks",
+        "blockedBy"
+      ],
+      "additionalProperties": false,
+      "description": "Recorded Claude Code task entry associated with a session."
+    },
+    "AgentWorkflowRun": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "description": "Workflow run identifier."
+        },
+        "workflowName": {
+          "type": "string",
+          "description": "Workflow name."
+        },
+        "status": {
+          "type": "string",
+          "description": "Run status."
+        },
+        "startTime": {
+          "type": "number",
+          "description": "Unix epoch start timestamp."
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ordered workflow phases observed."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Optional completion summary."
+        }
+      },
+      "required": [
+        "runId",
+        "phases"
+      ],
+      "additionalProperties": false,
+      "description": "Recorded workflow execution run in a session."
+    },
+    "AgentTreeProblem": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "File or directory path involved."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Explanation of why it could not be read cleanly."
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "description": "Problem encountered while reading transcript/agent metadata from disk."
+    },
+    "MergedAgentNode": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Agent identifier."
+        },
+        "kind": {
+          "$ref": "#/$defs/AgentKind",
+          "description": "Invocation kind."
+        },
+        "agentType": {
+          "type": "string",
+          "description": "Agent type / role name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional short description."
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "Optional display name."
         },
         "toolUseId": {
-          "type": "string"
+          "type": "string",
+          "description": "Originating `tool_use` block ID, when known."
         },
         "spawnDepth": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991
+          "maximum": 9007199254740991,
+          "description": "Nesting depth."
         },
         "model": {
-          "type": "string"
+          "type": "string",
+          "description": "Model used by this agent."
         },
         "background": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the agent ran in the background."
         },
         "workflowRunId": {
-          "type": "string"
+          "type": "string",
+          "description": "Associated workflow run ID."
         },
         "workflowPhase": {
-          "type": "string"
+          "type": "string",
+          "description": "Associated workflow phase."
         },
         "teamName": {
-          "type": "string"
+          "type": "string",
+          "description": "Swarm / team name."
         },
         "stoppedByUser": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the user interrupted this agent."
         },
         "transcript": {
-          "type": "string"
+          "type": "string",
+          "description": "Path to the agent's transcript file."
         },
         "provenance": {
-          "type": "string",
-          "enum": [
-            "disk",
-            "both"
-          ]
+          "$ref": "#/$defs/AgentProvenance",
+          "description": "Whether live state enriched this node."
         },
         "live": {
-          "type": "object",
-          "properties": {
-            "taskId": {
-              "type": "string"
-            },
-            "sessionId": {
-              "type": "string"
-            },
-            "runId": {
-              "type": "string"
-            },
-            "toolUseId": {
-              "type": "string"
-            },
-            "taskType": {
-              "type": "string"
-            },
-            "description": {
-              "type": "string"
-            },
-            "subagentType": {
-              "type": "string"
-            },
-            "spawnDepth": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "parentTaskId": {
-              "type": "string"
-            },
-            "backgrounded": {
-              "type": "boolean"
-            },
-            "status": {
-              "type": "string"
-            },
-            "outputFile": {
-              "type": "string"
-            },
-            "summary": {
-              "type": "string"
-            },
-            "lastToolName": {
-              "type": "string"
-            },
-            "usage": {
-              "type": "object",
-              "properties": {
-                "totalTokens": {
-                  "type": "number"
-                },
-                "toolUses": {
-                  "type": "number"
-                },
-                "durationMs": {
-                  "type": "number"
-                }
-              },
-              "additionalProperties": false
-            },
-            "observedAt": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "taskId",
-            "sessionId",
-            "status",
-            "observedAt"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/LiveTask",
+          "description": "Matched live task snapshot, if any."
         },
         "children": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema0"
-          }
+            "$ref": "#/$defs/MergedAgentNode"
+          },
+          "description": "Nested merged child agents."
         }
       },
       "required": [
@@ -373,7 +284,113 @@
         "provenance",
         "children"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Node in a [`MergedAgentTree`] combining disk metadata and optional live state."
+    },
+    "AgentProvenance": {
+      "enum": [
+        "disk",
+        "both"
+      ],
+      "description": "Source provenance of a merged agent node."
+    },
+    "LiveTask": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "Live task ID."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Remote session ID associated with the task."
+        },
+        "runId": {
+          "type": "string",
+          "description": "Optional workflow run ID."
+        },
+        "toolUseId": {
+          "type": "string",
+          "description": "Originating `tool_use` ID."
+        },
+        "taskType": {
+          "type": "string",
+          "description": "Task type string."
+        },
+        "description": {
+          "type": "string",
+          "description": "Task description."
+        },
+        "subagentType": {
+          "type": "string",
+          "description": "Subagent type string."
+        },
+        "spawnDepth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Nesting depth."
+        },
+        "parentTaskId": {
+          "type": "string",
+          "description": "Parent live task ID."
+        },
+        "backgrounded": {
+          "type": "boolean",
+          "description": "Whether the task was backgrounded."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status string."
+        },
+        "outputFile": {
+          "type": "string",
+          "description": "Output log path reported by Claude Code."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Live summary string."
+        },
+        "lastToolName": {
+          "type": "string",
+          "description": "Most recent tool invoked by this task."
+        },
+        "usage": {
+          "$ref": "#/$defs/LiveTaskUsage",
+          "description": "Cumulative live resource usage."
+        },
+        "observedAt": {
+          "type": "number",
+          "description": "Observation time in epoch milliseconds."
+        }
+      },
+      "required": [
+        "taskId",
+        "sessionId",
+        "status",
+        "observedAt"
+      ],
+      "additionalProperties": false,
+      "description": "Live subagent/background task telemetry event."
+    },
+    "LiveTaskUsage": {
+      "type": "object",
+      "properties": {
+        "totalTokens": {
+          "type": "number",
+          "description": "Total tokens consumed by the live task."
+        },
+        "toolUses": {
+          "type": "number",
+          "description": "Number of tool calls completed."
+        },
+        "durationMs": {
+          "type": "number",
+          "description": "Wall-clock duration in milliseconds."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Live task resource metrics streamed over Remote Control / SSE."
     }
   }
 }
