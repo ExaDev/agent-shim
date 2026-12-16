@@ -53,7 +53,9 @@ name = "agent-shim-net"
 version = "0.0.0"
 dependencies = [
  "agent-shim-core",
+ "agent-shim-host",
  "agent-shim-os",
+ "agent-shim-win",
  "ring",
  "rustls",
  "rustls-pki-types",
