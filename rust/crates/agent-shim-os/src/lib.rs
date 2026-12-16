@@ -1,9 +1,24 @@
 //! The system calls the standard library lacks, behind safe functions.
 
+pub mod fs;
+pub mod ipc;
+pub mod net;
+pub mod process;
+pub mod tty;
+
 /// The user id this process runs as.
 #[cfg(unix)]
 pub fn current_uid() -> u32 {
     rustix::process::getuid().as_raw()
+}
+
+/// Whether `err` represents a path-not-found / non-directory fault.
+#[cfg(unix)]
+pub(crate) fn is_file_fault_not_found(err: &std::io::Error) -> bool {
+    matches!(
+        err.raw_os_error().map(rustix::io::Errno::from_raw_os_error),
+        Some(rustix::io::Errno::NOENT | rustix::io::Errno::NOTDIR)
+    )
 }
 
 /// Whether an operating system error code is a fault of the path itself and not of the moment: the path does not exist, a component of it is not a directory or is one where a file is wanted, a link loops, a name is too long, or it may not be reached or written.
