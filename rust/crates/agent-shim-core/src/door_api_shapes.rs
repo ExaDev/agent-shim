@@ -167,6 +167,7 @@ pub enum RcContextUsageDetail {
 #[derive(Shape)]
 #[serde(rename_all = "kebab-case")]
 pub enum RcReadFileEncoding {
+    #[serde(rename = "utf-8")]
     Utf8,
     Base64,
 }
