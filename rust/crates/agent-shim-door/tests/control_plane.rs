@@ -1,0 +1,2135 @@
+use std::collections::BTreeSet;
+use std::net::Ipv4Addr;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use agent_shim_core::agents::live_tasks::LiveTask;
+use agent_shim_core::agents::read::{SessionAgentTree, SessionSummary};
+use agent_shim_core::agents::sessions::SessionView;
+use agent_shim_core::check_report::{AmbientCredentialGuardResult, CheckReport, CredentialReport};
+use agent_shim_core::doctor::report::DoctorReport;
+use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::resolve::decide::EntryFacts;
+use agent_shim_core::resolve::pipeline::{ResolveDecisionsInput, resolve_decisions};
+use agent_shim_core::resolve::walk::CascadeInput;
+use agent_shim_core::usage::windows::UsageSnapshot;
+use agent_shim_door::control_api::{
+    AgentTreeSessionItem, BoxFuture, DOOR_API_PROCEDURES, DoorApiDeps, NoopDoorKeychainPort,
+    RcAnswerDecision, RcCommandResult, RcControlDeps, RcFailure, RcLifecycleResult,
+    RcReadFileOptions, RcRuntimePort, RcSessionCommandOptions, RcTitleResult, RcWriteResult,
+    create_door_api_surface, create_rc_control_surface,
+};
+use agent_shim_door::door_client::{DoorClient, DoorSseEvent, FrontDoorClientError};
+use agent_shim_door::events::{
+    DoorEventHub, LAUNCH_EVENT_SOURCE, RcEventFanout, RcSessionEndReason, RcSessionEventLog,
+    RcSessionTransition, RcStreamEvent, rc_fanout_on_door_hub,
+};
+use agent_shim_door::headroom_routing::RealHeadroomSocketTrust;
+use agent_shim_door::listeners::build_frontdoor_http_handler;
+use agent_shim_door::rc_client_page::{RC_CLIENT_PAGE_HTML, RC_CLIENT_PATH, create_rc_client_page};
+use agent_shim_door::state::{
+    FRONT_DOOR_PROTOCOL, FrontDoorState, RealDoorFs, write_front_door_state,
+};
+use agent_shim_net::dial::{DoorDialer, SourcePortRange};
+use agent_shim_net::dns::DoorLookup;
+use agent_shim_net::http_client::{
+    BoxBody, HttpTarget, ListenSource, PooledHttpClient, empty_body, full_body,
+};
+use agent_shim_net::http_server::{HttpServerHandle, HttpServerHandler, start_http_server};
+use agent_shim_net::x509::{CaMaterial, generate_ca, mint_leaf, now_unix_secs};
+use bytes::Bytes;
+use http::header::{AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE};
+use http::{Method, Request, Response, StatusCode};
+use http_body_util::BodyExt;
+use serde_json::{Value, json};
+
+const CONTROL_TOKEN: &str = "control-plane-integration-secret-token";
+const GENERATION: &str = "gen_control_plane_test_1";
+const SESSION_1: &str = "cse_test_session_1";
+const SESSION_2: &str = "cse_test_session_2";
+
+static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+struct TempDir {
+    path: PathBuf,
+}
+
+impl TempDir {
+    fn new(label: &str) -> Self {
+        let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "agent-shim-door-cp-{label}-{}-{seq}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&path).expect("create temp dir");
+        Self { path }
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
+#[derive(Default)]
+struct MockRcState {
+    injected: Vec<(String, String)>,
+    answered: Vec<(String, String, RcAnswerDecision)>,
+    commands: Vec<(String, String)>,
+}
+
+struct MockRcRuntime {
+    now: f64,
+    state: Mutex<MockRcState>,
+}
+
+impl MockRcRuntime {
+    fn new() -> Self {
+        Self {
+            now: 1_776_000_000_000.0,
+            state: Mutex::new(MockRcState::default()),
+        }
+    }
+}
+
+impl RcRuntimePort for MockRcRuntime {
+    fn list(&self) -> Vec<Value> {
+        vec![json!({
+            "id": SESSION_1,
+            "createdAt": self.now - 10_000.0,
+            "lastSeenAt": self.now,
+        })]
+    }
+
+    fn status_of(&self, session_id: Option<&str>) -> Vec<Value> {
+        if let Some(id) = session_id
+            && id != SESSION_1
+        {
+            return Vec::new();
+        }
+        vec![json!({
+            "id": SESSION_1,
+            "createdAt": self.now - 10_000.0,
+            "lastSeenAt": self.now,
+            "workerState": { "value": "running", "at": self.now },
+            "pending": [{
+                "sessionId": SESSION_1,
+                "requestId": "req-1",
+                "type": "AskUserQuestion",
+                "summary": "Pick an option",
+                "questions": [{
+                    "question": "Continue?",
+                    "options": [{ "label": "Yes" }, { "label": "No" }],
+                }],
+                "observedAt": self.now,
+            }],
+            "identity": "alpha",
+            "model": "claude-sonnet-4-6",
+            "cwd": "/tmp/work",
+        })]
+    }
+
+    fn pending_of(&self, session_id: Option<&str>) -> Vec<Value> {
+        if let Some(id) = session_id
+            && id != SESSION_1
+        {
+            return Vec::new();
+        }
+        vec![json!({
+            "sessionId": SESSION_1,
+            "requestId": "req-1",
+            "type": "AskUserQuestion",
+            "summary": "Pick an option",
+            "questions": [{
+                "question": "Continue?",
+                "options": [{ "label": "Yes" }, { "label": "No" }],
+            }],
+            "observedAt": self.now,
+        })]
+    }
+
+    fn inject<'a>(&'a self, session_id: &'a str, text: &'a str) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            self.state
+                .lock()
+                .expect("lock")
+                .injected
+                .push((session_id.to_owned(), text.to_owned()));
+            RcWriteResult::Ok {
+                sequence_nums: vec![42.0],
+                request_id: Some("req-inject-1".to_owned()),
+            }
+        })
+    }
+
+    fn answer<'a>(
+        &'a self,
+        session_id: &'a str,
+        request_id: &'a str,
+        decision: RcAnswerDecision,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            self.state.lock().expect("lock").answered.push((
+                session_id.to_owned(),
+                request_id.to_owned(),
+                decision,
+            ));
+            RcWriteResult::Ok {
+                sequence_nums: vec![43.0],
+                request_id: Some(request_id.to_owned()),
+            }
+        })
+    }
+
+    fn interrupt<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            self.state
+                .lock()
+                .expect("lock")
+                .commands
+                .push(("interrupt".to_owned(), session_id.to_owned()));
+            RcWriteResult::Ok {
+                sequence_nums: vec![44.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn set_model<'a>(
+        &'a self,
+        session_id: &'a str,
+        model: &'a str,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            self.state
+                .lock()
+                .expect("lock")
+                .commands
+                .push(("set_model".to_owned(), format!("{session_id}:{model}")));
+            RcWriteResult::Ok {
+                sequence_nums: vec![45.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn set_permission_mode<'a>(
+        &'a self,
+        session_id: &'a str,
+        mode: &'a str,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            self.state.lock().expect("lock").commands.push((
+                "set_permission_mode".to_owned(),
+                format!("{session_id}:{mode}"),
+            ));
+            RcWriteResult::Ok {
+                sequence_nums: vec![46.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn end_session<'a>(
+        &'a self,
+        session_id: &'a str,
+        reason: Option<&'a str>,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            self.state.lock().expect("lock").commands.push((
+                "end_session".to_owned(),
+                format!("{session_id}:{}", reason.unwrap_or("none")),
+            ));
+            RcWriteResult::Ok {
+                sequence_nums: vec![47.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn archive<'a>(
+        &'a self,
+        session_id: &'a str,
+        _force: bool,
+    ) -> BoxFuture<'a, RcLifecycleResult> {
+        Box::pin(async move {
+            if session_id != SESSION_1 {
+                return RcLifecycleResult::Err(RcFailure::not_observed(session_id));
+            }
+            RcLifecycleResult::Ok {
+                before: json!({ "kind": "unknown", "reason": "mock" }),
+                after: json!({ "kind": "read", "status": "archived" }),
+            }
+        })
+    }
+
+    fn unarchive<'a>(
+        &'a self,
+        session_id: &'a str,
+        _force: bool,
+    ) -> BoxFuture<'a, RcLifecycleResult> {
+        Box::pin(async move {
+            if session_id != SESSION_1 {
+                return RcLifecycleResult::Err(RcFailure::not_observed(session_id));
+            }
+            RcLifecycleResult::Ok {
+                before: json!({ "kind": "read", "status": "archived" }),
+                after: json!({ "kind": "read", "status": "active" }),
+            }
+        })
+    }
+
+    fn rename<'a>(&'a self, _session_id: &'a str, title: &'a str) -> BoxFuture<'a, RcTitleResult> {
+        Box::pin(async move {
+            RcTitleResult::Ok {
+                title: title.to_owned(),
+            }
+        })
+    }
+
+    fn get_usage<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _skip_behaviors: Option<bool>,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![48.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn get_context_usage<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _detail: Option<&'a str>,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![49.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn read_file<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _path: &'a str,
+        _options: RcReadFileOptions,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![50.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn file_suggestions<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _query: &'a str,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![51.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn keep_alive<'a>(&'a self, _session_id: &'a str) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![52.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn mcp_status<'a>(&'a self, _session_id: &'a str) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![53.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn mcp_reconnect<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _server_name: &'a str,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![54.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn mcp_authenticate<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _server_name: &'a str,
+        _redirect_uri: &'a str,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![55.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn mcp_oauth_callback_url<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _server_name: &'a str,
+        _callback_url: &'a str,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![56.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn teleport<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _marker: &'a str,
+    ) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move {
+            RcWriteResult::Ok {
+                sequence_nums: vec![57.0],
+                request_id: None,
+            }
+        })
+    }
+
+    fn goal_get<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _options: RcSessionCommandOptions,
+    ) -> BoxFuture<'a, RcCommandResult> {
+        Box::pin(async move {
+            RcCommandResult::Ok(json!({
+                "status": "none",
+                "route": "self-hosted",
+            }))
+        })
+    }
+
+    fn goal_set<'a>(
+        &'a self,
+        _session_id: &'a str,
+        condition: &'a str,
+        _options: RcSessionCommandOptions,
+    ) -> BoxFuture<'a, RcCommandResult> {
+        Box::pin(async move {
+            RcCommandResult::Ok(json!({
+                "status": "set",
+                "condition": condition,
+                "route": "self-hosted",
+            }))
+        })
+    }
+
+    fn goal_clear<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _options: RcSessionCommandOptions,
+    ) -> BoxFuture<'a, RcCommandResult> {
+        Box::pin(async move {
+            RcCommandResult::Ok(json!({
+                "status": "cleared",
+                "route": "self-hosted",
+            }))
+        })
+    }
+
+    fn compact<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _instructions: Option<&'a str>,
+        _options: RcSessionCommandOptions,
+    ) -> BoxFuture<'a, RcCommandResult> {
+        Box::pin(async move {
+            RcCommandResult::Ok(json!({
+                "status": "compacted",
+                "route": "self-hosted",
+            }))
+        })
+    }
+
+    fn turn<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _text: &'a str,
+        _options: RcSessionCommandOptions,
+    ) -> BoxFuture<'a, RcCommandResult> {
+        Box::pin(async move {
+            RcCommandResult::Ok(json!({
+                "status": "completed",
+                "turn": "done",
+                "route": "self-hosted",
+            }))
+        })
+    }
+
+    fn route_of<'a>(&'a self, _session_id: &'a str) -> BoxFuture<'a, Value> {
+        Box::pin(async move {
+            json!({
+                "route": "self-hosted",
+            })
+        })
+    }
+
+    fn server_state_of<'a>(&'a self, _session_id: &'a str) -> BoxFuture<'a, Value> {
+        Box::pin(async move {
+            json!({
+                "kind": "unknown",
+                "reason": "mock",
+            })
+        })
+    }
+
+    fn live_rate_limits(&self, session_id: Option<&str>) -> Vec<Value> {
+        if let Some(sid) = session_id
+            && sid != SESSION_1
+        {
+            return Vec::new();
+        }
+        vec![json!({
+            "session": SESSION_1,
+            "observedAt": self.now,
+            "rateLimit": {
+                "status": "allowed",
+                "utilization": 0.25,
+                "resetsAt": 1_776_018_000.0,
+            }
+        })]
+    }
+
+    fn latest_rate_limit(&self) -> Option<Value> {
+        Some(json!({
+            "session": SESSION_1,
+            "observedAt": self.now,
+            "rateLimit": {
+                "status": "allowed",
+                "utilization": 0.25,
+                "resetsAt": 1_776_018_000.0,
+            }
+        }))
+    }
+
+    fn live_tasks(&self) -> Vec<LiveTask> {
+        vec![LiveTask {
+            task_id: "live-task-99".to_owned(),
+            session_id: "sess-tree-1".to_owned(),
+            run_id: Some("run-1".to_owned()),
+            tool_use_id: None,
+            task_type: Some("subagent".to_owned()),
+            description: Some("live background step".to_owned()),
+            subagent_type: Some("research".to_owned()),
+            spawn_depth: Some(1),
+            parent_task_id: None,
+            backgrounded: Some(true),
+            status: "running".to_owned(),
+            output_file: Some("/tmp/proj/sess-tree-1/subagents/live-task-99.out".to_owned()),
+            summary: None,
+            last_tool_name: None,
+            usage: None,
+            observed_at: self.now,
+        }]
+    }
+}
+
+struct TestDoorHarness {
+    _temp: TempDir,
+    paths: LayoutPaths,
+    ca: CaMaterial,
+    port: u16,
+    server: HttpServerHandle,
+    client: DoorClient,
+    raw_http: PooledHttpClient,
+    events: DoorEventHub,
+    fanout: RcEventFanout,
+    session_events: RcSessionEventLog,
+    rc: Arc<MockRcRuntime>,
+    restart_calls: Arc<AtomicUsize>,
+    refresh_calls: Arc<AtomicUsize>,
+    codex_logout_calls: Arc<AtomicUsize>,
+    fallback_hit: Arc<AtomicBool>,
+}
+
+impl TestDoorHarness {
+    async fn start(label: &str, event_log_capacity: usize) -> Self {
+        let temp = TempDir::new(label);
+        let paths = LayoutPaths::build(&temp.path.to_string_lossy());
+        let fs = RealDoorFs;
+        let now = now_unix_secs();
+        let ca = generate_ca(now).expect("generate test CA");
+        let leaf = mint_leaf(&ca, &["127.0.0.1", "localhost"], now).expect("mint test leaf");
+
+        let events = DoorEventHub::new();
+        let fanout = rc_fanout_on_door_hub(&RcEventFanout::new(), &events);
+        let session_events =
+            RcSessionEventLog::new(GENERATION.to_owned(), event_log_capacity).expect("session log");
+        let rc = Arc::new(MockRcRuntime::new());
+        let restart_calls = Arc::new(AtomicUsize::new(0));
+        let refresh_calls = Arc::new(AtomicUsize::new(0));
+        let codex_logout_calls = Arc::new(AtomicUsize::new(0));
+        let fallback_hit = Arc::new(AtomicBool::new(false));
+
+        let sample_snap = UsageSnapshot::from_json(&json!({
+            "identity": "alpha",
+            "updatedAt": "2026-12-16T12:00:00Z",
+            "providers": {
+                "anthropic": {
+                    "lastRequestAt": "2026-12-16T12:00:00Z",
+                    "lastStatus": 200,
+                    "rateLimit": {
+                        "observedAt": "2026-12-16T12:00:00Z",
+                        "source": "headers",
+                        "unified": {
+                            "status": "allowed",
+                            "fiveHour": {
+                                "utilization": 0.4,
+                                "resetsAt": "2026-12-16T17:00:00Z",
+                                "status": "allowed"
+                            }
+                        }
+                    }
+                }
+            }
+        }))
+        .expect("valid sample snapshot");
+
+        let deps = Arc::new(DoorApiDeps {
+            version: "19.0.0".to_owned(),
+            expected_token: CONTROL_TOKEN.to_owned(),
+            paths: paths.clone(),
+            fs: Arc::new(fs),
+            door_pid: std::process::id(),
+            now_ms: Arc::new(|| 1_776_000_000_000.0),
+            is_running: Arc::new(|_| false),
+            socket_trust: Arc::new(RealHeadroomSocketTrust),
+            keychain: Arc::new(NoopDoorKeychainPort),
+            rc: rc.clone(),
+            fanout: fanout.clone(),
+            session_events: session_events.clone(),
+            events: events.clone(),
+            restart_door: {
+                let c = Arc::clone(&restart_calls);
+                Arc::new(move || {
+                    c.fetch_add(1, Ordering::SeqCst);
+                })
+            },
+            refresh_catalogues: {
+                let c = Arc::clone(&refresh_calls);
+                Arc::new(move || {
+                    c.fetch_add(1, Ordering::SeqCst);
+                })
+            },
+            check_for_update: Arc::new(|| {
+                Box::pin(async {
+                    Ok(json!({
+                        "current": "19.0.0",
+                        "latest": "19.0.0",
+                        "action": "current",
+                    }))
+                })
+            }),
+            check_report: Arc::new(|_path, _id| {
+                Box::pin(async {
+                    let facts = EntryFacts {
+                        now_ms: 1_776_000_000_000.0,
+                        home: "/tmp/home".to_owned(),
+                        branch: None,
+                        branch_detached: None,
+                        env: Vec::new(),
+                        entries: Vec::new(),
+                    };
+                    let empty_profile = |_: &str| None;
+                    let cascade = CascadeInput {
+                        global_config: None,
+                        base_config_profile: None,
+                        load_profile: &empty_profile,
+                        levels: Vec::new(),
+                        cli_override: None,
+                    };
+                    let defaults = json!({});
+                    let resolved = resolve_decisions(&ResolveDecisionsInput {
+                        facts: &facts,
+                        claude_home: "/tmp/home/.claude",
+                        cascade: &cascade,
+                        defaults: &defaults,
+                        overlay: None,
+                    })
+                    .expect("resolve mock check report");
+                    Ok(CheckReport {
+                        identity_name: None,
+                        identity_source: "none".to_owned(),
+                        borrowed_logins: Vec::new(),
+                        pool_pick: None,
+                        config_profile_name: None,
+                        config_profile_source: "none".to_owned(),
+                        resolved,
+                        decision_lines: Vec::new(),
+                        project_encoding_ambiguities: Vec::new(),
+                        ambient_credential: AmbientCredentialGuardResult::Ok,
+                        keychain: None,
+                        settings_exposure: Vec::new(),
+                        credential: CredentialReport {
+                            applies: "stored-login",
+                            provider: None,
+                            identity: None,
+                            identity_cached: None,
+                        },
+                        claude_version: None,
+                        provider_reachability: None,
+                        route_overrides: None,
+                    })
+                })
+            }),
+            doctor_report: Arc::new(|| {
+                Box::pin(async {
+                    Ok(DoctorReport {
+                        findings: Vec::new(),
+                        ok: true,
+                    })
+                })
+            }),
+            codex_status: Arc::new(|| {
+                json!({
+                    "signIn": { "state": "none" },
+                    "codexProviders": ["codex-main"],
+                })
+            }),
+            codex_logout: {
+                let c = Arc::clone(&codex_logout_calls);
+                Arc::new(move || {
+                    c.fetch_add(1, Ordering::SeqCst);
+                    Box::pin(async {
+                        json!({
+                            "hadGrant": true,
+                            "revoked": true,
+                        })
+                    })
+                })
+            },
+            resolve_launch: Arc::new(|_path, _argv, _env| {
+                Box::pin(async {
+                    Ok(json!({
+                        "decision": {
+                            "identity": "alpha",
+                            "identityId": "id_alpha",
+                            "identitySource": "active-identity-file",
+                            "configDirEscapeHatch": false,
+                            "configProfileSource": "none"
+                        },
+                        "flags": {
+                            "skipPermissions": false,
+                            "remoteControl": false,
+                            "headroom": false,
+                            "trackUsage": true,
+                            "pause": false,
+                            "explain": false,
+                            "delayMs": 0,
+                            "proxyBypass": []
+                        },
+                        "bin": "claude",
+                        "args": [],
+                        "routing": {
+                            "frontDoor": true,
+                            "headroom": false
+                        },
+                        "environment": [],
+                        "warnings": []
+                    }))
+                })
+            }),
+            pool_pick: Arc::new(|pool, dir| {
+                if pool == "main" {
+                    Ok(Some(json!({
+                        "pool": pool,
+                        "directory": dir,
+                        "pick": "alpha",
+                        "candidates": [],
+                        "missing": [],
+                    })))
+                } else {
+                    Ok(None)
+                }
+            }),
+            session_list: Arc::new(|_id, _all| {
+                Ok(vec![AgentTreeSessionItem {
+                    summary: SessionSummary {
+                        project: "proj-a".to_owned(),
+                        session_id: "sess-tree-1".to_owned(),
+                        superseded: false,
+                        entry: "run".to_owned(),
+                        agent_count: 1,
+                        workflow_run_count: 0,
+                        updated_at: Some("2026-12-16T12:00:00Z".to_owned()),
+                        identities: vec!["alpha".to_owned()],
+                    },
+                    identities: vec!["alpha".to_owned()],
+                }])
+            }),
+            session_show: Arc::new(|_session, _id| {
+                Ok(SessionView {
+                    identities: vec!["alpha".to_owned()],
+                    tree: SessionAgentTree {
+                        project: "proj-a".to_owned(),
+                        session_id: "sess-tree-1".to_owned(),
+                        superseded: false,
+                        agents: Vec::new(),
+                        tasks: Vec::new(),
+                        workflow_runs: Vec::new(),
+                        problems: Vec::new(),
+                    },
+                })
+            }),
+            usage_snapshots_override: Some(Arc::new(move || vec![sample_snap.clone()])),
+            frontdoor_status_override: None,
+        });
+
+        let rc_deps = Arc::new(RcControlDeps {
+            expected_token: CONTROL_TOKEN.to_owned(),
+            rc: rc.clone(),
+        });
+
+        let fallback_flag = Arc::clone(&fallback_hit);
+        let fallback: HttpServerHandler = Arc::new(move |_req, _peer, _cancel| {
+            fallback_flag.store(true, Ordering::SeqCst);
+            Box::pin(async {
+                Response::builder()
+                    .status(StatusCode::NOT_FOUND)
+                    .body(full_body("pipeline fallback"))
+                    .expect("resp")
+            })
+        });
+
+        let surfaces = vec![
+            create_door_api_surface(deps),
+            create_rc_control_surface(rc_deps),
+            create_rc_client_page(CONTROL_TOKEN.to_owned()),
+        ];
+        let handler = build_frontdoor_http_handler(surfaces, fallback);
+        let server = start_http_server(ListenSource::PreferredPort(None), Some(&leaf), handler)
+            .await
+            .expect("start loopback HTTPS server");
+        let port = server.port();
+
+        let state = FrontDoorState {
+            protocol: Some(FRONT_DOOR_PROTOCOL),
+            supervisor_pid: Some(std::process::id()),
+            port: Some(port),
+            last_port: Some(port),
+            connect_port: None,
+            last_connect_port: None,
+            direct_port: None,
+            last_direct_port: None,
+            last_error: None,
+        };
+        let state_path = Path::new(&paths.frontdoor_state_file);
+        write_front_door_state(&RealDoorFs, state_path, &state).expect("write state");
+        let ca_path = Path::new(&paths.frontdoor_ca_cert_file);
+        if let Some(p) = ca_path.parent() {
+            std::fs::create_dir_all(p).expect("ca parent");
+        }
+        std::fs::write(ca_path, &ca.cert_pem).expect("write ca");
+        std::fs::write(&paths.frontdoor_control_token_file, CONTROL_TOKEN).expect("write token");
+
+        let client = DoorClient::from_state(&RealDoorFs, &paths).expect("DoorClient::from_state");
+        let dialer = DoorDialer::new(
+            Arc::new(SourcePortRange::default_door_range()),
+            Arc::new(DoorLookup::with_custom_resolver(|_| async {
+                Ok(vec![Ipv4Addr::LOCALHOST])
+            })),
+        );
+        let raw_http = PooledHttpClient::new(Arc::new(dialer));
+
+        Self {
+            _temp: temp,
+            paths,
+            ca,
+            port,
+            server,
+            client,
+            raw_http,
+            events,
+            fanout,
+            session_events,
+            rc,
+            restart_calls,
+            refresh_calls,
+            codex_logout_calls,
+            fallback_hit,
+        }
+    }
+
+    fn target(&self) -> HttpTarget {
+        HttpTarget {
+            host: "127.0.0.1".to_owned(),
+            port: self.port,
+            tls: true,
+            servername: None,
+            extra_ca_pems: vec![self.ca.cert_pem.clone()],
+            ca_only: true,
+            reject_unauthorized: true,
+        }
+    }
+
+    async fn send_raw(
+        &self,
+        method: Method,
+        uri: &str,
+        token: Option<&str>,
+        body: Option<Bytes>,
+        extra_headers: &[(&str, &str)],
+    ) -> Response<BoxBody> {
+        let mut builder = Request::builder().method(method).uri(uri);
+        if let Some(tok) = token {
+            builder = builder.header(AUTHORIZATION, format!("Bearer {tok}"));
+        }
+        for &(k, v) in extra_headers {
+            builder = builder.header(k, v);
+        }
+        let req_body = if let Some(b) = body {
+            builder = builder
+                .header(CONTENT_TYPE, "application/json")
+                .header(CONTENT_LENGTH, b.len().to_string());
+            full_body(b)
+        } else {
+            empty_body()
+        };
+        let req = builder.body(req_body).expect("build raw req");
+        self.raw_http
+            .send(&self.target(), req)
+            .await
+            .expect("send raw https req")
+    }
+
+    async fn read_json(resp: Response<BoxBody>) -> (StatusCode, Value) {
+        let status = resp.status();
+        let bytes = resp
+            .into_body()
+            .collect()
+            .await
+            .expect("collect body")
+            .to_bytes();
+        let val: Value = serde_json::from_slice(&bytes).expect("parse json body");
+        (status, val)
+    }
+
+    async fn close(self) {
+        let TestDoorHarness {
+            client,
+            raw_http,
+            server,
+            ..
+        } = self;
+        drop(client);
+        drop(raw_http);
+        if tokio::time::timeout(Duration::from_secs(1), server.drain())
+            .await
+            .is_err()
+        {
+            server.close().await;
+        }
+    }
+}
+
+fn assert_no_empty_object_schema(val: &Value, pointer: &str) {
+    match val {
+        Value::Object(map) => {
+            if pointer.ends_with("/schema") && map.is_empty() {
+                panic!("empty OpenAPI schema object `{}` at {pointer}", val);
+            }
+            for (k, v) in map {
+                if k == "additionalProperties" {
+                    continue;
+                }
+                let next = format!("{pointer}/{k}");
+                assert_no_empty_object_schema(v, &next);
+            }
+        }
+        Value::Array(arr) => {
+            for (i, v) in arr.iter().enumerate() {
+                assert_no_empty_object_schema(v, &format!("{pointer}/{i}"));
+            }
+        }
+        _ => {}
+    }
+}
+
+async fn next_rest_sse_event(body: &mut BoxBody, buf: &mut Vec<u8>) -> DoorSseEvent {
+    tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            if let Some(pos) = buf.windows(2).position(|w| w == b"\n\n") {
+                let raw: Vec<u8> = buf.drain(..pos + 2).collect();
+                let text = String::from_utf8_lossy(&raw[..pos]);
+                let mut id = None;
+                let mut event = None;
+                let mut data_lines = Vec::new();
+                for line in text.split('\n') {
+                    let line = line.strip_suffix('\r').unwrap_or(line);
+                    if line.is_empty() || line.starts_with(':') {
+                        continue;
+                    }
+                    if let Some(r) = line.strip_prefix("id:") {
+                        id = Some(r.strip_prefix(' ').unwrap_or(r).to_owned());
+                    } else if let Some(r) = line.strip_prefix("event:") {
+                        event = Some(r.strip_prefix(' ').unwrap_or(r).to_owned());
+                    } else if let Some(r) = line.strip_prefix("data:") {
+                        data_lines.push(r.strip_prefix(' ').unwrap_or(r).to_owned());
+                    }
+                }
+                if !data_lines.is_empty() {
+                    let parsed: Value =
+                        serde_json::from_str(&data_lines.join("\n")).expect("valid SSE json");
+                    return DoorSseEvent {
+                        id,
+                        event,
+                        data: parsed,
+                    };
+                }
+            }
+            let frame = body
+                .frame()
+                .await
+                .expect("stream not closed before event")
+                .expect("stream frame ok");
+            if let Some(data) = frame.data_ref() {
+                buf.extend_from_slice(data);
+            }
+        }
+    })
+    .await
+    .expect("timed out waiting for REST SSE event")
+}
+
+#[tokio::test]
+async fn openapi_document_matches_all_69_routes_schemas_tags_and_extensions() {
+    let h = TestDoorHarness::start("openapi", 64).await;
+    let doc = h.client.fetch_openapi().await.expect("fetch openapi.json");
+
+    assert_eq!(doc.get("openapi").and_then(Value::as_str), Some("3.2.0"));
+    assert_eq!(
+        doc.get("info")
+            .and_then(|i| i.get("title"))
+            .and_then(Value::as_str),
+        Some("agent-shim front door API")
+    );
+    assert_eq!(
+        doc.get("info")
+            .and_then(|i| i.get("version"))
+            .and_then(Value::as_str),
+        Some("19.0.0")
+    );
+
+    let paths = doc
+        .get("paths")
+        .and_then(Value::as_object)
+        .expect("paths object");
+    assert_eq!(DOOR_API_PROCEDURES.len(), 69);
+    assert_eq!(paths.len(), 69);
+
+    let mut op_ids = BTreeSet::new();
+    let mut mcp_names = BTreeSet::new();
+    let mut read_only_paths = BTreeSet::new();
+    let mut sse_paths = BTreeSet::new();
+
+    for spec in DOOR_API_PROCEDURES {
+        let entry = paths
+            .get(spec.rest_path)
+            .and_then(Value::as_object)
+            .unwrap_or_else(|| panic!("missing OpenAPI path {}", spec.rest_path));
+        let op = entry
+            .get(spec.rest_method.as_str())
+            .and_then(Value::as_object)
+            .unwrap_or_else(|| panic!("missing method on {}", spec.rest_path));
+        let op_id = op
+            .get("operationId")
+            .and_then(Value::as_str)
+            .expect("operationId");
+        assert!(
+            op_id.contains('.'),
+            "expected dot-separated operationId: {op_id}"
+        );
+        assert!(
+            op_ids.insert(op_id.to_owned()),
+            "duplicate operationId: {op_id}"
+        );
+        let mcp = op_id.replace('.', "_");
+        assert!(mcp_names.insert(mcp), "duplicate MCP name for {op_id}");
+
+        let tags: Vec<&str> = op
+            .get("tags")
+            .and_then(Value::as_array)
+            .expect("tags array")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        match op_id {
+            "rc.goalSet" | "rc.compactWithInstructions" | "rc.turn" => {
+                assert_eq!(tags, vec!["remote-control-directives"]);
+            }
+            id if id.starts_with("rc.") || id.starts_with("rcSessions.") => {
+                assert_eq!(tags, vec!["remote-control"]);
+            }
+            id if id.starts_with("agentTrees.") => {
+                assert_eq!(tags, vec!["agent-trees"]);
+            }
+            _ => {}
+        }
+
+        if op.get("x-agent-shim-read-only").and_then(Value::as_bool) == Some(true) {
+            read_only_paths.insert(spec.rest_path);
+        }
+
+        let content = op
+            .get("responses")
+            .and_then(|r| r.get("200"))
+            .and_then(|r| r.get("content"))
+            .and_then(Value::as_object)
+            .expect("200 content");
+        if content.contains_key("text/event-stream") {
+            sse_paths.insert(spec.rest_path);
+        }
+
+        if spec.rest_method.as_str() == "get" && spec.input_shape.is_some() {
+            let params = op
+                .get("parameters")
+                .and_then(Value::as_array)
+                .unwrap_or_else(|| panic!("expected query parameters on GET {}", spec.rest_path));
+            assert!(!params.is_empty());
+            for p in params {
+                assert_eq!(p.get("in").and_then(Value::as_str), Some("query"));
+            }
+        }
+    }
+
+    let expected_read_only: BTreeSet<&str> = [
+        "/rest/agent-trees/list",
+        "/rest/agent-trees/show",
+        "/rest/launch/resolve",
+        "/rest/rc/session-events/page",
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(read_only_paths, expected_read_only);
+
+    let expected_sse: BTreeSet<&str> =
+        ["/rest/events", "/rest/rc/events", "/rest/rc/session-events"]
+            .into_iter()
+            .collect();
+    assert_eq!(sse_paths, expected_sse);
+
+    assert_no_empty_object_schema(&doc, "");
+
+    h.close().await;
+}
+
+#[tokio::test]
+async fn tls_pinning_auth_404_and_rpc_vs_rest_error_envelopes() {
+    let h = TestDoorHarness::start("auth", 64).await;
+
+    // Pinned client succeeds.
+    let status = h
+        .client
+        .call_rpc("frontdoor/status", None)
+        .await
+        .expect("frontdoor/status");
+    assert_eq!(
+        status
+            .get("state")
+            .and_then(|s| s.get("port"))
+            .and_then(Value::as_u64),
+        Some(u64::from(h.port))
+    );
+
+    // Foreign CA fails TLS verification.
+    let foreign_ca = generate_ca(now_unix_secs()).expect("foreign ca");
+    let untrusted = DoorClient::new(h.port, foreign_ca.cert_pem, CONTROL_TOKEN.to_owned());
+    let err = untrusted
+        .fetch_openapi()
+        .await
+        .expect_err("foreign CA must reject door cert");
+    assert!(matches!(err, FrontDoorClientError::Transport(_)));
+
+    // Missing / wrong bearer token returns 401 across all mounts.
+    for (method, path) in [
+        (Method::GET, "/__agent-shim/orpc/openapi.json"),
+        (Method::POST, "/__agent-shim/orpc/frontdoor/status"),
+        (Method::GET, "/__agent-shim/orpc/rest/frontdoor/status"),
+        (Method::GET, "/__agent-shim/rc/sessions"),
+        (Method::GET, RC_CLIENT_PATH),
+    ] {
+        let resp_missing = h.send_raw(method.clone(), path, None, None, &[]).await;
+        assert_eq!(
+            resp_missing.status(),
+            StatusCode::UNAUTHORIZED,
+            "missing tok on {path}"
+        );
+        let resp_wrong = h
+            .send_raw(method, path, Some("wrong-token"), None, &[])
+            .await;
+        assert_eq!(
+            resp_wrong.status(),
+            StatusCode::UNAUTHORIZED,
+            "wrong tok on {path}"
+        );
+    }
+
+    // Verify RPC vs REST error wire envelopes match @orpc/server RPCHandler vs OpenAPIHandler.
+    let rpc_err_resp = h
+        .send_raw(
+            Method::POST,
+            "/__agent-shim/orpc/pool/pick",
+            Some("wrong-token"),
+            Some(Bytes::from(
+                json!({ "json": { "pool": "main", "path": "/tmp" } }).to_string(),
+            )),
+            &[],
+        )
+        .await;
+    let (st, rpc_err_json) = TestDoorHarness::read_json(rpc_err_resp).await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+    assert!(
+        rpc_err_json
+            .get("json")
+            .and_then(|j| j.get("message"))
+            .is_some(),
+        "RPC error must wrap payload under json: {rpc_err_json}"
+    );
+
+    let rest_err_resp = h
+        .send_raw(
+            Method::GET,
+            "/__agent-shim/orpc/rest/pool/pick?pool=missing&path=%2Ftmp",
+            Some(CONTROL_TOKEN),
+            None,
+            &[],
+        )
+        .await;
+    let (st, rest_err_json) = TestDoorHarness::read_json(rest_err_resp).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+    assert!(rest_err_json.get("json").is_none());
+    assert_eq!(
+        rest_err_json.get("code").and_then(Value::as_str),
+        Some("NOT_FOUND")
+    );
+
+    // DoorClient cleanly decodes wrapped RPC error into FrontDoorClientError::Rpc.
+    let rpc_pick_err = h
+        .client
+        .call_rpc(
+            "pool/pick",
+            Some(&json!({ "pool": "missing", "path": "/tmp" })),
+        )
+        .await
+        .expect_err("unknown pool");
+    assert!(matches!(
+        rpc_pick_err,
+        FrontDoorClientError::Rpc {
+            status: 404,
+            ref code,
+            ..
+        } if code == "NOT_FOUND"
+    ));
+
+    // Unmatched path returns 404 JSON "no such API procedure".
+    let unmatched = h
+        .send_raw(
+            Method::POST,
+            "/__agent-shim/orpc/no/such/proc",
+            Some(CONTROL_TOKEN),
+            None,
+            &[],
+        )
+        .await;
+    let (st, body) = TestDoorHarness::read_json(unmatched).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+    assert!(
+        body.get("error")
+            .and_then(Value::as_str)
+            .is_some_and(|m| m.contains("no such API procedure"))
+    );
+    assert!(!h.fallback_hit.load(Ordering::SeqCst));
+
+    h.close().await;
+}
+
+#[tokio::test]
+async fn config_crud_and_security_guards_over_rpc_and_rest() {
+    let h = TestDoorHarness::start("config", 64).await;
+
+    // --- identity add / set (secret & command source guards) / use / remove ---
+    let added = h
+        .client
+        .call_rpc("config/identity/add", Some(&json!({ "name": "alpha" })))
+        .await
+        .expect("config.identity.add");
+    assert_eq!(added.get("action").and_then(Value::as_str), Some("created"));
+
+    let cmd_err = h
+        .client
+        .call_rpc(
+            "config/identity/set",
+            Some(&json!({
+                "name": "alpha",
+                "credential": {
+                    "sources": [{ "command": ["sh", "-c", "echo secret"] }]
+                }
+            })),
+        )
+        .await
+        .expect_err("command source must be rejected");
+    assert!(matches!(
+        cmd_err,
+        FrontDoorClientError::Rpc { status: 400, .. }
+    ));
+
+    let id_updated = h
+        .client
+        .call_rpc(
+            "config/identity/set",
+            Some(&json!({
+                "name": "alpha",
+                "label": "Alpha Account",
+                "credential": {
+                    "sources": [{ "literal": "sk-ant-literal-top-secret-999" }],
+                    "cache": { "ttl": "1h" }
+                }
+            })),
+        )
+        .await
+        .expect("config.identity.set");
+    let id_view_str = id_updated.to_string();
+    assert!(!id_view_str.contains("sk-ant-literal-top-secret-999"));
+    assert_eq!(
+        id_updated
+            .get("value")
+            .and_then(|v| v.get("label"))
+            .and_then(Value::as_str),
+        Some("Alpha Account")
+    );
+
+    let (rest_st, rest_use) = h
+        .client
+        .call_rest(
+            Method::POST,
+            "/rest/config/identity/use",
+            Some(&json!({ "name": "alpha" })),
+        )
+        .await
+        .expect("REST config.identity.use");
+    assert_eq!(rest_st, StatusCode::OK);
+    assert_eq!(
+        rest_use.get("action").and_then(Value::as_str),
+        Some("selected")
+    );
+    assert!(
+        !std::fs::read_to_string(&h.paths.active_identity_file)
+            .expect("read active-identity")
+            .trim()
+            .is_empty()
+    );
+
+    // --- profile add / set (extra.* rejection) / use / remove ---
+    h.client
+        .call_rpc("config/profile/add", Some(&json!({ "name": "work" })))
+        .await
+        .expect("config.profile.add");
+
+    let extra_err = h
+        .client
+        .call_rpc(
+            "config/profile/set",
+            Some(&json!({
+                "name": "work",
+                "launch": {
+                    "statusline": {
+                        "set": {
+                            "extra.command": ["sh", "-c", "id"]
+                        }
+                    }
+                }
+            })),
+        )
+        .await
+        .expect_err("extra.* statusline segment must be rejected");
+    assert!(matches!(
+        extra_err,
+        FrontDoorClientError::Rpc { status: 400, .. }
+    ));
+
+    let prof_updated = h
+        .client
+        .call_rpc(
+            "config/profile/set",
+            Some(&json!({
+                "name": "work",
+                "description": "Work defaults",
+                "launch": { "headroom": true }
+            })),
+        )
+        .await
+        .expect("config.profile.set");
+    assert_eq!(
+        prof_updated.get("action").and_then(Value::as_str),
+        Some("updated")
+    );
+
+    h.client
+        .call_rpc("config/profile/use", Some(&json!({ "name": "work" })))
+        .await
+        .expect("config.profile.use");
+
+    // --- pool add / set / use / remove ---
+    h.client
+        .call_rpc(
+            "config/pool/add",
+            Some(&json!({
+                "name": "team",
+                "identities": ["alpha"],
+                "preference": "score"
+            })),
+        )
+        .await
+        .expect("config.pool.add");
+    h.client
+        .call_rpc(
+            "config/pool/set",
+            Some(&json!({
+                "name": "team",
+                "resumeOnLimit": true,
+                "compactBeforeLimit": true,
+                "compactAtUtilisation": 85
+            })),
+        )
+        .await
+        .expect("config.pool.set");
+    h.client
+        .call_rpc("config/pool/use", Some(&json!({ "name": "team" })))
+        .await
+        .expect("config.pool.use");
+
+    // --- provider add / set (baseUrl guard + userinfo redaction) / remove ---
+    let prov_added = h
+        .client
+        .call_rpc(
+            "config/provider/add",
+            Some(&json!({
+                "name": "custom",
+                "displayName": "Custom Provider",
+                "baseUrl": "https://user:secretpass@api.example.test/v1",
+                "credential": {
+                    "sources": [{ "literal": "prov-secret-abc-123" }]
+                }
+            })),
+        )
+        .await
+        .expect("config.provider.add");
+    let prov_str = prov_added.to_string();
+    assert!(!prov_str.contains("prov-secret-abc-123"));
+    assert!(!prov_str.contains("secretpass"));
+
+    let base_url_err = h
+        .client
+        .call_rpc(
+            "config/provider/set",
+            Some(&json!({
+                "name": "custom",
+                "baseUrl": "https://other.example.test/v1"
+            })),
+        )
+        .await
+        .expect_err("changing baseUrl without credential block must fail 400");
+    assert!(matches!(
+        base_url_err,
+        FrontDoorClientError::Rpc { status: 400, .. }
+    ));
+
+    h.client
+        .call_rpc(
+            "config/provider/set",
+            Some(&json!({
+                "name": "custom",
+                "baseUrl": "https://other.example.test/v1",
+                "credential": {
+                    "sources": [{ "env": "CUSTOM_PROVIDER_KEY" }]
+                }
+            })),
+        )
+        .await
+        .expect("config.provider.set with sources succeeds");
+
+    // --- rule add / set / remove ---
+    let repo_dir = h._temp.path.join("repo");
+    std::fs::create_dir_all(&repo_dir).expect("repo dir");
+    let rule_path = repo_dir.to_string_lossy().into_owned();
+    h.client
+        .call_rpc(
+            "config/rule/add",
+            Some(&json!({
+                "path": rule_path,
+                "configProfile": "work",
+                "identity": "alpha"
+            })),
+        )
+        .await
+        .expect("config.rule.add");
+    h.client
+        .call_rpc(
+            "config/rule/set",
+            Some(&json!({
+                "path": rule_path,
+                "identity": "pool:team"
+            })),
+        )
+        .await
+        .expect("config.rule.set");
+
+    // --- route set / remove (model case folding) ---
+    let route_set = h
+        .client
+        .call_rpc(
+            "config/route/set",
+            Some(&json!({
+                "scope": { "kind": "global" },
+                "model": "CLAUDE-SONNET-4-6",
+                "target": "custom/model-a"
+            })),
+        )
+        .await
+        .expect("config.route.set");
+    assert_eq!(
+        route_set.get("name").and_then(Value::as_str),
+        Some("claude-sonnet-4-6")
+    );
+
+    // confirm: false guard across removals, followed by confirm: true cleanups.
+    for (proc_path, extra_fields) in [
+        (
+            "config/identity/remove",
+            json!({ "name": "alpha", "confirm": false }),
+        ),
+        (
+            "config/profile/remove",
+            json!({ "name": "work", "confirm": false }),
+        ),
+        (
+            "config/pool/remove",
+            json!({ "name": "team", "confirm": false }),
+        ),
+        (
+            "config/provider/remove",
+            json!({ "name": "custom", "confirm": false }),
+        ),
+        (
+            "config/rule/remove",
+            json!({ "path": rule_path, "confirm": false }),
+        ),
+        (
+            "config/route/remove",
+            json!({ "scope": { "kind": "global" }, "model": "CLAUDE-SONNET-4-6", "confirm": false }),
+        ),
+    ] {
+        let err = h
+            .client
+            .call_rpc(proc_path, Some(&extra_fields))
+            .await
+            .expect_err("confirm: false must refuse 400");
+        assert!(
+            matches!(err, FrontDoorClientError::Rpc { status: 400, .. }),
+            "expected 400 for {proc_path}, got {err:?}"
+        );
+    }
+
+    h.client
+        .call_rpc(
+            "config/route/remove",
+            Some(&json!({ "scope": { "kind": "global" }, "model": "claude-sonnet-4-6", "confirm": true })),
+        )
+        .await
+        .expect("config.route.remove");
+    h.client
+        .call_rpc(
+            "config/rule/remove",
+            Some(&json!({ "path": rule_path, "confirm": true })),
+        )
+        .await
+        .expect("config.rule.remove");
+    h.client
+        .call_rpc(
+            "config/pool/remove",
+            Some(&json!({ "name": "team", "confirm": true })),
+        )
+        .await
+        .expect("config.pool.remove");
+    h.client
+        .call_rpc(
+            "config/provider/remove",
+            Some(&json!({ "name": "custom", "confirm": true })),
+        )
+        .await
+        .expect("config.provider.remove");
+    h.client
+        .call_rpc(
+            "config/profile/remove",
+            Some(&json!({ "name": "work", "confirm": true })),
+        )
+        .await
+        .expect("config.profile.remove");
+    h.client
+        .call_rpc(
+            "config/identity/remove",
+            Some(&json!({ "name": "alpha", "confirm": true })),
+        )
+        .await
+        .expect("config.identity.remove");
+
+    h.close().await;
+}
+
+#[tokio::test]
+async fn control_api_reads_mutations_errors_and_after_response_restart() {
+    let h = TestDoorHarness::start("control", 64).await;
+
+    let usage_list = h
+        .client
+        .call_rpc("usage/list", None)
+        .await
+        .expect("usage.list");
+    assert_eq!(
+        usage_list
+            .get("snapshots")
+            .and_then(Value::as_array)
+            .map(Vec::len),
+        Some(1)
+    );
+
+    let resets = h
+        .client
+        .call_rpc("usage/resets", None)
+        .await
+        .expect("usage.resets");
+    assert!(resets.get("resets").is_some());
+
+    let eff = h
+        .client
+        .call_rpc(
+            "usage/effectiveWindow",
+            Some(&json!({ "identity": "alpha" })),
+        )
+        .await
+        .expect("usage.effectiveWindow");
+    assert_eq!(eff.get("identity").and_then(Value::as_str), Some("alpha"));
+
+    let live = h
+        .client
+        .call_rpc("usage/live", None)
+        .await
+        .expect("usage.live");
+    assert_eq!(
+        live.get("sessions").and_then(Value::as_array).map(Vec::len),
+        Some(1)
+    );
+
+    let fd_sessions = h
+        .client
+        .call_rpc("frontdoor/sessions", None)
+        .await
+        .expect("frontdoor.sessions");
+    assert!(fd_sessions.get("sessions").is_some());
+
+    let refreshed = h
+        .client
+        .call_rpc("frontdoor/refreshCatalogues", None)
+        .await
+        .expect("frontdoor.refreshCatalogues");
+    assert_eq!(
+        refreshed.get("requested").and_then(Value::as_bool),
+        Some(true)
+    );
+    assert_eq!(h.refresh_calls.load(Ordering::SeqCst), 1);
+
+    let chk = h
+        .client
+        .call_rpc("check/run", Some(&json!({ "path": "/tmp/work" })))
+        .await
+        .expect("check.run");
+    assert_eq!(
+        chk.get("ambientCredential")
+            .and_then(|a| a.get("ok"))
+            .and_then(Value::as_bool),
+        Some(true)
+    );
+
+    let doc_report = h
+        .client
+        .call_rpc("doctor/run", None)
+        .await
+        .expect("doctor.run");
+    assert_eq!(doc_report.get("ok").and_then(Value::as_bool), Some(true));
+
+    let picked = h
+        .client
+        .call_rpc(
+            "pool/pick",
+            Some(&json!({ "pool": "main", "path": "/tmp/work" })),
+        )
+        .await
+        .expect("pool.pick");
+    assert_eq!(picked.get("pick").and_then(Value::as_str), Some("alpha"));
+
+    let upd = h
+        .client
+        .call_rpc("update/check", None)
+        .await
+        .expect("update.check");
+    assert_eq!(upd.get("action").and_then(Value::as_str), Some("current"));
+
+    let codex_st = h
+        .client
+        .call_rpc("codex/status", None)
+        .await
+        .expect("codex.status");
+    assert_eq!(
+        codex_st
+            .get("codexProviders")
+            .and_then(Value::as_array)
+            .map(Vec::len),
+        Some(1)
+    );
+
+    let codex_out = h
+        .client
+        .call_rpc("codex/logout", None)
+        .await
+        .expect("codex.logout");
+    assert_eq!(
+        codex_out.get("revoked").and_then(Value::as_bool),
+        Some(true)
+    );
+    assert_eq!(h.codex_logout_calls.load(Ordering::SeqCst), 1);
+
+    let launch_res = h
+        .client
+        .call_rpc("launch/resolve", Some(&json!({ "path": "/tmp/work" })))
+        .await
+        .expect("launch.resolve");
+    assert_eq!(
+        launch_res.get("bin").and_then(Value::as_str),
+        Some("claude")
+    );
+
+    let trees_list = h
+        .client
+        .call_rpc("agentTrees/list", Some(&json!({})))
+        .await
+        .expect("agentTrees.list");
+    assert_eq!(trees_list.as_array().map(Vec::len), Some(1));
+
+    let tree_show = h
+        .client
+        .call_rpc(
+            "agentTrees/show",
+            Some(&json!({ "session": "sess-tree-1" })),
+        )
+        .await
+        .expect("agentTrees.show");
+    assert_eq!(
+        tree_show
+            .get("liveOnly")
+            .and_then(Value::as_array)
+            .map(Vec::len),
+        Some(1)
+    );
+
+    // AfterResponse restart callback runs after response delivery finishes.
+    assert_eq!(h.restart_calls.load(Ordering::SeqCst), 0);
+    let restart_out = h
+        .client
+        .call_rpc("frontdoor/restart", None)
+        .await
+        .expect("frontdoor.restart");
+    assert_eq!(
+        restart_out.get("action").and_then(Value::as_str),
+        Some("restarting")
+    );
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while h.restart_calls.load(Ordering::SeqCst) == 0 {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("afterResponse restart hook must fire after response body");
+
+    h.close().await;
+}
+
+#[tokio::test]
+async fn dual_sse_streams_last_event_id_and_410_gone() {
+    let h = TestDoorHarness::start("sse", 3).await;
+
+    // 1. Unknown source fails pre-stream with 404 NOT_FOUND.
+    let unknown_src = h
+        .client
+        .subscribe_rpc_sse(
+            "events/subscribe",
+            Some(&json!({ "sources": ["bogus"] })),
+            None,
+        )
+        .await
+        .err()
+        .expect("unknown source must error");
+    assert!(matches!(
+        unknown_src,
+        FrontDoorClientError::Rpc {
+            status: 404,
+            ref code,
+            ..
+        } if code == "NOT_FOUND"
+    ));
+
+    // 2. events.subscribe over RPC (filtered to "rc") + REST (unfiltered).
+    let mut rpc_events = h
+        .client
+        .subscribe_rpc_sse(
+            "events/subscribe",
+            Some(&json!({ "sources": ["rc"] })),
+            None,
+        )
+        .await
+        .expect("rpc events/subscribe");
+    let mut rest_events_resp = h
+        .send_raw(
+            Method::GET,
+            "/__agent-shim/orpc/rest/events",
+            Some(CONTROL_TOKEN),
+            None,
+            &[],
+        )
+        .await;
+    assert_eq!(rest_events_resp.status(), StatusCode::OK);
+    let mut rest_buf = Vec::new();
+
+    // Non-rc event goes to REST unfiltered stream, filtered out of RPC "rc" stream.
+    let launch_pub = h.events.publisher(LAUNCH_EVENT_SOURCE);
+    launch_pub.publish(json!({ "pid": 123 }));
+    h.fanout.publish(&RcStreamEvent {
+        session: SESSION_1.to_owned(),
+        envelope: json!({
+            "event_type": "assistant",
+            "sequence_num": 1,
+            "source": "worker",
+        }),
+    });
+
+    let ev_rpc = tokio::time::timeout(Duration::from_secs(3), rpc_events.next_event())
+        .await
+        .expect("rpc event timeout")
+        .expect("rpc event ok")
+        .expect("rpc event some");
+    assert_eq!(
+        ev_rpc.data.get("source").and_then(Value::as_str),
+        Some("rc")
+    );
+    assert_eq!(ev_rpc.event.as_deref(), Some("message"));
+
+    let rest_first = next_rest_sse_event(rest_events_resp.body_mut(), &mut rest_buf).await;
+    assert_eq!(
+        rest_first.data.get("source").and_then(Value::as_str),
+        Some("launch")
+    );
+    let rest_second = next_rest_sse_event(rest_events_resp.body_mut(), &mut rest_buf).await;
+    assert_eq!(
+        rest_second.data.get("source").and_then(Value::as_str),
+        Some("rc")
+    );
+
+    // 3. rc.subscribe filtered to SESSION_1 drops SESSION_2 events and receives SESSION_1.
+    let mut rc_sub = h
+        .client
+        .subscribe_rpc_sse("rc/subscribe", Some(&json!({ "session": SESSION_1 })), None)
+        .await
+        .expect("rc/subscribe");
+    h.fanout.publish(&RcStreamEvent {
+        session: SESSION_2.to_owned(),
+        envelope: json!({ "event_type": "assistant", "sequence_num": 10 }),
+    });
+    h.fanout.publish(&RcStreamEvent {
+        session: SESSION_1.to_owned(),
+        envelope: json!({ "event_type": "assistant", "sequence_num": 11 }),
+    });
+    let rc_ev = tokio::time::timeout(Duration::from_secs(3), rc_sub.next_event())
+        .await
+        .expect("rc.subscribe timeout")
+        .expect("rc.subscribe ok")
+        .expect("rc.subscribe some");
+    assert_eq!(rc_ev.id.as_deref(), Some("11"));
+    assert_eq!(
+        rc_ev.data.get("session").and_then(Value::as_str),
+        Some(SESSION_1)
+    );
+
+    // 4. rcSessions.eventsPage, Last-Event-ID precedence over since, live append, and 410 GONE.
+    let before = h.session_events.head();
+    h.session_events.append(RcSessionTransition::WorkerState {
+        session: SESSION_1.to_owned(),
+        state: "running".to_owned(),
+        previous: None,
+        at: 100.0,
+    });
+    h.session_events.append(RcSessionTransition::WorkerState {
+        session: SESSION_1.to_owned(),
+        state: "idle".to_owned(),
+        previous: Some("running".to_owned()),
+        at: 101.0,
+    });
+
+    let page = h
+        .client
+        .call_rpc("rcSessions/eventsPage", Some(&json!({ "since": before })))
+        .await
+        .expect("rcSessions.eventsPage");
+    let evs = page
+        .get("events")
+        .and_then(Value::as_array)
+        .expect("events array");
+    assert_eq!(evs.len(), 2);
+    let c1 = evs[0]
+        .get("cursor")
+        .and_then(Value::as_str)
+        .expect("c1")
+        .to_owned();
+    let c2 = evs[1]
+        .get("cursor")
+        .and_then(Value::as_str)
+        .expect("c2")
+        .to_owned();
+
+    // Header Last-Event-ID wins over stale ?since=before, replaying only event 2.
+    let mut sess_rest = h
+        .send_raw(
+            Method::GET,
+            &format!("/__agent-shim/orpc/rest/rc/session-events?since={before}"),
+            Some(CONTROL_TOKEN),
+            None,
+            &[("last-event-id", &c1)],
+        )
+        .await;
+    assert_eq!(sess_rest.status(), StatusCode::OK);
+    let mut sess_buf = Vec::new();
+    let replayed = next_rest_sse_event(sess_rest.body_mut(), &mut sess_buf).await;
+    assert_eq!(replayed.id.as_deref(), Some(c2.as_str()));
+
+    // Overflow ring buffer (capacity 3): appending 2 more evicts c1 & c2.
+    h.session_events.append(RcSessionTransition::SessionEnded {
+        session: SESSION_1.to_owned(),
+        reason: RcSessionEndReason::Archived,
+        at: 102.0,
+    });
+    h.session_events.append(RcSessionTransition::SessionEnded {
+        session: SESSION_2.to_owned(),
+        reason: RcSessionEndReason::Expired,
+        at: 103.0,
+    });
+
+    let expired_err = h
+        .client
+        .subscribe_rpc_sse(
+            "rcSessions/events",
+            Some(&json!({ "since": format!("{GENERATION}.0") })),
+            None,
+        )
+        .await
+        .err()
+        .expect("evicted cursor must fail with 410 GONE");
+    assert!(matches!(
+        expired_err,
+        FrontDoorClientError::Rpc {
+            ref code,
+            status: 410,
+            ref message,
+            ref data,
+        } if code == "GONE"
+            && message.contains("cursor expired, resync from status")
+            && data.as_ref() == Some(&json!({ "head": h.session_events.head() }))
+    ));
+
+    drop(rpc_events);
+    drop(rest_events_resp);
+    drop(rc_sub);
+    drop(sess_rest);
+    h.close().await;
+}
+
+#[tokio::test]
+async fn bespoke_rc_control_routes_and_rc_client_page() {
+    let h = TestDoorHarness::start("bespoke", 64).await;
+
+    // GET /__agent-shim/rc/sessions, /status, /pending
+    let (st, sessions) = h
+        .client
+        .call_rc_control(Method::GET, "/sessions", None)
+        .await
+        .expect("rc sessions");
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(
+        sessions
+            .get("sessions")
+            .and_then(Value::as_array)
+            .map(Vec::len),
+        Some(1)
+    );
+
+    let (st, missing_status) = h
+        .client
+        .call_rc_control(Method::GET, "/status?session=unknown", None)
+        .await
+        .expect("rc status unknown");
+    assert_eq!(st, StatusCode::NOT_FOUND);
+    assert!(missing_status.get("error").is_some());
+
+    let (st, pending) = h
+        .client
+        .call_rc_control(Method::GET, &format!("/pending?session={SESSION_1}"), None)
+        .await
+        .expect("rc pending");
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(
+        pending
+            .get("pending")
+            .and_then(Value::as_array)
+            .map(Vec::len),
+        Some(1)
+    );
+
+    // POST /__agent-shim/rc/inject & /answer validation + execution
+    let (st, _) = h
+        .client
+        .call_rc_control(
+            Method::POST,
+            "/inject",
+            Some(&json!({ "session": SESSION_1 })),
+        )
+        .await
+        .expect("rc inject missing text");
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+
+    let (st, inj) = h
+        .client
+        .call_rc_control(
+            Method::POST,
+            "/inject",
+            Some(&json!({ "session": SESSION_1, "text": "hello worker" })),
+        )
+        .await
+        .expect("rc inject");
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(inj.get("session").and_then(Value::as_str), Some(SESSION_1));
+
+    let (st, _) = h
+        .client
+        .call_rc_control(
+            Method::POST,
+            "/answer",
+            Some(&json!({
+                "session": SESSION_1,
+                "request": "req-1",
+                "approve": true,
+                "choices": "not-an-object"
+            })),
+        )
+        .await
+        .expect("rc answer bad choices");
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+
+    let (st, ans) = h
+        .client
+        .call_rc_control(
+            Method::POST,
+            "/answer",
+            Some(&json!({
+                "session": SESSION_1,
+                "request": "req-1",
+                "approve": true,
+                "choices": [["Yes"]]
+            })),
+        )
+        .await
+        .expect("rc answer");
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(ans.get("request").and_then(Value::as_str), Some("req-1"));
+
+    // POST /__agent-shim/rc/interrupt
+    let (st, _) = h
+        .client
+        .call_rc_control(
+            Method::POST,
+            "/interrupt",
+            Some(&json!({ "session": SESSION_1 })),
+        )
+        .await
+        .expect("rc interrupt");
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(h.rc.state.lock().expect("lock").injected.len(), 1);
+    assert_eq!(h.rc.state.lock().expect("lock").answered.len(), 1);
+    assert_eq!(h.rc.state.lock().expect("lock").commands.len(), 1);
+
+    // GET /__agent-shim/client over real HTTPS with Bearer, ?token=, 401, and 405.
+    let ok_bearer = h
+        .send_raw(Method::GET, RC_CLIENT_PATH, Some(CONTROL_TOKEN), None, &[])
+        .await;
+    assert_eq!(ok_bearer.status(), StatusCode::OK);
+    assert!(
+        ok_bearer
+            .headers()
+            .get("content-security-policy")
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|csp| csp.contains("default-src 'none'"))
+    );
+    let html_bytes = ok_bearer
+        .into_body()
+        .collect()
+        .await
+        .expect("collect html")
+        .to_bytes();
+    let html_text = String::from_utf8(html_bytes.to_vec()).expect("utf8 html");
+    assert_eq!(html_text, RC_CLIENT_PAGE_HTML);
+    assert!(html_text.contains("var API_PREFIX = '/__agent-shim/orpc';"));
+    assert!(!html_text.contains(CONTROL_TOKEN));
+
+    let ok_query = h
+        .send_raw(
+            Method::GET,
+            &format!("{RC_CLIENT_PATH}?token={CONTROL_TOKEN}"),
+            None,
+            None,
+            &[],
+        )
+        .await;
+    assert_eq!(ok_query.status(), StatusCode::OK);
+
+    let bad_method = h
+        .send_raw(Method::POST, RC_CLIENT_PATH, Some(CONTROL_TOKEN), None, &[])
+        .await;
+    assert_eq!(bad_method.status(), StatusCode::METHOD_NOT_ALLOWED);
+
+    h.close().await;
+}
