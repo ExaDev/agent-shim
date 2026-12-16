@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 
 pub const ENV_PREFIX: &str = "AGENT_SHIM_";
 pub const LEGACY_ENV_PREFIX: &str = "CLAUDE_USE_";
+pub const LEGACY_FARM_MANIFEST_FILENAME: &str = ".claude-use-farm.json";
 const WIRE_HEADER_PREFIX: &str = "x-agent-shim-";
 const LEGACY_WIRE_HEADER_PREFIX: &str = "x-claude-use-";
 

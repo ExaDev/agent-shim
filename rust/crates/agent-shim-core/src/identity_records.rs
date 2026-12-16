@@ -135,7 +135,7 @@ pub fn read_identity_records(port: &dyn RecordsPort, identities_dir: &str) -> Ve
 }
 
 /// Raised when two identity records claim one name.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DuplicateIdentityName {
     pub name: String,
     pub ids: Vec<String>,
