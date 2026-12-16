@@ -12,13 +12,16 @@ ignore = []
 [licenses]
 # Only permissive licences, so nothing in the graph restricts how the crates are redistributed. A licence that no crate in the graph uses fails the check, so this list is the set in use.
 unused-allowed-license = "deny"
-allow = ["MIT", "Unicode-3.0", "Apache-2.0"]
+allow = ["MIT", "Unicode-3.0", "Apache-2.0", "ISC", "BSD-3-Clause", "CDLA-Permissive-2.0"]
 
 [bans]
 multiple-versions = "deny"
 # A workspace crate depends on a sibling by path, which the wildcard check would otherwise reject.
 wildcards = "deny"
 allow-wildcard-paths = true
+skip = [
+    { crate = "windows-sys@0.52.0", reason = "ring 0.17.14 pulls windows-sys ^0.52 on aarch64-pc-windows-msvc while the rest of the workspace uses 0.61.2." },
+]
 
 allow = [
     { crate = "agent-shim", reason = "The command line: the command table, the argument parser and the help it prints." },
@@ -121,6 +124,38 @@ allow = [
     { crate = "zerotrie", reason = "ICU4X compact tries." },
     { crate = "zerovec", reason = "ICU4X vectors read in place from the compiled data." },
     { crate = "zerovec-derive", reason = "zerovec's derive." },
+    { crate = "agent-shim-net", reason = "Async networking, RFC 5280 X.509 CA/leaf minting, DNS bypass, source-port dialer, TLS MITM/SNI/CONNECT proxy, HTTP/UDS clients, and probes." },
+    { crate = "bytes", reason = "Shared zero-copy byte buffers used by tokio and HTTP/CONNECT framing." },
+    { crate = "cc", reason = "Compiles ring's C and assembly cryptography primitives during build." },
+    { crate = "find-msvc-tools", reason = "Used by cc to locate MSVC build tools on Windows." },
+    { crate = "getrandom", reason = "OS entropy source used by ring on Unix and Windows." },
+    { crate = "mio", reason = "Low-level non-blocking I/O event loop backing tokio." },
+    { crate = "once_cell", reason = "Lazy initialization primitives used by rustls." },
+    { crate = "pin-project-lite", reason = "Pin projection helpers used inside tokio futures and streams." },
+    { crate = "ring", reason = "Cryptographic primitives (ECDSA P-256, RSA signing, SHA-1/SHA-256, CSPRNG) for X.509 minting and rustls." },
+    { crate = "rustls", reason = "Pure-Rust TLS 1.2/1.3 implementation backed by ring for frontdoor listeners, SNI, CONNECT MITM, and outbound dials." },
+    { crate = "rustls-pki-types", reason = "Zero-copy DER/PEM certificate, key, and ServerName types shared across x509, tls, and webpki." },
+    { crate = "rustls-webpki", reason = "X.509 certificate path and signature validation backing rustls." },
+    { crate = "shlex", reason = "POSIX shell argument splitting used by cc during ring builds." },
+    { crate = "signal-hook-registry", reason = "Signal handler registry used by tokio's Unix signal support." },
+    { crate = "socket2", reason = "Socket creation and SO_REUSEADDR/reuseport options used by tokio." },
+    { crate = "subtle", reason = "Constant-time cryptographic comparisons used by rustls." },
+    { crate = "tokio", reason = "Async runtime, TCP/Unix sockets, IO utilities, timers, sync, signals, and subprocess management." },
+    { crate = "tokio-macros", reason = "Async macro attributes (#[tokio::main], #[tokio::test]) for tokio." },
+    { crate = "tokio-rustls", reason = "Async TLS stream adapter connecting tokio sockets with rustls." },
+    { crate = "untrusted", reason = "Bounds-checked zero-copy input parsing used by ring and rustls-webpki." },
+    { crate = "wasi", reason = "WASI system interface dependency declared by tokio/socket2 targets." },
+    { crate = "webpki-roots", reason = "Mozilla root CA certificates compiled in for verifying public TLS upstreams." },
+    { crate = "windows-targets", reason = "Platform import library target glue required by ring's windows-sys 0.52 dependency." },
+    { crate = "windows_aarch64_gnullvm", reason = "Windows aarch64-gnullvm import libraries for windows-targets." },
+    { crate = "windows_aarch64_msvc", reason = "Windows aarch64-msvc import libraries for windows-targets." },
+    { crate = "windows_i686_gnu", reason = "Windows i686-gnu import libraries for windows-targets." },
+    { crate = "windows_i686_gnullvm", reason = "Windows i686-gnullvm import libraries for windows-targets." },
+    { crate = "windows_i686_msvc", reason = "Windows i686-msvc import libraries for windows-targets." },
+    { crate = "windows_x86_64_gnu", reason = "Windows x86_64-gnu import libraries for windows-targets." },
+    { crate = "windows_x86_64_gnullvm", reason = "Windows x86_64-gnullvm import libraries for windows-targets." },
+    { crate = "windows_x86_64_msvc", reason = "Windows x86_64-msvc import libraries for windows-targets." },
+    { crate = "zeroize", reason = "Secure memory zeroization for private keys and TLS secrets in rustls and rustls-pki-types." },
 ]
 
 # Crates the port does not use, by name, so a dependency that would bring one fails with the reason and not only as an unlisted crate.
