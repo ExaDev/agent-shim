@@ -1857,6 +1857,192 @@ pub struct McpPermissions {
     pub directives: Option<bool>,
 }
 
+/// A repairable route-overrides table where keys and targets may be empty strings so a broken file can still be repaired.
+#[derive(Shape)]
+#[serde(untagged)]
+#[allow(dead_code, reason = "shape schema description only")]
+enum RepairableOverrideGroup {
+    Entries(Map<String>),
+}
+
+/// Persisted route overrides shape relaxed for repair removals.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code, reason = "shape schema description only")]
+struct RepairableRouteOverrides {
+    #[serde(rename = "$schema")]
+    pub schema: Option<String>,
+    #[serde(rename = "schemaVersion")]
+    #[shape(min = 1, max = 1)]
+    pub schema_version: u64,
+    pub global: Option<Map<String>>,
+    pub providers: Option<Map<RepairableOverrideGroup>>,
+    pub identities: Option<Map<RepairableOverrideGroup>>,
+    pub sessions: Option<Map<RepairableOverrideGroup>>,
+}
+
+static ROUTE_OVERRIDES: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<RouteOverrides>(),
+        RouteOverrides::definition(),
+    )
+});
+
+static REPAIRABLE_ROUTE_OVERRIDES: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<RepairableRouteOverrides>(),
+        RepairableRouteOverrides::definition(),
+    )
+});
+
+static IDENTITY_RENAME_JOURNAL: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<IdentityRenameJournal>(),
+        IdentityRenameJournal::definition(),
+    )
+});
+
+static FARM_MANIFEST: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<FarmManifest>(),
+        FarmManifest::definition(),
+    )
+});
+
+static USAGE_SNAPSHOT: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<UsageSnapshot>(),
+        UsageSnapshot::definition(),
+    )
+});
+
+static PROVIDER_ALIASES: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<NonEmptyText>(),
+        trilean_json_shape::ShapeDef::new(trilean_json_shape::Kind::Map {
+            values: Box::new(NonEmptyText::reference()),
+            min_properties: None,
+            key_pattern: Some("^(?:.|[\n\r\u{2028}\u{2029}])+$".to_owned()),
+        }),
+    )
+});
+
+fn read_runtime_shape(
+    shape: &(
+        trilean_json_shape::Definitions,
+        trilean_json_shape::ShapeDef,
+    ),
+    value: &serde_json::Value,
+) -> crate::config_parse::Parsed {
+    let (definitions, root) = shape;
+    let given = crate::resolve::conditions::shape_value(value);
+    let issues = trilean_json_shape::check(definitions, root, &given);
+    if !issues.is_empty() {
+        return Err(issues
+            .into_iter()
+            .map(|issue| {
+                let path = issue
+                    .path
+                    .iter()
+                    .map(|segment| match segment {
+                        trilean_json_shape::PathSegment::Key(key) => key.clone(),
+                        trilean_json_shape::PathSegment::Index(index) => index.to_string(),
+                    })
+                    .collect();
+                crate::config_parse::Issue {
+                    path,
+                    aborts: true,
+                    message: issue.message,
+                    kind: issue.kind,
+                }
+            })
+            .collect());
+    }
+    let normalised = trilean_json_shape::normalise(definitions, root, &given);
+    serde_json::to_string(&normalised)
+        .ok()
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .ok_or_else(|| {
+            vec![crate::config_parse::Issue::new(
+                Vec::new(),
+                true,
+                "cannot be read as JSON",
+            )]
+        })
+}
+
+/// Validates and normalises a `route-overrides.json` value.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn route_overrides_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&ROUTE_OVERRIDES, value)
+}
+
+/// Validates a `route-overrides.json` value in repairable mode (allowing empty keys/values).
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn repairable_route_overrides_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&REPAIRABLE_ROUTE_OVERRIDES, value)
+}
+
+/// Validates an [`IdentityRenameJournal`] value.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn identity_rename_journal_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&IDENTITY_RENAME_JOURNAL, value)
+}
+
+/// Validates a [`FarmManifest`] value.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn farm_manifest_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&FARM_MANIFEST, value)
+}
+
+/// Validates a [`UsageSnapshot`] value.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn usage_snapshot_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&USAGE_SNAPSHOT, value)
+}
+
+/// Validates a `provider-aliases.json` object (non-empty keys mapped to non-empty strings).
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn provider_aliases_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&PROVIDER_ALIASES, value)
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -2064,5 +2250,61 @@ mod tests {
         });
         let _ = ShapeValue::Null;
         assert_valid(&defs, "CheckReport", &check_doc);
+    }
+
+    #[test]
+    fn runtime_shape_validators_accept_and_reject_shapes() {
+        assert!(
+            route_overrides_result(&json!({ "schemaVersion": 1, "global": { "opus": "z/a" } }))
+                .is_ok()
+        );
+        assert!(route_overrides_result(&json!({ "schemaVersion": 2 })).is_err());
+
+        assert!(
+            repairable_route_overrides_result(
+                &json!({ "schemaVersion": 1, "identities": { "": { "": "" } } })
+            )
+            .is_ok()
+        );
+        assert!(
+            repairable_route_overrides_result(&json!({ "schemaVersion": 1, "unknown": {} }))
+                .is_err()
+        );
+
+        assert!(provider_aliases_result(&json!({ "z": "zai" })).is_ok());
+        assert!(provider_aliases_result(&json!({ "": "zai" })).is_err());
+
+        assert!(
+            identity_rename_journal_result(&json!({
+                "version": 1,
+                "from": "old",
+                "to": "new",
+                "startedAt": "2026-12-16T10:00:00Z",
+                "pid": 1,
+                "steps": []
+            }))
+            .is_ok()
+        );
+        assert!(
+            farm_manifest_result(&json!({
+                "version": 1,
+                "builtAtMs": 1,
+                "identity": "work",
+                "cwd": "/repo",
+                "claudeHome": "/c",
+                "materialised": [],
+                "links": []
+            }))
+            .is_ok()
+        );
+        assert!(
+            usage_snapshot_result(&json!({
+                "schemaVersion": 1,
+                "identity": "work",
+                "updatedAt": "2026-12-16T10:00:00Z",
+                "providers": {}
+            }))
+            .is_ok()
+        );
     }
 }

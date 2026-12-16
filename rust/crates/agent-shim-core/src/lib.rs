@@ -73,6 +73,7 @@ pub mod statusline_command;
 pub mod statusline_resolved;
 pub mod statusline_settings;
 pub mod statusline_shape;
+pub mod stores;
 pub mod style;
 pub mod tokens;
 pub mod transcript_identity;
