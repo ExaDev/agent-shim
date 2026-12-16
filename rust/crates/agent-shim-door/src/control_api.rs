@@ -130,7 +130,6 @@ const LAUNCH_API_TAG: &str = "launch";
 const EVENTS_API_TAG: &str = "events";
 const CONFIG_API_TAG: &str = "config";
 
-const RC_SEND_DELIVERY_NOTE: &str = "Appends one user message to the Remote Control session.";
 const REPORT_DESCRIPTION: &str =
     "Collected synchronously against the configuration layout without mutating state.";
 
@@ -143,7 +142,7 @@ const RC_PERMISSION_MODES: [&str; 6] = [
     "auto",
 ];
 const RC_CONTEXT_USAGE_DETAILS: [&str; 2] = ["summary", "full"];
-const RC_READ_FILE_ENCODINGS: [&str; 2] = ["utf8", "base64"];
+const RC_READ_FILE_ENCODINGS: [&str; 2] = ["utf-8", "base64"];
 
 // ===========================================================================
 // Front Door Status Collector & Formatters (src/frontdoor/status.ts)
@@ -784,7 +783,7 @@ pub const DOOR_API_PROCEDURES: &[ProcedureSpec] = &[
         rest_method: RestMethod::Post,
         rest_path: "/rest/rc/send",
         summary: "Send one message into a session",
-        description: Some(RC_SEND_DELIVERY_NOTE),
+        description: Some(crate::rc_writes::RC_SEND_DELIVERY_NOTE),
         tag: RC_API_TAG,
         read_only_post: false,
         sse: false,
