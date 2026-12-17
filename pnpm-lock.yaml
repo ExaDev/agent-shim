@@ -251,8 +251,8 @@ importers:
         specifier: 8.20.0
         version: 8.20.0
       combinatrix:
-        specifier: 2.0.1
-        version: 2.0.1
+        specifier: 2.3.0
+        version: 2.3.0
       conventional-changelog-conventionalcommits:
         specifier: ^10.4.0
         version: 10.4.1
@@ -2175,9 +2175,10 @@ packages:
   color-name@1.1.4:
     resolution: {integrity: sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==}
 
-  combinatrix@2.0.1:
-    resolution: {integrity: sha512-mIPpES7RWB9VNy0w6uqSxQs9I7keMBVEI7BfiP5vPbM7PWtIaUX+yOzUmMx+lBrwPFvqMO3hqF0nA9XktaHnog==}
+  combinatrix@2.3.0:
+    resolution: {integrity: sha512-79qjOoti2IPt8turg2V+TPTpHn59/lFCr3N5FlTSUDgflXdniCW6/Xx10giiAD1XBjpEiyqokvfQPVYjrLY0Ng==}
     engines: {node: '>=22'}
+    hasBin: true
 
   commander@15.1.0:
     resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
@@ -3839,8 +3840,8 @@ packages:
     resolution: {integrity: sha512-SGsS1IUYIuy7i6c8d5BItYqNpjdbcyP+TBbEE983V6bGGujVo7+GTiVeZkLo5T3Dh7dXMk4hIG5awgPM/Zjrlg==}
     engines: {node: '>=20'}
 
-  trilean@1.11.1:
-    resolution: {integrity: sha512-hWwxFZLaM1OeJv8e/9R+FwnsJPfsWss01Kvg+kZqADFOtvaCVBh2dE4ZHSq8nDsUWvNi+WgcpTmP0xauvXQdcg==}
+  trilean@1.13.0:
+    resolution: {integrity: sha512-3Fi6s3bfq/PpgQCIkbhRdxf00q/ur8tQ1LZIslMxou+1PrGiCPPBeNx5VpVdbvm38FVDQg9hupd4pRGz4+KH/w==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -5857,9 +5858,9 @@ snapshots:
 
   color-name@1.1.4: {}
 
-  combinatrix@2.0.1:
+  combinatrix@2.3.0:
     dependencies:
-      trilean: 1.11.1
+      trilean: 1.13.0
 
   commander@15.1.0: {}
 
@@ -7571,7 +7572,7 @@ snapshots:
 
   trilean-regex@1.0.16: {}
 
-  trilean@1.11.1:
+  trilean@1.13.0:
     dependencies:
       trilean-regex: 1.0.16
       zod: 4.6.7
