@@ -1,7 +1,10 @@
 //! Native Rust CLI command handlers, error taxonomy, custom parsers, and output formatters.
 
+pub mod check;
 pub mod completion;
+pub mod configure;
 pub mod credential;
+pub mod doctor;
 pub mod error;
 pub mod format;
 pub mod identity;
@@ -100,6 +103,18 @@ pub fn dispatch_config_command(
         }
         Some("account") => {
             usage::handle_account(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("check") => {
+            check::handle_check(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("doctor") => {
+            doctor::handle_doctor(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("configure") => {
+            configure::handle_configure(parsed, ctx)?;
             Ok(true)
         }
         _ => Ok(false),
