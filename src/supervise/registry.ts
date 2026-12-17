@@ -285,12 +285,16 @@ interface SupervisedBridgeSession {
 export type SupervisedBridgeLookup = { readonly kind: "found"; readonly session: SupervisedBridgeSession } | { readonly kind: "none" } | { readonly kind: "ambiguous"; readonly sessionIds: readonly string[] };
 
 /**
- * The live supervised session a Remote Control session (`cse_` id) belongs to, across every pool: the one whose current transcript's latest `bridge-session` row names that id, which Claude Code writes into the transcript itself, so the join needs nothing the supervisor or the door kept beside it. Each transcript is read through `follower`, which reads only what was appended since its last read. Two live launches claiming the id is refused. Entries whose launcher has gone are removed, with their state and control records, as `unregisterSupervised` removes them.
+ * Indexes every live supervised session by the Remote Control session id (`cse_` id) its current transcript's latest `bridge-session` row names, across every pool, in one scan of the registry and one liveness check (`runningAmong`). Each transcript is read through `follower`, which reads only what was appended since its last read. Two live launches claiming the same id map to an `ambiguous` entry rather than guessing. Entries whose launcher has gone are removed, with their state and control records, as `unregisterSupervised` removes them.
  */
-export async function supervisedSessionOfBridge(fs: RegistryFs, paths: LayoutPaths, bridgeSessionId: string, runningAmong: (pids: readonly number[]) => Promise<ReadonlySet<number>>, follower: TranscriptFollower): Promise<SupervisedBridgeLookup> {
+export async function supervisedSessionsByBridge(fs: RegistryFs, paths: LayoutPaths, runningAmong: (pids: readonly number[]) => Promise<ReadonlySet<number>>, follower: TranscriptFollower): Promise<ReadonlyMap<string, SupervisedBridgeLookup>> {
   const listed = fs.readdir(paths.superviseDir).flatMap((pool) => listSupervised(fs, paths, pool));
+  const byBridge = new Map<string, SupervisedBridgeLookup>();
+  if (listed.length === 0) {
+    return byBridge;
+  }
   const running = await runningAmong(listed.map(({ session }) => session.pid));
-  const claims: SupervisedBridgeSession[] = [];
+  const claimsByBridge = new Map<string, SupervisedBridgeSession[]>();
   for (const { session } of listed) {
     if (!running.has(session.pid)) {
       unregisterSupervised(fs, paths, session.pool, session.sessionId);
@@ -302,14 +306,31 @@ export async function supervisedSessionOfBridge(fs: RegistryFs, paths: LayoutPat
       continue;
     }
     const facts = await follower.factsOf(transcript);
-    if (facts?.bridgeSessionId === bridgeSessionId) {
-      const control = readSessionControl(fs, paths, session.pool, session.sessionId);
-      claims.push({ session, state, control: control?.pid === session.pid ? control : undefined });
+    const bridgeId = facts?.bridgeSessionId;
+    if (bridgeId === undefined) {
+      continue;
+    }
+    const control = readSessionControl(fs, paths, session.pool, session.sessionId);
+    const entry: SupervisedBridgeSession = { session, state, control: control?.pid === session.pid ? control : undefined };
+    const claims = claimsByBridge.get(bridgeId);
+    if (claims === undefined) {
+      claimsByBridge.set(bridgeId, [entry]);
+    } else {
+      claims.push(entry);
     }
   }
-  const [only, ...others] = claims;
-  if (only === undefined) {
-    return { kind: "none" };
+  for (const [bridgeId, claims] of claimsByBridge) {
+    const [only, ...others] = claims;
+    if (only !== undefined) {
+      byBridge.set(bridgeId, others.length === 0 ? { kind: "found", session: only } : { kind: "ambiguous", sessionIds: claims.map((claim) => claim.session.sessionId).sort() });
+    }
   }
-  return others.length === 0 ? { kind: "found", session: only } : { kind: "ambiguous", sessionIds: claims.map((claim) => claim.session.sessionId).sort() };
+  return byBridge;
+}
+
+/**
+ * The live supervised session a Remote Control session (`cse_` id) belongs to, across every pool: the one whose current transcript's latest `bridge-session` row names that id, which Claude Code writes into the transcript itself, so the join needs nothing the supervisor or the door kept beside it. Each transcript is read through `follower`, which reads only what was appended since its last read. Two live launches claiming the id is refused. Entries whose launcher has gone are removed, with their state and control records, as `unregisterSupervised` removes them.
+ */
+export async function supervisedSessionOfBridge(fs: RegistryFs, paths: LayoutPaths, bridgeSessionId: string, runningAmong: (pids: readonly number[]) => Promise<ReadonlySet<number>>, follower: TranscriptFollower): Promise<SupervisedBridgeLookup> {
+  return (await supervisedSessionsByBridge(fs, paths, runningAmong, follower)).get(bridgeSessionId) ?? { kind: "none" };
 }

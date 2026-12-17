@@ -4,7 +4,7 @@ import { buildLayoutPaths } from "../paths";
 import { createFakeFarmFs } from "../test-helpers";
 import { createTranscriptFollower, type TranscriptFollower } from "./transcriptFollower";
 import { USAGE_SCHEMA_VERSION, type UsageRecord } from "../usage/schema";
-import { committedContextTokens, liveSupervised, readModelMove, requestAccountMove, readSessionState, registerSupervised, removeModelMove, sessionStatePath, stateDirOf, readSessionControl, supervisedSessionOf, supervisedSessionOfBridge, unregisterSupervised, writeModelMove, writeSessionControl, writeSessionState, type SupervisedSession } from "./registry";
+import { committedContextTokens, liveSupervised, readModelMove, requestAccountMove, readSessionState, registerSupervised, removeModelMove, sessionStatePath, stateDirOf, readSessionControl, supervisedSessionOf, supervisedSessionOfBridge, supervisedSessionsByBridge, unregisterSupervised, writeModelMove, writeSessionControl, writeSessionState, type SupervisedSession } from "./registry";
 
 const paths = buildLayoutPaths("/state");
 const T0 = "2026-10-16T10:00:00.000Z";
@@ -155,6 +155,60 @@ describe("finding the supervised session a Remote Control session belongs to", (
     expect(found.kind === "found" ? found.session.control : "not found").toBeUndefined();
     unregisterSupervised(fs, paths, "subs", "s2");
     expect(readSessionControl(fs, paths, "subs", "s2")).toBeUndefined();
+  });
+
+  it("indexes every live supervised session in one pass with one liveness check and one read per transcript, and skips liveness when empty", async () => {
+    const emptyFs = createFakeFarmFs({});
+    let runningCalls = 0;
+    const countRunning = async (pids: readonly number[]): Promise<ReadonlySet<number>> => {
+      runningCalls += 1;
+      return await everyoneRunning(pids);
+    };
+    expect(await supervisedSessionsByBridge(emptyFs, paths, countRunning, fakeFollower(emptyFs))).toEqual(new Map());
+    expect(runningCalls).toBe(0);
+
+    const row = (id: string): string => `${JSON.stringify({ type: "bridge-session", sessionId: "local", bridgeSessionId: id, lastSequenceNum: 1 })}\n`;
+    const fs = createFakeFarmFs({
+      "/t/1.jsonl": row("cse_1"),
+      "/t/2.jsonl": row("cse_2"),
+      "/t/3a.jsonl": row("cse_ambig"),
+      "/t/3b.jsonl": row("cse_ambig"),
+      "/t/dead.jsonl": row("cse_dead"),
+    });
+    const DEAD_PID = 999;
+    registerSupervised(fs, paths, session({ sessionId: "s1", pid: 101 }));
+    registerSupervised(fs, paths, session({ sessionId: "s2", pid: 102, pool: "other" }));
+    registerSupervised(fs, paths, session({ sessionId: "s3", pid: 103 }));
+    registerSupervised(fs, paths, session({ sessionId: "s4", pid: 104, pool: "other" }));
+    registerSupervised(fs, paths, session({ sessionId: "dead", pid: DEAD_PID }));
+    registerSupervised(fs, paths, session({ sessionId: "notranscript", pid: 105 }));
+    writeSessionState(fs, paths, "subs", "s1", { mark: "idle", transcriptPath: "/t/1.jsonl", at: T1 });
+    writeSessionState(fs, paths, "other", "s2", { mark: "idle", transcriptPath: "/t/2.jsonl", at: T1 });
+    writeSessionState(fs, paths, "subs", "s3", { mark: "idle", transcriptPath: "/t/3a.jsonl", at: T1 });
+    writeSessionState(fs, paths, "other", "s4", { mark: "idle", transcriptPath: "/t/3b.jsonl", at: T1 });
+    writeSessionState(fs, paths, "subs", "dead", { mark: "idle", transcriptPath: "/t/dead.jsonl", at: T1 });
+    writeSessionControl(fs, paths, "subs", "s1", { pid: 101, directory: "/plugin-1" });
+
+    const baseFollower = fakeFollower(fs);
+    const transcriptReads = new Map<string, number>();
+    const countedFollower: TranscriptFollower = {
+      factsOf: async (file) => {
+        transcriptReads.set(file, (transcriptReads.get(file) ?? 0) + 1);
+        return await baseFollower.factsOf(file);
+      },
+    };
+    const index = await supervisedSessionsByBridge(fs, paths, async (pids) => {
+      runningCalls += 1;
+      return await Promise.resolve(new Set(pids.filter((pid) => pid !== DEAD_PID)));
+    }, countedFollower);
+    expect(runningCalls).toBe(1);
+    expect([...transcriptReads.entries()].every(([, count]) => count === 1)).toBe(true);
+    expect(transcriptReads.has("/t/dead.jsonl")).toBe(false);
+    expect(index.get("cse_1")).toMatchObject({ kind: "found", session: { session: { sessionId: "s1" }, control: { pid: 101, directory: "/plugin-1" } } });
+    expect(index.get("cse_2")).toMatchObject({ kind: "found", session: { session: { sessionId: "s2" } } });
+    expect(index.get("cse_ambig")).toEqual({ kind: "ambiguous", sessionIds: ["s3", "s4"] });
+    expect(index.has("cse_dead")).toBe(false);
+    expect(readSessionState(fs, paths, "subs", "dead")).toBeUndefined();
   });
 });
 

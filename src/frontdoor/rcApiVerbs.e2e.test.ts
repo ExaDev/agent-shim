@@ -333,4 +333,81 @@ describe("the wider control-verb family on the door's typed API, end to end over
       await handle.close();
     }
   });
+
+  it("uses routesOf once across multiple sessions in rc.status instead of calling routeOf per session", async () => {
+    const sessionA = "cse_00000000-0000-4000-8000-0000000000e1";
+    const sessionB = "cse_00000000-0000-4000-8000-0000000000e2";
+    const tracker = createRcSessionTracker({ now: () => Date.now(), idleMs: RC_IDLE_EXPIRY_MS });
+    for (const session of [sessionA, sessionB]) {
+      const heartbeat = tracker.observeExchange({ method: "POST", url: `/v1/code/sessions/${session}/worker/heartbeat`, headers: { authorization: "Bearer b" } });
+      heartbeat?.onResponse(HTTP_STATUS.ok, {});
+      heartbeat?.onEnd();
+    }
+    let singleRouteCalls = 0;
+    const batchCalls: (readonly string[])[] = [];
+    const unused = async (): Promise<RcEventWriteResult> => await Promise.resolve({ ok: false, message: "unexercised" });
+    const unusedCommand = async (): Promise<RcSessionCommandResult<never>> => await Promise.resolve({ ok: false, message: "unexercised" });
+    const surface = createRcApiNodeHandler({
+      expectedToken: CONTROL_TOKEN,
+      list: tracker.list,
+      statusOf: (sessionId?: string) => tracker.statusOf(sessionId),
+      pendingOf: (sessionId?: string) => tracker.pendingOf(sessionId),
+      inject: unused,
+      answer: unused,
+      interrupt: unused,
+      setModel: unused,
+      setPermissionMode: unused,
+      endSession: unused,
+      archive: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
+      unarchive: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
+      rename: async () => await Promise.resolve({ ok: false as const, message: "unexercised" }),
+      getUsage: unused,
+      getContextUsage: unused,
+      readFile: unused,
+      fileSuggestions: unused,
+      keepAlive: unused,
+      mcpStatus: unused,
+      mcpReconnect: unused,
+      mcpAuthenticate: unused,
+      mcpOAuthCallbackUrl: unused,
+      teleport: unused,
+      goalGet: unusedCommand,
+      goalSet: unusedCommand,
+      goalClear: unusedCommand,
+      compact: unusedCommand,
+      turn: unusedCommand,
+      routeOf: async () => {
+        singleRouteCalls += 1;
+        return await Promise.resolve({ route: "supervised" as const });
+      },
+      routesOf: async (ids) => {
+        batchCalls.push(ids);
+        return await Promise.resolve(new Map([[sessionA, { route: "supervised" as const }], [sessionB, { route: "launched" as const }]]));
+      },
+      serverStateOf: async () => await Promise.resolve({ kind: "unknown" as const, reason: "unexercised" }),
+      fanout: createRcEventFanout(),
+    });
+    const server = createFrontDoorServer(
+      async () => {
+        await Promise.resolve();
+      },
+      () => undefined,
+      mintLeaf(ca, LOOPBACK_LEAF_NAMES, new Date()),
+      undefined,
+      [surface],
+    );
+    const handle = await listenFrontDoor(server, { ca: ca.certPem });
+    try {
+      const api = frontDoorRcApiClient(handle.port, ca.certPem, CONTROL_TOKEN);
+      const status = await api.rc.status({});
+      expect(singleRouteCalls).toBe(0);
+      expect(batchCalls).toEqual([[sessionA, sessionB]]);
+      expect(status.statuses.map((entry) => [entry.id, entry.route])).toEqual([
+        [sessionA, { route: "supervised" }],
+        [sessionB, { route: "launched" }],
+      ]);
+    } finally {
+      await handle.close();
+    }
+  });
 });

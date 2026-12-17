@@ -151,8 +151,12 @@ export interface RcSupervisedTarget {
 export interface RcSessionCommandDeps {
   /** The supervised launch a `cse_` session belongs to; undefined when no live supervisor owns it, or when it does but its control plugin is not recorded; a refusal when the door cannot tell which launch it is (two live launches claim it). */
   readonly supervisedOf: (sessionId: string) => Promise<RcSupervisedTarget | { readonly refused: string } | undefined>;
+  /** Batch counterpart of `supervisedOf` for resolving many `cse_` sessions in one scan; absent entries mean no live supervisor owns that session. */
+  readonly supervisedOfAll?: (sessionIds: readonly string[]) => Promise<ReadonlyMap<string, RcSupervisedTarget | { readonly refused: string }>>;
   /** The unsupervised launch a `cse_` session belongs to, asked only when no supervisor owns it: undefined when no live launch's control plugin records it, a refusal when two do. Absent when the host starts no sessions with the control plugin, and then no session takes the `launched` route. */
   readonly launchedOf?: (sessionId: string) => Promise<RcSupervisedTarget | { readonly refused: string } | undefined>;
+  /** Batch counterpart of `launchedOf` for sessions not claimed by a supervisor, resolving many `cse_` sessions in one scan. */
+  readonly launchedOfAll?: (sessionIds: readonly string[]) => Promise<ReadonlyMap<string, RcSupervisedTarget | { readonly refused: string }>>;
   /** The goal a transcript leaves active, read incrementally without blocking (`transcriptFollower.ts`); undefined when the file does not exist. */
   readonly goalOf: (path: string) => Promise<RcGoal | null | undefined>;
   /** The turns the control plugin submitted as the person's words, as a transcript records them (`sessionPluginTurns.ts`), read the same way; undefined when the file does not exist. */
@@ -162,6 +166,9 @@ export interface RcSessionCommandDeps {
   /** Whether the door observes the session at all, so a mistyped id is refused as unknown rather than as unsupported. */
   readonly isObserved: (sessionId: string) => boolean;
 }
+
+/** The raw result of looking up one `cse_` id on a plugin route (supervised or launched). */
+type RcPluginTargetLookup = RcSupervisedTarget | { readonly refused: string } | undefined;
 
 /** The refusal for a session whose Claude Code version the gate refuses, or is not known. */
 function refusedVersionMessage(sessionId: string, version: string | undefined, source: string): string {
@@ -212,9 +219,8 @@ export function createRcSessionCommands(deps: RcSessionCommandDeps) {
     }
   };
 
-  /** The session's launch on one plugin route, gated on the version its plugin reported; undefined when that route does not hold the session. */
-  const pluginRoute = async (sessionId: string, route: RcPluginRoute, lookup: RcSessionCommandDeps["supervisedOf"]): Promise<RcPluginResolved | RcRefusedRoute | undefined> => {
-    const target = await lookup(sessionId);
+  /** Gates one plugin lookup result on its route and Claude Code version; undefined when that route did not hold the session. */
+  const gatePluginTarget = (sessionId: string, route: RcPluginRoute, target: RcPluginTargetLookup): RcPluginResolved | RcRefusedRoute | undefined => {
     if (target === undefined) {
       return undefined;
     }
@@ -228,13 +234,13 @@ export function createRcSessionCommands(deps: RcSessionCommandDeps) {
     return { kind: route, target, warnings: warningsOf(gate) };
   };
 
-  /** Resolves the session's route and gates its version: the supervised launch, the unsupervised launch, the door's own surface, or the refusal naming why none serves it. Reads only, so a caller can ask it outside the session's queue. */
-  const resolveRoute = async (sessionId: string): Promise<RcPluginResolved | RcSelfHostedResolved | RcRefusedRoute> => {
-    const supervised = await pluginRoute(sessionId, "supervised", deps.supervisedOf);
+  /** Finishes route resolution given already-fetched supervised and launched plugin lookups, keeping singular and batch paths identical. */
+  const resolveRouteFromTargets = (sessionId: string, supervisedTarget: RcPluginTargetLookup, launchedTarget: RcPluginTargetLookup): RcPluginResolved | RcSelfHostedResolved | RcRefusedRoute => {
+    const supervised = gatePluginTarget(sessionId, "supervised", supervisedTarget);
     if (supervised !== undefined) {
       return supervised;
     }
-    const launched = deps.launchedOf === undefined ? undefined : await pluginRoute(sessionId, "launched", deps.launchedOf);
+    const launched = gatePluginTarget(sessionId, "launched", launchedTarget);
     if (launched !== undefined) {
       return launched;
     }
@@ -254,6 +260,24 @@ export function createRcSessionCommands(deps: RcSessionCommandDeps) {
       return { kind: "refused", message: refusedVersionMessage(sessionId, version, "its launch recorded none and no system/init from its worker has been observed on its stream; send it a prompt so it reports one"), refusal: "session-state" };
     }
     return { kind: "self-hosted", selfHost: deps.selfHost, warnings: warningsOf(gate) };
+  };
+
+  /** Converts an internal route resolution into the external status-read route shape. */
+  const toSessionRoute = (resolved: RcPluginResolved | RcSelfHostedResolved | RcRefusedRoute): RcSessionRoute => {
+    if (resolved.kind === "refused") {
+      return { route: null, refused: resolved.message };
+    }
+    return resolved.warnings.length === 0 ? { route: resolved.kind } : { route: resolved.kind, warnings: resolved.warnings };
+  };
+
+  /** Resolves the session's route and gates its version: the supervised launch, the unsupervised launch, the door's own surface, or the refusal naming why none serves it. Reads only, so a caller can ask it outside the session's queue. */
+  const resolveRoute = async (sessionId: string): Promise<RcPluginResolved | RcSelfHostedResolved | RcRefusedRoute> => {
+    const supervised = gatePluginTarget(sessionId, "supervised", await deps.supervisedOf(sessionId));
+    if (supervised !== undefined) {
+      return supervised;
+    }
+    const launchedTarget = deps.launchedOf === undefined ? undefined : await deps.launchedOf(sessionId);
+    return resolveRouteFromTargets(sessionId, undefined, launchedTarget);
   };
 
   /** Resolves the session's route, gates its version and runs the verb there, all inside the session's queue; a report the verb delivered carries the gate's warnings, when it raised any. */
@@ -324,12 +348,37 @@ export function createRcSessionCommands(deps: RcSessionCommandDeps) {
 
   return {
     /** Which route the verbs would take for the session now, or the refusal naming why none would; reads only, outside the session's queue, so a verb waiting on the session never delays it. */
-    routeOf: async (sessionId: string): Promise<RcSessionRoute> => {
-      const resolved = await resolveRoute(sessionId);
-      if (resolved.kind === "refused") {
-        return { route: null, refused: resolved.message };
+    routeOf: async (sessionId: string): Promise<RcSessionRoute> => toSessionRoute(await resolveRoute(sessionId)),
+
+    /** Batch counterpart of `routeOf`, resolving supervised and launched plugin claims once across `sessionIds`. */
+    routesOf: async (sessionIds: readonly string[]): Promise<ReadonlyMap<string, RcSessionRoute>> => {
+      const uniqueIds = [...new Set(sessionIds)];
+      const routes = new Map<string, RcSessionRoute>();
+      if (uniqueIds.length === 0) {
+        return routes;
       }
-      return resolved.warnings.length === 0 ? { route: resolved.kind } : { route: resolved.kind, warnings: resolved.warnings };
+      let supervisedMap: ReadonlyMap<string, Exclude<RcPluginTargetLookup, undefined>>;
+      if (deps.supervisedOfAll !== undefined) {
+        supervisedMap = await deps.supervisedOfAll(uniqueIds);
+      } else {
+        const entries = await Promise.all(uniqueIds.map(async (id) => [id, await deps.supervisedOf(id)] as const));
+        supervisedMap = new Map(entries.flatMap(([id, target]) => (target === undefined ? [] : [[id, target] as const])));
+      }
+      const unclaimed = uniqueIds.filter((id) => !supervisedMap.has(id));
+      let launchedMap: ReadonlyMap<string, Exclude<RcPluginTargetLookup, undefined>> = new Map();
+      if (unclaimed.length > 0) {
+        if (deps.launchedOfAll !== undefined) {
+          launchedMap = await deps.launchedOfAll(unclaimed);
+        } else if (deps.launchedOf !== undefined) {
+          const readLaunched = deps.launchedOf;
+          const entries = await Promise.all(unclaimed.map(async (id) => [id, await readLaunched(id)] as const));
+          launchedMap = new Map(entries.flatMap(([id, target]) => (target === undefined ? [] : [[id, target] as const])));
+        }
+      }
+      for (const id of uniqueIds) {
+        routes.set(id, toSessionRoute(resolveRouteFromTargets(id, supervisedMap.get(id), launchedMap.get(id))));
+      }
+      return routes;
     },
 
     /**

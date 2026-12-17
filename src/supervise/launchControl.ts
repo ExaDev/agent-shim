@@ -148,16 +148,20 @@ interface LaunchedBridgeSession {
 export type LaunchedBridgeLookup = { readonly kind: "found"; readonly session: LaunchedBridgeSession } | { readonly kind: "none" } | { readonly kind: "ambiguous"; readonly conversationIds: readonly string[] };
 
 /**
- * The live unsupervised launch a Remote Control session (`cse_` id) belongs to: the one whose plugin-recorded transcript's latest `bridge-session` row names that id, read through `follower` as the supervised join reads it (`registry.ts`). Records whose launcher has gone are removed. A launch whose plugin has recorded no transcript yet is not a candidate.
+ * Indexes every live unsupervised launch by the Remote Control session id (`cse_` id) its plugin-recorded transcript's latest `bridge-session` row names, in one directory scan and one liveness check (`runningAmong`), read through `follower` as the supervised join reads it (`registry.ts`). Records whose launcher has gone are removed. A launch whose plugin has recorded no transcript yet is skipped. Two live launches claiming the same id map to an `ambiguous` entry.
  */
-export async function launchedSessionOfBridge(fs: RegistryFs, paths: LayoutPaths, bridgeSessionId: string, runningAmong: (pids: readonly number[]) => Promise<ReadonlySet<number>>, follower: TranscriptFollower): Promise<LaunchedBridgeLookup> {
+export async function launchedSessionsByBridge(fs: RegistryFs, paths: LayoutPaths, runningAmong: (pids: readonly number[]) => Promise<ReadonlySet<number>>, follower: TranscriptFollower): Promise<ReadonlyMap<string, LaunchedBridgeLookup>> {
   const directory = paths.launchControlDir;
   const listed = fs.readdir(directory).flatMap((name) => {
     const control = readRecord(fs, directory, name);
     return control === undefined ? [] : [{ file: path.join(directory, name), control }];
   });
+  const byBridge = new Map<string, LaunchedBridgeLookup>();
+  if (listed.length === 0) {
+    return byBridge;
+  }
   const running = await runningAmong(listed.map(({ control }) => control.pid));
-  const claims: LaunchedBridgeSession[] = [];
+  const claimsByBridge = new Map<string, LaunchedBridgeSession[]>();
   for (const { file, control } of listed) {
     if (!running.has(control.pid)) {
       fs.removeRecursive(file);
@@ -168,13 +172,30 @@ export async function launchedSessionOfBridge(fs: RegistryFs, paths: LayoutPaths
       continue;
     }
     const facts = await follower.factsOf(conversation.transcriptPath);
-    if (facts?.bridgeSessionId === bridgeSessionId) {
-      claims.push({ control, conversation });
+    const bridgeId = facts?.bridgeSessionId;
+    if (bridgeId === undefined) {
+      continue;
+    }
+    const entry: LaunchedBridgeSession = { control, conversation };
+    const claims = claimsByBridge.get(bridgeId);
+    if (claims === undefined) {
+      claimsByBridge.set(bridgeId, [entry]);
+    } else {
+      claims.push(entry);
     }
   }
-  const [only, ...others] = claims;
-  if (only === undefined) {
-    return { kind: "none" };
+  for (const [bridgeId, claims] of claimsByBridge) {
+    const [only, ...others] = claims;
+    if (only !== undefined) {
+      byBridge.set(bridgeId, others.length === 0 ? { kind: "found", session: only } : { kind: "ambiguous", conversationIds: claims.map((claim) => claim.conversation.conversationId).sort() });
+    }
   }
-  return others.length === 0 ? { kind: "found", session: only } : { kind: "ambiguous", conversationIds: claims.map((claim) => claim.conversation.conversationId).sort() };
+  return byBridge;
+}
+
+/**
+ * The live unsupervised launch a Remote Control session (`cse_` id) belongs to: the one whose plugin-recorded transcript's latest `bridge-session` row names that id, read through `follower` as the supervised join reads it (`registry.ts`). Records whose launcher has gone are removed. A launch whose plugin has recorded no transcript yet is not a candidate.
+ */
+export async function launchedSessionOfBridge(fs: RegistryFs, paths: LayoutPaths, bridgeSessionId: string, runningAmong: (pids: readonly number[]) => Promise<ReadonlySet<number>>, follower: TranscriptFollower): Promise<LaunchedBridgeLookup> {
+  return (await launchedSessionsByBridge(fs, paths, runningAmong, follower)).get(bridgeSessionId) ?? { kind: "none" };
 }

@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildLayoutPaths, type LayoutPaths } from "../paths";
 import { realFarmFs } from "../realPorts";
-import { launchControlPluginGate, launchedSessionOfBridge, registerLaunchControl, stageControlPluginFor, stageLaunchControl } from "./launchControl";
+import { launchControlPluginGate, launchedSessionOfBridge, launchedSessionsByBridge, registerLaunchControl, stageControlPluginFor, stageLaunchControl } from "./launchControl";
 import { sessionControlPluginPaths } from "./sessionControlPlugin";
-import { createTranscriptFollower, realTranscriptReadPort } from "./transcriptFollower";
+import { createTranscriptFollower, realTranscriptReadPort, type TranscriptFollower } from "./transcriptFollower";
 import { UNVERIFIED_MINOR_VERSION, UNVERIFIED_PATCH_VERSION, VERIFIED_VERSION } from "./verifiedVersionsTestWorld";
 
 /** The pids the cases treat as running and as gone. */
@@ -144,5 +144,51 @@ describe("the door's lookup of a launched session", () => {
 
   it("finds none when no launch has recorded anything", async () => {
     expect(await launchedSessionOfBridge(realFarmFs, paths, BRIDGE, runningAmong, createTranscriptFollower(realTranscriptReadPort))).toEqual({ kind: "none" });
+  });
+
+  it("indexes every live launch in one pass with one liveness check and one read per transcript, and skips liveness when empty", async () => {
+    let runningCalls = 0;
+    const baseFollower = createTranscriptFollower(realTranscriptReadPort);
+    expect(await launchedSessionsByBridge(realFarmFs, paths, async (pids) => {
+      runningCalls += 1;
+      return await runningAmong(pids);
+    }, baseFollower)).toEqual(new Map());
+    expect(runningCalls).toBe(0);
+
+    const DUP_PID_A = 4_010;
+    const DUP_PID_B = 4_011;
+    const liveWithDup = async (pids: readonly number[]): Promise<ReadonlySet<number>> => {
+      runningCalls += 1;
+      return await Promise.resolve(new Set(pids.filter((pid) => isLive(pid) || pid === DUP_PID_A || pid === DUP_PID_B)));
+    };
+    const { directory: dirOne } = launched(LIVE_PID, "conversation-1", BRIDGE);
+    const { directory: dirTwo } = launched(OTHER_LIVE_PID, "conversation-2", "cse_other");
+    // Seed two colliding live launches with a non-gone pid check bypassed by writing directly.
+    const dupA = stageLaunchControl({ fs: realFarmFs, paths, pid: DUP_PID_A, isRunning: () => true, parent: root });
+    const dupADir = dupA.args([]).at(-1) ?? "";
+    const dupATranscript = path.join(root, "dup-a.jsonl");
+    writeFileSync(dupATranscript, `${JSON.stringify({ type: "bridge-session", sessionId: "dup-a", bridgeSessionId: "cse_dup", lastSequenceNum: 1 })}\n`);
+    writeFileSync(sessionControlPluginPaths(dupADir).session, JSON.stringify({ conversationId: "conversation-b", transcriptPath: dupATranscript }));
+    const dupB = stageLaunchControl({ fs: realFarmFs, paths, pid: DUP_PID_B, isRunning: () => true, parent: root });
+    const dupBDir = dupB.args([]).at(-1) ?? "";
+    const dupBTranscript = path.join(root, "dup-b.jsonl");
+    writeFileSync(dupBTranscript, `${JSON.stringify({ type: "bridge-session", sessionId: "dup-b", bridgeSessionId: "cse_dup", lastSequenceNum: 1 })}\n`);
+    writeFileSync(sessionControlPluginPaths(dupBDir).session, JSON.stringify({ conversationId: "conversation-a", transcriptPath: dupBTranscript }));
+    registerLaunchControl(realFarmFs, paths.launchControlDir, { pid: GONE_PID, directory: "/gone" }, () => true);
+
+    const transcriptReads = new Map<string, number>();
+    const countedFollower: TranscriptFollower = {
+      factsOf: async (file) => {
+        transcriptReads.set(file, (transcriptReads.get(file) ?? 0) + 1);
+        return await baseFollower.factsOf(file);
+      },
+    };
+    const index = await launchedSessionsByBridge(realFarmFs, paths, liveWithDup, countedFollower);
+    expect(runningCalls).toBe(1);
+    expect([...transcriptReads.entries()].every(([, count]) => count === 1)).toBe(true);
+    expect(index.get(BRIDGE)).toEqual({ kind: "found", session: { control: { pid: LIVE_PID, directory: dirOne }, conversation: { conversationId: "conversation-1", transcriptPath: path.join(root, "conversation-1.jsonl") } } });
+    expect(index.get("cse_other")).toEqual({ kind: "found", session: { control: { pid: OTHER_LIVE_PID, directory: dirTwo }, conversation: { conversationId: "conversation-2", transcriptPath: path.join(root, "conversation-2.jsonl") } } });
+    expect(index.get("cse_dup")).toEqual({ kind: "ambiguous", conversationIds: ["conversation-a", "conversation-b"] });
+    expect(readdirSync(paths.launchControlDir).some((name) => name.startsWith(`${String(GONE_PID)}.`))).toBe(false);
   });
 });

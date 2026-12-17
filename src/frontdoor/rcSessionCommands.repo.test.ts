@@ -572,3 +572,96 @@ describe("the version gate, on every verb and route", () => {
     expect(refused.written).toEqual([]);
   });
 });
+
+describe("batch route resolution for rc.status", () => {
+  const mkTarget = (conversationId: string, version: string): RcSupervisedTarget => ({
+    conversationId,
+    transcriptPath: TRANSCRIPT,
+    version,
+    compact: async () => await Promise.resolve({ kind: "compacted", beforeTokens: 100, afterTokens: 20 }),
+    runGoal: async () => {
+      await Promise.resolve();
+    },
+    submitTurn: async (text) => await Promise.resolve({ text, asUser: true }),
+  });
+
+  it("calls supervisedOfAll once, calls launchedOfAll once only for unclaimed ids, and matches routeOf across all route outcomes", async () => {
+    const supId = "cse_00000000-0000-4000-8000-000000000011";
+    const supPatchId = "cse_00000000-0000-4000-8000-000000000012";
+    const supRefusedId = "cse_00000000-0000-4000-8000-000000000013";
+    const launchedId = "cse_00000000-0000-4000-8000-000000000014";
+    const launchedMinorId = "cse_00000000-0000-4000-8000-000000000015";
+    const selfHostId = "cse_00000000-0000-4000-8000-000000000016";
+    const unobservedId = "cse_00000000-0000-4000-8000-000000000017";
+
+    const supMap = new Map<string, RcSupervisedTarget | { readonly refused: string }>([
+      [supId, mkTarget("c1", VERIFIED_VERSION)],
+      [supPatchId, mkTarget("c2", UNVERIFIED_PATCH_VERSION)],
+      [supRefusedId, { refused: "ambiguous supervisor" }],
+    ]);
+    const launchMap = new Map<string, RcSupervisedTarget | { readonly refused: string }>([
+      [launchedId, mkTarget("c4", VERIFIED_VERSION)],
+      [launchedMinorId, mkTarget("c5", UNVERIFIED_MINOR_VERSION)],
+    ]);
+
+    const supervisedAllCalls: (readonly string[])[] = [];
+    const launchedAllCalls: (readonly string[])[] = [];
+    const selfHosted = selfHostedWorld(VERIFIED_VERSION);
+    const commands = createRcSessionCommands({
+      supervisedOf: async (id) => await Promise.resolve(supMap.get(id)),
+      supervisedOfAll: async (ids) => {
+        supervisedAllCalls.push(ids);
+        return await Promise.resolve(supMap);
+      },
+      launchedOf: async (id) => await Promise.resolve(launchMap.get(id)),
+      launchedOfAll: async (ids) => {
+        launchedAllCalls.push(ids);
+        return await Promise.resolve(launchMap);
+      },
+      goalOf: noFile,
+      pluginTurnsOf: noTurns,
+      selfHost: selfHosted.deps.selfHost,
+      isObserved: (id) => id !== unobservedId,
+    });
+
+    const ids = [supId, supPatchId, supRefusedId, launchedId, launchedMinorId, selfHostId, unobservedId, supId];
+    const batch = await commands.routesOf(ids);
+    expect(supervisedAllCalls).toEqual([[supId, supPatchId, supRefusedId, launchedId, launchedMinorId, selfHostId, unobservedId]]);
+    expect(launchedAllCalls).toEqual([[launchedId, launchedMinorId, selfHostId, unobservedId]]);
+    for (const id of new Set(ids)) {
+      expect(batch.get(id)).toEqual(await commands.routeOf(id));
+    }
+    expect(batch.get(supId)).toEqual({ route: "supervised" });
+    expect(batch.get(launchedId)).toEqual({ route: "launched" });
+    expect(batch.get(selfHostId)).toEqual({ route: "self-hosted" });
+    expect(batch.get(supRefusedId)).toEqual({ route: null, refused: "ambiguous supervisor" });
+    expect(batch.get(unobservedId)).toEqual({ route: null, refused: `the front door has not observed Remote Control session ${unobservedId}` });
+  });
+
+  it("skips launchedOfAll when all sessions are claimed by a supervisor, and returns empty for empty input", async () => {
+    const supId = "cse_00000000-0000-4000-8000-000000000021";
+    let supCalls = 0;
+    let launchCalls = 0;
+    const commands = createRcSessionCommands({
+      supervisedOf: noSupervisor,
+      supervisedOfAll: async () => {
+        supCalls += 1;
+        return await Promise.resolve(new Map([[supId, mkTarget("c1", VERIFIED_VERSION)]]));
+      },
+      launchedOfAll: async () => {
+        launchCalls += 1;
+        return await Promise.resolve(new Map());
+      },
+      goalOf: noFile,
+      pluginTurnsOf: noTurns,
+      selfHost: undefined,
+      isObserved: () => true,
+    });
+    expect(await commands.routesOf([])).toEqual(new Map());
+    expect(supCalls).toBe(0);
+    expect(launchCalls).toBe(0);
+    expect(await commands.routesOf([supId])).toEqual(new Map([[supId, { route: "supervised" }]]));
+    expect(supCalls).toBe(1);
+    expect(launchCalls).toBe(0);
+  });
+});
