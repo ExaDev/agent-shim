@@ -9,6 +9,7 @@ pub struct DescendPolicy {
     /// True when some rule reads the subtree aggregates of what it matches, which only a complete walk below that entry can supply.
     everything: bool,
     rules: Vec<CompiledRule>,
+    target: Option<String>,
 }
 
 /// Whether `rule` reads the subtree aggregates (`latestMtimeMs`, `totalSizeBytes`) of the entry it matches.
@@ -58,12 +59,29 @@ pub fn descend_policy(rules: Vec<CompiledRule>) -> DescendPolicy {
     DescendPolicy {
         everything: rules.iter().any(reads_subtree_aggregates),
         rules,
+        target: None,
     }
 }
 
 impl DescendPolicy {
+    /// Widens this policy to also enter `target` and every ancestor directory on the way to it
+    /// (mirrors `src/resolve/walkPolicy.ts::enterRulesAnd` for `agent-shim configure <path>`).
+    #[must_use]
+    pub fn with_target(mut self, target: Option<&str>) -> Self {
+        self.target = target.filter(|s| !s.is_empty()).map(str::to_owned);
+        self
+    }
+
     /// Whether the walk must enter the directory at `dir_rel`, relative to `~/.claude`.
     pub fn enters(&self, dir_rel: &str) -> bool {
+        if let Some(target) = self.target.as_deref()
+            && (dir_rel == target
+                || target
+                    .strip_prefix(dir_rel)
+                    .is_some_and(|rest| rest.starts_with('/')))
+        {
+            return true;
+        }
         self.everything
             || self
                 .rules
