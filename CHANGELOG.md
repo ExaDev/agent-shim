@@ -1,3 +1,9 @@
+## [18.2.1](https://github.com/ExaDev/agent-shim/compare/v18.2.0...v18.2.1) (2026-12-17)
+
+### Bug Fixes
+
+* **frontdoor:** coalesce transcript reads and batch rc.status route lookups ([b6d35a8](https://github.com/ExaDev/agent-shim/commit/b6d35a8151b80fcbb728e1600014b47a41fed4c8))
+
 ## [18.2.0](https://github.com/ExaDev/agent-shim/compare/v18.1.0...v18.2.0) (2026-12-16)
 
 ### Features
