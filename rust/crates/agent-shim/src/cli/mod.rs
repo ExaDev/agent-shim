@@ -1,5 +1,6 @@
 //! Native Rust CLI command handlers, error taxonomy, custom parsers, and output formatters.
 
+pub mod completion;
 pub mod credential;
 pub mod error;
 pub mod format;
@@ -12,6 +13,9 @@ pub mod profile;
 pub mod provider;
 pub mod route;
 pub mod rule;
+pub mod session;
+pub mod shim;
+pub mod usage;
 
 use crate::parse::Parsed;
 
@@ -76,6 +80,26 @@ pub fn dispatch_config_command(
         }
         Some("__identity-lock-v1") => {
             credential::handle_identity_lock_v1(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("completion") => {
+            completion::handle_completion(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("shim") => {
+            shim::handle_shim(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("session") => {
+            session::handle_session(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("usage") => {
+            usage::handle_usage(parsed, ctx)?;
+            Ok(true)
+        }
+        Some("account") => {
+            usage::handle_account(parsed, ctx)?;
             Ok(true)
         }
         _ => Ok(false),
