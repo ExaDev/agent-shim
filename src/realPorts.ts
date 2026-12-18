@@ -403,11 +403,28 @@ interface ProcessStateWaiter {
 let processStateWaiters: ProcessStateWaiter[] = [];
 let processStateReadRunning = false;
 
+/**
+ * The shortest time between the starts of two process-table reads. Each `ps` run scans the device directory (several thousand `lstat` calls on a host with many terminals), so a read that begins the moment the last one ends, which a steady stream of callers makes every second, costs a host more system time than the checks it serves: the zombie check this read answers is advisory, and a reaped-but-unwaited process is still counted as running only until the next read.
+ */
+export const PROCESS_STATE_READ_MIN_INTERVAL_MS = 5_000;
+let processStateReadStartedAt = Number.NEGATIVE_INFINITY;
+let processStateReadTimer: NodeJS.Timeout | undefined;
+
 /** Starts one `ps` over every waiting caller's pids, if none is running and any caller waits, and hands every caller in that batch the states it read. The next batch starts when this read ends, so a caller always gets a read that began after it asked, and at most one `ps` runs at a time however many callers ask. The read is bounded by the longest limit in its batch, and only the `ps` run is bounded: a caller that asks while another read runs also waits for that read. A `ps` that cannot be started reports nothing, like one that fails. Only positive whole pids are passed on, since `ps` fails the whole read for any other. */
 function startProcessStateRead(): void {
-  if (processStateReadRunning || processStateWaiters.length === 0) {
+  if (processStateReadRunning || processStateReadTimer !== undefined || processStateWaiters.length === 0) {
     return;
   }
+  const wait = processStateReadStartedAt + PROCESS_STATE_READ_MIN_INTERVAL_MS - Date.now();
+  if (wait > 0) {
+    // Referenced on purpose: a caller awaits this read, so an unreferenced timer would let a short-lived process exit with that promise unresolved.
+    processStateReadTimer = setTimeout(() => {
+      processStateReadTimer = undefined;
+      startProcessStateRead();
+    }, wait);
+    return;
+  }
+  processStateReadStartedAt = Date.now();
   const batch = processStateWaiters;
   processStateWaiters = [];
   processStateReadRunning = true;
