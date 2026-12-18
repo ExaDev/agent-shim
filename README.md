@@ -2,7 +2,7 @@
 
 [![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white)](https://github.com/ExaDev/agent-shim) [![npm](https://img.shields.io/badge/npm-CB3837?logo=npm&logoColor=white)](https://www.npmjs.com/package/agent-shim) [![Release](https://img.shields.io/github/v/release/ExaDev/agent-shim)](https://github.com/ExaDev/agent-shim/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/ExaDev/agent-shim/ci.yml?branch=main)](https://github.com/ExaDev/agent-shim/actions) [![Homebrew](https://img.shields.io/badge/Homebrew-FBB040?logo=homebrew&logoColor=white)](https://github.com/ExaDev/homebrew-agent-shim) [![Scoop](https://img.shields.io/badge/Scoop-205081?logo=data:image/svg%2Bxml%3Bbase64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTExIDJoMnY5aC0yek0xMiAyMmE3IDcgMCAwIDAgNy03SDVhNyA3IDAgMCAwIDcgN3oiIGZpbGw9IiNmZmYiLz48L3N2Zz4K&logoColor=white)](https://github.com/ExaDev/scoop-agent-shim)
 
-A profile manager and launcher for [Claude Code](https://claude.com/claude-code) that lets one person run multiple logins from one machine while controlling — precisely, and per working directory — what gets shared between them.
+A profile manager and launcher for [Claude Code](https://claude.com/claude-code) and [Codex CLI](https://developers.openai.com/codex/cli/) that lets one person run multiple logins from one machine while controlling — precisely, and per working directory — what gets shared between them.
 
 [![npm downloads chart, log scale](https://shieldcn.dev/chart/npm/agent-shim.svg?bg=transparent&logo=false&yScale=log)](https://www.npmjs.com/package/agent-shim)
 
@@ -169,6 +169,25 @@ git config filter.secrets.smudge cat
 ```
 
 Without this, the secret-redaction clean filter `.gitattributes` declares resolves to nothing and content reaches the object store unredacted. Never add a `diff.secrets.textconv` pointing at the same script: it is a stream filter expecting stdin, not a path, and would hang forever under lint-staged. Full rationale for the `%f` argument, plus the test-isolation and commit-hook details above, is in [docs/development.md](docs/development.md).
+
+## Schemas & Identity Environment Contract
+
+All generated configuration schemas in [`schema/`](schema/) carry canonical raw GitHub `$id` URLs of the form `https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/<Name>.schema.json`, including:
+
+- [`GlobalConfig.schema.json`](https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/GlobalConfig.schema.json)
+- [`Identity.schema.json`](https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/Identity.schema.json)
+- [`PortableConfig.schema.json`](https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/PortableConfig.schema.json) (`.agent-shim.json` / `.agent-shim.local.json`)
+- [`ConfigProfile.schema.json`](https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/ConfigProfile.schema.json)
+- [`DirectoryRules.schema.json`](https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/DirectoryRules.schema.json)
+
+Downstream session tools such as [`ExaDev/agent-session`](https://github.com/ExaDev/agent-session) discover active multi-identity storage roots without moving Keychain-sensitive directories via the exported environment contract in [`rust/crates/agent-shim-core/src/paths.rs`](rust/crates/agent-shim-core/src/paths.rs):
+
+| Variable | Role |
+| --- | --- |
+| `AGENT_SHIM_IDENTITY_ID` | Active `agent-shim` identity identifier exposed to child processes |
+| `AGENT_SHIM_HOME` | Override for `~/.agent-shim` (falls back to `~/.claude-use` when present in place) |
+| `CLAUDE_CONFIG_DIR` | Exact per-identity Claude Code configuration root (`<root>/identities/<id>`, never relocated) |
+| `CLAUDE_CODE_TASK_LIST_ID` | Per-identity Claude Code task list root |
 
 ## Contributing
 
