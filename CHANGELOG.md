@@ -1,3 +1,9 @@
+## [18.2.2](https://github.com/ExaDev/agent-shim/compare/v18.2.1...v18.2.2) (2026-12-18)
+
+### Bug Fixes
+
+* **frontdoor:** start no process-table read within a minimum interval of the last ([df1d1a1](https://github.com/ExaDev/agent-shim/commit/df1d1a184655937c56e97cf50468b8d53002a9f5)), references [#1138](https://github.com/ExaDev/agent-shim/issues/1138)
+
 ## [18.2.1](https://github.com/ExaDev/agent-shim/compare/v18.2.0...v18.2.1) (2026-12-17)
 
 ### Bug Fixes
