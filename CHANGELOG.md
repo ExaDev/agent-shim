@@ -1,3 +1,9 @@
+## [18.2.3](https://github.com/ExaDev/agent-shim/compare/v18.2.2...v18.2.3) (2026-12-20)
+
+### Documentation
+
+* **readme:** document Codex CLI intro, canonical schemas, and identity env contract ([b6991a0](https://github.com/ExaDev/agent-shim/commit/b6991a07803b61c6ad17803acb6d6d16f0076ccc))
+
 ## [18.2.2](https://github.com/ExaDev/agent-shim/compare/v18.2.1...v18.2.2) (2026-12-18)
 
 ### Bug Fixes
