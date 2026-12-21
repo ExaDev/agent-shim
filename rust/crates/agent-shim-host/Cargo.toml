@@ -16,7 +16,7 @@ icu_datetime = { version = "=2.4.0", features = ["compiled_data"] }
 icu_locale = { version = "=2.4.0", features = ["compiled_data"] }
 icu_time = "=2.4.0"
 url = { version = "2", default-features = false, features = ["std"] }
-jiff = { version = "=1.0.3", default-features = false, features = ["std", "tz-system", "tzdb-bundle-always"] }
+jiff = { version = "=1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-bundle-always"] }
 
 [lints]
 workspace = true
