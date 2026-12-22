@@ -2355,7 +2355,7 @@ fn inline_non_cyclic(
                     && !stack.iter().any(|s| s == def_name)
                     && let Some(target) = defs.get(def_name)
                 {
-                    map.remove("$ref");
+                    map.shift_remove("$ref");
                     stack.push(def_name.to_owned());
                     let expanded =
                         inline_non_cyclic(target.clone(), defs, cyclic, kept_defs, stack);
@@ -2400,8 +2400,8 @@ fn render_openapi_schema(root: &ShapeDef, root_name: &str, defs: &Definitions) -
     let Value::Object(mut top) = raw else {
         return raw;
     };
-    top.remove("$schema");
-    let raw_defs = match top.remove("$defs") {
+    top.shift_remove("$schema");
+    let raw_defs = match top.shift_remove("$defs") {
         Some(Value::Object(map)) => map,
         _ => PlainMap::new(),
     };

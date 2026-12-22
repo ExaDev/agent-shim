@@ -1463,7 +1463,7 @@ pub fn context_row(context: &Context<'_>) -> RowOutput {
             "cacheReadTokens",
             "freshInputTokens",
         ] {
-            merged.remove(key);
+            merged.shift_remove(key);
         }
         if let Value::Object(from_frame) = context_view_of(frame.as_ref()) {
             merged.extend(from_frame);

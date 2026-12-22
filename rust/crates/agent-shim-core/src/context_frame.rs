@@ -130,11 +130,11 @@ fn restored(frame: &Value, record: &ContextRecord) -> Value {
     members.insert("used_percentage".to_owned(), json!(record.used_percentage));
     match record.total_input_tokens {
         Some(tokens) => members.insert("total_input_tokens".to_owned(), json!(tokens)),
-        None => members.remove("total_input_tokens"),
+        None => members.shift_remove("total_input_tokens"),
     };
     match &record.current_usage {
         Some(usage) => members.insert("current_usage".to_owned(), Value::Object(usage.clone())),
-        None => members.remove("current_usage"),
+        None => members.shift_remove("current_usage"),
     };
     match (field(frame, "context_window_size"), record.window_tokens) {
         (None, Some(window)) => members.insert("context_window_size".to_owned(), json!(window)),

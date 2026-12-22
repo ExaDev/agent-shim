@@ -284,7 +284,7 @@ pub fn remove_pool(
     token: &str,
 ) -> Result<(), ConfigStoreError> {
     let mut pools = read_pools(fs, paths, is_time_zone)?;
-    if pools.remove(name).is_none() {
+    if pools.shift_remove(name).is_none() {
         return Err(ConfigStoreError::NotFound {
             kind: "pool",
             name: name.to_owned(),

@@ -116,7 +116,7 @@ pub fn set_tier_model(
         }
     }
     if tiers.is_empty() {
-        current.remove("tiers");
+        current.shift_remove("tiers");
     } else {
         current.insert("tiers".to_owned(), Value::Object(tiers));
     }
@@ -164,11 +164,11 @@ pub fn set_virtual_model(
             virt.insert(name.to_owned(), def.clone());
         }
         None => {
-            virt.remove(name);
+            virt.shift_remove(name);
         }
     }
     if virt.is_empty() {
-        current.remove("virtual");
+        current.shift_remove("virtual");
     } else {
         current.insert("virtual".to_owned(), Value::Object(virt));
     }
@@ -209,11 +209,11 @@ pub fn set_model_prices(
             all_prices.insert(model_name.to_owned(), p.clone());
         }
         None => {
-            all_prices.remove(model_name);
+            all_prices.shift_remove(model_name);
         }
     }
     if all_prices.is_empty() {
-        current.remove("prices");
+        current.shift_remove("prices");
     } else {
         current.insert("prices".to_owned(), Value::Object(all_prices));
     }
@@ -393,12 +393,12 @@ pub fn remove_assertions_naming(
     let removed = (old_same.len() - new_same.len()) + (old_distinct.len() - new_distinct.len());
     if removed > 0 {
         if new_same.is_empty() {
-            current.remove("same");
+            current.shift_remove("same");
         } else {
             current.insert("same".to_owned(), Value::Array(new_same));
         }
         if new_distinct.is_empty() {
-            current.remove("distinct");
+            current.shift_remove("distinct");
         } else {
             current.insert("distinct".to_owned(), Value::Array(new_distinct));
         }
@@ -441,11 +441,11 @@ pub fn set_family(
             families.insert(key.to_owned(), s.clone());
         }
         None => {
-            families.remove(key);
+            families.shift_remove(key);
         }
     }
     if families.is_empty() {
-        current.remove("families");
+        current.shift_remove("families");
     } else {
         current.insert("families".to_owned(), Value::Object(families));
     }
