@@ -359,8 +359,12 @@ pub fn backfill_rc_self_host_identity(
     let file = frontdoor_dir
         .join(RC_SELF_HOST_RECORD_DIR)
         .join(RC_SELF_HOST_RECORD_FILE);
-    if let Ok(text) = serde_json::to_string_pretty(&record.to_json())
-        && fs.write_file_private(&file, &format!("{text}\n")).is_ok()
+    if fs
+        .write_file_private(
+            &file,
+            &agent_shim_core::config_store::format_json_pretty(&record.to_json()),
+        )
+        .is_ok()
     {
         return RcSelfHostBackfill::Backfilled { identity_id };
     }
@@ -455,8 +459,7 @@ pub fn mint_rc_self_host_credential(
     deps.fs
         .mkdir_private(&identity_dir)
         .map_err(|e| e.to_string())?;
-    let creds_text =
-        serde_json::to_string_pretty(&Value::Object(creds_doc)).map_err(|e| e.to_string())?;
+    let creds_text = agent_shim_core::config_store::json_pretty(&Value::Object(creds_doc));
     deps.fs
         .write_file_private(&credentials_file, &format!("{creds_text}\n"))
         .map_err(|e| e.to_string())?;
@@ -508,8 +511,7 @@ pub fn mint_rc_self_host_credential(
     );
     claude_doc.insert("cachedGrowthBookFeatures".to_owned(), Value::Object(gb));
 
-    let claude_text =
-        serde_json::to_string_pretty(&Value::Object(claude_doc)).map_err(|e| e.to_string())?;
+    let claude_text = agent_shim_core::config_store::json_pretty(&Value::Object(claude_doc));
     deps.fs
         .write_file_private(&claude_json_file, &format!("{claude_text}\n"))
         .map_err(|e| e.to_string())?;
@@ -524,7 +526,7 @@ pub fn mint_rc_self_host_credential(
         account_uuid,
         identity_id: Some(id),
     };
-    let rec_text = serde_json::to_string_pretty(&record.to_json()).map_err(|e| e.to_string())?;
+    let rec_text = agent_shim_core::config_store::json_pretty(&record.to_json());
     deps.fs
         .write_file_private(&record_file, &format!("{rec_text}\n"))
         .map_err(|e| e.to_string())?;

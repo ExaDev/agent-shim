@@ -631,9 +631,7 @@ pub fn parse_farm_manifest(raw: &str) -> Option<FarmManifestData> {
 pub fn manifest_with_identity(raw: &str, identity: &str) -> Option<String> {
     let mut parsed = parse_farm_manifest(raw)?;
     parsed.identity = identity.to_owned();
-    serde_json::to_string_pretty(&parsed.to_json())
-        .ok()
-        .map(|s| format!("{s}\n"))
+    Some(crate::config_store::format_json_pretty(&parsed.to_json()))
 }
 
 /// Reads and validates `<farm_root>/.agent-shim-farm.json` (falling back to `.claude-use-farm.json`).
@@ -1013,9 +1011,7 @@ fn build_scratch_tree(
             FarmPlanEntry::Omit { .. } => {}
         }
     }
-    let manifest_text = serde_json::to_string_pretty(&manifest.to_json())
-        .map(|s| format!("{s}\n"))
-        .unwrap_or_default();
+    let manifest_text = crate::config_store::format_json_pretty(&manifest.to_json());
     fs.write_file_utf8(
         &join_path(scratch_root, FARM_MANIFEST_FILENAME),
         &manifest_text,

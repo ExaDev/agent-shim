@@ -801,8 +801,7 @@ pub fn write_front_door_state(
     if let Some(parent) = state_file.parent() {
         fs.mkdirp(parent)?;
     }
-    let text = serde_json::to_string_pretty(&state.to_json())
-        .map_err(|err| io::Error::other(err.to_string()))?;
+    let text = agent_shim_core::config_store::json_pretty(&state.to_json());
     fs.write_file_private(state_file, &format!("{text}\n"))
 }
 
@@ -848,8 +847,7 @@ pub fn write_front_door_session(
     fs.mkdir_private(sessions_dir)?;
     let _ = fs.remove_recursive(&sessions_dir.join(launch_route_name(session.pid)));
     let _ = fs.remove_recursive(&sessions_dir.join(launch_facts_name(session.pid)));
-    let text = serde_json::to_string_pretty(&session.to_json())
-        .map_err(|err| io::Error::other(err.to_string()))?;
+    let text = agent_shim_core::config_store::json_pretty(&session.to_json());
     fs.write_file_private(
         &sessions_dir.join(session_record_name(session.pid)),
         &format!("{text}\n"),

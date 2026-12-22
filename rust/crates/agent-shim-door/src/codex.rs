@@ -636,10 +636,7 @@ impl CodexCliAuthStore {
         temp_name.push_str(&self.ports.temp_suffix);
         temp_name.push_str(".tmp");
         let temp = self.auth_path.with_file_name(temp_name);
-        let serialized = format!(
-            "{}\n",
-            serde_json::to_string_pretty(auth).map_err(|e| CodexAuthError(e.to_string()))?
-        );
+        let serialized = format!("{}\n", agent_shim_core::config_store::json_pretty(auth));
         self.ports
             .fs
             .write_private(&temp, &serialized)
@@ -869,7 +866,7 @@ impl SiwcPorts {
 pub(crate) fn now_epoch_ms() -> f64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64() * MS_PER_SECOND)
+        .map_or(0.0, |d| (d.as_secs_f64() * MS_PER_SECOND).floor())
 }
 
 /// Generates a RFC 7636 PKCE verifier and S256 challenge.
@@ -1305,7 +1302,7 @@ pub fn format_siwc_file(file: &SiwcFile) -> String {
     }
     format!(
         "{}\n",
-        serde_json::to_string_pretty(&Value::Object(root)).unwrap_or_else(|_| "{}".to_owned())
+        agent_shim_core::config_store::json_pretty(&Value::Object(root))
     )
 }
 

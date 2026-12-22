@@ -4,7 +4,6 @@ use agent_shim_core::stores::directory_rules::{
     AddDirectoryRuleOptions, UpdateDirectoryRuleOptions, add_directory_rule, list_directory_rules,
     remove_directory_rule, require_rule_selector, update_directory_rule,
 };
-use agent_shim_core::stores::profiles::require_profile_exists;
 use serde_json::Value;
 
 use crate::launcher::real_ports::{RealConfigFs, next_token};
@@ -15,6 +14,7 @@ use super::format::{
     CliContext, MutationAction, MutationReport, confirm_removal, print_json, report_mutation,
 };
 use super::parsers::is_time_zone;
+use super::profile::ensure_profile_exists;
 
 /// Executes `agent-shim rule <verb>` commands.
 ///
@@ -39,20 +39,38 @@ fn pid() -> u32 {
     std::process::id()
 }
 
-fn format_rule_line(rule: &Value) -> String {
-    let path = rule.get("path").and_then(Value::as_str).unwrap_or("");
-    let mut parts = Vec::new();
-    if let Some(profile) = rule.get("configProfile").and_then(Value::as_str) {
-        parts.push(format!("profile: {profile}"));
-    }
-    if let Some(identity) = rule.get("identity").and_then(Value::as_str) {
-        parts.push(format!("identity: {identity}"));
-    }
+/// A rule's own settings as `key=value` parts.
+fn describe_rule(rule: &Value) -> String {
+    let parts: Vec<String> = rule
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(key, _)| *key != "path")
+        .map(|(key, value)| match value {
+            Value::String(text) => format!("{key}={text}"),
+            other => format!("{key}={other}"),
+        })
+        .collect();
     if parts.is_empty() {
-        path.to_owned()
+        "(nothing)".to_owned()
     } else {
-        format!("{path} ({})", parts.join(", "))
+        parts.join(", ")
     }
+}
+
+/// Checks what a rule would point at before it is written.
+fn check_targets(
+    ctx: &mut CliContext<'_>,
+    config_profile: Option<&str>,
+    identity: Option<&str>,
+) -> Result<(), CliError> {
+    if let Some(selector) = identity {
+        require_rule_selector(&RealConfigFs, &ctx.paths, selector, &is_time_zone)?;
+    }
+    if let Some(profile) = config_profile {
+        ensure_profile_exists(ctx, profile)?;
+    }
+    Ok(())
 }
 
 fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
@@ -65,18 +83,7 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let config_profile = parsed.str_opt("configProfile").map(str::to_owned);
     let identity = parsed.str_opt("identity").map(str::to_owned);
 
-    if config_profile.is_none() && identity.is_none() {
-        return Err(CliError::Usage(
-            "A directory rule must set at least one of --config-profile or --identity.".to_owned(),
-        ));
-    }
-
-    if let Some(ref prof) = config_profile {
-        require_profile_exists(&RealConfigFs, &ctx.paths, prof)?;
-    }
-    if let Some(ref sel) = identity {
-        require_rule_selector(&RealConfigFs, &ctx.paths, sel, &is_time_zone)?;
-    }
+    check_targets(ctx, config_profile.as_deref(), identity.as_deref())?;
 
     let created = add_directory_rule(
         &RealConfigFs,
@@ -97,15 +104,10 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
             action: MutationAction::Created,
             kind: "rule",
             name: rule_path.to_owned(),
-            value: Some(created.clone()),
+            value: Some(created),
             removed: None,
         },
-        |io| {
-            io.out_line(&format!(
-                "Added directory rule for \"{}\".",
-                format_rule_line(&created)
-            ))
-        },
+        |io| io.out_line(&format!("Added directory rule for \"{rule_path}\".")),
     );
     Ok(())
 }
@@ -126,17 +128,16 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(|o| o.map(str::to_owned));
     if config_profile.is_none() && identity.is_none() {
         return Err(CliError::Usage(
-            "No changes specified. Pass --config-profile / --no-config-profile or --identity / --no-identity."
+            "Nothing to change: pass --config-profile, --no-config-profile, --identity or --no-identity."
                 .to_owned(),
         ));
     }
 
-    if let Some(Some(ref prof)) = config_profile {
-        require_profile_exists(&RealConfigFs, &ctx.paths, prof)?;
-    }
-    if let Some(Some(ref sel)) = identity {
-        require_rule_selector(&RealConfigFs, &ctx.paths, sel, &is_time_zone)?;
-    }
+    check_targets(
+        ctx,
+        config_profile.as_ref().and_then(Option::as_deref),
+        identity.as_ref().and_then(Option::as_deref),
+    )?;
 
     let updated = update_directory_rule(
         &RealConfigFs,
@@ -175,14 +176,15 @@ fn cmd_list(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     }
 
     if rules.is_empty() {
-        ctx.io.out_line(
-            "No directory rules yet. Run `agent-shim rule add <path> --config-profile <name>` to add one.",
-        );
+        ctx.io
+            .out_line("No directory rules yet. Run `agent-shim rule add <path>` to create one.");
         return Ok(());
     }
 
     for rule in &rules {
-        ctx.io.out_line(&format!("  {}", format_rule_line(rule)));
+        let path = rule.get("path").and_then(Value::as_str).unwrap_or("");
+        ctx.io
+            .out_line(&format!("  {path} ({})", describe_rule(rule)));
     }
     Ok(())
 }
@@ -207,13 +209,9 @@ fn cmd_show(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         return Ok(());
     }
 
-    ctx.io.out_line(&format!("Rule: {rule_path}"));
-    if let Some(prof) = rule.get("configProfile").and_then(Value::as_str) {
-        ctx.io.out_line(&format!("  Profile: {prof}"));
-    }
-    if let Some(id) = rule.get("identity").and_then(Value::as_str) {
-        ctx.io.out_line(&format!("  Identity: {id}"));
-    }
+    ctx.io.out_line(&format!("Directory rule: {rule_path}"));
+    ctx.io
+        .out_line(&format!("Settings: {}", describe_rule(&rule)));
     Ok(())
 }
 
@@ -236,7 +234,7 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         )));
     }
 
-    confirm_removal(ctx, yes, &format!("directory rule for \"{rule_path}\""))?;
+    confirm_removal(ctx, yes, &format!("the directory rule for \"{rule_path}\""))?;
     remove_directory_rule(&RealConfigFs, &ctx.paths, rule_path, pid(), &next_token())?;
 
     report_mutation(

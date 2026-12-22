@@ -56,7 +56,7 @@ pub const RC_REGISTRY_ENTRY_MAX_BYTES: usize = 8192;
 fn system_now_ms() -> f64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64() * 1000.0)
+        .map_or(0.0, |d| (d.as_secs_f64() * 1000.0).floor())
 }
 
 #[must_use]
@@ -205,7 +205,8 @@ impl FsRcCredentialStore {
         if let Some(seq) = cursor {
             obj.insert("highestSequenceNum".to_owned(), Value::from(seq));
         }
-        if let Ok(mut json_text) = serde_json::to_string_pretty(&Value::Object(obj)) {
+        {
+            let mut json_text = agent_shim_core::config_store::json_pretty(&Value::Object(obj));
             json_text.push('\n');
             let _ = self
                 .fs

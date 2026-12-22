@@ -272,10 +272,7 @@ pub fn write_handled_stamps(
     if let Some(parent) = file.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs.create_dir_private(parent).map_err(|e| e.to_string())?;
     }
-    let text = format!(
-        "{}\n",
-        serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?
-    );
+    let text = format!("{}\n", crate::config_store::json_pretty(&doc));
     fs.write_private(file, &text, false)
         .map_err(|e| e.to_string())
 }
@@ -300,5 +297,5 @@ pub fn stamps_with_key_renamed(raw: &str, from: &str, to: &str) -> Option<String
         "schemaVersion": STAMPS_SCHEMA_VERSION,
         "handled": Value::Object(next_handled),
     });
-    Some(format!("{}\n", serde_json::to_string_pretty(&doc).ok()?))
+    Some(format!("{}\n", crate::config_store::json_pretty(&doc)))
 }

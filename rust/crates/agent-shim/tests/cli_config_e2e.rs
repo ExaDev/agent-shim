@@ -518,7 +518,7 @@ fn profile_e2e_lifecycle() {
     assert_eq!(arr.len(), 2);
     assert!(
         arr.iter()
-            .any(|p| p["name"] == "work" && p["isDefault"] == true)
+            .any(|p| p["name"] == "work" && p["globalDefault"] == true)
     );
 
     let (list_txt, _) = ws.run(&["profile", "list"]);
@@ -526,7 +526,7 @@ fn profile_e2e_lifecycle() {
     assert!(list_txt.contains("  base"));
 
     let (show_txt, _) = ws.run(&["profile", "show", "work"]);
-    assert!(show_txt.contains("Profile: work (default)"));
+    assert!(show_txt.contains("Configuration profile: work (global default)"));
 
     // Non-interactive remove without --yes fails with MissingInput (EXIT_USAGE).
     let rem_err = ws.run_err(&["profile", "remove", "base"]);
@@ -738,7 +738,7 @@ fn pool_e2e_lifecycle_and_pick_report_schema() {
 
     let list = ws.run_json(&["pool", "list", "--json"]);
     assert_eq!(list[0]["name"], "team");
-    assert_eq!(list[0]["isActive"], true);
+    assert_eq!(list[0]["active"], true);
 
     let (list_txt, _) = ws.run(&["pool", "list"]);
     assert!(list_txt.contains("* team: alpha, beta"));
@@ -756,8 +756,8 @@ fn pool_e2e_lifecycle_and_pick_report_schema() {
     assert!(candidates[0]["reasons"].is_array());
 
     let (pick_txt, _) = ws.run(&["pool", "pick", "team"]);
-    assert!(pick_txt.contains("Pick: alpha"));
-    assert!(pick_txt.contains("  alpha ["));
+    assert!(pick_txt.contains("would run as alpha"));
+    assert!(pick_txt.contains("  1. alpha ["));
 
     let removed = ws.run_json(&["pool", "remove", "team", "--yes", "--json"]);
     assert_eq!(removed["action"], "removed");
@@ -929,7 +929,7 @@ fn identity_e2e_all_eleven_verbs_and_shortcut() {
 
     // References in pools and rules were rewritten cleanly!
     let pool_after = ws.run_json(&["pool", "show", "work-pool", "--json"]);
-    assert_eq!(pool_after["pool"]["identities"], json!(["work2"]));
+    assert_eq!(pool_after["identities"], json!(["work2"]));
     assert_eq!(
         ws.run_json(&["rule", "show", "~/w", "--json"])["identity"],
         "work2"

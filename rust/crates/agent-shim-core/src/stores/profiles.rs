@@ -11,7 +11,10 @@ use crate::config_store::{
     write_json_file_atomic,
 };
 use crate::keys::{KEYS, StatuslineKey};
-use crate::names::{is_file_name, is_stored_name, profile_file_path};
+use crate::names::{
+    file_name_rule, is_file_name, is_stored_name, profile_file_path, stored_name_rule,
+    unsafe_name_message,
+};
 use crate::paths::LayoutPaths;
 use crate::profile_edits;
 use crate::statusline_settings::check_layer_issues;
@@ -62,7 +65,7 @@ pub fn profile_json_path(paths: &LayoutPaths, name: &str) -> Result<PathBuf, Con
         return Err(ConfigStoreError::UnsafeName {
             name: name.to_owned(),
             kind: "profile",
-            message: format!("Invalid profile name \"{name}\"."),
+            message: unsafe_name_message(name, "configuration profile", &stored_name_rule()),
         });
     }
     profile_file_path(&paths.config_profiles_dir, name, None)
@@ -80,9 +83,7 @@ pub fn require_new_profile_name(name: &str) -> Result<(), ConfigStoreError> {
         return Err(ConfigStoreError::UnsafeName {
             name: name.to_owned(),
             kind: "profile",
-            message: format!(
-                "Invalid config profile name \"{name}\": a name may contain letters, numbers, '.', '_' or '-', and must not start with '.'."
-            ),
+            message: unsafe_name_message(name, "configuration profile", &file_name_rule()),
         });
     }
     Ok(())
@@ -136,7 +137,9 @@ pub fn require_profile_exists(
     read_profile(fs, paths, name)?.ok_or_else(|| ConfigStoreError::NotFound {
         kind: "profile",
         name: name.to_owned(),
-        detail: format!("Config profile \"{name}\" not found."),
+        detail: format!(
+            "No configuration profile named \"{name}\". Run `agent-shim profile add {name}` first."
+        ),
     })
 }
 
@@ -210,6 +213,8 @@ pub fn add_profile(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     name: &str,
+    extends: &[String],
+    description: Option<&str>,
     pid: u32,
     token: &str,
 ) -> Result<Value, ConfigStoreError> {
@@ -227,12 +232,23 @@ pub fn add_profile(
         return Err(ConfigStoreError::AlreadyExists {
             kind: "profile",
             name: name.to_owned(),
-            detail: format!("Config profile \"{name}\" already exists."),
+            detail: format!("A configuration profile named \"{name}\" already exists."),
         });
     }
-    let empty = Value::Object(Map::new());
-    write_json_file_atomic(fs, &path, &empty, pid, token)?;
-    Ok(empty)
+    let mut content = Map::new();
+    if let Some(description) = description {
+        content.insert("description".to_owned(), Value::from(description));
+    }
+    if !extends.is_empty() {
+        content.insert("extends".to_owned(), Value::from(extends.to_vec()));
+    }
+    let content = Value::Object(content);
+    parse_config_profile(&content).map_err(|issues| ConfigStoreError::Validation {
+        file: path.clone(),
+        issues,
+    })?;
+    write_json_file_atomic(fs, &path, &content, pid, token)?;
+    Ok(content)
 }
 
 /// Deletes an existing configuration profile file.

@@ -7,6 +7,7 @@ use std::io::Write as _;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use agent_shim_core::config_store::format_json_pretty;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_host::tty_prompts::{PromptOption, PromptOutcome, PromptsPort, SelectParams};
 use serde_json::{Map, Value};
@@ -184,8 +185,7 @@ impl MutationReport {
 
 /// Prints `value` as 2-space pretty-printed JSON with a trailing newline (`printJson`).
 pub fn print_json(io: &mut CliIo, value: &Value) {
-    let rendered = serde_json::to_string_pretty(value).unwrap_or_else(|_| "null".to_owned());
-    io.out_line(&rendered);
+    io.out_raw(format_json_pretty(value).as_bytes());
 }
 
 /// Reports a mutating command as [`MutationReport`] under `--json`, or invokes `print_text` (`reportMutation`).

@@ -495,11 +495,7 @@ pub fn enable_claude_shim(
         method,
         installed_at_ms: now_ms,
     };
-    let serialized = format!(
-        "{}\n",
-        serde_json::to_string_pretty(&state.to_json())
-            .map_err(|e| ClaudeShimError::Io(e.to_string()))?
-    );
+    let serialized = format!("{}\n", crate::config_store::json_pretty(&state.to_json()));
     if let Some(parent) = shim_file.parent() {
         fs.mkdir_p(parent).map_err(ClaudeShimError::Io)?;
     }

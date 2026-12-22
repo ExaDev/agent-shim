@@ -165,7 +165,9 @@ pub fn format_mcp_permissions_show(perms: McpPermissions) -> String {
 pub fn run_mcp_permissions_show(paths: &LayoutPaths, json_output: bool) -> Result<String, String> {
     let stored = read_stored_mcp_permissions(paths).map_err(|e| e.to_string())?;
     if json_output {
-        serde_json::to_string_pretty(&stored.to_json()).map_err(|e| e.to_string())
+        Ok(agent_shim_core::config_store::json_pretty(
+            &stored.to_json(),
+        ))
     } else {
         Ok(format_mcp_permissions_show(stored))
     }

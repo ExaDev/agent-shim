@@ -173,8 +173,7 @@ pub fn write_stored_mcp_permissions(
         std::fs::create_dir_all(parent).map_err(|err| McpPermissionsError::Io(err.to_string()))?;
     }
     let fs = RealConfigFs;
-    let pretty = serde_json::to_string_pretty(&permissions.to_json())
-        .map_err(|err| McpPermissionsError::Io(err.to_string()))?;
+    let pretty = agent_shim_core::config_store::json_pretty(&permissions.to_json());
     let serialized = format!("{pretty}\n");
     fs.write_private(path, &serialized, true)
         .map_err(|err| McpPermissionsError::Io(err.to_string()))?;

@@ -242,7 +242,7 @@ fn profiles_and_statusline_changes() {
     let fs = MemoryConfigFs::new();
     let paths = test_paths();
 
-    add_profile(&fs, &paths, "dev", 1, "t1").expect("add profile");
+    add_profile(&fs, &paths, "dev", &[], None, 1, "t1").expect("add profile");
     let mut cat = Map::new();
     cat.insert("all".to_owned(), Value::Bool(true));
     set_profile_categories(&fs, &paths, "dev", &cat, 1, "t2").expect("categories");
@@ -573,7 +573,7 @@ fn providers_aliases_and_full_rename() {
         "t5",
     )
     .expect("add r");
-    add_profile(&fs, &paths, "p1", 1, "t6").expect("p1");
+    add_profile(&fs, &paths, "p1", &[], None, 1, "t6").expect("p1");
     set_profile_launch_flags(
         &fs,
         &paths,

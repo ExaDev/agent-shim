@@ -3930,7 +3930,7 @@ pub fn write_headroom_state(
     }
     let pretty = format!(
         "{}\n",
-        serde_json::to_string_pretty(&state.to_json()).unwrap_or_else(|_| "{}".to_owned())
+        agent_shim_core::config_store::json_pretty(&state.to_json())
     );
     fs.write_file_private(state_file, &pretty)
 }
@@ -4077,7 +4077,7 @@ pub fn write_headroom_session(
     fs.mkdirp(sessions_dir)?;
     let pretty = format!(
         "{}\n",
-        serde_json::to_string_pretty(&session.to_json()).unwrap_or_else(|_| "{}".to_owned())
+        agent_shim_core::config_store::json_pretty(&session.to_json())
     );
     fs.write_file_private(&sessions_dir.join(format!("{}.json", session.pid)), &pretty)
 }

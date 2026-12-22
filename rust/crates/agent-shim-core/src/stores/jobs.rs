@@ -27,7 +27,7 @@ pub fn require_new_job_name(name: &str) -> Result<(), ConfigStoreError> {
             name: name.to_owned(),
             kind: "job",
             message: format!(
-                "Invalid job name \"{name}\": a name may contain letters, numbers, '.', '_' or '-', and must not start with '.'."
+                "\"{name}\" is not a valid job name: it must start with a letter or number and may then contain letters, numbers, dots, hyphens and underscores."
             ),
         });
     }
@@ -126,7 +126,7 @@ pub fn require_job(
     get_job(fs, paths, name, is_time_zone)?.ok_or_else(|| ConfigStoreError::NotFound {
         kind: "job",
         name: name.to_owned(),
-        detail: format!("No job named \"{name}\"."),
+        detail: format!("No job named \"{name}\". Run `agent-shim job add {name} ...` first."),
     })
 }
 
@@ -150,7 +150,9 @@ pub fn add_job(
         return Err(ConfigStoreError::AlreadyExists {
             kind: "job",
             name: name.to_owned(),
-            detail: format!("A job named \"{name}\" already exists."),
+            detail: format!(
+                "A job named \"{name}\" already exists. Remove it with `agent-shim job remove {name}` to define it again."
+            ),
         });
     }
     jobs.insert(name.to_owned(), job.clone());
@@ -187,7 +189,7 @@ pub fn remove_job(
         return Err(ConfigStoreError::NotFound {
             kind: "job",
             name: name.to_owned(),
-            detail: format!("No job named \"{name}\"."),
+            detail: format!("No job named \"{name}\". Run `agent-shim job add {name} ...` first."),
         });
     }
     write_jobs(fs, paths, &jobs, is_time_zone, pid, token)
