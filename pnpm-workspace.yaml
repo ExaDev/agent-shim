@@ -28,6 +28,8 @@ overrides:
   '@hono/node-server@>=2.0.0 <2.1.6': 2.1.6
   hono@<4.13.16: 4.13.16
   'semver@>=7.0.0 <7.8.6': 7.8.6
+  # GHSA-mc5p-3gj7-h877: commitlint's packages still range over the affected es-toolkit releases.
+  'es-toolkit@>=1.26.0 <1.53.1': 1.54.0
 
 # braces <=3.0.3 (GHSA-vfj7-8cjw-p6xm, stack exhaustion on deeply nested patterns) has no patched release, and it is reachable only through the dev-only semantic-release chain (micromatch), never at runtime. Remove this entry once braces, micromatch or semantic-release ships a fix; tracked in https://github.com/ExaDev/agent-shim/issues/92
 auditConfig:
