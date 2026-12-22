@@ -1,0 +1,103 @@
+[
+  {
+    "name": "portable configuration",
+    "files": {
+      "project/.agent-shim.json": {
+        "categories": {
+          "history": false
+        },
+        "entries": {
+          "skills/secret": false
+        }
+      },
+      "project/sub/.agent-shim.local.json": {
+        "categories": {
+          "history": true
+        }
+      },
+      "home/.claude/skills/secret/SKILL.md": "x\n",
+      "home/.claude/projects/-work-a/s.jsonl": "{}\n",
+      "home/.claude/CLAUDE.md": "x\n"
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "--json",
+        "sub"
+      ],
+      [
+        "check",
+        "absent"
+      ]
+    ]
+  },
+  {
+    "name": "broken configuration",
+    "files": {
+      "home/.agent-shim/config.json": "{not json",
+      "home/.agent-shim/identities/x/identity.json": "{\"name\": 3}\n",
+      "project/.agent-shim.json": "{\"nonsense\": true}\n"
+    },
+    "steps": [
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "check"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "legacy state root",
+    "files": {
+      "home/.claude-use/identities/old/identity.json": {
+        "name": "old"
+      },
+      "home/.claude-use/config-profiles/p.json": {
+        "categories": {
+          "history": false
+        }
+      },
+      "project/.claude-use.json": {
+        "categories": {
+          "history": false
+        }
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "list",
+        "--json"
+      ],
+      [
+        "profile",
+        "list",
+        "--json"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  }
+]

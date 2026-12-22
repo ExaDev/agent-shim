@@ -1,0 +1,20 @@
+[
+  {
+    "name": "configure without a terminal",
+    "steps": [
+      [
+        "configure"
+      ],
+      [
+        "identity",
+        "add",
+        "a"
+      ],
+      [
+        "configure",
+        "--identity",
+        "a"
+      ]
+    ]
+  }
+]
