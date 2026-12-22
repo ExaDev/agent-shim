@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
-use crate::config_store::ConfigFs;
+use crate::config_store::{ConfigFs, is_file_fault_code};
 use crate::iso_time::{iso_of, parse_iso_ms};
 use crate::names::is_stored_name;
 use crate::paths::LayoutPaths;
@@ -50,13 +50,25 @@ impl fmt::Display for UsageSnapshotError {
 pub struct AccountMetadataError {
     pub file: PathBuf,
     pub detail: String,
+    pub fault: AccountFault,
+}
+
+/// Why an identity's `.claude.json` gave no account metadata.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AccountFault {
+    /// The file was read and its content is refused: `detail` says what is wrong with it.
+    Content,
+    /// The file cannot be read for a reason of its own (no permission, a directory in its place): `detail` is the system's code.
+    Unreadable,
+    /// The read failed for a reason of the moment, which says nothing of the file: `detail` is the system's message.
+    Transient,
 }
 
 impl fmt::Display for AccountMetadataError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} is not account metadata this agent-shim can read: {}",
+            "{}: {}, so its account metadata cannot be read.",
             self.file.display(),
             self.detail
         )
@@ -345,6 +357,7 @@ pub fn read_account_metadata_strict(
         return Err(AccountMetadataError {
             file: identities_dir.join(identity).join(".claude.json"),
             detail: format!("invalid identity directory id {identity:?}"),
+            fault: AccountFault::Content,
         });
     }
     let file = identities_dir.join(identity).join(".claude.json");
@@ -352,20 +365,32 @@ pub fn read_account_metadata_strict(
         Ok(Some(text)) => text,
         Ok(None) => return Ok(None),
         Err(err) => {
-            return Err(AccountMetadataError {
-                file,
-                detail: err.to_string(),
-            });
+            return Err(
+                match fs.fault_code(&err).filter(|code| is_file_fault_code(code)) {
+                    Some(code) => AccountMetadataError {
+                        file,
+                        detail: code,
+                        fault: AccountFault::Unreadable,
+                    },
+                    None => AccountMetadataError {
+                        file,
+                        detail: err.to_string(),
+                        fault: AccountFault::Transient,
+                    },
+                },
+            );
         }
     };
     let parsed: Value = serde_json::from_str(&raw).map_err(|_| AccountMetadataError {
         file: file.clone(),
         detail: "not valid JSON".to_owned(),
+        fault: AccountFault::Content,
     })?;
     let Some(root) = parsed.as_object() else {
         return Err(AccountMetadataError {
             file,
             detail: "not a JSON object".to_owned(),
+            fault: AccountFault::Content,
         });
     };
     let Some(oauth) = root.get("oauthAccount").and_then(Value::as_object) else {
@@ -382,9 +407,35 @@ pub fn read_account_metadata_strict(
         .collect();
     let val = Value::Object(picked);
     if !shape::holds(&val, &ACCOUNT_METADATA) {
+        let issues: Vec<String> = ACCOUNT_FIELDS
+            .iter()
+            .filter_map(|field| {
+                let found = val.get(field.name)?;
+                (!shape::holds(found, field.shape)).then(|| {
+                    let expected = if shape::holds(&Value::Bool(true), field.shape) {
+                        "boolean"
+                    } else {
+                        "string"
+                    };
+                    let received = match found {
+                        Value::Null => "null",
+                        Value::Bool(_) => "boolean",
+                        Value::Number(_) => "number",
+                        Value::String(_) => "string",
+                        Value::Array(_) => "array",
+                        Value::Object(_) => "object",
+                    };
+                    format!(
+                        "{}: Invalid input: expected {expected}, received {received}",
+                        field.name
+                    )
+                })
+            })
+            .collect();
         return Err(AccountMetadataError {
             file,
-            detail: "does not match the AccountMetadata schema".to_owned(),
+            detail: issues.join("; "),
+            fault: AccountFault::Content,
         });
     }
     Ok(AccountMetadata::from_json(&val))

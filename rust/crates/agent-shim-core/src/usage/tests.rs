@@ -28,7 +28,7 @@ use super::resets::{
 };
 use super::scan::{JsonScanner, SseScanner, TokenUsage};
 use super::store::{
-    AccountMetadataError, UsageStore, fold_provider_state, list_usage_snapshots, prune_usage_log,
+    AccountFault, UsageStore, fold_provider_state, list_usage_snapshots, prune_usage_log,
     read_account_metadata_strict, read_recent_usage_records, read_usage_log, read_usage_snapshot,
     segment_day, segment_name, summarise_usage,
 };
@@ -797,10 +797,28 @@ fn resets_handled_stamps_and_usage_store_log_and_snapshots() {
         false,
     )
     .expect("bad");
-    assert!(matches!(
-        read_account_metadata_strict(&fs, Path::new(&paths.identities_dir), "bad"),
-        Err(AccountMetadataError { .. })
-    ));
+    let bad = read_account_metadata_strict(&fs, Path::new(&paths.identities_dir), "bad")
+        .expect_err("not JSON");
+    assert_eq!(bad.fault, AccountFault::Content);
+    assert_eq!(
+        bad.to_string(),
+        format!(
+            "{}/bad/.claude.json: not valid JSON, so its account metadata cannot be read.",
+            paths.identities_dir
+        )
+    );
+    fs.write_private(
+        &Path::new(&paths.identities_dir).join("typed/.claude.json"),
+        "{\"oauthAccount\":{\"emailAddress\":5,\"hasExtraUsageEnabled\":\"yes\"}}",
+        false,
+    )
+    .expect("typed");
+    let typed = read_account_metadata_strict(&fs, Path::new(&paths.identities_dir), "typed")
+        .expect_err("wrong types");
+    assert_eq!(
+        typed.detail,
+        "emailAddress: Invalid input: expected string, received number; hasExtraUsageEnabled: Invalid input: expected boolean, received string"
+    );
 
     let now = Cell::new(T0_MS);
     let logs: RefCell<Vec<String>> = RefCell::new(Vec::new());

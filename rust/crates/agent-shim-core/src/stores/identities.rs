@@ -15,6 +15,7 @@ use crate::identity_records::{
     IdentityRecord, NameRead, RecordsPort, duplicate_identity_names, free_identity_id,
     identity_id_in, identity_name_in, is_resync_farm_of, name_of_parsed, read_identity_records,
 };
+use crate::identity_rename::journal::missing_identity_remedy;
 use crate::names::{is_file_name, is_stored_name, stored_name_rule, unsafe_name_message};
 use crate::path_join::join_path;
 use crate::paths::LayoutPaths;
@@ -314,12 +315,12 @@ pub fn identity_not_found(
     name: &str,
 ) -> Result<ConfigStoreError, ConfigStoreError> {
     let _ = duplicate_identity_names(&identity_records(fs, paths));
+    let remedy = missing_identity_remedy(fs, paths, name)
+        .unwrap_or_else(|| format!("Run `agent-shim identity add {name}` first."));
     Ok(ConfigStoreError::NotFound {
         kind: "identity",
         name: name.to_owned(),
-        detail: format!(
-            "No identity named \"{name}\". Run `agent-shim identity add {name}` first."
-        ),
+        detail: format!("No identity named \"{name}\". {remedy}"),
     })
 }
 
@@ -358,11 +359,38 @@ pub fn require_stored_identity_id(
 ) -> Result<String, ConfigStoreError> {
     let id = require_identity_id(fs, paths, name)?;
     if !identity_id_exists(fs, paths, &id)? {
-        return Err(ConfigStoreError::Usage(format!(
-            "Identity \"{name}\" has its identity.json displaced in a superseded farm (identities/{id}); launch it once to restore it first."
+        return Err(ConfigStoreError::Displaced(displaced_identity_message(
+            fs, paths, "changed", name, &id,
         )));
     }
     Ok(id)
+}
+
+/// What an identity is told whose `identity.json` an interrupted resync left only in a superseded farm: `verb` is what was asked of it ("renamed", "changed", "moved").
+#[must_use]
+pub fn displaced_identity_message(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    verb: &str,
+    name: &str,
+    id: &str,
+) -> String {
+    let present = fs
+        .stat_kind(&identity_directory(paths, id))
+        .ok()
+        .flatten()
+        .is_some();
+    let (state, carried) = if present {
+        (
+            "holds no identity.json yet",
+            "carries the file back into the directory",
+        )
+    } else {
+        ("is missing", "puts the directory back")
+    };
+    format!(
+        "Identity \"{name}\" cannot be {verb} yet: a resync of it was interrupted and its identity.json is in a superseded farm beside identities/{id}, which {state}. Launch it once (`agent-shim run @{name}`): the launch {carried}, then try again."
+    )
 }
 
 /// Current name recorded for storage `id`, or `None`.
@@ -619,6 +647,30 @@ impl crate::config_store::StoreFs for ConfigFsWriteAdapter<'_> {
     }
 }
 
+/// `text` with every run of white space that holds a line break replaced by one space, which puts a multi-line message on one line.
+fn on_one_line(text: &str) -> String {
+    fn settle(out: &mut String, run: &mut String) {
+        if run.contains('\n') {
+            out.push(' ');
+        } else {
+            out.push_str(run);
+        }
+        run.clear();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut run = String::new();
+    for character in text.chars() {
+        if character.is_whitespace() {
+            run.push(character);
+        } else {
+            settle(&mut out, &mut run);
+            out.push(character);
+        }
+    }
+    settle(&mut out, &mut run);
+    out
+}
+
 /// Lists all identities (valid, unreadable, and displaced) sorted by `(name, id)`.
 ///
 /// # Errors
@@ -681,28 +733,20 @@ pub fn list_identities(
                     displaced: false,
                 });
             }
-            Err(ConfigStoreError::Validation { .. } | ConfigStoreError::Io { .. }) => {
+            Err(ConfigStoreError::Validation { file, issues }) => {
                 let name = names_map
                     .get(id)
                     .and_then(|o| o.as_deref())
                     .unwrap_or(id)
                     .to_owned();
                 let is_active = active.as_deref() == Some(name.as_str());
-                let err_msg = read_identity_by_id(fs, paths, id, is_time_zone)
-                    .err()
-                    .map(|e| {
-                        e.to_string()
-                            .split_whitespace()
-                            .collect::<Vec<_>>()
-                            .join(" ")
-                    })
-                    .unwrap_or_default();
+                let message = ConfigStoreError::Validation { file, issues }.to_string();
                 result.push(IdentityListing {
                     name,
                     id: id.clone(),
                     identity: None,
                     is_active,
-                    problem: Some(err_msg),
+                    problem: Some(on_one_line(&message)),
                     displaced: false,
                 });
             }
@@ -1648,7 +1692,7 @@ pub fn without_tool_login(
         return Map::new();
     };
     let mut out = current.cloned().unwrap_or_default();
-    out.remove(surface);
+    out.shift_remove(surface);
     out
 }
 

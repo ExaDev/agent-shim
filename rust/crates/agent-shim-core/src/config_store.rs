@@ -283,6 +283,8 @@ pub enum ConfigStoreError {
         holder_pid: Option<u32>,
     },
     LockLost(String),
+    /// An identity's `identity.json` is only in a superseded farm an interrupted resync left, so nothing can be written where it belongs.
+    Displaced(String),
     Usage(String),
 }
 
@@ -318,6 +320,7 @@ impl fmt::Display for ConfigStoreError {
             | Self::MissingTarget(message)
             | Self::Busy { message, .. }
             | Self::LockLost(message)
+            | Self::Displaced(message)
             | Self::Usage(message) => write!(f, "{message}"),
             Self::DuplicateIdentityName(err) => write!(f, "{}", err.message()),
         }
@@ -430,6 +433,11 @@ pub trait ConfigFs {
         self.write_utf8(path, text)
     }
 
+    /// Writes an owner-only file beside a directory that is already there, touching nothing else: unlike [`Self::write_private`] it neither creates the directory nor narrows its permissions.
+    fn write_file_private(&self, path: &Path, text: &str, durable: bool) -> std::io::Result<()> {
+        self.write_private(path, text, durable)
+    }
+
     fn write_exclusive(&self, path: &Path, text: &str) -> std::io::Result<bool> {
         if self.lstat_kind(path)?.is_some() {
             return Ok(false);
@@ -487,6 +495,24 @@ pub trait ConfigFs {
         buf.push_str(text);
         self.write_private(path, &buf, false)
     }
+}
+
+/// The failures that say something about a file as it stands, which stay true until the file or a directory on its path changes: nothing there, a path through a file, a directory in its place, a symlink loop, a name too long, no permission and a read-only file system. Every other code is a failure of the moment.
+const FILE_FAULT_CODES: [&str; 8] = [
+    "ENOENT",
+    "ENOTDIR",
+    "EISDIR",
+    "ELOOP",
+    "ENAMETOOLONG",
+    "EACCES",
+    "EPERM",
+    "EROFS",
+];
+
+/// Whether `code` is a read failure that is the file's own (see [`FILE_FAULT_CODES`]) and not one of the moment.
+#[must_use]
+pub fn is_file_fault_code(code: &str) -> bool {
+    FILE_FAULT_CODES.contains(&code)
 }
 
 fn default_io_fault_code(err: &std::io::Error) -> Option<String> {
