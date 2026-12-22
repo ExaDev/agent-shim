@@ -14,7 +14,7 @@ use tokio::sync::Semaphore;
 
 use crate::dial::{
     DOOR_SOURCE_PORT_COUNT, DOOR_SOURCE_PORT_END, DOOR_SOURCE_PORT_START, DoorDialer,
-    SourcePortRange,
+    SourcePortRange, connect_failure,
 };
 use crate::dns::DoorLookup;
 use crate::http_client::{HttpTarget, PooledHttpClient};
@@ -177,7 +177,7 @@ pub async fn probe_listener_accept(port: u16, timeout: Duration) -> ListenerVerd
             ListenerVerdict::Ok
         }
         Ok(Err(err)) => ListenerVerdict::Failed {
-            reason: err.to_string(),
+            reason: connect_failure(&err, addr).probe_reason(),
         },
         Err(_) => ListenerVerdict::Failed {
             reason: format!("no connection accepted within {}ms", timeout.as_millis()),
@@ -245,7 +245,7 @@ pub async fn probe_addresses_accept(
                     ListenerVerdict::Ok
                 }
                 Ok(Err(err)) => ListenerVerdict::Failed {
-                    reason: err.to_string(),
+                    reason: err.probe_reason(),
                 },
                 Err(_) => ListenerVerdict::Failed {
                     reason: format!(

@@ -484,6 +484,38 @@ pub fn write_route_overrides(
     write_json_file_atomic(fs, path, &checked, pid, token)
 }
 
+/// Why `route-overrides.json` cannot be used, in the words the front door logs and `check` reports: a class or code or a validation summary, never the file's path or contents.
+#[must_use]
+pub fn route_overrides_fault(error: &ConfigStoreError) -> String {
+    match error {
+        ConfigStoreError::NotJson { .. } => "the route overrides file is not JSON".to_owned(),
+        ConfigStoreError::Validation { issues, .. } => {
+            let found = issues
+                .iter()
+                .map(|issue| {
+                    let at = if issue.path.is_empty() {
+                        "(top level)".to_owned()
+                    } else {
+                        issue.path.join(".")
+                    };
+                    format!("{at}: {}", issue.message)
+                })
+                .collect::<Vec<_>>()
+                .join("; ");
+            format!(
+                "the route overrides file cannot be used: it is not the overrides file this release writes ({found})"
+            )
+        }
+        ConfigStoreError::Usage(clash) => {
+            format!("the route overrides file cannot be used: {clash}")
+        }
+        other => format!(
+            "the route overrides file cannot be read ({})",
+            config_fault_of(other)
+        ),
+    }
+}
+
 /// Revision-cached reader for `route-overrides.json` used on hot request paths.
 pub struct RouteOverridesCache {
     kept: Option<(String, RouteOverridesRead)>,
@@ -532,14 +564,11 @@ impl RouteOverridesCache {
             Ok(None) => RouteOverridesRead::Table(no_route_overrides()),
             Ok(Some(res)) => match canonical_overrides(&res.value) {
                 Ok(table) => RouteOverridesRead::Table(table),
-                Err(clash) => RouteOverridesRead::Fault(format!(
-                    "the route overrides file cannot be used: {clash}"
+                Err(clash) => RouteOverridesRead::Fault(route_overrides_fault(
+                    &ConfigStoreError::Usage(clash),
                 )),
             },
-            Err(err) => RouteOverridesRead::Fault(format!(
-                "the route overrides file cannot be used ({})",
-                config_fault_of(&err)
-            )),
+            Err(err) => RouteOverridesRead::Fault(route_overrides_fault(&err)),
         };
         if let RouteOverridesRead::Fault(msg) = &outcome {
             let tag = before.clone().unwrap_or_default();

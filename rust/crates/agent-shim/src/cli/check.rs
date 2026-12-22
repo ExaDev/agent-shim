@@ -25,7 +25,7 @@ use agent_shim_core::stores::identities::{
     read_active_identity, read_identity,
 };
 use agent_shim_core::stores::providers::{read_provider, read_provider_aliases};
-use agent_shim_core::stores::route_overrides::read_route_overrides;
+use agent_shim_core::stores::route_overrides::{read_route_overrides, route_overrides_fault};
 use agent_shim_core::usage::pool_pick::{
     PoolGraphError, RankPoolGraphInput, rank_pool_graph, read_sticky_pick,
 };
@@ -219,7 +219,8 @@ pub fn handle_check_with_ports(
     let target_dir = resolve_against_cwd(&ctx.cwd, parsed.args.first().map(String::as_str));
 
     let home = resolve_home_dir(&ctx.env);
-    let is_readable = |dir: &str| std::fs::read_dir(dir).is_ok();
+    // The walk reads every ancestor of the directory asked about, whether or not it exists, so a configuration file above a missing directory is still validated.
+    let is_readable = |_dir: &str| true;
     let loaded_initial = load_cascade_sources(&LoadCascadeSourcesParams {
         fs: &RealConfigFs,
         paths: &ctx.paths,
@@ -482,7 +483,7 @@ pub fn handle_check_with_ports(
         .as_deref()
         .map(|id| join_path(&ctx.paths.identities_dir, id));
     let route_overrides_res =
-        read_route_overrides(&RealConfigFs, &ctx.paths).map_err(|e| e.to_string());
+        read_route_overrides(&RealConfigFs, &ctx.paths).map_err(|e| route_overrides_fault(&e));
 
     let report = run_check(&RunCheckParams {
         is_codex,

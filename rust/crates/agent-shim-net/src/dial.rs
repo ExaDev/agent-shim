@@ -44,6 +44,36 @@ pub struct AttemptFailure {
     pub kind: ErrorKind,
     pub raw_os_error: Option<i32>,
     pub message: String,
+    /// The error code Node names a connect failure by, when the failure is one it names.
+    pub code: Option<&'static str>,
+}
+
+/// The code Node reports for a connect failure of `kind`, which the reasons of a failed dial lead with.
+#[must_use]
+pub const fn node_error_code(kind: ErrorKind) -> Option<&'static str> {
+    match kind {
+        ErrorKind::ConnectionRefused => Some("ECONNREFUSED"),
+        ErrorKind::ConnectionReset => Some("ECONNRESET"),
+        ErrorKind::TimedOut => Some("ETIMEDOUT"),
+        ErrorKind::NetworkUnreachable => Some("ENETUNREACH"),
+        ErrorKind::HostUnreachable => Some("EHOSTUNREACH"),
+        ErrorKind::AddrNotAvailable => Some("EADDRNOTAVAIL"),
+        ErrorKind::AddrInUse => Some("EADDRINUSE"),
+        ErrorKind::PermissionDenied => Some("EACCES"),
+        _ => None,
+    }
+}
+
+/// A failed connect to `remote` as Node words it (`connect ECONNREFUSED 127.0.0.1:1`, the local end left out), or the operating system's own words for a failure Node has no code for.
+#[must_use]
+pub fn connect_failure(err: &io::Error, remote: SocketAddr) -> NetError {
+    match node_error_code(err.kind()) {
+        Some(code) => NetError::Connect {
+            code,
+            message: format!("connect {code} {}:{}", remote.ip(), remote.port()),
+        },
+        None => NetError::Dial(err.to_string()),
+    }
 }
 
 impl AttemptFailure {
@@ -55,6 +85,20 @@ impl AttemptFailure {
             kind: err.kind(),
             raw_os_error: err.raw_os_error(),
             message: err.to_string(),
+            code: None,
+        }
+    }
+
+    /// Constructs an [`AttemptFailure`] from a failed connect to `remote`, worded as Node words it.
+    #[must_use]
+    pub fn from_connect(err: &io::Error, remote: SocketAddr) -> Self {
+        let message = connect_failure(err, remote).to_string();
+        Self {
+            syscall: DialSyscall::Connect,
+            kind: err.kind(),
+            raw_os_error: err.raw_os_error(),
+            message,
+            code: node_error_code(err.kind()),
         }
     }
 }
@@ -238,11 +282,13 @@ fn summarize_failures(failures: &[AttemptFailure]) -> NetError {
         .map(|f| f.message.as_str())
         .collect::<Vec<_>>()
         .join("; ");
-    NetError::Dial(if msg.is_empty() {
-        "connection failed".to_owned()
-    } else {
-        msg
-    })
+    if msg.is_empty() {
+        return NetError::Dial("connection failed".to_owned());
+    }
+    match failures.iter().find_map(|failure| failure.code) {
+        Some(code) => NetError::Connect { code, message: msg },
+        None => NetError::Dial(msg),
+    }
 }
 
 /// Generic retry loop backing [`DoorDialer::dial_tcp`] and deterministic tests.
@@ -376,7 +422,7 @@ impl DoorDialer {
             match socket.connect(remote).await {
                 Ok(stream) => return Ok(stream),
                 Err(err) => {
-                    failures.push(AttemptFailure::from_io(DialSyscall::Connect, &err));
+                    failures.push(AttemptFailure::from_connect(&err, remote));
                 }
             }
         }
@@ -391,9 +437,10 @@ impl DoorDialer {
     /// Returns [`NetError::Dns`] on name resolution failure or [`NetError::Dial`] on connect failure.
     pub async fn dial_tcp(&self, host: &str, port: u16) -> Result<TcpStream, NetError> {
         if let Ok(ip) = host.parse::<IpAddr>() {
-            let stream = TcpStream::connect(SocketAddr::new(ip, port))
+            let remote = SocketAddr::new(ip, port);
+            let stream = TcpStream::connect(remote)
                 .await
-                .map_err(|err| NetError::Dial(err.to_string()))?;
+                .map_err(|err| connect_failure(&err, remote))?;
             let _ = stream.set_nodelay(true);
             return Ok(stream);
         }
@@ -504,7 +551,27 @@ mod tests {
             kind,
             raw_os_error: raw,
             message: spec.to_owned(),
+            code: None,
         }
+    }
+
+    #[test]
+    fn a_refused_connect_is_worded_as_node_words_it() {
+        let remote = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 1);
+        let refused = io::Error::from(ErrorKind::ConnectionRefused);
+        let failure = connect_failure(&refused, remote);
+        assert_eq!(failure.to_string(), "connect ECONNREFUSED 127.0.0.1:1");
+        assert_eq!(
+            failure.probe_reason(),
+            "ECONNREFUSED: connect ECONNREFUSED 127.0.0.1:1"
+        );
+        let unnamed = connect_failure(&io::Error::from(ErrorKind::Other), remote);
+        assert_eq!(unnamed.probe_reason(), unnamed.to_string());
+        let attempt = AttemptFailure::from_connect(&refused, remote);
+        assert_eq!(
+            summarize_failures(&[attempt]).probe_reason(),
+            failure.probe_reason()
+        );
     }
 
     #[test]

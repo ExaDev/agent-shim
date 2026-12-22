@@ -12,6 +12,11 @@ pub enum NetError {
     Io(io::Error),
     Dns(String),
     Dial(String),
+    /// A connect that failed with the error code Node reports for it, which the reasons the probes hand to `doctor` and `check` lead with.
+    Connect {
+        code: &'static str,
+        message: String,
+    },
     Http(String),
     InvalidInput(String),
 }
@@ -23,9 +28,20 @@ impl fmt::Display for NetError {
             Self::Tls(msg) => write!(f, "{msg}"),
             Self::Io(err) => write!(f, "{err}"),
             Self::Dns(msg) => write!(f, "{msg}"),
-            Self::Dial(msg) => write!(f, "{msg}"),
+            Self::Dial(msg) | Self::Connect { message: msg, .. } => write!(f, "{msg}"),
             Self::Http(msg) => write!(f, "{msg}"),
             Self::InvalidInput(msg) => write!(f, "{msg}"),
+        }
+    }
+}
+
+impl NetError {
+    /// The reason a probe reports for this failure: the error code, then the message, as Node's error is described when it has a code.
+    #[must_use]
+    pub fn probe_reason(&self) -> String {
+        match self {
+            Self::Connect { code, message } => format!("{code}: {message}"),
+            other => other.to_string(),
         }
     }
 }
