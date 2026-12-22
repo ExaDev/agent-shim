@@ -11,6 +11,7 @@ use agent_shim_host::tty_prompts::TtyPrompts;
 use crate::cli::dispatch_config_command;
 use crate::cli::error::{CliError, report_fatal_error};
 use crate::cli::format::{CliContext, CliIo};
+use crate::cli::identity::select_identity_shortcut;
 use crate::parse::Parsed;
 
 /// The environment variable that turns the native commands on: `1` runs every command this build implements in this process, and any other value or none hands them all over as before.
@@ -22,37 +23,69 @@ pub fn requested(env: &BTreeMap<String, String>) -> bool {
     env.get(NATIVE_VARIABLE).is_some_and(|value| value == "1")
 }
 
-/// Runs `parsed` here and returns its exit status, or `None` when this build has no implementation of it and it is to be handed over.
-#[must_use]
-pub fn run(parsed: &Parsed, env: &BTreeMap<String, String>, version: &str) -> Option<ExitCode> {
+/// The context the commands run in: the state root `env` names, the working directory and the terminal.
+fn context<'a>(
+    env: &BTreeMap<String, String>,
+    version: &str,
+    prompts: &'a mut TtyPrompts,
+) -> Result<CliContext<'a>, ExitCode> {
     let home = std::env::home_dir().unwrap_or_else(|| PathBuf::from("/"));
     let root = resolve_agent_shim_home(
         &|name| env.get(name).cloned(),
         &home.to_string_lossy(),
         &|path| std::fs::metadata(path).is_ok_and(|metadata| metadata.is_dir()),
     );
-    let mut prompts = TtyPrompts;
-    let mut ctx = CliContext {
+    let cwd = std::env::current_dir().map_err(|error| {
+        report(&CliError::Failure(format!(
+            "cannot read the working directory: {error}"
+        )))
+    })?;
+    Ok(CliContext {
         paths: LayoutPaths::build(&root),
         env: env.clone(),
-        cwd: match std::env::current_dir() {
-            Ok(cwd) => cwd,
-            Err(error) => {
-                let refused =
-                    CliError::Failure(format!("cannot read the working directory: {error}"));
-                return Some(report(&refused));
-            }
-        },
+        cwd,
         home,
         version: version.to_owned(),
         is_interactive: std::io::stdin().is_terminal(),
-        prompts: &mut prompts,
+        prompts,
         io: CliIo::stdio(),
+    })
+}
+
+/// Runs `parsed` here and returns its exit status, or `None` when this build has no implementation of it and it is to be handed over.
+#[must_use]
+pub fn run(parsed: &Parsed, env: &BTreeMap<String, String>, version: &str) -> Option<ExitCode> {
+    let mut prompts = TtyPrompts;
+    let mut ctx = match context(env, version, &mut prompts) {
+        Ok(ctx) => ctx,
+        Err(code) => return Some(code),
     };
     match dispatch_config_command(parsed, &mut ctx) {
         Ok(true) => Some(ExitCode::SUCCESS),
         Ok(false) => None,
         Err(error) => Some(report(&error)),
+    }
+}
+
+/// The identity `args` selects when they are the `@<name>` shortcut for `identity use <name>` and nothing else, which the TypeScript answers before it reads any command.
+#[must_use]
+pub fn shortcut_name(args: &[String]) -> Option<&str> {
+    let [token] = args else {
+        return None;
+    };
+    token.strip_prefix('@').filter(|name| !name.is_empty())
+}
+
+/// Runs the `@<name>` shortcut here and returns its exit status.
+pub fn shortcut(name: &str, env: &BTreeMap<String, String>, version: &str) -> ExitCode {
+    let mut prompts = TtyPrompts;
+    let mut ctx = match context(env, version, &mut prompts) {
+        Ok(ctx) => ctx,
+        Err(code) => return code,
+    };
+    match select_identity_shortcut(name, &mut ctx) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => report(&error),
     }
 }
 

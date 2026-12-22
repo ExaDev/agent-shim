@@ -486,5 +486,3398 @@
         "--json"
       ]
     ]
+  },
+  {
+    "name": "identity empty state",
+    "steps": [
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "identity",
+        "list",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "absent"
+      ],
+      [
+        "identity",
+        "show",
+        "absent",
+        "--json"
+      ],
+      [
+        "identity",
+        "use",
+        "absent"
+      ],
+      [
+        "identity",
+        "use",
+        "absent",
+        "--json"
+      ],
+      [
+        "identity",
+        "use",
+        "pool:none"
+      ],
+      [
+        "@absent"
+      ],
+      [
+        "@pool:none"
+      ],
+      [
+        "identity",
+        "remove",
+        "absent"
+      ],
+      [
+        "identity",
+        "remove",
+        "absent",
+        "--yes",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "absent",
+        "--label",
+        "x"
+      ],
+      [
+        "identity",
+        "set",
+        "absent"
+      ],
+      [
+        "identity",
+        "grant",
+        "a",
+        "--to",
+        "b",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "revoke",
+        "a",
+        "--to",
+        "b"
+      ],
+      [
+        "identity",
+        "resync",
+        "absent"
+      ],
+      [
+        "identity",
+        "resync",
+        "absent",
+        "--json"
+      ],
+      [
+        "identity",
+        "resolve-conflicts",
+        "absent"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "a",
+        "a"
+      ],
+      [
+        "identity",
+        "rename",
+        "../x",
+        "y"
+      ],
+      [
+        "identity",
+        "rename",
+        "x",
+        "../y"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other",
+        "--id"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other",
+        "--dry-run",
+        "--id"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other",
+        "--move",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other",
+        "--move",
+        "--id"
+      ],
+      [
+        "identity",
+        "rename",
+        "absent",
+        "other",
+        "--move",
+        "--dry-run",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "rename",
+        "-x",
+        "other"
+      ],
+      [
+        "identity",
+        "rename",
+        "--bogus",
+        "a",
+        "b"
+      ],
+      [
+        "identity"
+      ],
+      [
+        "identity",
+        "bogus"
+      ],
+      [
+        "@"
+      ]
+    ]
+  },
+  {
+    "name": "identity add forms",
+    "steps": [
+      [
+        "identity",
+        "add",
+        "work",
+        "--json"
+      ],
+      [
+        "identity",
+        "add",
+        "work",
+        "--keep-keychain-login"
+      ],
+      [
+        "identity",
+        "add",
+        "work",
+        "--keep-keychain-login",
+        "--json"
+      ],
+      [
+        "identity",
+        "add",
+        "codexy",
+        "--agent",
+        "codex"
+      ],
+      [
+        "identity",
+        "add",
+        "bogus",
+        "--agent",
+        "other"
+      ],
+      [
+        "identity",
+        "add",
+        ".hidden"
+      ],
+      [
+        "identity",
+        "add",
+        "a@b.c",
+        "--json"
+      ],
+      [
+        "identity",
+        "add",
+        "@lead"
+      ],
+      [
+        "identity",
+        "add"
+      ],
+      [
+        "identity",
+        "add",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      [
+        "identity",
+        "add",
+        "ext",
+        "--agent",
+        "claude",
+        "--json"
+      ],
+      [
+        "identity",
+        "add",
+        "one",
+        "two"
+      ],
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "identity",
+        "list",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "identity listing states",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work",
+        "allowAmbientCredential": true,
+        "label": "Work login",
+        "defaultConfigProfile": "p",
+        "provider": "z",
+        "credential": {
+          "sources": [
+            {
+              "env": "X"
+            },
+            {
+              "command": [
+                "op",
+                "read",
+                "x"
+              ]
+            },
+            {
+              "literal": "dummy"
+            },
+            {
+              "keychain": {
+                "service": "svc",
+                "account": "me"
+              }
+            },
+            {
+              "file": "/tmp/token"
+            },
+            {
+              "op": "op://v/i/f"
+            }
+          ],
+          "target": "oauthToken",
+          "cache": {
+            "ttl": "1h",
+            "store": "file"
+          }
+        },
+        "anchors": [
+          {
+            "days": [
+              "mon",
+              "tue"
+            ],
+            "time": "09:00",
+            "timeZone": "Europe/London"
+          },
+          {
+            "days": [
+              "sat"
+            ],
+            "time": "10:30"
+          }
+        ],
+        "grants": [
+          {
+            "to": "lent",
+            "features": [
+              "artifacts",
+              "remote-control"
+            ],
+            "sessions": "all"
+          },
+          {
+            "to": "ghost",
+            "features": [
+              "connectors"
+            ]
+          },
+          {
+            "to": "twin",
+            "features": [
+              "remote-control"
+            ],
+            "sessions": [
+              "cse_a",
+              "cse_b"
+            ]
+          }
+        ],
+        "toolLogins": {
+          "web-search": "lent",
+          "pages": "ghost"
+        }
+      },
+      "home/.agent-shim/identities/lent/identity.json": {
+        "name": "lent",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/lent/.claude.json": {
+        "oauthAccount": {
+          "accountUuid": "u1",
+          "organizationUuid": "o1",
+          "emailAddress": "shared@example.com",
+          "organizationName": "Org",
+          "organizationType": "team",
+          "organizationRole": "admin",
+          "billingType": "stripe",
+          "seatTier": "max"
+        }
+      },
+      "home/.agent-shim/identities/twin/identity.json": {
+        "name": "twin",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/twin/.claude.json": {
+        "oauthAccount": {
+          "accountUuid": "u1",
+          "organizationUuid": "o1",
+          "emailAddress": "shared@example.com",
+          "organizationName": "Org",
+          "organizationType": "team"
+        }
+      },
+      "home/.agent-shim/identities/solo/identity.json": {
+        "name": "solo",
+        "allowAmbientCredential": false,
+        "label": "Solo"
+      },
+      "home/.agent-shim/identities/solo/.claude.json": {
+        "oauthAccount": {
+          "accountUuid": "u2",
+          "organizationUuid": "o9",
+          "emailAddress": "solo@example.com"
+        }
+      },
+      "home/.agent-shim/identities/orgless/identity.json": {
+        "name": "orgless",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/orgless/.claude.json": {
+        "oauthAccount": {
+          "accountUuid": "u3",
+          "organizationName": "Only org"
+        }
+      },
+      "home/.agent-shim/identities/broken/identity.json": "{not json",
+      "home/.agent-shim/identities/invalid/identity.json": {
+        "name": 5
+      },
+      "home/.agent-shim/identities/codexed/identity.json": {
+        "name": "codexed",
+        "allowAmbientCredential": false,
+        "agent": "codex"
+      },
+      "home/.agent-shim/identities/odd-id/identity.json": {
+        "name": "nice",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/dup1/identity.json": {
+        "name": "same",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/dup2/identity.json": {
+        "name": "same",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/badprofile/identity.json": {
+        "name": "badprofile",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/badprofile/.claude.json": "{nope",
+      "home/.agent-shim/identities/badshape/identity.json": {
+        "name": "badshape",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/badshape/.claude.json": {
+        "oauthAccount": {
+          "emailAddress": 5
+        }
+      },
+      "home/.agent-shim/identities/notobject/identity.json": {
+        "name": "notobject",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/notobject/.claude.json": "[1]",
+      "home/.agent-shim/identities/dirjson/identity.json": {
+        "name": "dirjson",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/dirjson/.claude.json/inside": "x",
+      "home/.agent-shim/identities/gone/readme": "x",
+      "home/.agent-shim/identities/.gone.previous.1.00000000-0000-4000-8000-000000000000/identity.json": {
+        "name": "gone",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/active-identity": "work\n"
+    },
+    "steps": [
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "identity",
+        "list",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "work"
+      ],
+      [
+        "identity",
+        "show",
+        "lent"
+      ],
+      [
+        "identity",
+        "show",
+        "twin"
+      ],
+      [
+        "identity",
+        "show",
+        "solo"
+      ],
+      [
+        "identity",
+        "show",
+        "orgless"
+      ],
+      [
+        "identity",
+        "show",
+        "broken"
+      ],
+      [
+        "identity",
+        "show",
+        "invalid"
+      ],
+      [
+        "identity",
+        "show",
+        "codexed"
+      ],
+      [
+        "identity",
+        "show",
+        "nice"
+      ],
+      [
+        "identity",
+        "show",
+        "odd-id"
+      ],
+      [
+        "identity",
+        "show",
+        "same"
+      ],
+      [
+        "identity",
+        "show",
+        "dup1"
+      ],
+      [
+        "identity",
+        "show",
+        "badprofile"
+      ],
+      [
+        "identity",
+        "show",
+        "badshape"
+      ],
+      [
+        "identity",
+        "show",
+        "notobject"
+      ],
+      [
+        "identity",
+        "show",
+        "dirjson"
+      ],
+      [
+        "identity",
+        "show",
+        "gone"
+      ],
+      [
+        "identity",
+        "show",
+        "ghost"
+      ],
+      [
+        "identity",
+        "show",
+        "work",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "twin",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "broken",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "gone",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "badshape",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "nice",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "dirjson",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "identity set forms",
+    "steps": [
+      [
+        "identity",
+        "add",
+        "work"
+      ],
+      [
+        "identity",
+        "add",
+        "lender"
+      ],
+      [
+        "profile",
+        "add",
+        "p"
+      ],
+      [
+        "provider",
+        "add",
+        "z",
+        "--display-name",
+        "Z",
+        "--base-url",
+        "https://api.example.com",
+        "--credential",
+        "env:Z_TOKEN"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--label",
+        "Work",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--label",
+        " padded"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--label",
+        ""
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--label",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-label"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--default-profile",
+        "absent"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--default-profile",
+        "p"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-default-profile",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--provider",
+        "absent"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--provider",
+        "z"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-provider"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--allow-ambient-credential"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-allow-ambient-credential"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential-target",
+        "apiKey"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential",
+        "env:A",
+        "--credential",
+        "file:/tmp/t",
+        "--credential",
+        "command:op read x",
+        "--credential",
+        "op:op://v/i/f",
+        "--credential",
+        "literal:dummy",
+        "--credential",
+        "keychain:svc:me",
+        "--credential-target",
+        "apiKey",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential",
+        "{\"env\":\"B\"}"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential",
+        "{\"env\":"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential",
+        "{\"bogus\":1}"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential",
+        "env:"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential",
+        "bogus:x"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential",
+        "credential-without-kind"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential-target",
+        "bogus"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential-cache"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential-cache-ttl",
+        "2h",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential-cache-ttl",
+        "5x"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential-cache-store",
+        "file"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential-cache-store",
+        "bogus"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-credential-cache"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential-cache-ttl",
+        "90m",
+        "--credential-cache-store",
+        "file",
+        "--credential-target",
+        "oauthToken"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-credential"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-credential",
+        "--credential",
+        "env:Q"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--credential-target",
+        "oauthToken"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-credential-cache"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "mon-fri@06:00",
+        "--anchor",
+        "sat,sun@08:30/Europe/London",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "daily@00:00"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "bogus"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "mon@25:00"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "mon@8:00"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "mon@08:00/Mars/Olympus"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "mon@08:00/"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "@08:00"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "foo@08:00"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "mon-xyz@08:00"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "fri-mon@08:00"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--anchor",
+        "weekdays@09:00/UTC"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-anchor"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--tool-login",
+        "web-search=lender"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--tool-login",
+        "nonsense=lender"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--tool-login",
+        "web-search"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--tool-login",
+        "=x"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--tool-login",
+        "web-search=absent"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--tool-login",
+        "pages=lender",
+        "--tool-login",
+        "design=lender",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--clear-tool-login",
+        "web-search"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--clear-tool-login",
+        "nonsense"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--clear-tool-login",
+        "pages",
+        "--clear-tool-login",
+        "design"
+      ],
+      [
+        "identity",
+        "show",
+        "work",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--provider",
+        "z",
+        "--label",
+        "Both",
+        "--allow-ambient-credential",
+        "--anchor",
+        "mon@07:00",
+        "--default-profile",
+        "p",
+        "--credential",
+        "env:ALL",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "work"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--label"
+      ],
+      [
+        "identity",
+        "set",
+        "absent",
+        "--label",
+        "x",
+        "--json"
+      ],
+      [
+        "identity",
+        "add",
+        "codexy",
+        "--agent",
+        "codex"
+      ],
+      [
+        "identity",
+        "set",
+        "codexy",
+        "--label",
+        "Codex",
+        "--json"
+      ],
+      [
+        "identity",
+        "set",
+        "--label",
+        "x"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--bogus"
+      ]
+    ]
+  },
+  {
+    "name": "identity grant forms",
+    "steps": [
+      [
+        "identity",
+        "add",
+        "lender"
+      ],
+      [
+        "identity",
+        "add",
+        "borrower"
+      ],
+      [
+        "identity",
+        "add",
+        "codexy",
+        "--agent",
+        "codex"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "connectors",
+        "--feature",
+        "server-tools",
+        "--json"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "remote-control"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "remote-control",
+        "--session",
+        "cse_a",
+        "--session",
+        "cse_b"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "remote-control",
+        "--session",
+        "cse_c",
+        "--json"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "remote-control",
+        "--all-sessions"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "artifacts",
+        "--session",
+        "cse_a"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "artifacts",
+        "--all-sessions"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "remote-control",
+        "--session",
+        "cse_a",
+        "--all-sessions"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "bogus"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "remote-control",
+        "--session",
+        "bad/id"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "lender",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "absent",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "grant",
+        "absent",
+        "--to",
+        "borrower",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "codexy",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "grant",
+        "codexy",
+        "--to",
+        "borrower",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "show",
+        "lender",
+        "--json"
+      ],
+      [
+        "identity",
+        "show",
+        "lender"
+      ],
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "remote-control",
+        "--session",
+        "cse_a"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "artifacts",
+        "--session",
+        "cse_a"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--session",
+        "bad/id"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "remote-control",
+        "--session",
+        "cse_a"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "bogus"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "artifacts",
+        "--json"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "connectors",
+        "--feature",
+        "server-tools"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--json"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "remote-control",
+        "--session",
+        "cse_a",
+        "--session",
+        "cse_b"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--session",
+        "cse_a",
+        "--json"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--session",
+        "cse_b"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "borrower",
+        "--session",
+        "cse_b"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "lender"
+      ],
+      [
+        "identity",
+        "revoke",
+        "lender",
+        "--to",
+        "absent"
+      ],
+      [
+        "identity",
+        "revoke",
+        "absent",
+        "--to",
+        "borrower"
+      ],
+      [
+        "identity",
+        "show",
+        "lender",
+        "--json"
+      ],
+      [
+        "identity",
+        "grant",
+        "lender",
+        "--to",
+        "borrower",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "set",
+        "borrower",
+        "--tool-login",
+        "web-search=lender"
+      ],
+      [
+        "identity",
+        "show",
+        "borrower",
+        "--json"
+      ],
+      [
+        "identity",
+        "remove",
+        "lender",
+        "--yes"
+      ],
+      [
+        "identity",
+        "show",
+        "borrower",
+        "--json"
+      ],
+      [
+        "identity",
+        "list"
+      ]
+    ]
+  },
+  {
+    "name": "identity remove forms",
+    "files": {
+      "home/.agent-shim/credentials/work.token": "sk-ant-oat01-abc\n",
+      "home/.agent-shim/credential-cache/identity_work.json": {
+        "owner": "identity work",
+        "token": "x"
+      },
+      "home/.agent-shim/usage/snapshots/work.json": {
+        "schemaVersion": 1,
+        "identity": "work",
+        "updatedAt": "2026-01-02T03:04:05.000Z",
+        "providers": {}
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "add",
+        "work"
+      ],
+      [
+        "identity",
+        "add",
+        "other"
+      ],
+      [
+        "identity",
+        "add",
+        "keep"
+      ],
+      [
+        "identity",
+        "grant",
+        "work",
+        "--to",
+        "other",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "grant",
+        "keep",
+        "--to",
+        "work",
+        "--feature",
+        "artifacts"
+      ],
+      [
+        "identity",
+        "use",
+        "work"
+      ],
+      [
+        "identity",
+        "remove",
+        "work"
+      ],
+      [
+        "identity",
+        "remove",
+        "work",
+        "--json"
+      ],
+      [
+        "identity",
+        "remove",
+        "other",
+        "--yes"
+      ],
+      [
+        "identity",
+        "show",
+        "keep",
+        "--json"
+      ],
+      [
+        "identity",
+        "remove",
+        "work",
+        "--yes",
+        "--json"
+      ],
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "identity",
+        "show",
+        "work"
+      ],
+      [
+        "identity",
+        "remove",
+        "work",
+        "--yes"
+      ],
+      [
+        "identity",
+        "remove",
+        "keep",
+        "--yes",
+        "--json"
+      ],
+      [
+        "identity",
+        "list",
+        "--json"
+      ],
+      [
+        "identity",
+        "remove"
+      ]
+    ]
+  },
+  {
+    "name": "identity remove with unfinished rename",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/other/identity.json": {
+        "name": "other",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identity-renames/b3241279513164aa.json": {
+        "version": 1,
+        "from": "work",
+        "to": "job",
+        "startedAt": "2026-01-02T03:04:05.000Z",
+        "pid": 4242,
+        "steps": [
+          {
+            "description": "step one",
+            "started": true,
+            "done": true
+          },
+          {
+            "description": "step two",
+            "started": true,
+            "done": false
+          },
+          {
+            "description": "step three",
+            "started": false,
+            "done": false
+          }
+        ]
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "remove",
+        "work"
+      ],
+      [
+        "identity",
+        "remove",
+        "work",
+        "--yes"
+      ],
+      [
+        "identity",
+        "remove",
+        "job",
+        "--yes"
+      ],
+      [
+        "identity",
+        "remove",
+        "other",
+        "--yes"
+      ],
+      [
+        "identity",
+        "add",
+        "job"
+      ],
+      [
+        "identity",
+        "add",
+        "work"
+      ],
+      [
+        "identity",
+        "list"
+      ]
+    ]
+  },
+  {
+    "name": "identity use forms",
+    "steps": [
+      [
+        "identity",
+        "add",
+        "work"
+      ],
+      [
+        "identity",
+        "add",
+        "other"
+      ],
+      [
+        "pool",
+        "add",
+        "team",
+        "--identity",
+        "work",
+        "--identity",
+        "other"
+      ],
+      [
+        "identity",
+        "use",
+        "work"
+      ],
+      [
+        "identity",
+        "use",
+        "work",
+        "--json"
+      ],
+      [
+        "@work"
+      ],
+      [
+        "@other"
+      ],
+      [
+        "identity",
+        "use",
+        "pool:team"
+      ],
+      [
+        "identity",
+        "use",
+        "pool:team",
+        "--json"
+      ],
+      [
+        "@pool:team"
+      ],
+      [
+        "identity",
+        "use",
+        "pool:absent"
+      ],
+      [
+        "@pool:absent"
+      ],
+      [
+        "identity",
+        "use",
+        "absent"
+      ],
+      [
+        "identity",
+        "use"
+      ],
+      [
+        "@work",
+        "extra"
+      ],
+      [
+        "work"
+      ],
+      [
+        "@"
+      ],
+      [
+        "@@x"
+      ],
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "identity",
+        "use",
+        ".hidden"
+      ],
+      [
+        "identity",
+        "use",
+        "../x"
+      ]
+    ]
+  },
+  {
+    "name": "identity rename references",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work",
+        "allowAmbientCredential": false,
+        "label": "Keep"
+      },
+      "home/.agent-shim/identities/other/identity.json": {
+        "name": "other",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/third/identity.json": {
+        "name": "third",
+        "allowAmbientCredential": false,
+        "agent": "codex"
+      },
+      "home/.agent-shim/active-identity": "work\n",
+      "home/.agent-shim/usage/picks.json": {
+        "schemaVersion": 1,
+        "picks": {
+          "/a": {
+            "identity": "work",
+            "at": "2026-01-02T03:04:05.000Z"
+          },
+          "/b": {
+            "identity": "other",
+            "at": "2026-01-02T03:04:05.000Z"
+          },
+          "/c": {
+            "identity": "work",
+            "at": "2026-01-02T03:04:05.000Z"
+          }
+        }
+      },
+      "home/.agent-shim/usage/anchors.json": {
+        "schemaVersion": 1,
+        "handled": {
+          "work": "2026-01-02T03:04:05.000Z",
+          "other": "2026-01-02T03:04:05.000Z"
+        }
+      },
+      "home/.agent-shim/usage/snapshots/work.json": {
+        "schemaVersion": 1,
+        "identity": "work",
+        "updatedAt": "2026-01-02T03:04:05.000Z",
+        "providers": {}
+      },
+      "home/.agent-shim/credentials/work.token": "sk-ant-oat01-abc\n"
+    },
+    "steps": [
+      [
+        "pool",
+        "add",
+        "team",
+        "--identity",
+        "work",
+        "--identity",
+        "other"
+      ],
+      [
+        "pool",
+        "add",
+        "solo",
+        "--identity",
+        "work"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "work",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "do it",
+        "--timeout",
+        "5m",
+        "--allowed-tool",
+        "Read"
+      ],
+      [
+        "rule",
+        "add",
+        ".",
+        "--identity",
+        "work"
+      ],
+      [
+        "rule",
+        "add",
+        "./sub",
+        "--identity",
+        "other"
+      ],
+      [
+        "rule",
+        "add",
+        "./third",
+        "--identity",
+        "work"
+      ],
+      [
+        "profile",
+        "add",
+        "p"
+      ],
+      [
+        "route",
+        "set",
+        "opus",
+        "z/one",
+        "--identity",
+        "work"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "job",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "job",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "work2",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "job"
+      ],
+      [
+        "identity",
+        "list",
+        "--json"
+      ],
+      [
+        "pool",
+        "list",
+        "--json"
+      ],
+      [
+        "rule",
+        "list",
+        "--json"
+      ],
+      [
+        "check",
+        "--identity",
+        "job"
+      ],
+      [
+        "identity",
+        "show",
+        "job"
+      ],
+      [
+        "identity",
+        "rename",
+        "job",
+        "work",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "other"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "../x"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "-x"
+      ],
+      [
+        "identity",
+        "rename",
+        "work"
+      ],
+      [
+        "identity",
+        "rename",
+        "third",
+        "fourth",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "other",
+        "work",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "other",
+        "zz",
+        "--id"
+      ],
+      [
+        "identity",
+        "rename",
+        "other",
+        "other2",
+        "--id",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "nonexistent",
+        "zz",
+        "--id"
+      ],
+      [
+        "identity",
+        "rename",
+        "job",
+        "work"
+      ],
+      [
+        "identity",
+        "rename",
+        "job",
+        "work",
+        "--dry-run",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "job",
+        "--move",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "identity rename shared names",
+    "files": {
+      "home/.agent-shim/identities/a1/identity.json": {
+        "name": "same",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/a2/identity.json": {
+        "name": "same",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/solo/identity.json": {
+        "name": "solo",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/nameless/identity.json": {
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/active-identity": "same\n",
+      "home/.agent-shim/directory-rules.json": {
+        "rules": [
+          {
+            "path": "/x",
+            "identity": "same"
+          }
+        ]
+      },
+      "home/.agent-shim/identities/lost/readme": "x",
+      "home/.agent-shim/identities/.lost.previous.1.00000000-0000-4000-8000-000000000000/identity.json": {
+        "name": "lost",
+        "allowAmbientCredential": false
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "rename",
+        "same",
+        "other"
+      ],
+      [
+        "identity",
+        "rename",
+        "same",
+        "other",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "same",
+        "other",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "a1",
+        "other",
+        "--id",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "a1",
+        "other",
+        "--id"
+      ],
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "identity",
+        "list",
+        "--json"
+      ],
+      [
+        "rule",
+        "list",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "a2",
+        "other2",
+        "--id"
+      ],
+      [
+        "identity",
+        "rename",
+        "a2",
+        "other3"
+      ],
+      [
+        "identity",
+        "rename",
+        "other",
+        "other3",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "nameless",
+        "fixed",
+        "--id"
+      ],
+      [
+        "identity",
+        "rename",
+        "lost",
+        "found"
+      ],
+      [
+        "identity",
+        "rename",
+        "lost",
+        "found",
+        "--id"
+      ],
+      [
+        "identity",
+        "rename",
+        "lost",
+        "found",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "lost",
+        "found",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "zzz",
+        "found",
+        "--id"
+      ],
+      [
+        "identity",
+        "show",
+        "a1"
+      ],
+      [
+        "identity",
+        "show",
+        "other",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "solo",
+        "a1",
+        "--id"
+      ],
+      [
+        "identity",
+        "rename",
+        "solo",
+        "same"
+      ]
+    ]
+  },
+  {
+    "name": "identity rename unfinished",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/job/identity.json": {
+        "name": "zzz",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identity-renames/12383daf5a4c05e0.json": {
+        "version": 1,
+        "from": "work",
+        "to": "client",
+        "startedAt": "2026-01-02T03:04:05.000Z",
+        "pid": 4242,
+        "steps": [
+          {
+            "description": "a",
+            "started": true,
+            "done": true
+          },
+          {
+            "description": "b",
+            "started": false,
+            "done": false
+          }
+        ]
+      },
+      "home/.agent-shim/identity-renames/ce3890a816f5237a.json": {
+        "version": 1,
+        "from": "x",
+        "to": "y",
+        "startedAt": "2026-01-02T03:04:05.000Z",
+        "pid": 4242,
+        "steps": [
+          {
+            "description": "a",
+            "started": false,
+            "done": false
+          }
+        ]
+      },
+      "home/.agent-shim/identity-renames/594d7170011c2622.json": {
+        "version": 1,
+        "from": "p",
+        "to": "q",
+        "startedAt": "2026-01-02T03:04:05.000Z",
+        "pid": 4242,
+        "steps": [
+          {
+            "description": "a",
+            "started": true,
+            "done": false
+          },
+          {
+            "description": "b",
+            "started": false,
+            "done": false
+          }
+        ]
+      },
+      "home/.agent-shim/identities/p/identity.json": {
+        "name": "p",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/q/identity.json": {
+        "name": "q",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identity-renames/64258b4650a65166.json": {
+        "version": 1,
+        "from": "u",
+        "to": "v",
+        "startedAt": "2026-01-02T03:04:05.000Z",
+        "pid": 4242,
+        "steps": []
+      },
+      "home/.agent-shim/identities/v/identity.json": {
+        "name": "v",
+        "allowAmbientCredential": false
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "rename",
+        "work",
+        "client"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "client",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "other"
+      ],
+      [
+        "identity",
+        "rename",
+        "other",
+        "client"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "client",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "client",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "client",
+        "--move",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "client",
+        "--move",
+        "--discard-journal",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "x",
+        "y",
+        "--move",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "rename",
+        "p",
+        "q",
+        "--move",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "rename",
+        "p",
+        "q",
+        "--move",
+        "--discard-journal",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "u",
+        "v",
+        "--move",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "other",
+        "--move",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "rename",
+        "q",
+        "p"
+      ],
+      [
+        "identity",
+        "rename",
+        "p",
+        "other"
+      ],
+      [
+        "identity",
+        "add",
+        "client"
+      ],
+      [
+        "identity",
+        "add",
+        "y"
+      ],
+      [
+        "identity",
+        "remove",
+        "y",
+        "--yes"
+      ],
+      [
+        "identity",
+        "remove",
+        "work",
+        "--yes"
+      ],
+      [
+        "identity",
+        "remove",
+        "p",
+        "--yes"
+      ],
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "identity",
+        "rename",
+        "job",
+        "other",
+        "--dry-run"
+      ]
+    ]
+  },
+  {
+    "name": "identity rename unreadable journal",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identity-renames/59b271ae1bbcb1d3.json": "{not json",
+      "home/.agent-shim/identity-renames/b6f9c4dc605e6ff3.json": {
+        "version": 2
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "rename",
+        "work",
+        "other"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "other",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "other",
+        "--move",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "add",
+        "other"
+      ],
+      [
+        "identity",
+        "remove",
+        "work",
+        "--yes"
+      ],
+      [
+        "identity",
+        "rename",
+        "a",
+        "b",
+        "--move",
+        "--discard-journal"
+      ],
+      [
+        "identity",
+        "list"
+      ]
+    ]
+  },
+  {
+    "name": "identity rename interrupted",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identity-name-renames/b3241279513164aa.json": {
+        "version": 1,
+        "id": "work",
+        "from": "work",
+        "to": "job",
+        "startedAt": "2026-01-02T03:04:05.000Z"
+      },
+      "home/.agent-shim/config.json": {
+        "pools": {
+          "team": {
+            "identities": [
+              "job",
+              "other"
+            ]
+          }
+        }
+      },
+      "home/.agent-shim/directory-rules.json": {
+        "rules": [
+          {
+            "path": "/x",
+            "identity": "job"
+          }
+        ]
+      },
+      "home/.agent-shim/active-identity": "job\n",
+      "home/.agent-shim/identities/other/identity.json": {
+        "name": "other",
+        "allowAmbientCredential": false
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "list"
+      ],
+      [
+        "identity",
+        "use",
+        "job"
+      ],
+      [
+        "@job"
+      ],
+      [
+        "identity",
+        "show",
+        "job"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "job"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "job",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "other2"
+      ],
+      [
+        "identity",
+        "rename",
+        "other",
+        "job"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "x",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "add",
+        "job"
+      ],
+      [
+        "identity",
+        "remove",
+        "work",
+        "--yes"
+      ],
+      [
+        "identity",
+        "set",
+        "job",
+        "--label",
+        "x"
+      ],
+      [
+        "identity",
+        "resync",
+        "job"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "job",
+        "--json"
+      ],
+      [
+        "identity",
+        "list",
+        "--json"
+      ],
+      [
+        "rule",
+        "list",
+        "--json"
+      ],
+      [
+        "pool",
+        "list",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "identity rename settled records",
+    "files": {
+      "home/.agent-shim/identities/fin/identity.json": {
+        "name": "fin",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identity-name-renames/796bf0313976bc7d.json": {
+        "version": 1,
+        "id": "fin",
+        "from": "old",
+        "to": "fin",
+        "startedAt": "2026-01-02T03:04:05.000Z"
+      },
+      "home/.agent-shim/identity-name-renames/ce7f44f26aa5899f.json": {
+        "version": 1,
+        "id": "gonedir",
+        "from": "gone",
+        "to": "nowhere",
+        "startedAt": "2026-01-02T03:04:05.000Z"
+      },
+      "home/.agent-shim/identity-name-renames/not-a-record.json": {
+        "x": 1
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "rename",
+        "fin",
+        "other"
+      ],
+      [
+        "identity",
+        "add",
+        "other2"
+      ],
+      [
+        "identity",
+        "list"
+      ]
+    ]
+  },
+  {
+    "name": "identity move refusals",
+    "files": {
+      "home/.agent-shim/credentials/new.token": "sk-ant-oat01-abc\n"
+    },
+    "steps": [
+      [
+        "identity",
+        "add",
+        "work"
+      ],
+      [
+        "identity",
+        "add",
+        "other"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "work",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "WORK",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "WORK",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "other",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "other",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "bad/name",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "new",
+        "--move",
+        "--dry-run",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "new",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "new",
+        "--move",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "-x",
+        "y",
+        "--move"
+      ],
+      [
+        "identity",
+        "list",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "--move",
+        "work"
+      ]
+    ]
+  },
+  {
+    "name": "identity move target taken",
+    "files": {
+      "home/.agent-shim/identities/taken/readme": "x",
+      "home/.agent-shim/credential-cache/identity_cached.json": {
+        "owner": "identity cached"
+      },
+      "home/.agent-shim/usage/snapshots/snap.json": {
+        "schemaVersion": 1,
+        "identity": "snap",
+        "updatedAt": "2026-01-02T03:04:05.000Z",
+        "providers": {}
+      },
+      "home/.agent-shim/credentials/tok.token": "sk-ant-oat01-abc\n"
+    },
+    "steps": [
+      [
+        "identity",
+        "add",
+        "work"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "taken",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "cached",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "snap",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "work",
+        "tok",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "list"
+      ]
+    ]
+  },
+  {
+    "name": "identity move unnamed directory",
+    "files": {
+      "home/.agent-shim/identities/odd-id/identity.json": {
+        "name": "nice",
+        "allowAmbientCredential": false
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "rename",
+        "nice",
+        "other",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "nice",
+        "other",
+        "--move",
+        "--dry-run"
+      ],
+      [
+        "identity",
+        "rename",
+        "odd-id",
+        "other",
+        "--move"
+      ],
+      [
+        "identity",
+        "rename",
+        "nice",
+        "other"
+      ]
+    ]
+  },
+  {
+    "name": "identity resync forms",
+    "files": {
+      "home/.claude/CLAUDE.md": "claude\n",
+      "home/.claude/settings.json": {
+        "theme": "dark"
+      },
+      "home/.claude/skills/one/SKILL.md": "skill\n",
+      "home/.claude/projects/-work-a/s.jsonl": "{}\n",
+      "home/.claude/unknown-thing/x": "x\n",
+      "home/.claude/other-unknown": "y\n"
+    },
+    "steps": [
+      [
+        "profile",
+        "add",
+        "quiet",
+        "--description",
+        "Quiet"
+      ],
+      [
+        "profile",
+        "set",
+        "quiet",
+        "--category",
+        "history=false"
+      ],
+      [
+        "identity",
+        "add",
+        "work"
+      ],
+      [
+        "identity",
+        "add",
+        "codexy",
+        "--agent",
+        "codex"
+      ],
+      [
+        "identity",
+        "resync",
+        "work"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--json"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--config-profile",
+        "quiet"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--config-profile",
+        "quiet",
+        "--json"
+      ],
+      [
+        "identity",
+        "resync",
+        "work"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--config-profile",
+        "absent"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--default-profile",
+        "quiet"
+      ],
+      [
+        "identity",
+        "resync",
+        "work"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--json"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--config-profile",
+        "quiet"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--no-default-profile"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--json"
+      ],
+      [
+        "rule",
+        "add",
+        ".",
+        "--config-profile",
+        "quiet"
+      ],
+      [
+        "identity",
+        "resync",
+        "work"
+      ],
+      [
+        "rule",
+        "remove",
+        "."
+      ],
+      [
+        "profile",
+        "use",
+        "quiet"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--json"
+      ],
+      [
+        "identity",
+        "resync",
+        "codexy"
+      ],
+      [
+        "identity",
+        "resync",
+        "codexy",
+        "--json"
+      ],
+      [
+        "identity",
+        "resync",
+        "absent"
+      ],
+      [
+        "identity",
+        "resync"
+      ],
+      [
+        "check",
+        "--identity",
+        "work"
+      ],
+      [
+        "identity",
+        "show",
+        "work",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "identity resync broken state",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work",
+        "allowAmbientCredential": false,
+        "defaultConfigProfile": "missing"
+      },
+      "home/.agent-shim/identities/broken/identity.json": "{x",
+      "home/.agent-shim/identities/nameless/identity.json": {
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/gone/readme": "x",
+      "home/.agent-shim/identities/.gone.previous.1.00000000-0000-4000-8000-000000000000/identity.json": {
+        "name": "gone",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/dup1/identity.json": {
+        "name": "same",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/dup2/identity.json": {
+        "name": "same",
+        "allowAmbientCredential": false
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "resync",
+        "work"
+      ],
+      [
+        "identity",
+        "resync",
+        "broken"
+      ],
+      [
+        "identity",
+        "resync",
+        "nameless"
+      ],
+      [
+        "identity",
+        "resync",
+        "gone"
+      ],
+      [
+        "identity",
+        "resync",
+        "same"
+      ],
+      [
+        "identity",
+        "resync",
+        "dup1"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "identity resync with global default profile",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/config.json": {
+        "defaultConfigProfile": "gone-profile"
+      },
+      "home/.claude/CLAUDE.md": "claude\n"
+    },
+    "steps": [
+      [
+        "identity",
+        "resync",
+        "work"
+      ],
+      [
+        "identity",
+        "resync",
+        "work",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "identity resolve conflicts",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/work/.DS_Store": "now\n",
+      "home/.agent-shim/identities/.work.previous.1.00000000-0000-4000-8000-000000000000/.DS_Store": "old\n",
+      "home/.agent-shim/identities/.work.previous.1.00000000-0000-4000-8000-000000000000/carried": "move me\n",
+      "home/.agent-shim/identities/codexy/identity.json": {
+        "name": "codexy",
+        "allowAmbientCredential": false,
+        "agent": "codex"
+      },
+      "home/.agent-shim/identities/codexy/state": "now\n",
+      "home/.agent-shim/identities/.codexy.previous.2.00000000-0000-4000-8000-000000000000/state": "old\n",
+      "home/.agent-shim/identities/.codexy.previous.2.00000000-0000-4000-8000-000000000000/logs": "old\n",
+      "home/.agent-shim/identities/dup1/identity.json": {
+        "name": "same",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/dup2/identity.json": {
+        "name": "same",
+        "allowAmbientCredential": false
+      },
+      "home/.agent-shim/identities/nameless/identity.json": {
+        "allowAmbientCredential": false
+      }
+    },
+    "steps": [
+      [
+        "identity",
+        "resolve-conflicts",
+        "work"
+      ],
+      [
+        "identity",
+        "resolve-conflicts",
+        "work"
+      ],
+      [
+        "identity",
+        "resolve-conflicts",
+        "codexy"
+      ],
+      [
+        "identity",
+        "resolve-conflicts",
+        "dup1"
+      ],
+      [
+        "identity",
+        "resolve-conflicts",
+        "nameless"
+      ],
+      [
+        "identity",
+        "resolve-conflicts"
+      ]
+    ]
+  },
+  {
+    "name": "identity add id taken",
+    "files": {
+      "home/.agent-shim/identities/a/readme": "x",
+      "home/.agent-shim/credentials/b.token": "sk-ant-oat01-abc\n",
+      "home/.agent-shim/credential-cache/identity_c.json": {
+        "owner": "identity c"
+      },
+      "home/.agent-shim/usage/snapshots/d.json": {
+        "schemaVersion": 1,
+        "identity": "d",
+        "updatedAt": "2026-01-02T03:04:05.000Z",
+        "providers": {}
+      },
+      "home/.agent-shim/identities/E/readme": "x",
+      "home/.agent-shim/credential-cache/identity_p_q.json": {
+        "owner": "identity p_q"
+      },
+      "home/.agent-shim/identities/.f.scratch.1.00000000-0000-4000-8000-000000000000/x": "x",
+      "home/.agent-shim/identities/.g.lock": "{}",
+      "home/.agent-shim/identities/.h.previous.2.00000000-0000-4000-8000-000000000000/x": "x"
+    },
+    "steps": [
+      [
+        "identity",
+        "add",
+        "a"
+      ],
+      [
+        "identity",
+        "add",
+        "b"
+      ],
+      [
+        "identity",
+        "add",
+        "c"
+      ],
+      [
+        "identity",
+        "add",
+        "d"
+      ],
+      [
+        "identity",
+        "add",
+        "e"
+      ],
+      [
+        "identity",
+        "add",
+        "p@q"
+      ],
+      [
+        "identity",
+        "add",
+        "f"
+      ],
+      [
+        "identity",
+        "add",
+        "g"
+      ],
+      [
+        "identity",
+        "add",
+        "h"
+      ],
+      [
+        "identity",
+        "list",
+        "--json"
+      ],
+      [
+        "identity",
+        "rename",
+        "a",
+        "a2"
+      ],
+      [
+        "identity",
+        "add",
+        "a"
+      ],
+      [
+        "identity",
+        "list"
+      ]
+    ]
   }
 ]

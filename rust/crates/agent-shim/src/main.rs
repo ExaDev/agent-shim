@@ -18,6 +18,16 @@ fn main() -> ExitCode {
         );
     }
     let env = environment();
+    // The shortcut is answered before any command is read, here as in the TypeScript, so it is never taken for an unknown command.
+    if let Some(name) = native::shortcut_name(&args) {
+        if native::requested(&env) {
+            return native::shortcut(name, &env, env!("AGENT_SHIM_VERSION"));
+        }
+        return hand_over(
+            &args,
+            "the `@<name>` shortcut is not implemented in this build",
+        );
+    }
     match parse(&args, env!("AGENT_SHIM_VERSION"), &|name| {
         env.get(name).cloned()
     }) {

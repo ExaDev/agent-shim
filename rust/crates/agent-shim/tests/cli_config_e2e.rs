@@ -783,19 +783,21 @@ fn identity_e2e_all_eleven_verbs_and_shortcut() {
     let shown = ws.run_json(&["identity", "show", "work", "--json"]);
     assert_eq!(shown["name"], "work");
 
-    // 4. set (including invalid label + --no-credential conflict + anchors + tool-login)
+    // 4. set (including invalid label + --no-credential beside a target + anchors + tool-login)
     let bad_lbl = ws.run_err(&["identity", "set", "work", "--label", " padded "]);
     assert_eq!(bad_lbl.exit_code(), EXIT_USAGE);
 
-    let cred_conflict = ws.run_err(&[
+    // The credential is cleared whatever else is said of it: a target for a credential that is gone is left unread.
+    let cred_cleared = ws.run_json(&[
         "identity",
         "set",
         "work",
         "--no-credential",
         "--credential-target",
         "apiKey",
+        "--json",
     ]);
-    assert_eq!(cred_conflict.exit_code(), EXIT_USAGE);
+    assert!(cred_cleared["value"].get("credential").is_none());
 
     let updated = ws.run_json(&[
         "identity",
@@ -968,7 +970,9 @@ fn identity_e2e_all_eleven_verbs_and_shortcut() {
 
     // 10. resolve-conflicts (clean + seeded conflict with ScriptedPrompts)
     let (no_conflicts_out, _) = ws.run(&["identity", "resolve-conflicts", "office"]);
-    assert!(no_conflicts_out.contains("No superseded farm conflicts"));
+    assert!(
+        no_conflicts_out.contains("No superseded farm data to resolve for identity \"office\".")
+    );
 
     let prev_dir = Path::new(&ws.paths().identities_dir)
         .join(".office.previous.9999.01234567-89ab-4def-8123-456789abcdef");
@@ -989,7 +993,7 @@ fn identity_e2e_all_eleven_verbs_and_shortcut() {
         Err((err, _)) => panic!("resolve-conflicts failed unexpectedly: {err}"),
     };
     assert!(handled);
-    assert!(resolved_io.stdout_string().contains("skills: kept old"));
+    assert!(resolved_io.stdout_string().contains("  skills: keep-old"));
     assert_eq!(
         fs::read_to_string(office_dir.join("skills/note.md")).unwrap(),
         "old copy"
