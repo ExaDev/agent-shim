@@ -183,7 +183,7 @@ pub fn remove_job(
     token: &str,
 ) -> Result<(), ConfigStoreError> {
     let mut jobs = read_jobs(fs, paths, is_time_zone)?;
-    if jobs.remove(name).is_none() {
+    if jobs.shift_remove(name).is_none() {
         return Err(ConfigStoreError::NotFound {
             kind: "job",
             name: name.to_owned(),

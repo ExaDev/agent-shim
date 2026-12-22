@@ -119,7 +119,7 @@ fn merge_keys(base: Option<&Value>, over: &Value) -> Value {
         base.and_then(Value::as_object).cloned().unwrap_or_default();
     for (key, value) in over_members {
         if value.is_null() {
-            merged.remove(key);
+            merged.shift_remove(key);
         } else {
             let merged_value = merge_keys(merged.get(key), value);
             merged.insert(key.clone(), merged_value);

@@ -737,7 +737,7 @@ pub fn with_identity_names(
                 if let Some(resolved) = name_of(&raw_id) {
                     obj.insert("identity".to_owned(), Value::String(resolved));
                 } else {
-                    obj.remove("identity");
+                    obj.shift_remove("identity");
                 }
             }
             status

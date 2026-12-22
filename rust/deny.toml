@@ -12,7 +12,7 @@ ignore = []
 [licenses]
 # Only permissive licences, so nothing in the graph restricts how the crates are redistributed. A licence that no crate in the graph uses fails the check, so this list is the set in use.
 unused-allowed-license = "deny"
-allow = ["MIT", "Unicode-3.0", "Apache-2.0", "ISC", "BSD-3-Clause", "CDLA-Permissive-2.0"]
+allow = ["MIT", "Unicode-3.0", "Apache-2.0", "ISC", "BSD-3-Clause", "CDLA-Permissive-2.0", "Zlib"]
 
 [bans]
 multiple-versions = "deny"
@@ -130,7 +130,7 @@ allow = [
     { crate = "atomic-waker", reason = "Lock-free waker synchronization used by h2 and hyper HTTP state machines." },
     { crate = "bytes", reason = "Shared zero-copy byte buffers used by tokio and HTTP/CONNECT framing." },
     { crate = "cc", reason = "Compiles ring's C and assembly cryptography primitives during build." },
-    { crate = "equivalent", reason = "Trait equivalence lookup key used by indexmap inside h2." },
+    { crate = "equivalent", reason = "Trait equivalence lookup key used by indexmap." },
     { crate = "find-msvc-tools", reason = "Used by cc to locate MSVC build tools on Windows." },
     { crate = "fnv", reason = "Fast FNV hashing used by h2 header maps and stream tables." },
     { crate = "futures-channel", reason = "Async channel primitives used by h2 and hyper connection drivers." },
@@ -138,7 +138,8 @@ allow = [
     { crate = "futures-sink", reason = "Async Sink trait implemented by h2 frame encoders." },
     { crate = "getrandom", reason = "OS entropy source used by ring on Unix and Windows." },
     { crate = "h2", reason = "HTTP/2 framing protocol dependency activated by hyper and hyper-util." },
-    { crate = "hashbrown", reason = "SwissTable hash map implementation backing indexmap in h2." },
+    { crate = "foldhash", reason = "Hashes the keys of the map in which serde_json keeps an object's keys in the order they were written." },
+    { crate = "hashbrown", reason = "SwissTable hash map implementation backing indexmap." },
     { crate = "http", reason = "Typed HTTP request, response, header, method, and status primitives." },
     { crate = "http-body", reason = "Async streaming HTTP body and trailer traits used by hyper." },
     { crate = "http-body-util", reason = "Combinators (Empty, Full, BoxBody, BodyExt) over http-body streams." },
@@ -146,7 +147,7 @@ allow = [
     { crate = "httpdate", reason = "RFC 9110 IMF-fixdate formatting and parsing used by hyper." },
     { crate = "hyper", reason = "HTTP/1.1 client/server and HTTP upgrade transport for agent-shim-net and frontdoor." },
     { crate = "hyper-util", reason = "Tokio I/O adapters and graceful server shutdown helpers for hyper." },
-    { crate = "indexmap", reason = "Insertion-ordered hash map used by h2 HPACK/header ordering." },
+    { crate = "indexmap", reason = "Insertion-ordered hash map: serde_json keeps an object's keys in the order they were written with it, as JavaScript does, and h2 orders headers with it." },
     { crate = "mio", reason = "Low-level non-blocking I/O event loop backing tokio." },
     { crate = "once_cell", reason = "Lazy initialization primitives used by rustls." },
     { crate = "pin-project-lite", reason = "Pin projection helpers used inside tokio futures and streams." },

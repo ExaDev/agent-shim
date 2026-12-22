@@ -103,7 +103,7 @@ pub fn update_directory_rule(
                 updated.insert(field.to_owned(), Value::String(value.to_owned()));
             }
             Some(Change::Clear) => {
-                updated.remove(field);
+                updated.shift_remove(field);
             }
         }
     }

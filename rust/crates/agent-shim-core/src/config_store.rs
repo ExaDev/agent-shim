@@ -1156,7 +1156,7 @@ pub fn strip_unknown_keys_and_parse(
                     let Some(holder) = object_at_mut(&mut candidate, parent_path) else {
                         continue;
                     };
-                    let Some(held_value) = holder.remove(key) else {
+                    let Some(held_value) = holder.shift_remove(key) else {
                         continue;
                     };
                     removed_any = true;

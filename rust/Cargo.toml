@@ -10,7 +10,7 @@ license = "MIT"
 repository = "https://github.com/ExaDev/agent-shim"
 
 [workspace.dependencies]
-serde_json = { version = "1", features = ["float_roundtrip"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 
 [workspace.lints.rust]
 # Forbid, not deny, so no source file can allow it again. The lint-config task of xtask (`scripts/rust.sh xtask lint-config`) fails any member that does not inherit this table.

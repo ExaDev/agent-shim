@@ -350,8 +350,8 @@ pub fn update_provider_candidate(
         existing.as_object().cloned().unwrap_or_default()
     };
     candidate.extend(shared);
-    candidate.remove("env");
-    candidate.remove("pickerModels");
+    candidate.shift_remove("env");
+    candidate.shift_remove("pickerModels");
     if !env.is_empty() {
         candidate.insert("env".to_owned(), Value::Object(env));
     }
@@ -360,13 +360,13 @@ pub fn update_provider_candidate(
     }
     if codex {
         let block = merged_settings(existing.get("codex"), input.get("codex"));
-        candidate.remove("codex");
+        candidate.shift_remove("codex");
         if !is_empty_codex(Some(&block)) {
             candidate.insert("codex".to_owned(), block);
         }
     } else if antigravity {
         let block = merged_settings(existing.get("antigravity"), input.get("antigravity"));
-        candidate.remove("antigravity");
+        candidate.shift_remove("antigravity");
         if !is_empty_antigravity(Some(&block)) {
             candidate.insert("antigravity".to_owned(), block);
         }
@@ -378,7 +378,7 @@ pub fn update_provider_candidate(
             match input.get(replaced) {
                 None | Some(Value::Null) => {}
                 Some(Value::Bool(false)) => {
-                    candidate.remove(field);
+                    candidate.shift_remove(field);
                 }
                 Some(value) => {
                     candidate.insert(field.to_owned(), value.clone());

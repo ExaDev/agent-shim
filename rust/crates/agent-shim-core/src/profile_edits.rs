@@ -8,7 +8,7 @@ const OVERRIDABLE_CATEGORIES: [&str; 4] = ["runtime", "history", "knowledge", "s
 /// Expands the `all` pseudo-category key, dropping `all` itself. `all: true` opens every overridable category except `runtime`, which holds live per-process state that must never be pooled; `all: false` closes every one, `runtime` included. A category named explicitly wins over the expansion.
 pub fn expand_all_category_key(pairs: &Map<String, Value>) -> Map<String, Value> {
     let mut rest = pairs.clone();
-    let Some(all) = rest.remove("all") else {
+    let Some(all) = rest.shift_remove("all") else {
         return rest;
     };
     let opens = all.as_bool().unwrap_or(false);
@@ -105,7 +105,7 @@ pub fn merged(profile: &Value, change: &Value) -> Value {
     let mut next = profile.as_object().cloned().unwrap_or_default();
     for (field, value) in change.as_object().into_iter().flatten() {
         if value.is_null() {
-            next.remove(field);
+            next.shift_remove(field);
         } else {
             next.insert(field.clone(), value.clone());
         }

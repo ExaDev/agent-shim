@@ -341,7 +341,7 @@ fn set(map: &mut Map<String, Value>, key: &str, value: Option<Value>) {
             map.insert(key.to_owned(), value);
         }
         None => {
-            map.remove(key);
+            map.shift_remove(key);
         }
     }
 }
