@@ -22,10 +22,19 @@ pub const EXIT_CREDENTIAL_UNAVAILABLE: u8 = 64;
 pub enum CliError {
     Failure(String),
     Usage(String),
-    MissingInput { option: String, what: String },
+    MissingInput {
+        option: String,
+        what: String,
+    },
     PromptCancelled,
     CredentialUnavailable(String),
     SilentExit(u8),
+    /// An option's value that its own parser refused, which commander reports in its own words, without the tool's name, as a usage error.
+    InvalidOptionArgument {
+        flags: String,
+        value: String,
+        message: String,
+    },
 }
 
 impl CliError {
@@ -34,7 +43,9 @@ impl CliError {
     pub const fn exit_code(&self) -> u8 {
         match self {
             Self::Failure(_) | Self::PromptCancelled => EXIT_FAILURE,
-            Self::Usage(_) | Self::MissingInput { .. } => EXIT_USAGE,
+            Self::Usage(_) | Self::MissingInput { .. } | Self::InvalidOptionArgument { .. } => {
+                EXIT_USAGE
+            }
             Self::CredentialUnavailable(_) => EXIT_CREDENTIAL_UNAVAILABLE,
             Self::SilentExit(code) => *code,
         }
@@ -53,6 +64,14 @@ impl fmt::Display for CliError {
             ),
             Self::PromptCancelled => f.write_str("Cancelled."),
             Self::SilentExit(code) => write!(f, "exited with code {code}"),
+            Self::InvalidOptionArgument {
+                flags,
+                value,
+                message,
+            } => write!(
+                f,
+                "error: option '{flags}' argument '{value}' is invalid. {message}"
+            ),
         }
     }
 }
@@ -105,6 +124,33 @@ pub fn report_fatal_error(err: &CliError, write_err: &mut dyn FnMut(&str)) -> u8
     if let CliError::SilentExit(code) = err {
         return *code;
     }
-    write_err(&format!("agent-shim: {err}"));
+    if matches!(err, CliError::InvalidOptionArgument { .. }) {
+        write_err(&err.to_string());
+    } else {
+        write_err(&format!("agent-shim: {err}"));
+    }
     err.exit_code()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_option_value_is_reported_as_commander_reports_it() {
+        let error = CliError::InvalidOptionArgument {
+            flags: "--since <duration>".to_owned(),
+            value: "bad".to_owned(),
+            message: "\"bad\" is not a valid duration.".to_owned(),
+        };
+        let mut written = Vec::new();
+        let status = report_fatal_error(&error, &mut |line| written.push(line.to_owned()));
+        assert_eq!(status, EXIT_USAGE);
+        assert_eq!(
+            written,
+            [
+                "error: option '--since <duration>' argument 'bad' is invalid. \"bad\" is not a valid duration."
+            ]
+        );
+    }
 }
