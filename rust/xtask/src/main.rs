@@ -6,17 +6,20 @@
 //! - `corpus scrub-suggest` prints the exceptions the current findings of an allowable class would need.
 //! - `corpus scrub-classes` prints the list of classes the corpus README holds between its markers.
 //! - `schema` writes the published `schema/*.schema.json` files from the types that read the configuration; `schema --check` fails when the files held in the repository are not what the types write, and `schema --out <directory>` writes them elsewhere.
+//! - `parity <binary> <typescript executable> [<part of a scenario name>]` fails when a command the binary runs itself answers or leaves behind anything the TypeScript does not.
 //! - `npm` builds the wasm files of the package from the binding crate, into `wasm/` at the repository root.
 
 mod error;
 mod lint_config;
 mod npm;
 mod numbers;
+mod parity;
 mod schemas;
 mod schemas_module;
 mod scrub;
 mod sha256;
 
+use std::path::Path;
 use std::process::ExitCode;
 
 /// Exit status for a task that could not run, apart from one that ran and found problems.
@@ -31,6 +34,12 @@ fn main() -> ExitCode {
         ["corpus", "scrub-suggest"] => return print_lines(scrub::suggest()),
         ["corpus", "scrub-classes"] => return print_lines(Ok(scrub::class_lines())),
         ["npm"] => npm::run(),
+        ["parity", binary, typescript] => {
+            parity::run(Path::new(binary), Path::new(typescript), None)
+        }
+        ["parity", binary, typescript, only] => {
+            parity::run(Path::new(binary), Path::new(typescript), Some(only))
+        }
         ["schema"] => schemas::run(&schemas::Mode::Write),
         ["schema", "--check"] => schemas::run(&schemas::Mode::Check),
         ["schema", "--out", directory] => schemas::run(&schemas::Mode::WriteTo(directory.into())),
@@ -49,7 +58,7 @@ fn main() -> ExitCode {
         }),
         _ => {
             eprintln!(
-                "usage: xtask lint-config | corpus scrub-check | corpus scrub-suggest | corpus scrub-classes | npm | schema [--check | --out <directory> | --stamp [<tag>] [--out <directory>]]"
+                "usage: xtask lint-config | corpus scrub-check | corpus scrub-suggest | corpus scrub-classes | npm | parity <binary> <typescript executable> [<part of a scenario name>] | schema [--check | --out <directory> | --stamp [<tag>] [--out <directory>]]"
             );
             return ExitCode::from(USAGE_OR_FAULT);
         }
