@@ -1,0 +1,188 @@
+//! The read-only and settings commands of the daemons (`statusline keys`, `headroom`, `codex`, `frontdoor`, `mcp permissions`) against isolated roots: no real home, state root, process or network.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use agent_shim::cli::dispatch_config_command;
+use agent_shim::cli::error::{CliError, EXIT_USAGE};
+use agent_shim::cli::format::{CliContext, CliIo};
+use agent_shim::parse::{Outcome, parse};
+use agent_shim_core::paths::LayoutPaths;
+use agent_shim_host::tty_prompts::ScriptedPrompts;
+use serde_json::{Value, json};
+
+static SEQ: AtomicU64 = AtomicU64::new(1);
+
+/// A process id no running process holds, so every record naming it reads as dead.
+const DEAD_PID: u64 = 2_000_000_000;
+
+struct Root {
+    root: PathBuf,
+}
+
+impl Root {
+    fn new() -> Self {
+        let id = SEQ.fetch_add(1, Ordering::Relaxed);
+        let root =
+            std::env::temp_dir().join(format!("agent-shim-daemon-e2e-{}-{id}", std::process::id()));
+        fs::create_dir_all(root.join("state")).expect("mkdir state");
+        fs::create_dir_all(root.join("home")).expect("mkdir home");
+        Self { root }
+    }
+
+    fn paths(&self) -> LayoutPaths {
+        LayoutPaths::build(&self.root.join("state").to_string_lossy())
+    }
+
+    fn write(&self, relative: &str, contents: &Value) {
+        let path = self.root.join("state").join(relative);
+        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        fs::write(path, contents.to_string()).expect("write");
+    }
+
+    fn run(&self, args: &[&str]) -> Result<String, CliError> {
+        let owned: Vec<String> = args.iter().map(|arg| (*arg).to_owned()).collect();
+        let Outcome::Command(parsed) = parse(&owned, "0.0.0", &|_| None) else {
+            panic!("{args:?} is not a command");
+        };
+        let mut prompts = ScriptedPrompts::default();
+        let mut env = BTreeMap::new();
+        env.insert(
+            "HOME".to_owned(),
+            self.root.join("home").to_string_lossy().into_owned(),
+        );
+        let mut ctx = CliContext {
+            paths: self.paths(),
+            env,
+            cwd: self.root.clone(),
+            home: self.root.join("home"),
+            version: "0.0.0".to_owned(),
+            is_interactive: false,
+            prompts: &mut prompts,
+            io: CliIo::buffered(),
+        };
+        let handled = dispatch_config_command(&parsed, &mut ctx)?;
+        assert!(handled, "{args:?} should be answered here");
+        Ok(ctx.io.stdout_string())
+    }
+}
+
+impl Drop for Root {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+#[test]
+fn statusline_keys_lists_every_setting_with_its_default_only_when_it_has_one() {
+    let root = Root::new();
+    let text = root.run(&["statusline", "keys"]).expect("keys");
+    assert!(
+        text.contains("\n    "),
+        "each setting's description follows it"
+    );
+    let listed: Value =
+        serde_json::from_str(&root.run(&["statusline", "keys", "--json"]).expect("json"))
+            .expect("json parses");
+    let keys = listed.as_array().expect("a list");
+    assert!(!keys.is_empty());
+    for key in keys {
+        let optional = key["optional"].as_bool().expect("optional");
+        assert_eq!(
+            key.get("defaultValue").is_none(),
+            optional,
+            "{}: only an optional setting has no default",
+            key["path"]
+        );
+    }
+}
+
+#[test]
+fn mcp_permissions_round_trip_and_refuse_an_unknown_name() {
+    let root = Root::new();
+    assert_eq!(
+        root.run(&["mcp", "permissions", "show"]).expect("show"),
+        "writes: not allowed\nremote-control: not allowed\nhistory: not allowed\nremote-control-directives: not allowed\n"
+    );
+    assert_eq!(
+        root.run(&["mcp", "permissions", "allow", "history"])
+            .expect("allow"),
+        "history: allowed\n"
+    );
+    let shown: Value = serde_json::from_str(
+        &root
+            .run(&["mcp", "permissions", "show", "--json"])
+            .expect("json"),
+    )
+    .expect("json parses");
+    assert_eq!(
+        shown,
+        json!({ "writes": false, "remoteControl": false, "history": true, "directives": false })
+    );
+    assert_eq!(
+        root.run(&["mcp", "permissions", "deny", "history"])
+            .expect("deny"),
+        "history: not allowed\n"
+    );
+    let refused = root
+        .run(&["mcp", "permissions", "allow", "bogus"])
+        .expect_err("unknown name");
+    assert_eq!(refused.exit_code(), EXIT_USAGE);
+    assert_eq!(
+        refused.to_string(),
+        "unknown permission \"bogus\": expected writes, remote-control, remote-control-directives or history"
+    );
+}
+
+#[test]
+fn front_door_status_lists_sessions_by_pid_and_names_the_socket_the_state_records() {
+    let root = Root::new();
+    root.write(
+        "frontdoor/state.json",
+        &json!({ "supervisorPid": DEAD_PID, "lastPort": 47000 }),
+    );
+    for (pid, started) in [(DEAD_PID + 2, 1), (DEAD_PID + 1, 9)] {
+        root.write(
+            &format!("frontdoor/sessions/{pid}.json"),
+            &json!({ "pid": pid, "startedAt": started, "token": "t" }),
+        );
+    }
+    root.write("headroom/state.json", &json!({ "supervisorPid": DEAD_PID }));
+    let text = root.run(&["frontdoor", "status"]).expect("status");
+    assert!(
+        text.contains(&format!(
+            "sessions: 2 registered ({} (dead), {} (dead))\n",
+            DEAD_PID + 1,
+            DEAD_PID + 2
+        )),
+        "{text}"
+    );
+    assert!(
+        text.contains("headroom hop: the daemon is not serving"),
+        "a record that names no socket names no hop: {text}"
+    );
+    assert!(text.contains("front door: not listening (next start on 127.0.0.1:47000)"));
+    let json_text = root
+        .run(&["frontdoor", "status", "--json"])
+        .expect("status json");
+    let status: Value = serde_json::from_str(&json_text).expect("json parses");
+    assert_eq!(status["listeners"], json!([]));
+    assert!(status.get("headroomSocket").is_none());
+}
+
+#[test]
+fn headroom_and_codex_status_report_a_root_with_nothing_running() {
+    let root = Root::new();
+    let headroom = root.run(&["headroom", "status"]).expect("headroom");
+    assert!(headroom.starts_with("supervisor: not running (no state recorded)\n"));
+    let codex = root.run(&["codex", "status"]).expect("codex");
+    assert!(codex.starts_with("front door: not running\nlistener: not running\n"));
+    assert!(codex.contains("codex providers: none defined\n"));
+    assert!(codex.contains("chatgpt sign-in: not signed in (run `agent-shim codex login`)\n"));
+    let refused = root
+        .run(&["headroom", "enable"])
+        .expect_err("no door is serving");
+    assert_eq!(refused.exit_code(), EXIT_USAGE);
+}

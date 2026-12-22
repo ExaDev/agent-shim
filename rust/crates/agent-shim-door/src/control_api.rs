@@ -87,7 +87,7 @@ use crate::events::{
     RcStreamEvent, follow_rc_session_events,
 };
 use crate::headroom_routing::{
-    HeadroomSocketTarget, HeadroomSocketTrustPorts, headroom_socket_path, verify_headroom_socket,
+    HeadroomSocketTarget, HeadroomSocketTrustPorts, verify_headroom_socket,
 };
 use crate::keepers::read_headroom_state;
 use crate::listeners::{PrePipelineHandler, PrePipelineSurface};
@@ -232,17 +232,12 @@ pub fn headroom_socket_target(
     trust: &dyn HeadroomSocketTrustPorts,
     paths: &LayoutPaths,
 ) -> Option<HeadroomSocketTarget> {
-    let record = read_headroom_state(fs, Path::new(&paths.headroom_state_file))
-        .or_else(|| read_headroom_state(fs, Path::new(&paths.headroom_legacy_state_file)))?;
-    let socket_path = record
-        .socket_path
-        .map(PathBuf::from)
-        .filter(|_| record.supervisor_pid.is_some_and(|p| p > 0))
-        .or_else(|| {
-            record
-                .supervisor_pid
-                .map(|p| headroom_socket_path(paths, p))
-        })?;
+    // The shared name's record first, then the earlier release's: each is asked for the socket it records, so a record that names none leaves the other to answer.
+    let recorded =
+        |file: &str| read_headroom_state(fs, Path::new(file)).and_then(|record| record.socket_path);
+    let socket_path = recorded(&paths.headroom_state_file)
+        .or_else(|| recorded(&paths.headroom_legacy_state_file))
+        .map(PathBuf::from)?;
     Some(verify_headroom_socket(&socket_path, trust))
 }
 
@@ -262,8 +257,7 @@ pub fn collect_front_door_status(
     let mut draining =
         list_draining_front_doors(fs, Path::new(&paths.frontdoor_draining_dir), is_running);
     draining.sort_unstable();
-    let mut sessions = list_front_door_sessions(fs, Path::new(&paths.frontdoor_sessions_dir));
-    sessions.sort_by(|l, r| l.started_at.cmp(&r.started_at).then(l.pid.cmp(&r.pid)));
+    let sessions = list_front_door_sessions(fs, Path::new(&paths.frontdoor_sessions_dir));
     let sessions = sessions
         .into_iter()
         .map(|s| FrontDoorSessionStatus {
