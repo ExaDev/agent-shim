@@ -1465,10 +1465,11 @@ fn migrate_provider_catalogues(paths: &LayoutPaths, from: &str, to: &str) -> Vec
 
 #[cfg(target_os = "macos")]
 fn migrate_provider_keychain(paths: &LayoutPaths, from: &str, to: &str) -> bool {
-    use agent_shim_core::credentials::cache::{KEYCHAIN_CACHE_SERVICE, effective_store};
+    use agent_shim_core::credentials::cache::effective_store;
     use agent_shim_core::stores::identities::provider_cache_key;
     use agent_shim_host::keychain::{
-        RealSecurityRunner, delete_generic_password, read_generic_password, write_generic_password,
+        RealSecurityRunner, delete_cached_credential, read_cached_credential,
+        write_cached_credential,
     };
 
     let Ok(Some(prov)) = read_provider(&RealConfigFs, paths, to, &parse_url) else {
@@ -1482,16 +1483,13 @@ fn migrate_provider_keychain(paths: &LayoutPaths, from: &str, to: &str) -> bool 
     }
     let from_key = provider_cache_key(from);
     let to_key = provider_cache_key(to);
-    let Ok(Some(bytes)) =
-        read_generic_password(&RealSecurityRunner, KEYCHAIN_CACHE_SERVICE, Some(&from_key))
-    else {
+    let Some(entry) = read_cached_credential(&RealSecurityRunner, &from_key) else {
         return false;
     };
-    if write_generic_password(&RealSecurityRunner, KEYCHAIN_CACHE_SERVICE, &to_key, &bytes).is_err()
-    {
+    if write_cached_credential(&RealSecurityRunner, &to_key, &entry).is_err() {
         return false;
     }
-    let _ = delete_generic_password(&RealSecurityRunner, KEYCHAIN_CACHE_SERVICE, &from_key);
+    let _ = delete_cached_credential(&RealSecurityRunner, &from_key, None);
     true
 }
 
