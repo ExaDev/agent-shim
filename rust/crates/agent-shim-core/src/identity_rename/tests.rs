@@ -342,6 +342,9 @@ impl InterceptFs {
 }
 
 impl ConfigFs for InterceptFs {
+    fn absolute(&self, path: &str) -> String {
+        self.inner.absolute(path)
+    }
     fn read_utf8(&self, path: &Path) -> io::Result<Option<String>> {
         self.inner.read_utf8(path)
     }

@@ -11,7 +11,7 @@ use crate::config_schema::{TimeZoneCheck, is_pool_name};
 use crate::config_store::{ConfigFs, ConfigStoreError, ReadJsonOutcome, read_json_file};
 use crate::names::is_file_name;
 use crate::path_join::join_path;
-use crate::path_norm::{expand_tilde, normalise_rule_path};
+use crate::path_norm::expand_tilde;
 use crate::paths::LayoutPaths;
 use crate::resolve::extends::{ProfileLoader, ProfileSource};
 use crate::resolve::walk::{
@@ -459,7 +459,7 @@ pub fn load_cascade_sources(
             let Some(raw_path) = rule.get("path").and_then(Value::as_str) else {
                 continue;
             };
-            if normalise_rule_path(raw_path, params.home) == dir {
+            if params.fs.absolute(&expand_tilde(raw_path, params.home)) == dir {
                 rules.push(ConfigSource {
                     config: rule.clone(),
                     entry_order: rule_orders.get(index).cloned(),

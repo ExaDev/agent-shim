@@ -383,6 +383,8 @@ impl ConfigStoreError {
 
 /// Abstract OS-free filesystem interface for stores and transactional rename workflows.
 pub trait ConfigFs {
+    /// `path` as an absolute, normalised path: a relative one is resolved against the directory the process runs in, with nothing looked up on the file system.
+    fn absolute(&self, path: &str) -> String;
     /// Reads UTF-8 file contents, returning `Ok(None)` solely when the path does not exist.
     fn read_utf8(&self, path: &Path) -> std::io::Result<Option<String>>;
     fn write_utf8(&self, path: &Path, text: &str) -> std::io::Result<()>;
@@ -794,6 +796,13 @@ impl MemoryConfigFs {
 }
 
 impl ConfigFs for MemoryConfigFs {
+    fn absolute(&self, path: &str) -> String {
+        crate::path_join::resolve_absolute(&format!(
+            "{}{path}",
+            if path.starts_with('/') { "" } else { "/" }
+        ))
+    }
+
     fn read_utf8(&self, path: &Path) -> std::io::Result<Option<String>> {
         let state = self.state.borrow();
         let cleaned = Self::clean(path);
