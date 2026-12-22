@@ -1,0 +1,31 @@
+[
+  {
+    "name": "shim",
+    "steps": [
+      [
+        "shim",
+        "enable",
+        "--dir",
+        "bin"
+      ],
+      [
+        "shim",
+        "enable",
+        "--dir",
+        "bin"
+      ],
+      [
+        "shim",
+        "disable",
+        "--dir",
+        "bin"
+      ],
+      [
+        "shim",
+        "disable",
+        "--dir",
+        "bin"
+      ]
+    ]
+  }
+]

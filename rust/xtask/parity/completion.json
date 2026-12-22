@@ -1,0 +1,23 @@
+[
+  {
+    "name": "completion",
+    "steps": [
+      [
+        "completion",
+        "bash"
+      ],
+      [
+        "completion",
+        "zsh"
+      ],
+      [
+        "completion",
+        "fish"
+      ],
+      [
+        "completion",
+        "tcsh"
+      ]
+    ]
+  }
+]

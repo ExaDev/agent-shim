@@ -1,6 +1,6 @@
 //! `parity`: the commands the binary implements itself do what the TypeScript does.
 //!
-//! Each scenario of `parity/scenarios.json` is a list of command lines run in order in a home directory of its own, once with the native commands on and once with every command handed to the TypeScript executable. After each step the exit status, both output streams and everything the commands left on disk (names, kinds, permissions, link targets and contents) are compared. The two runs use the same directory path one after the other, so a path in an answer needs no allowance; only values that differ between any two runs, the time and random identifiers, are reduced to a placeholder first.
+//! Each scenario of the files under `parity/` is a list of command lines run in order in a home directory of its own, once with the native commands on and once with every command handed to the TypeScript executable. After each step the exit status, both output streams and everything the commands left on disk (names, kinds, permissions, link targets and contents) are compared. The two runs use the same directory path one after the other, so a path in an answer needs no allowance; only values that differ between any two runs, the time and random identifiers, are reduced to a placeholder first.
 //!
 //! The binary must be able to answer natively: a command it hands over even with the native commands on would compare the TypeScript with itself, so the native side is given an executable that reports the hand-over and fails, and such a step is reported as not implemented and not as equal.
 //!
@@ -96,13 +96,27 @@ pub fn run(binary: &Path, typescript: &Path, only: Option<&str>) -> Result<Vec<S
     Ok(problems)
 }
 
+/// The scenarios of every file under `parity/`, one file per command group.
 fn read_scenarios() -> Result<Vec<Scenario>, TaskError> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("parity/scenarios.json");
-    let text = std::fs::read_to_string(&path).map_err(|source| TaskError::Io {
-        path: path.clone(),
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("parity");
+    let fault = |path: &Path, source| TaskError::Io {
+        path: path.to_path_buf(),
         source,
-    })?;
-    parse_scenarios(&text)
+    };
+    let mut files = std::fs::read_dir(&directory)
+        .and_then(|entries| {
+            entries
+                .map(|entry| Ok(entry?.path()))
+                .collect::<Result<Vec<PathBuf>, _>>()
+        })
+        .map_err(|source| fault(&directory, source))?;
+    files.sort();
+    let mut scenarios = Vec::new();
+    for file in files {
+        let text = std::fs::read_to_string(&file).map_err(|source| fault(&file, source))?;
+        scenarios.extend(parse_scenarios(&text)?);
+    }
+    Ok(scenarios)
 }
 
 fn parse_scenarios(text: &str) -> Result<Vec<Scenario>, TaskError> {
