@@ -13,13 +13,46 @@ pub use agent_shim_core::stores::identities::{GRANT_FEATURES, TOOL_SURFACES};
 use agent_shim_host::anchor::{Anchor, parse_anchor, zone_offset_ms};
 use serde_json::{Map, Value, json};
 
-use super::error::CliError;
+use super::error::{CliError, EXIT_USAGE};
 
 /// Help/error text summarizing supported `--credential` specifications (`CREDENTIAL_SOURCE_SYNTAX`).
 pub const CREDENTIAL_SOURCE_SYNTAX: &str = "env:<VAR>, file:<path>, command:<program and arguments>, op:<op://reference>, keychain:<service>[:<account>], literal:<placeholder>, or a JSON source object";
 
 /// Validation rule text for identity display labels (`IDENTITY_LABEL_RULE`).
 pub const IDENTITY_LABEL_RULE: &str = "must be non-empty single-line text of at most 197 characters, with no control characters and no leading or trailing whitespace";
+
+/// The error commander reports when the parser of an option rejects its value: `flags` is the option as its help names it (`--anchor <spec>`), `value` what was given and `detail` why the parser refused it. Commander prints it itself, without the `agent-shim: ` prefix, and the process exits as for any usage error.
+#[must_use]
+pub fn invalid_argument(flags: &str, value: &str, detail: &str) -> CliError {
+    CliError::InvalidOptionArgument {
+        flags: flags.to_owned(),
+        value: value.to_owned(),
+        message: detail.to_owned(),
+    }
+}
+
+/// Runs `parse` over each value of a repeatable option in the order given, as commander runs the option's collector while it reads the command line, and reports the first value `parse` refuses in commander's form (see [`invalid_argument`]).
+///
+/// # Errors
+///
+/// Returns [`CliError::InvalidOptionArgument`] naming `flags` and the first value `parse` rejects.
+pub fn parse_each<T>(
+    flags: &str,
+    values: &[String],
+    parse: impl Fn(&str) -> Result<T, CliError>,
+) -> Result<Vec<T>, CliError> {
+    values
+        .iter()
+        .map(|value| {
+            parse(value).map_err(|error| match error {
+                CliError::Usage(detail) | CliError::Failure(detail) => {
+                    invalid_argument(flags, value, &detail)
+                }
+                other => other,
+            })
+        })
+        .collect()
+}
 
 /// Parses `"true"`, `"false"`, `"1"`, or `"0"` strictly (case-sensitive, no whitespace trimming).
 #[must_use]
@@ -68,12 +101,12 @@ pub fn parse_env_bool(name: &str, value: Option<&str>) -> Result<Option<bool>, C
 pub fn parse_pair(spec: &str) -> Result<(&str, &str), CliError> {
     let Some((key, value)) = spec.split_once('=') else {
         return Err(CliError::Usage(format!(
-            "Invalid pair \"{spec}\": no \"=\" found."
+            "Expected \"<key>=<value>\", got \"{spec}\" (no \"=\" found)"
         )));
     };
     if key.is_empty() {
         return Err(CliError::Usage(format!(
-            "Invalid pair \"{spec}\": expected a non-empty key before \"=\"."
+            "Expected a non-empty key before \"=\" in \"{spec}\""
         )));
     }
     Ok((key, value))
@@ -134,10 +167,16 @@ pub fn collect_string_pairs(values: &[String]) -> Result<BTreeMap<String, String
 ///
 /// Returns [`CliError::Usage`] if any anchor specification or IANA time zone is invalid.
 pub fn collect_anchors(values: &[String]) -> Result<Vec<Anchor>, CliError> {
-    values
-        .iter()
-        .map(|raw| parse_anchor(raw).map_err(|err| CliError::Usage(err.0)))
-        .collect()
+    values.iter().map(|raw| parse_one_anchor(raw)).collect()
+}
+
+/// Parses one `--anchor <days>@<HH:MM>[/<time zone>]` spec.
+///
+/// # Errors
+///
+/// Returns [`CliError::Usage`] if the specification or its IANA time zone is invalid.
+pub fn parse_one_anchor(raw: &str) -> Result<Anchor, CliError> {
+    parse_anchor(raw).map_err(|err| CliError::Usage(err.0))
 }
 
 /// Converts a parsed [`Anchor`] to the JSON object shape stored in `identity.json`.
@@ -163,18 +202,26 @@ pub fn anchor_to_json(anchor: &Anchor) -> Value {
 pub fn collect_tool_login_assignments(
     values: &[String],
 ) -> Result<Vec<(String, String)>, CliError> {
-    let mut out = Vec::with_capacity(values.len());
-    for raw in values {
-        let (key, lender) = parse_pair(raw)?;
-        if !TOOL_SURFACES.contains(&key) {
-            return Err(CliError::Usage(format!(
-                "\"{key}\" is not one of {}",
-                TOOL_SURFACES.join(", ")
-            )));
-        }
-        out.push((key.to_owned(), lender.to_owned()));
+    values
+        .iter()
+        .map(|raw| parse_tool_login_assignment(raw))
+        .collect()
+}
+
+/// Parses one `--tool-login <surface>=<lender>` assignment against [`TOOL_SURFACES`].
+///
+/// # Errors
+///
+/// Returns [`CliError::Usage`] if `=` is absent, the key is empty, or `<surface>` is unsupported.
+pub fn parse_tool_login_assignment(raw: &str) -> Result<(String, String), CliError> {
+    let (key, lender) = parse_pair(raw)?;
+    if !TOOL_SURFACES.contains(&key) {
+        return Err(CliError::Usage(format!(
+            "\"{key}\" is not one of {}",
+            TOOL_SURFACES.join(", ")
+        )));
     }
-    Ok(out)
+    Ok((key.to_owned(), lender.to_owned()))
 }
 
 /// Parses repeated `--clear-tool-login <surface>` options against [`TOOL_SURFACES`].
@@ -183,17 +230,25 @@ pub fn collect_tool_login_assignments(
 ///
 /// Returns [`CliError::Usage`] if any surface is outside [`TOOL_SURFACES`].
 pub fn collect_tool_login_surfaces(values: &[String]) -> Result<Vec<String>, CliError> {
-    let mut out = Vec::with_capacity(values.len());
-    for raw in values {
-        if !TOOL_SURFACES.contains(&raw.as_str()) {
-            return Err(CliError::Usage(format!(
-                "\"{raw}\" is not one of {}",
-                TOOL_SURFACES.join(", ")
-            )));
-        }
-        out.push(raw.clone());
+    values
+        .iter()
+        .map(|raw| parse_tool_login_surface(raw))
+        .collect()
+}
+
+/// Parses one `--clear-tool-login <surface>` option against [`TOOL_SURFACES`].
+///
+/// # Errors
+///
+/// Returns [`CliError::Usage`] if the surface is outside [`TOOL_SURFACES`].
+pub fn parse_tool_login_surface(raw: &str) -> Result<String, CliError> {
+    if !TOOL_SURFACES.contains(&raw) {
+        return Err(CliError::Usage(format!(
+            "\"{raw}\" is not one of {}",
+            TOOL_SURFACES.join(", ")
+        )));
     }
-    Ok(out)
+    Ok(raw.to_owned())
 }
 
 /// Parses repeated `--feature <name>` options against [`GRANT_FEATURES`].
@@ -202,17 +257,22 @@ pub fn collect_tool_login_surfaces(values: &[String]) -> Result<Vec<String>, Cli
 ///
 /// Returns [`CliError::Usage`] if any feature is outside [`GRANT_FEATURES`].
 pub fn collect_grant_features(values: &[String]) -> Result<Vec<String>, CliError> {
-    let mut out = Vec::with_capacity(values.len());
-    for raw in values {
-        if !GRANT_FEATURES.contains(&raw.as_str()) {
-            return Err(CliError::Usage(format!(
-                "\"{raw}\" is not one of {}",
-                GRANT_FEATURES.join(", ")
-            )));
-        }
-        out.push(raw.clone());
+    values.iter().map(|raw| parse_grant_feature(raw)).collect()
+}
+
+/// Parses one `--feature <name>` option against [`GRANT_FEATURES`].
+///
+/// # Errors
+///
+/// Returns [`CliError::Usage`] if the feature is outside [`GRANT_FEATURES`].
+pub fn parse_grant_feature(raw: &str) -> Result<String, CliError> {
+    if !GRANT_FEATURES.contains(&raw) {
+        return Err(CliError::Usage(format!(
+            "\"{raw}\" is not one of {}",
+            GRANT_FEATURES.join(", ")
+        )));
     }
-    Ok(out)
+    Ok(raw.to_owned())
 }
 
 /// Parses repeated `--session <id>` options matching `^[A-Za-z0-9_-]+$`.
@@ -221,20 +281,25 @@ pub fn collect_grant_features(values: &[String]) -> Result<Vec<String>, CliError
 ///
 /// Returns [`CliError::Usage`] if any session ID is empty or contains disallowed characters.
 pub fn collect_session_ids(values: &[String]) -> Result<Vec<String>, CliError> {
-    let mut out = Vec::with_capacity(values.len());
-    for raw in values {
-        let valid = !raw.is_empty()
-            && raw
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
-        if !valid {
-            return Err(CliError::Usage(format!(
-                "\"{raw}\" is not a session id (the cse_... ids `agent-shim frontdoor rc list` shows)"
-            )));
-        }
-        out.push(raw.clone());
+    values.iter().map(|raw| parse_session_id(raw)).collect()
+}
+
+/// Parses one `--session <id>` option matching `^[A-Za-z0-9_-]+$`.
+///
+/// # Errors
+///
+/// Returns [`CliError::Usage`] if the session ID is empty or contains disallowed characters.
+pub fn parse_session_id(raw: &str) -> Result<String, CliError> {
+    let valid = !raw.is_empty()
+        && raw
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+    if !valid {
+        return Err(CliError::Usage(format!(
+            "\"{raw}\" is not a session id (the cse_... ids `agent-shim frontdoor rc list` shows)"
+        )));
     }
-    Ok(out)
+    Ok(raw.to_owned())
 }
 
 /// Parses `--compact-at-utilisation` as a whole percentage in `1..=100`.
@@ -293,7 +358,15 @@ pub fn parse_duration_option(raw: &str) -> Result<f64, CliError> {
 pub fn parse_credential_source(spec: &str) -> Result<Value, CliError> {
     let candidate = if spec.starts_with('{') {
         serde_json::from_str::<Value>(spec).map_err(|err| {
-            CliError::Usage(format!("a JSON credential source is not valid JSON: {err}"))
+            // V8's wording for a document that ends early; any other fault keeps the parser's own.
+            let detail = if err.is_eof() {
+                "Unexpected end of JSON input".to_owned()
+            } else {
+                err.to_string()
+            };
+            CliError::Usage(format!(
+                "a JSON credential source is not valid JSON: {detail}"
+            ))
         })?
     } else {
         let Some((kind, value)) = spec.split_once(':') else {
@@ -341,6 +414,18 @@ pub fn collect_credential_sources(values: &[String]) -> Result<Vec<Value>, CliEr
         .collect()
 }
 
+/// Parses repeated `--credential` flags as commander does: a source that cannot be parsed is reported as an invalid argument of `flags` (see [`invalid_argument`]), and never repeats the value.
+///
+/// # Errors
+///
+/// Returns [`CliError::InvalidOptionArgument`] naming the first value that is not a credential source.
+pub fn collect_credential_sources_for(
+    flags: &str,
+    values: &[String],
+) -> Result<Vec<Value>, CliError> {
+    parse_each(flags, values, parse_credential_source)
+}
+
 /// Parsed credential cache flags shared by `identity set` and `provider set`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CredentialCacheOpts {
@@ -353,7 +438,7 @@ pub struct CredentialCacheOpts {
 ///
 /// # Errors
 ///
-/// Returns [`CliError::Usage`] when `--credential-cache-store` is unknown or the resulting TTL is invalid.
+/// Returns [`CliError::Usage`] when `--credential-cache-store` is unknown, and a silent usage exit ([`CliError::SilentExit`]) when the resulting TTL is invalid.
 pub fn cache_change(
     opts: &CredentialCacheOpts,
     existing: Option<&CredentialCacheConfig>,
@@ -373,11 +458,95 @@ pub fn cache_change(
         ttl: opts.ttl.clone(),
         store,
     };
-    merge_credential_cache(&req, existing).map_err(CliError::Usage)
+    // The TypeScript raises commander's own invalid-argument error here, from inside the command's action, where commander has printed nothing: the process says nothing and exits as for any usage error.
+    merge_credential_cache(&req, existing).map_err(|_| CliError::SilentExit(EXIT_USAGE))
 }
 
 /// Validates whether `tz` is a known IANA time zone name on this host.
 #[must_use]
 pub fn is_time_zone(tz: &str) -> bool {
     zone_offset_ms(0, tz).is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cli::error::{EXIT_USAGE, report_fatal_error};
+
+    fn words(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_refused_option_value_is_reported_as_commander_reports_it() {
+        let error = parse_each(
+            "--anchor <spec>",
+            &words(&["mon@08:00", "bogus", "nonsense"]),
+            parse_one_anchor,
+        )
+        .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "error: option '--anchor <spec>' argument 'bogus' is invalid. \"bogus\" is not an anchor: write <days>@<HH:MM>[/<time zone>], such as mon-fri@06:00 or sat,sun@08:30/Europe/London"
+        );
+        // Commander has worded the line itself: it carries no prefix, and the status is a usage error's.
+        let mut lines = Vec::new();
+        assert_eq!(
+            report_fatal_error(&error, &mut |line| lines.push(line.to_owned())),
+            EXIT_USAGE
+        );
+        assert_eq!(lines, [error.to_string()]);
+    }
+
+    #[test]
+    fn every_value_of_a_repeated_option_is_kept_in_the_order_given() {
+        let anchors = parse_each(
+            "--anchor <spec>",
+            &words(&["mon@08:00", "sat,sun@09:30/UTC"]),
+            parse_one_anchor,
+        )
+        .expect("both parse");
+        assert_eq!(anchors.len(), 2);
+        assert_eq!(anchors[1].time_zone.as_deref(), Some("UTC"));
+        assert!(
+            parse_each("--feature <feature>", &[], parse_grant_feature)
+                .expect("none")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_pair_refused_says_what_the_typescript_says() {
+        assert_eq!(
+            parse_pair("history").unwrap_err().to_string(),
+            "Expected \"<key>=<value>\", got \"history\" (no \"=\" found)"
+        );
+        assert_eq!(
+            parse_pair("=true").unwrap_err().to_string(),
+            "Expected a non-empty key before \"=\" in \"=true\""
+        );
+    }
+
+    #[test]
+    fn a_json_credential_that_ends_early_is_told_in_the_words_of_the_runtime() {
+        assert_eq!(
+            parse_credential_source("{\"env\":")
+                .unwrap_err()
+                .to_string(),
+            "a JSON credential source is not valid JSON: Unexpected end of JSON input"
+        );
+    }
+
+    #[test]
+    fn an_invalid_cache_lifetime_ends_the_process_silently_with_the_usage_status() {
+        let options = CredentialCacheOpts {
+            ttl: Some("5x".to_owned()),
+            store: None,
+            enabled: None,
+        };
+        assert_eq!(
+            cache_change(&options, None).unwrap_err(),
+            CliError::SilentExit(EXIT_USAGE)
+        );
+    }
 }

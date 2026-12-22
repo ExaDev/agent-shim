@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::fmt;
 
+use agent_shim_core::config_parse::parse_identity;
 use jiff::Timestamp;
 use jiff::civil::{Date, Time, Weekday as JiffWeekday};
 use jiff::tz::TimeZone;
@@ -201,32 +202,27 @@ fn parse_day_item(item: &str) -> Result<Vec<&'static str>, AnchorError> {
     }
 }
 
-/// Parse an anchor CLI spec (`<days>@<HH:MM>[/<time zone>]`).
-pub fn parse_anchor(spec: &str) -> Result<Anchor, AnchorError> {
-    let Some((days_part, rest)) = spec.split_once('@') else {
-        return Err(AnchorError(format!(
-            "\"{spec}\" is not an anchor: write <days>@<HH:MM>[/<time zone>], such as mon-fri@06:00 or sat,sun@08:30/Europe/London"
-        )));
-    };
-    if days_part.is_empty() || rest.is_empty() {
-        return Err(AnchorError(format!(
-            "\"{spec}\" is not an anchor: write <days>@<HH:MM>[/<time zone>], such as mon-fri@06:00 or sat,sun@08:30/Europe/London"
-        )));
-    }
-    let (time_part, zone_part) = match rest.split_once('/') {
-        Some((t, z)) => {
-            if z.is_empty() {
-                return Err(AnchorError(format!(
-                    "\"{spec}\" is not an anchor: empty time zone after '/'"
-                )));
-            }
-            load_zone(z)?;
-            (t, Some(z.to_owned()))
-        }
+/// The name a validated anchor is wrapped in an identity under, which the validator needs and no issue of an anchor mentions.
+const WRAPPING_NAME: &str = "fragment";
+
+/// Splits `<days>@<time>[/<zone>]`: days run to the first `@`, the time to the next `/`, and the zone is everything after that `/`; none of the three may be empty or hold a line break.
+fn split_anchor(spec: &str) -> Option<(&str, &str, Option<&str>)> {
+    let (days, rest) = spec.split_once('@')?;
+    let (time, zone) = match rest.split_once('/') {
+        Some((time, zone)) => (time, Some(zone)),
         None => (rest, None),
     };
-    parse_hh_mm(time_part)?;
+    let present = |part: &str| !part.is_empty() && !part.contains('\n');
+    (present(days) && present(time) && zone.is_none_or(present)).then_some((days, time, zone))
+}
 
+/// Parse an anchor CLI spec (`<days>@<HH:MM>[/<time zone>]`): the days first, then the whole anchor against the schema an `identity.json` holds it to, so the refusals are the ones the configuration files give.
+pub fn parse_anchor(spec: &str) -> Result<Anchor, AnchorError> {
+    let Some((days_part, time_part, zone_part)) = split_anchor(spec) else {
+        return Err(AnchorError(format!(
+            "\"{spec}\" is not an anchor: write <days>@<HH:MM>[/<time zone>], such as mon-fri@06:00 or sat,sun@08:30/Europe/London"
+        )));
+    };
     let raw_days: Vec<&str> = match days_part {
         "daily" => WEEKDAYS.to_vec(),
         "weekdays" => WEEKDAYS[..5].to_vec(),
@@ -239,21 +235,32 @@ pub fn parse_anchor(spec: &str) -> Result<Anchor, AnchorError> {
         }
     };
     let mut seen = HashSet::new();
-    let mut days = Vec::new();
-    for d in raw_days {
-        if seen.insert(d) {
-            days.push(d.to_owned());
-        }
+    let days: Vec<String> = raw_days
+        .into_iter()
+        .filter(|day| seen.insert(*day))
+        .map(str::to_owned)
+        .collect();
+    let mut candidate = serde_json::Map::new();
+    candidate.insert("days".to_owned(), serde_json::json!(days));
+    candidate.insert("time".to_owned(), serde_json::json!(time_part));
+    if let Some(zone) = zone_part {
+        candidate.insert("timeZone".to_owned(), serde_json::json!(zone));
     }
-    if days.is_empty() {
+    let wrapped = serde_json::json!({
+        "name": WRAPPING_NAME,
+        "anchors": [serde_json::Value::Object(candidate)],
+    });
+    if let Err(issues) = parse_identity(&wrapped, &|zone| zone_offset_ms(0, zone).is_ok()) {
+        let messages: Vec<&str> = issues.iter().map(|issue| issue.message.as_str()).collect();
         return Err(AnchorError(format!(
-            "\"{spec}\" is not an anchor: no days selected"
+            "\"{spec}\" is not an anchor: {}",
+            messages.join("; ")
         )));
     }
     Ok(Anchor {
         days,
         time: time_part.to_owned(),
-        time_zone: zone_part,
+        time_zone: zone_part.map(str::to_owned),
     })
 }
 
@@ -271,6 +278,37 @@ mod tests {
 
     fn ts_ms(iso: &str) -> i64 {
         iso.parse::<Timestamp>().expect("iso").as_millisecond()
+    }
+
+    #[test]
+    fn an_anchor_is_refused_in_the_words_the_configuration_files_use() {
+        // A day that is not one is told before the rest of the anchor is read.
+        assert_eq!(
+            parse_anchor("sometimes@25:00").unwrap_err().0,
+            "\"sometimes\" is not a weekday (mon, tue, wed, thu, fri, sat, sun) or a range such as mon-fri"
+        );
+        assert_eq!(
+            parse_anchor("mon-xyz@08:00").unwrap_err().0,
+            "\"mon-xyz\" is not a weekday (mon, tue, wed, thu, fri, sat, sun) or a range such as mon-fri"
+        );
+        // Without a time, or with a zone nothing follows, it is not an anchor at all.
+        for spec in ["bogus", "@08:00", "mon@", "mon@08:00/"] {
+            assert_eq!(
+                parse_anchor(spec).unwrap_err().0,
+                format!(
+                    "\"{spec}\" is not an anchor: write <days>@<HH:MM>[/<time zone>], such as mon-fri@06:00 or sat,sun@08:30/Europe/London"
+                )
+            );
+        }
+        // Anything else wrong with the whole is what the identity schema says of it.
+        for spec in ["mon@25:00", "mon@8:00", "mon@08:00/Mars/Olympus"] {
+            let refused = parse_anchor(spec).unwrap_err().0;
+            assert!(
+                refused.starts_with(&format!("\"{spec}\" is not an anchor: ")),
+                "{refused}"
+            );
+            assert!(!refused.ends_with(": "), "{refused}");
+        }
     }
 
     #[test]
