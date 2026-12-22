@@ -130,6 +130,32 @@ pub fn describe_ignored_keys(file: &str, ignored: &[IgnoredKeys]) -> String {
     )
 }
 
+/// The warnings already written on standard error by this process.
+static WARNED_IGNORED_KEYS: std::sync::Mutex<BTreeSet<String>> =
+    std::sync::Mutex::new(BTreeSet::new());
+
+/// Warns once per process and distinct message on standard error that reading `file` ignored keys this version does not know, so a daemon that reads a file on every request does not repeat itself. Nothing is written when no key was ignored.
+///
+/// # Panics
+///
+/// Panics if the record of earlier warnings is poisoned by a panic in another thread while it was held.
+pub fn note_ignored_keys(file: &str, ignored: &[IgnoredKeys]) {
+    if ignored.is_empty() {
+        return;
+    }
+    let message = format!(
+        "agent-shim: warning: {}",
+        describe_ignored_keys(file, ignored)
+    );
+    let first = WARNED_IGNORED_KEYS
+        .lock()
+        .expect("the record of warnings is never held across a panic")
+        .insert(message.clone());
+    if first {
+        eprintln!("{message}");
+    }
+}
+
 fn to_ordered(value: &Value) -> Ordered {
     Ordered::Plain(value.clone())
 }
@@ -1332,6 +1358,7 @@ pub fn read_json_file(
             issues,
         }
     })?;
+    note_ignored_keys(&path.to_string_lossy(), &ignored);
     Ok(Some(ReadJsonOutcome {
         value,
         ignored,
@@ -1354,6 +1381,22 @@ pub fn write_json_file_atomic(
 ) -> Result<(), ConfigStoreError> {
     let text = format_json_pretty(value);
     write_text_atomic(&ConfigStoreFsAdapter(fs), path, &text, pid, token)
+        .map_err(|err| io_error_with_code(path, fs, err))
+}
+
+/// Atomically writes `text` to `path` as it is, in the same way [`write_json_file_atomic`] writes a document.
+///
+/// # Errors
+///
+/// Returns `ConfigStoreError::Io` when directory creation, write, or rename fails.
+pub fn write_text_file_atomic(
+    fs: &dyn ConfigFs,
+    path: &Path,
+    text: &str,
+    pid: u32,
+    token: &str,
+) -> Result<(), ConfigStoreError> {
+    write_text_atomic(&ConfigStoreFsAdapter(fs), path, text, pid, token)
         .map_err(|err| io_error_with_code(path, fs, err))
 }
 
