@@ -425,7 +425,8 @@ pub struct DoorApiError {
     pub code: String,
     pub status: StatusCode,
     pub message: String,
-    pub data: Option<Value>,
+    /// Boxed because few errors carry any, and every fallible function of this module returns the type.
+    pub data: Option<Box<Value>>,
 }
 
 impl DoorApiError {
@@ -465,7 +466,7 @@ impl DoorApiError {
             code: "GONE".to_owned(),
             status: StatusCode::GONE,
             message: message.into(),
-            data: Some(json!({ "head": head })),
+            data: Some(Box::new(json!({ "head": head }))),
         }
     }
 
@@ -517,7 +518,7 @@ impl DoorApiError {
         );
         obj.insert("message".to_owned(), Value::String(self.message.clone()));
         if let Some(ref data) = self.data {
-            obj.insert("data".to_owned(), data.clone());
+            obj.insert("data".to_owned(), data.as_ref().clone());
         }
         Value::Object(obj)
     }
