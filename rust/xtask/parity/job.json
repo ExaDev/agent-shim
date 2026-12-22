@@ -1,5 +1,763 @@
 [
   {
+    "name": "job empty",
+    "steps": [
+      [
+        "job",
+        "list"
+      ],
+      [
+        "job",
+        "list",
+        "--json"
+      ],
+      [
+        "job",
+        "show",
+        "tidy"
+      ],
+      [
+        "job",
+        "show",
+        "tidy",
+        "--json"
+      ],
+      [
+        "job",
+        "remove",
+        "tidy"
+      ],
+      [
+        "job",
+        "remove",
+        "tidy",
+        "--yes"
+      ],
+      [
+        "job",
+        "run",
+        "tidy"
+      ],
+      [
+        "job",
+        "add",
+        "tidy"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "x"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--pool",
+        "subs",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--before-reset",
+        "fiveHour",
+        "--lead",
+        "1h",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--before-reset",
+        "fiveHour",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--lead",
+        "1h",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--before-reset",
+        "nope",
+        "--lead",
+        "1h",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--before-reset",
+        "sevenDay",
+        "--lead",
+        "soon",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--at",
+        "nonsense",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "x",
+        "--timeout",
+        "soon"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--identity",
+        "absent",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "tidy",
+        "--pool",
+        "absent",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "bad name",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "x",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "list"
+      ]
+    ]
+  },
+  {
+    "name": "job variants",
+    "steps": [
+      [
+        "identity",
+        "add",
+        "a"
+      ],
+      [
+        "pool",
+        "add",
+        "subs",
+        "--identity",
+        "a"
+      ],
+      [
+        "job",
+        "add",
+        "one",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "do it",
+        "--timeout",
+        "5m",
+        "--allowed-tool",
+        "Read",
+        "--json"
+      ],
+      [
+        "job",
+        "add",
+        "two",
+        "--pool",
+        "subs",
+        "--before-reset",
+        "fiveHour",
+        "--lead",
+        "20m",
+        "--prompt",
+        "p",
+        "--timeout",
+        "20m",
+        "--allowed-tool",
+        "Read",
+        "--allowed-tool",
+        "Edit",
+        "--model",
+        "sonnet",
+        "--cwd",
+        "/tmp/x"
+      ],
+      [
+        "job",
+        "add",
+        "three",
+        "--identity",
+        "a",
+        "--at",
+        "mon-fri@06:00",
+        "--at",
+        "sat@12:30",
+        "--at",
+        "3@04:00",
+        "--prompt",
+        "p",
+        "--timeout",
+        "1h",
+        "--cwd",
+        "sub/dir"
+      ],
+      [
+        "job",
+        "add",
+        "four",
+        "--identity",
+        "a",
+        "--before-reset",
+        "sevenDay",
+        "--lead",
+        "6h",
+        "--prompt",
+        "p",
+        "--timeout",
+        "30m"
+      ],
+      [
+        "job",
+        "add",
+        "one",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "p",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "five",
+        "--identity",
+        "a",
+        "--at",
+        "mon@25:00",
+        "--prompt",
+        "p",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "six",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00 Europe/London",
+        "--prompt",
+        "p",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "seven",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00 Nowhere/None",
+        "--prompt",
+        "p",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "eight",
+        "--identity",
+        "a",
+        "--at",
+        "daily@09:00",
+        "--prompt",
+        "p",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "nine",
+        "--identity",
+        "a",
+        "--at",
+        "*@09:00",
+        "--prompt",
+        "p",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "ten",
+        "--identity",
+        "a",
+        "--at",
+        "mon,wed@09:00",
+        "--prompt",
+        "p",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "add",
+        "eleven",
+        "--identity",
+        "a",
+        "--at",
+        "mon@9:00",
+        "--prompt",
+        "p",
+        "--timeout",
+        "90s"
+      ],
+      [
+        "job",
+        "add",
+        "twelve",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "p",
+        "--timeout",
+        "0m"
+      ],
+      [
+        "job",
+        "add",
+        "thirteen",
+        "--identity",
+        "a",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "list"
+      ],
+      [
+        "job",
+        "list",
+        "--json"
+      ],
+      [
+        "job",
+        "show",
+        "one"
+      ],
+      [
+        "job",
+        "show",
+        "one",
+        "--json"
+      ],
+      [
+        "job",
+        "show",
+        "two"
+      ],
+      [
+        "job",
+        "show",
+        "two",
+        "--json"
+      ],
+      [
+        "job",
+        "show",
+        "three"
+      ],
+      [
+        "job",
+        "show",
+        "four",
+        "--json"
+      ],
+      [
+        "job",
+        "show",
+        "absent"
+      ],
+      [
+        "job",
+        "remove",
+        "one"
+      ],
+      [
+        "job",
+        "remove",
+        "one",
+        "--yes",
+        "--json"
+      ],
+      [
+        "job",
+        "remove",
+        "one",
+        "--yes"
+      ],
+      [
+        "job",
+        "list"
+      ],
+      [
+        "job",
+        "list",
+        "--json"
+      ],
+      [
+        "job",
+        "remove",
+        "two",
+        "--yes"
+      ],
+      [
+        "job",
+        "remove",
+        "three",
+        "--yes"
+      ],
+      [
+        "job",
+        "remove",
+        "four",
+        "--yes"
+      ],
+      [
+        "job",
+        "list"
+      ],
+      [
+        "job",
+        "list",
+        "--json"
+      ],
+      [
+        "config",
+        "show"
+      ]
+    ]
+  },
+  {
+    "name": "job broken",
+    "files": {
+      "home/.agent-shim/config.json": "{not json"
+    },
+    "steps": [
+      [
+        "job",
+        "list"
+      ],
+      [
+        "job",
+        "list",
+        "--json"
+      ],
+      [
+        "job",
+        "show",
+        "a"
+      ],
+      [
+        "job",
+        "add",
+        "b",
+        "--identity",
+        "x",
+        "--at",
+        "mon@09:00",
+        "--prompt",
+        "p",
+        "--timeout",
+        "5m"
+      ],
+      [
+        "job",
+        "remove",
+        "a",
+        "--yes"
+      ]
+    ]
+  },
+  {
+    "name": "job invalid",
+    "files": {
+      "home/.agent-shim/config.json": {
+        "jobs": {
+          "a": {
+            "target": {
+              "identity": 3
+            }
+          }
+        }
+      }
+    },
+    "steps": [
+      [
+        "job",
+        "list"
+      ],
+      [
+        "job",
+        "list",
+        "--json"
+      ],
+      [
+        "job",
+        "show",
+        "a"
+      ],
+      [
+        "job",
+        "remove",
+        "a",
+        "--yes"
+      ]
+    ]
+  },
+  {
+    "name": "job existing config",
+    "files": {
+      "home/.agent-shim/config.json": {
+        "$schema": "https://example.com/s.json",
+        "defaultConfigProfile": "p",
+        "jobs": {
+          "b": {
+            "target": {
+              "identity": "x"
+            },
+            "trigger": {
+              "at": [
+                {
+                  "days": [
+                    "mon"
+                  ],
+                  "time": "09:00"
+                }
+              ]
+            },
+            "prompt": "p",
+            "cwd": "/w",
+            "timeout": "5m"
+          },
+          "a": {
+            "target": {
+              "pool": "subs"
+            },
+            "trigger": {
+              "beforeReset": "fiveHour",
+              "lead": "1h"
+            },
+            "prompt": "q",
+            "cwd": "/w",
+            "timeout": "5m",
+            "model": "sonnet",
+            "allowedTools": [
+              "Read",
+              "Edit"
+            ]
+          }
+        }
+      }
+    },
+    "steps": [
+      [
+        "job",
+        "list"
+      ],
+      [
+        "job",
+        "list",
+        "--json"
+      ],
+      [
+        "job",
+        "show",
+        "a"
+      ],
+      [
+        "job",
+        "remove",
+        "a",
+        "--yes"
+      ],
+      [
+        "job",
+        "list"
+      ],
+      [
+        "job",
+        "list",
+        "--json"
+      ],
+      [
+        "job",
+        "remove",
+        "b",
+        "--yes"
+      ],
+      [
+        "job",
+        "list"
+      ]
+    ]
+  },
+  {
     "name": "job life",
     "steps": [
       [
@@ -65,6 +823,94 @@
         "x",
         "--timeout",
         "5m"
+      ]
+    ]
+  },
+  {
+    "name": "job run refusals",
+    "files": {
+      "home/.agent-shim/config.json": {
+        "pools": {
+          "empty": {
+            "identities": [
+              "ghost"
+            ]
+          },
+          "loop": {
+            "identities": [
+              "pool:loop2"
+            ]
+          },
+          "loop2": {
+            "identities": [
+              "pool:loop"
+            ]
+          }
+        },
+        "jobs": {
+          "missing": {
+            "target": {
+              "pool": "nowhere"
+            },
+            "trigger": {
+              "beforeReset": "fiveHour",
+              "lead": "1h"
+            },
+            "prompt": "p",
+            "cwd": "/w",
+            "timeout": "5m"
+          },
+          "empty": {
+            "target": {
+              "pool": "empty"
+            },
+            "trigger": {
+              "beforeReset": "fiveHour",
+              "lead": "1h"
+            },
+            "prompt": "p",
+            "cwd": "/w",
+            "timeout": "5m"
+          },
+          "cycle": {
+            "target": {
+              "pool": "loop"
+            },
+            "trigger": {
+              "beforeReset": "fiveHour",
+              "lead": "1h"
+            },
+            "prompt": "p",
+            "cwd": "/w",
+            "timeout": "5m"
+          }
+        }
+      }
+    },
+    "steps": [
+      [
+        "job",
+        "run",
+        "absent"
+      ],
+      [
+        "job",
+        "run",
+        "missing"
+      ],
+      [
+        "job",
+        "run",
+        "empty"
+      ],
+      [
+        "job",
+        "run",
+        "cycle"
+      ],
+      [
+        "job",
+        "list"
       ]
     ]
   }
