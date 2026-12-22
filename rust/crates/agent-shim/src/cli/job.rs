@@ -10,23 +10,18 @@ use agent_shim_claude_print::operations::{
 };
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::launcher_core::farm::FarmFs as _;
-use agent_shim_core::launcher_core::identity::{
-    LoadCascadeSourcesParams, load_cascade_sources, read_directory_selections,
-};
 use agent_shim_core::resolve::conditions::parse_duration;
 use agent_shim_core::stores::identities::{identity_id_of, require_identity_names};
-use agent_shim_core::stores::jobs::{add_job, list_jobs, remove_job, require_job};
+use agent_shim_core::stores::jobs::{add_job, list_jobs, read_jobs, remove_job, require_job};
 use agent_shim_core::stores::pools::read_pools;
 use agent_shim_core::stores::pools::require_pool;
-use agent_shim_core::usage::pool_pick::{
-    PoolGraphError, RankPoolGraphInput, rank_pool_graph, read_sticky_pick,
-};
+use agent_shim_core::usage::pool_pick::{PoolGraphError, RankPoolGraphInput, rank_pool_graph};
 use agent_shim_door::real_port::run_async_sync;
 use agent_shim_host::anchor::{Anchor, format_anchor};
 use serde_json::{Map, Value, json};
 
 use crate::launcher::claude::{WithIdentityClaudeParams, with_identity_claude};
-use crate::launcher::pool::{member_provider_resolver, parse_pool_definitions};
+use crate::launcher::pool::parse_pool_definitions;
 use crate::launcher::real_ports::{
     RealConfigFs, RealFarmFs, next_token, now_epoch_ms, resolve_home_dir,
 };
@@ -36,7 +31,9 @@ use super::error::CliError;
 use super::format::{
     CliContext, MutationAction, MutationReport, confirm_removal, print_json, report_mutation,
 };
-use super::parsers::{anchor_to_json, collect_anchors, is_time_zone, parse_duration_literal};
+use super::parsers::{
+    anchor_to_json, is_time_zone, parse_duration_literal, parse_each, parse_one_anchor, parse_value,
+};
 
 /// Executes `agent-shim job <verb>` commands.
 ///
@@ -222,6 +219,20 @@ fn describe_target(job: &Value) -> String {
 }
 
 fn job_from_options(parsed: &Parsed, cwd_base: &Path) -> Result<Value, CliError> {
+    // Commander runs each option's parser as it reads the command line, before the command looks at any of them together.
+    let anchors: Option<Vec<Value>> = parsed
+        .str_list("at")
+        .map(|specs| parse_each("--at <spec>", specs, parse_one_anchor))
+        .transpose()?
+        .map(|found| found.iter().map(anchor_to_json).collect());
+    let lead = parsed
+        .str_opt("lead")
+        .map(|raw| parse_value("--lead <duration>", raw, parse_duration_literal))
+        .transpose()?;
+    let timeout = parsed
+        .str_opt("timeout")
+        .map(|raw| parse_value("--timeout <duration>", raw, parse_duration_literal))
+        .transpose()?;
     let identity = parsed.str_opt("identity");
     let pool = parsed.str_opt("pool");
     if identity.is_some() == pool.is_some() {
@@ -259,30 +270,23 @@ fn job_from_options(parsed: &Parsed, cwd_base: &Path) -> Result<Value, CliError>
                 .to_owned(),
         ));
     };
-    let Some(timeout_raw) = parsed.str_opt("timeout") else {
+    let Some(timeout) = timeout else {
         return Err(CliError::Usage(
             "A job needs --prompt, what to run, and --timeout, how long one run may take."
                 .to_owned(),
         ));
     };
-    let timeout = parse_duration_literal(timeout_raw)?;
 
     let target = match identity {
         Some(id) => json!({ "identity": id }),
         None => json!({ "pool": pool.unwrap_or("") }),
     };
-    let trigger = match raw_at {
-        Some(specs) => {
-            let anchors: Vec<Value> = collect_anchors(specs)?.iter().map(anchor_to_json).collect();
-            json!({ "at": anchors })
-        }
-        None => {
-            let lead = parse_duration_literal(lead_raw.unwrap_or(""))?;
-            json!({
-                "beforeReset": before_reset.unwrap_or("fiveHour"),
-                "lead": lead,
-            })
-        }
+    let trigger = match anchors {
+        Some(anchors) => json!({ "at": anchors }),
+        None => json!({
+            "beforeReset": before_reset.unwrap_or("fiveHour"),
+            "lead": lead.unwrap_or_default(),
+        }),
     };
 
     let mut obj = Map::new();
@@ -359,21 +363,26 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     Ok(())
 }
 
+/// `job` with its `name` put before its own fields.
+fn named_job(name: &str, job: &Value) -> Value {
+    let mut obj = Map::new();
+    obj.insert("name".to_owned(), Value::String(name.to_owned()));
+    obj.extend(job.as_object().cloned().unwrap_or_default());
+    Value::Object(obj)
+}
+
 fn cmd_list(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let json_out = parsed.flag("json");
-    let entries = list_jobs(&RealConfigFs, &ctx.paths, &is_time_zone)?;
     if json_out {
-        let items: Vec<Value> = entries
+        // In the order the file holds the jobs, each with its name first.
+        let items: Vec<Value> = read_jobs(&RealConfigFs, &ctx.paths, &is_time_zone)?
             .iter()
-            .map(|e| {
-                let mut obj = e.job.as_object().cloned().unwrap_or_default();
-                obj.insert("name".to_owned(), Value::String(e.name.clone()));
-                Value::Object(obj)
-            })
+            .map(|(name, job)| named_job(name, job))
             .collect();
         print_json(&mut ctx.io, &Value::Array(items));
         return Ok(());
     }
+    let entries = list_jobs(&RealConfigFs, &ctx.paths, &is_time_zone)?;
     if entries.is_empty() {
         ctx.io
             .out_line("No jobs yet. Run `agent-shim job add <name> ...` to create one.");
@@ -399,9 +408,7 @@ fn cmd_show(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
     let entry = require_job(&RealConfigFs, &ctx.paths, name, &is_time_zone)?;
     if json_out {
-        let mut obj = entry.as_object().cloned().unwrap_or_default();
-        obj.insert("name".to_owned(), Value::String(name.to_owned()));
-        print_json(&mut ctx.io, &Value::Object(obj));
+        print_json(&mut ctx.io, &named_job(name, &entry));
         return Ok(());
     }
     ctx.io.out_line(&format!("Job: {name}"));
@@ -570,46 +577,6 @@ fn resolve_job_identity(ctx: &CliContext<'_>, job: &Value) -> Result<Option<Stri
 
     let pools_map = read_pools(&RealConfigFs, &ctx.paths, &is_time_zone)?;
     let pools = parse_pool_definitions(Some(&Value::Object(pools_map)));
-    let home = resolve_home_dir(&ctx.env);
-    let cwd_str = ctx.cwd.to_string_lossy().into_owned();
-    let is_readable = |dir: &str| std::fs::read_dir(dir).is_ok();
-    let loaded = load_cascade_sources(&LoadCascadeSourcesParams {
-        fs: &RealConfigFs,
-        paths: &ctx.paths,
-        home: &home,
-        cwd: &cwd_str,
-        is_time_zone: &is_time_zone,
-        is_readable: &is_readable,
-        base_config_profile: None,
-        cli_override: None,
-    })
-    .ok();
-    let dir_profile = loaded
-        .as_ref()
-        .and_then(|l| read_directory_selections(&l.levels).config_profile);
-    let global_profile = loaded
-        .as_ref()
-        .and_then(|l| l.global_config.as_ref())
-        .and_then(|g| g.get("defaultConfigProfile"))
-        .and_then(Value::as_str)
-        .map(str::to_owned);
-
-    let resolver = member_provider_resolver(
-        &RealConfigFs,
-        &ctx.paths,
-        &ctx.env,
-        &home,
-        &cwd_str,
-        None,
-        None,
-        dir_profile.as_deref(),
-        global_profile.as_deref(),
-    );
-    let (sticky, _) = read_sticky_pick(
-        &RealConfigFs,
-        Path::new(&ctx.paths.usage_picks_file),
-        &cwd_str,
-    );
     let id_of = |member: &str| {
         identity_id_of(&RealConfigFs, &ctx.paths, member)
             .ok()
@@ -621,18 +588,17 @@ fn resolve_job_identity(ctx: &CliContext<'_>, job: &Value) -> Result<Option<Stri
         pools: &pools,
         pool_name,
         now_ms: now_epoch_ms(),
-        sticky: sticky.as_ref(),
+        sticky: None,
         resuming: false,
         resume_context_tokens: None,
         committed_context_tokens: None,
         identity_id_of: &id_of,
-        provider_of: Some(resolver.as_ref()),
+        provider_of: None,
     })
     .map_err(|err| match err {
-        PoolGraphError::UndefinedPool { message, .. } | PoolGraphError::Cycle { message, .. } => {
-            CliError::Usage(message)
-        }
-        PoolGraphError::Io(message) => CliError::Failure(message),
+        PoolGraphError::UndefinedPool { message, .. }
+        | PoolGraphError::Cycle { message, .. }
+        | PoolGraphError::Io(message) => CliError::Failure(message),
     })?;
     Ok(graph.ranking.pick.map(|c| c.identity))
 }
@@ -656,4 +622,18 @@ fn cmd_run(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         log_path.display()
     ));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_job_is_reported_with_its_name_before_its_own_fields() {
+        let job = json!({ "target": { "identity": "a" }, "prompt": "p" });
+        assert_eq!(
+            named_job("tidy", &job).to_string(),
+            r#"{"name":"tidy","target":{"identity":"a"},"prompt":"p"}"#
+        );
+    }
 }

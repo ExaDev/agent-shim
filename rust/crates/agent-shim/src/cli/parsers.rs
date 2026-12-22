@@ -43,15 +43,26 @@ pub fn parse_each<T>(
 ) -> Result<Vec<T>, CliError> {
     values
         .iter()
-        .map(|value| {
-            parse(value).map_err(|error| match error {
-                CliError::Usage(detail) | CliError::Failure(detail) => {
-                    invalid_argument(flags, value, &detail)
-                }
-                other => other,
-            })
-        })
+        .map(|value| parse_value(flags, value, &parse))
         .collect()
+}
+
+/// Runs `parse` over the value of the option `flags`, reporting a refusal in commander's form (see [`invalid_argument`]).
+///
+/// # Errors
+///
+/// Returns [`CliError::InvalidOptionArgument`] naming `flags` and `value` when `parse` rejects it.
+pub fn parse_value<T>(
+    flags: &str,
+    value: &str,
+    parse: impl Fn(&str) -> Result<T, CliError>,
+) -> Result<T, CliError> {
+    parse(value).map_err(|error| match error {
+        CliError::Usage(detail) | CliError::Failure(detail) => {
+            invalid_argument(flags, value, &detail)
+        }
+        other => other,
+    })
 }
 
 /// Parses `"true"`, `"false"`, `"1"`, or `"0"` strictly (case-sensitive, no whitespace trimming).
@@ -466,6 +477,39 @@ pub fn cache_change(
 #[must_use]
 pub fn is_time_zone(tz: &str) -> bool {
     zone_offset_ms(0, tz).is_ok()
+}
+
+/// Collects repeated `<KEY>=<VALUE>` occurrences of the option `flags` in the order the keys were first given, a later occurrence of a key replacing its value where the key stood (a JavaScript object built by spreading the previous one).
+///
+/// # Errors
+///
+/// Returns [`CliError::InvalidOptionArgument`] when an occurrence has no `=` or an empty key.
+pub fn ordered_string_pairs(
+    flags: &str,
+    values: &[String],
+) -> Result<Vec<(String, String)>, CliError> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for item in values {
+        let Some((key, value)) = item.split_once('=') else {
+            return Err(invalid_argument(
+                flags,
+                item,
+                &format!("Expected \"<key>=<value>\", got \"{item}\" (no \"=\" found)"),
+            ));
+        };
+        if key.is_empty() {
+            return Err(invalid_argument(
+                flags,
+                item,
+                &format!("Expected a non-empty key before \"=\" in \"{item}\""),
+            ));
+        }
+        match out.iter_mut().find(|(known, _)| known == key) {
+            Some(slot) => slot.1 = value.to_owned(),
+            None => out.push((key.to_owned(), value.to_owned())),
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
