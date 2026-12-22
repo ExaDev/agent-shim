@@ -30,11 +30,19 @@ use agent_shim_core::door_api_shapes::{
     validate_door_api_output,
 };
 use agent_shim_core::identity_rename::IdentityRenameError;
+use agent_shim_core::identity_rename::engine::{
+    guard_identity_add_name, guard_identity_remove_name, guard_identity_unfinished,
+};
+use agent_shim_core::identity_rename::journal::remove_settled_name_renames;
 use agent_shim_core::identity_rename::locks::{
-    LockOptions, LockPorts, acquire_identity_names_lock,
+    AcquiredLock, LockOptions, LockPorts, acquire_identity_names_lock,
 };
 use agent_shim_core::launcher_core::flags::checked_proxy_bypass;
 use agent_shim_core::launcher_core::identity::pool_name_of;
+use agent_shim_core::launcher_core::launch_records::live_launches_on;
+use agent_shim_core::launcher_core::lock::{
+    AcquireIdentityLockParams, IdentityLockError, acquire_identity_lock,
+};
 use agent_shim_core::names::is_file_name;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::stores::directory_rules::{
@@ -92,6 +100,7 @@ use crate::headroom_routing::{
 use crate::keepers::read_headroom_state;
 use crate::listeners::{PrePipelineHandler, PrePipelineSurface};
 use crate::provider_route::DoorConfigFs;
+use crate::rc_self_host::DoorFarmFs;
 use crate::state::{
     DoorFs, FrontDoorState, list_draining_front_doors, list_front_door_sessions,
     read_front_door_state,
@@ -2347,28 +2356,118 @@ impl LockPorts for DoorLockPorts<'_> {
     fn sleep_ms(&self, _ms: u64) {}
 }
 
-fn live_launch_pids_on(
-    fs: &dyn ConfigFs,
-    paths: &LayoutPaths,
-    id: &str,
-    is_running: &dyn Fn(u32) -> bool,
-) -> Vec<u32> {
-    let dir = Path::new(&paths.launches_dir);
-    let entries = fs.list_dir(dir).ok().flatten().unwrap_or_default();
-    let mut pids = Vec::new();
-    for entry in entries {
-        if let Ok(Some(raw)) = fs.read_utf8(&dir.join(&entry))
-            && let Ok(val) = serde_json::from_str::<Value>(&raw)
-            && val.get("identity").and_then(Value::as_str) == Some(id)
-            && let Some(pid) = val.get("pid").and_then(Value::as_u64)
-            && let Ok(pid_u32) = u32::try_from(pid)
-            && is_running(pid_u32)
-        {
-            pids.push(pid_u32);
-        }
+/// The identity names lock, released when dropped.
+struct DoorNamesLock<'a> {
+    fs: &'a DoorConfigFs,
+    lock: AcquiredLock,
+}
+
+impl Drop for DoorNamesLock<'_> {
+    fn drop(&mut self) {
+        self.lock.release(self.fs);
     }
-    pids.sort_unstable();
-    pids
+}
+
+/// Takes the identity names lock without waiting, since the door's event loop must not be held: a lock that is held is reported as worth retrying.
+fn door_names_lock<'a>(
+    fs: &'a DoorConfigFs,
+    paths: &LayoutPaths,
+    deps: &DoorApiDeps,
+    pid: u32,
+    token: &str,
+) -> Result<DoorNamesLock<'a>, DoorApiError> {
+    let ports = DoorLockPorts {
+        now_ms: deps.now_ms.as_ref(),
+        pid,
+        is_running: deps.is_running.as_ref(),
+    };
+    let lock = acquire_identity_names_lock(
+        fs,
+        paths,
+        &ports,
+        LockOptions {
+            stale_ms: None,
+            retry_delay_ms: 0,
+            max_attempts: 1,
+        },
+        token,
+    )
+    .map_err(map_rename_error)?;
+    Ok(DoorNamesLock { fs, lock })
+}
+
+fn map_rename_error(error: IdentityRenameError) -> DoorApiError {
+    match error {
+        busy @ IdentityRenameError::LockBusy { .. } => {
+            DoorApiError::service_unavailable(busy.to_string())
+        }
+        other => DoorApiError::bad_request(other.to_string()),
+    }
+}
+
+/// Removes identity `name` with the guards `identity remove` applies: no unfinished rename holds it, and its resync lock is held, after the names lock, so a launch resyncing it is never deleted from under. Returns the id it was stored under.
+fn remove_identity_locked(
+    fs: &DoorConfigFs,
+    paths: &LayoutPaths,
+    deps: &DoorApiDeps,
+    name: &str,
+    pid: u32,
+    token: &str,
+) -> Result<String, DoorApiError> {
+    let _guard = door_names_lock(fs, paths, deps, pid, token)?;
+    remove_settled_name_renames(fs, paths);
+    guard_identity_remove_name(fs, paths, name).map_err(map_rename_error)?;
+    let id = identity_id_of(fs, paths, name)
+        .map_err(map_store_error)?
+        .ok_or_else(|| DoorApiError::not_found(format!("Identity \"{name}\" not found.")))?;
+    let farm_fs = DoorFarmFs(deps.fs.as_ref());
+    let is_running = deps.is_running.as_ref();
+    let live_pids = live_launches_on(&farm_fs, &paths.launches_dir, &id, &is_running);
+    if id != name {
+        guard_identity_unfinished(fs, paths, &id, &format!("remove identity \"{id}\""))
+            .map_err(map_rename_error)?;
+    }
+    let resync = acquire_identity_lock(&AcquireIdentityLockParams {
+        identity: &id,
+        dir: &paths.identities_dir,
+        fs: &farm_fs,
+        now_ms: deps.now_ms.as_ref(),
+        pid,
+        token,
+        is_running: &is_running,
+        sleep: &|_| {},
+        stale_after_ms: None,
+        retry_delay_ms: Some(0),
+        max_attempts: Some(1),
+    })
+    .map_err(|error| match error {
+        IdentityLockError::Busy {
+            lock_path,
+            holder_pid,
+            ..
+        } => {
+            let holder = holder_pid.map_or_else(String::new, |held| format!(" (pid {held})"));
+            DoorApiError::service_unavailable(format!(
+                "Cannot remove identity \"{name}\": a launch of it{holder} is resyncing its directory and holds its lock at {lock_path}. Let that launch start, or stop it, then run the command again; nothing was changed."
+            ))
+        }
+        lost @ IdentityLockError::Lost { .. } => {
+            DoorApiError::service_unavailable(lost.to_string())
+        }
+    })?;
+    let lock_file = format!(".{id}.lock");
+    let removed = remove_identity(
+        fs,
+        paths,
+        name,
+        &live_pids,
+        Some(&lock_file),
+        tz_check(),
+        pid,
+        token,
+    );
+    resync.release(&farm_fs);
+    removed.map_err(map_store_error)
 }
 
 fn identity_exists_on_disk(
@@ -2474,6 +2573,10 @@ async fn run_config_procedure(
                     .map_err(DoorApiError::from)?;
             }
 
+            // The write holds the names lock, so no rename or second add takes the name or the directory between the checks and the file.
+            let _guard = door_names_lock(&fs, paths, deps, pid, &tok)?;
+            remove_settled_name_renames(&fs, paths);
+            guard_identity_add_name(&fs, paths, name).map_err(map_rename_error)?;
             let (_id, created) = add_identity(
                 &fs,
                 paths,
@@ -2662,64 +2765,7 @@ async fn run_config_procedure(
                 confirm,
                 &format!("identity \"{name}\", its directory, and {REMOVED_STATE}"),
             )?;
-            let removed_id = {
-                let lock_ports = DoorLockPorts {
-                    now_ms: deps.now_ms.as_ref(),
-                    pid,
-                    is_running: deps.is_running.as_ref(),
-                };
-                let lock = acquire_identity_names_lock(
-                    &fs,
-                    paths,
-                    &lock_ports,
-                    LockOptions {
-                        stale_ms: None,
-                        retry_delay_ms: 0,
-                        max_attempts: 1,
-                    },
-                    &tok,
-                )
-                .map_err(|err| match err {
-                    e @ IdentityRenameError::LockBusy { .. } => {
-                        DoorApiError::service_unavailable(e.to_string())
-                    }
-                    other => DoorApiError::bad_request(other.to_string()),
-                })?;
-                struct NamesLockGuard<'a> {
-                    fs: &'a DoorConfigFs,
-                    lock: agent_shim_core::identity_rename::locks::AcquiredLock,
-                }
-                impl Drop for NamesLockGuard<'_> {
-                    fn drop(&mut self) {
-                        self.lock.release(self.fs);
-                    }
-                }
-                let _guard = NamesLockGuard { fs: &fs, lock };
-                let target_id = identity_id_of(&fs, paths, name)
-                    .map_err(map_store_error)?
-                    .ok_or_else(|| {
-                        DoorApiError::not_found(format!("Identity \"{name}\" not found."))
-                    })?;
-                let live_pids =
-                    live_launch_pids_on(&fs, paths, &target_id, deps.is_running.as_ref());
-                let lock_file_name = format!(".{target_id}.lock");
-                if fs
-                    .stat_kind(&Path::new(&paths.identities_dir).join(&lock_file_name))
-                    .ok()
-                    .flatten()
-                    .is_some()
-                    && !live_pids.is_empty()
-                {
-                    return Err(DoorApiError::service_unavailable(format!(
-                        "Cannot remove identity \"{name}\": a launch is running."
-                    )));
-                }
-                let removed_id =
-                    remove_identity(&fs, paths, name, &live_pids, None, tz_check(), pid, &tok)
-                        .map_err(map_store_error)?;
-                drop(_guard);
-                Ok::<String, DoorApiError>(removed_id)
-            }?;
+            let removed_id = remove_identity_locked(&fs, paths, deps, name, pid, &tok)?;
             if deps.keychain.is_darwin() {
                 let owner = identity_cache_key(&removed_id);
                 deps.keychain
