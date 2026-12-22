@@ -457,8 +457,7 @@ pub async fn run_update_command(
                 "name": "mode",
                 "value": { "mode": mode.as_str() },
             });
-            return serde_json::to_string_pretty(&payload)
-                .map_err(|e| UpdateError::Io(e.to_string()));
+            return Ok(agent_shim_core::config_store::json_pretty(&payload));
         }
         return Ok(format!("update mode set to {}", mode.as_str()));
     }
@@ -486,7 +485,7 @@ pub async fn run_update_command(
         {
             obj.insert("frontdoor".to_owned(), door_restart_json(dr));
         }
-        return serde_json::to_string_pretty(&out).map_err(|e| UpdateError::Io(e.to_string()));
+        return Ok(agent_shim_core::config_store::json_pretty(&out));
     }
 
     let mut lines = vec![format_update_report(&report)];

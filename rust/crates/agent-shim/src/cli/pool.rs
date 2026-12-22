@@ -1,8 +1,10 @@
 //! CLI handlers for `agent-shim pool <add|set|list|show|remove|use|pick>` matching
 //! `src/pools.ts`, `src/poolSharedLogins.ts`, and `src/poolPickReport.ts`.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
+use agent_shim_core::doctor::checks::{describe_shared_login_members, shared_login_members};
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::launcher_core::argv::ProviderArg;
 use agent_shim_core::launcher_core::identity::{
@@ -13,17 +15,15 @@ use agent_shim_core::stores::identities::{
     identity_id_of, read_active_identity, require_identity_names, use_identity,
 };
 use agent_shim_core::stores::pools::{
-    POOL_SELECTOR_PREFIX, PoolChange, PoolPolicy, add_pool, change_pool, pool_identities,
-    read_pools, remove_pool, require_pool,
+    POOL_SELECTOR_PREFIX, PoolChange, PoolPolicy, add_pool, change_pool, read_pools, remove_pool,
+    require_pool,
 };
 use agent_shim_core::usage::pick::{Candidate, PoolReturnTarget, candidate_heading};
 use agent_shim_core::usage::pool_pick::{
     PoolGraphError, RankPoolGraphInput, rank_pool_graph, read_sticky_pick,
 };
 use agent_shim_core::usage::store::read_account_metadata_strict;
-use agent_shim_core::usage::windows::{
-    PlanClass, format_usage_age_ms, group_shared_logins, join_names, login_key_of,
-};
+use agent_shim_core::usage::windows::{AccountMetadata, PlanClass, format_usage_age_ms};
 use serde_json::{Map, Value, json};
 
 use crate::launcher::pool::{member_provider_resolver, parse_pool_definitions};
@@ -71,33 +71,70 @@ fn validate_member_selectors(ctx: &CliContext<'_>, members: &[String]) -> Result
     Ok(())
 }
 
-fn warn_shared_logins(paths: &LayoutPaths, pool_name: &str, io: &mut CliIo) {
-    let Ok(pools) = read_pools(&RealConfigFs, paths, &is_time_zone) else {
-        return;
-    };
-    let Ok(members) = pool_identities(&pools, pool_name) else {
-        return;
-    };
-    let keys: Vec<Option<String>> = members
+/// Warns, on standard error so `--json` output stays readable, for each set of the pool's direct members that hold one login. The change is not refused: the pool is valid, only redundant.
+fn warn_shared_logins(paths: &LayoutPaths, pool_name: &str, pool: &Value, io: &mut CliIo) {
+    let members = member_labels(pool);
+    let accounts: BTreeMap<&str, AccountMetadata> = members
         .iter()
-        .map(|name| {
+        .filter_map(|name| {
             let id = identity_id_of(&RealConfigFs, paths, name).ok().flatten()?;
-            let acct =
+            let account =
                 read_account_metadata_strict(&RealConfigFs, Path::new(&paths.identities_dir), &id)
                     .ok()
                     .flatten()?;
-            login_key_of(&acct)
+            Some((name.as_str(), account))
         })
         .collect();
-    for group in group_shared_logins(&keys, |k| k.clone()) {
-        let names: Vec<String> = group.into_iter().map(|i| members[i].clone()).collect();
-        if names.len() > 1 {
-            io.err_line(&format!(
-                "Note: {} share the same Claude account login.",
-                join_names(&names)
-            ));
+    for shared in shared_login_members(&members, |name| accounts.get(name)) {
+        io.err_line(&format!(
+            "agent-shim: warning: {}",
+            describe_shared_login_members(pool_name, &shared)
+        ));
+    }
+}
+
+/// The settings a pool carries, as the note after its members in `pool list`.
+fn policy_notes(pool: &Value) -> String {
+    let on = |field: &str| pool.get(field) == Some(&Value::Bool(true));
+    let mut notes = Vec::new();
+    if let Some(preference) = pool.get("preference").and_then(Value::as_str) {
+        notes.push(format!("preference: {preference}"));
+    }
+    if on("resumeOnLimit") {
+        notes.push("resumes on limit".to_owned());
+    }
+    if on("compactBeforeLimit") {
+        notes.push(pool.get("compactAtUtilisation").map_or_else(
+            || "compacts before the limit".to_owned(),
+            |share| format!("compacts at {share}%"),
+        ));
+    }
+    if notes.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", notes.join(", "))
+    }
+}
+
+/// A pool as `--json` prints it: its name, its members, then the settings it changes.
+fn pool_view(name: &str, pool: &Value) -> Map<String, Value> {
+    let mut view = Map::new();
+    view.insert("name".to_owned(), Value::from(name));
+    for field in [
+        "identities",
+        "preference",
+        "resumeOnLimit",
+        "compactBeforeLimit",
+        "compactAtUtilisation",
+    ] {
+        if let Some(value) = pool
+            .get(field)
+            .filter(|value| **value != Value::Bool(false))
+        {
+            view.insert(field.to_owned(), value.clone());
         }
     }
+    view
 }
 
 fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
@@ -113,7 +150,7 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .unwrap_or_default();
     if members.is_empty() {
         return Err(CliError::Usage(
-            "Pass at least one --identity <name>.".to_owned(),
+            "A pool needs at least one member: pass --identity <name> (repeatable).".to_owned(),
         ));
     }
 
@@ -145,10 +182,6 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         &next_token(),
     )?;
 
-    if !json_out {
-        warn_shared_logins(&ctx.paths, name, &mut ctx.io);
-    }
-
     report_mutation(
         &mut ctx.io,
         json_out,
@@ -156,16 +189,17 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
             action: MutationAction::Created,
             kind: "pool",
             name: name.to_owned(),
-            value: Some(created),
+            value: Some(created.clone()),
             removed: None,
         },
         |io| {
             io.out_line(&format!(
-                "Created pool \"{name}\" ({}).",
+                "Created pool \"{name}\" with {}.",
                 members.join(", ")
             ))
         },
     );
+    warn_shared_logins(&ctx.paths, name, &created, &mut ctx.io);
     Ok(())
 }
 
@@ -177,9 +211,10 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
 
+    require_pool(&RealConfigFs, &ctx.paths, name, &is_time_zone)?;
     if !parsed.has_any_explicit_except(&["json"]) {
         return Err(CliError::Usage(
-            "No changes specified. Pass --identity, --preference, --resume-on-limit, --compact-before-limit, or --compact-at-utilisation."
+            "Nothing to change: pass a member with --identity, or a setting such as --preference, --resume-on-limit, --compact-before-limit or --compact-at-utilisation (each with a --no- form)."
                 .to_owned(),
         ));
     }
@@ -215,10 +250,6 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         &next_token(),
     )?;
 
-    if !json_out {
-        warn_shared_logins(&ctx.paths, name, &mut ctx.io);
-    }
-
     report_mutation(
         &mut ctx.io,
         json_out,
@@ -226,11 +257,17 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
             action: MutationAction::Updated,
             kind: "pool",
             name: name.to_owned(),
-            value: Some(updated),
+            value: Some(updated.clone()),
             removed: None,
         },
-        |io| io.out_line(&format!("Updated pool \"{name}\".")),
+        |io| {
+            io.out_line(&format!(
+                "Pool \"{name}\" now has {}.",
+                member_labels(&updated).join(", ")
+            ));
+        },
     );
+    warn_shared_logins(&ctx.paths, name, &updated, &mut ctx.io);
     Ok(())
 }
 
@@ -261,11 +298,12 @@ fn cmd_list(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         let items: Vec<Value> = pools
             .iter()
             .map(|(name, def)| {
-                json!({
-                    "name": name,
-                    "isActive": active_pool == Some(name.as_str()),
-                    "pool": def,
-                })
+                let mut view = pool_view(name, def);
+                view.insert(
+                    "active".to_owned(),
+                    Value::from(active_pool == Some(name.as_str())),
+                );
+                Value::Object(view)
             })
             .collect();
         print_json(&mut ctx.io, &Value::Array(items));
@@ -274,24 +312,25 @@ fn cmd_list(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
 
     if pools.is_empty() {
         ctx.io.out_line(
-            "No pools yet. Run `agent-shim pool add <name> --identity <name>` to create one.",
+            "No pools yet. Run `agent-shim pool add <name> --identity <name>...` to create one.",
         );
         return Ok(());
     }
 
-    for (name, def) in &pools {
+    let mut listed: Vec<(&String, &Value)> = pools.iter().collect();
+    listed.sort_by(|(left, _), (right, _)| left.encode_utf16().cmp(right.encode_utf16()));
+    for (name, def) in listed {
         let marker = if active_pool == Some(name.as_str()) {
             "* "
         } else {
             "  "
         };
         let members = member_labels(def);
-        let pref = def
-            .get("preference")
-            .and_then(Value::as_str)
-            .map_or_else(String::new, |p| format!(" (preference {p})"));
-        ctx.io
-            .out_line(&format!("{marker}{name}: {}{pref}", members.join(", ")));
+        ctx.io.out_line(&format!(
+            "{marker}{name}: {}{}",
+            members.join(", "),
+            policy_notes(def)
+        ));
     }
     Ok(())
 }
@@ -304,42 +343,29 @@ fn cmd_show(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
     let pool = require_pool(&RealConfigFs, &ctx.paths, name, &is_time_zone)?;
-    let active = read_active_identity(&RealConfigFs, &ctx.paths)?;
-    let is_active = active
-        .as_deref()
-        .and_then(|s| s.strip_prefix(POOL_SELECTOR_PREFIX))
-        == Some(name);
-
     if json_out {
-        print_json(
-            &mut ctx.io,
-            &json!({
-                "name": name,
-                "isActive": is_active,
-                "pool": pool,
-            }),
-        );
+        print_json(&mut ctx.io, &Value::Object(pool_view(name, &pool)));
         return Ok(());
     }
 
-    let suffix = if is_active { " (active)" } else { "" };
-    ctx.io.out_line(&format!("Pool: {name}{suffix}"));
-    let members = member_labels(&pool);
+    ctx.io.out_line(&format!("Pool: {name}"));
     ctx.io
-        .out_line(&format!("  Identities: {}", members.join(", ")));
-    if let Some(pref) = pool.get("preference").and_then(Value::as_str) {
-        ctx.io.out_line(&format!("  Preference: {pref}"));
+        .out_line(&format!("Members: {}", member_labels(&pool).join(", ")));
+    if let Some(preference) = pool.get("preference").and_then(Value::as_str) {
+        ctx.io.out_line(&format!("Preference: {preference}"));
     }
-    if let Some(resume) = pool.get("resumeOnLimit").and_then(Value::as_bool) {
-        ctx.io.out_line(&format!("  Resume on limit: {resume}"));
+    if pool.get("resumeOnLimit") == Some(&Value::Bool(true)) {
+        ctx.io.out_line("Resume on limit: yes");
     }
-    if let Some(compact) = pool.get("compactBeforeLimit").and_then(Value::as_bool) {
-        ctx.io
-            .out_line(&format!("  Compact before limit: {compact}"));
-    }
-    if let Some(util) = pool.get("compactAtUtilisation").and_then(Value::as_u64) {
-        ctx.io
-            .out_line(&format!("  Compact at utilisation: {util}%"));
+    if pool.get("compactBeforeLimit") == Some(&Value::Bool(true)) {
+        let when = pool.get("compactAtUtilisation").map_or_else(
+            || {
+                "when compacting would cost more than the member's tightest quota window has left"
+                    .to_owned()
+            },
+            |share| format!("at {share}% of a window"),
+        );
+        ctx.io.out_line(&format!("Compact before limit: {when}"));
     }
     Ok(())
 }
@@ -407,7 +433,7 @@ fn cmd_use(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
             value: None,
             removed: None,
         },
-        |io| io.out_line(&format!("Active selector is now \"pool:{name}\".")),
+        |io| io.out_line(&format!("Active selection is now pool \"{name}\".")),
     );
     Ok(())
 }
@@ -614,41 +640,39 @@ fn cmd_pick(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         return Ok(());
     }
 
-    ctx.io.out_line(&format!("Pool: {name} ({cwd_str})"));
-    if let Some(ref sp) = sticky_problem {
+    ctx.io.out_line(
+        &match (&graph.ranking.pick, &graph.ranking.earliest_return) {
+            (Some(pick), _) => format!(
+                "Pool {name}: a launch from {cwd_str} would run as {}",
+                pick.identity
+            ),
+            (None, None) => format!("Pool {name}: every member is refused right now"),
+            (None, Some(back)) => format!(
+                "Pool {name}: every member is refused right now; {} returns at {} (in {})",
+                back.identity,
+                iso_of(back.at_ms).unwrap_or_default(),
+                format_usage_age_ms(back.at_ms - now_ms)
+            ),
+        },
+    );
+    for (index, candidate) in graph.ranking.candidates.iter().enumerate() {
+        ctx.io.out_line(&format!(
+            "  {}. {} {}",
+            index + 1,
+            candidate.identity,
+            candidate_heading(candidate)
+        ));
         ctx.io
-            .out_line(&format!("  Note: sticky pick ignored ({sp})"));
-    }
-    match &graph.ranking.pick {
-        Some(pick) => ctx.io.out_line(&format!("Pick: {}", pick.identity)),
-        None => {
-            let back = graph
-                .ranking
-                .earliest_return
-                .as_ref()
-                .map_or_else(String::new, |er| {
-                    let wait = format_usage_age_ms((er.at_ms - now_ms).max(0.0));
-                    let at = iso_of(er.at_ms).unwrap_or_default();
-                    format!("; earliest back is {} in {wait} ({at})", er.identity)
-                });
-            ctx.io
-                .out_line(&format!("Pick: none (every member refused{back})"));
-        }
-    }
-    if let Some(ref mo) = graph.ranking.moved_off {
-        ctx.io
-            .out_line(&format!("Moved off {}: {}", mo.identity, mo.reason));
-    }
-    for cand in &graph.ranking.candidates {
-        ctx.io
-            .out_line(&format!("  {} {}", cand.identity, candidate_heading(cand)));
-        for reason in &cand.reasons {
-            ctx.io.out_line(&format!("    {reason}"));
-        }
+            .out_line(&format!("     {}", candidate.reasons.join("; ")));
     }
     for gone in &missing_names {
         ctx.io
-            .out_line(&format!("  {gone} [missing] (identity does not exist)"));
+            .out_line(&format!("  (skipped: {gone} is not an identity)"));
+    }
+    if let Some(problem) = &sticky_problem {
+        ctx.io.out_line(&format!(
+            "Note: {problem}; the last-pick record was ignored."
+        ));
     }
     Ok(())
 }

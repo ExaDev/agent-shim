@@ -77,7 +77,7 @@ fn response_headers_map(headers: &HeaderMap) -> BTreeMap<String, String> {
 fn now_epoch_ms() -> f64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64() * 1_000.0)
+        .map_or(0.0, |d| (d.as_secs_f64() * 1_000.0).floor())
 }
 
 /// Streaming HTTP/HTTPS passthrough [`FrontDoorRoute`] backed by [`PooledHttpClient`].

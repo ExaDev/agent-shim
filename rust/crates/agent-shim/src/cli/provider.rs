@@ -1387,9 +1387,8 @@ fn migrate_provider_snapshots(paths: &LayoutPaths, from: &str, to: &str) -> Vec<
             .and_then(Value::as_str)
             .unwrap_or(file.trim_end_matches(".json"))
             .to_owned();
-        if let Ok(dest) = snapshot_path(dir, &id)
-            && let Ok(pretty) = serde_json::to_string_pretty(&snap)
-        {
+        if let Ok(dest) = snapshot_path(dir, &id) {
+            let pretty = agent_shim_core::config_store::json_pretty(&snap);
             let farm_fs = RealFarmFs::new();
             farm_fs.write_file_private(&dest.to_string_lossy(), &format!("{pretty}\n"), true);
             if farm_fs.take_last_error().is_none() {

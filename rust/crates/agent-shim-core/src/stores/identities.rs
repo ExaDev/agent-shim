@@ -8,14 +8,14 @@ use serde_json::{Map, Value};
 use crate::config_parse::parse_identity;
 use crate::config_schema::{TimeZoneCheck, is_pool_name};
 use crate::config_store::{
-    ConfigFs, ConfigStoreError, FsEntryKind, format_json_pretty, patch_json_fields, read_json_file,
-    write_json_file_atomic, write_text_atomic,
+    ConfigFs, ConfigStoreError, FsEntryKind, format_json_pretty, in_order_of, patch_json_fields,
+    read_json_file, write_json_file_atomic, write_text_atomic,
 };
 use crate::identity_records::{
     IdentityRecord, NameRead, RecordsPort, duplicate_identity_names, free_identity_id,
     identity_id_in, identity_name_in, is_resync_farm_of, name_of_parsed, read_identity_records,
 };
-use crate::names::{is_file_name, is_stored_name};
+use crate::names::{is_file_name, is_stored_name, stored_name_rule, unsafe_name_message};
 use crate::path_join::join_path;
 use crate::paths::LayoutPaths;
 
@@ -161,7 +161,7 @@ pub fn identity_json_path(paths: &LayoutPaths, id: &str) -> Result<PathBuf, Conf
         return Err(ConfigStoreError::UnsafeName {
             name: id.to_owned(),
             kind: "identity",
-            message: format!("Invalid identity id \"{id}\"."),
+            message: unsafe_name_message(id, "identity", &stored_name_rule()),
         });
     }
     Ok(identity_directory(paths, id).join(IDENTITY_FILE))
@@ -225,7 +225,7 @@ pub fn require_new_identity_name(name: &str) -> Result<(), ConfigStoreError> {
             name: name.to_owned(),
             kind: "identity",
             message: format!(
-                "Invalid identity name \"{name}\": a name may contain letters, numbers, '.', '_' or '-', and must not start with '.'."
+                "\"{name}\" is not a valid identity name \u{2014} identity names must start with a letter or number and may then contain letters, numbers, dots, hyphens, underscores, and at signs."
             ),
         });
     }
@@ -318,7 +318,7 @@ pub fn identity_not_found(
         kind: "identity",
         name: name.to_owned(),
         detail: format!(
-            "Identity \"{name}\" not found. Run `agent-shim identity add {name}` first."
+            "No identity named \"{name}\". Run `agent-shim identity add {name}` first."
         ),
     })
 }
@@ -337,7 +337,7 @@ pub fn require_identity_id(
         return Err(ConfigStoreError::UnsafeName {
             name: name.to_owned(),
             kind: "identity",
-            message: format!("Invalid identity name \"{name}\"."),
+            message: unsafe_name_message(name, "identity", &stored_name_rule()),
         });
     }
     match identity_id_of(fs, paths, name)? {
@@ -582,7 +582,9 @@ pub fn use_identity(
             return Err(ConfigStoreError::NotFound {
                 kind: "pool",
                 name: pool_name.to_owned(),
-                detail: format!("No pool named \"{pool_name}\"."),
+                detail: format!(
+                    "No pool named \"{pool_name}\". Run `agent-shim pool add {pool_name} --identity <name>...` first."
+                ),
             });
         }
         require_pool(fs, paths, pool_name, is_time_zone)?;
@@ -974,7 +976,7 @@ pub fn add_identity(
         return Err(ConfigStoreError::AlreadyExists {
             kind: "identity",
             name: name.to_owned(),
-            detail: format!("Identity \"{name}\" already exists."),
+            detail: format!("An identity named \"{name}\" already exists."),
         });
     }
     require_new_identity_name(name)?;
@@ -996,12 +998,13 @@ pub fn add_identity(
         doc.insert("agent".to_owned(), Value::String(ag.to_owned()));
     }
     let json_path = identity_json_path(paths, &chosen_id)?;
-    let validated = parse_identity(&Value::Object(doc), is_time_zone).map_err(|issues| {
-        ConfigStoreError::Validation {
+    let doc = Value::Object(doc);
+    let validated =
+        parse_identity(&doc, is_time_zone).map_err(|issues| ConfigStoreError::Validation {
             file: json_path.clone(),
             issues,
-        }
-    })?;
+        })?;
+    let validated = in_order_of(&doc, validated);
     write_json_file_atomic(fs, &json_path, &validated, pid, token)?;
     Ok((chosen_id, validated))
 }
@@ -1161,7 +1164,7 @@ pub fn set_identity_credential(
         ConfigStoreError::NotFound {
             kind: "identity",
             name: identity_name.to_owned(),
-            detail: format!("Identity \"{identity_name}\" not found."),
+            detail: format!("No identity named \"{identity_name}\". Run `agent-shim identity add {identity_name}` first."),
         }
     })?;
     let val = match change {
@@ -1527,7 +1530,9 @@ pub fn grant_identity_login(
             ConfigStoreError::NotFound {
                 kind: "identity",
                 name: lender.to_owned(),
-                detail: format!("Identity \"{lender}\" not found."),
+                detail: format!(
+                    "No identity named \"{lender}\". Run `agent-shim identity add {lender}` first."
+                ),
             }
         })?;
     let borrower_val = read_identity_by_id(fs, paths, &borrower_id, is_time_zone)?;
@@ -1583,7 +1588,9 @@ pub fn revoke_identity_login(
             ConfigStoreError::NotFound {
                 kind: "identity",
                 name: lender.to_owned(),
-                detail: format!("Identity \"{lender}\" not found."),
+                detail: format!(
+                    "No identity named \"{lender}\". Run `agent-shim identity add {lender}` first."
+                ),
             }
         })?;
     let borrower_val = read_identity_by_id(fs, paths, &borrower_id, is_time_zone)?;
@@ -1667,7 +1674,7 @@ pub fn set_tool_login(
             ConfigStoreError::NotFound {
                 kind: "identity",
                 name: borrower_name.to_owned(),
-                detail: format!("Identity \"{borrower_name}\" not found."),
+                detail: format!("No identity named \"{borrower_name}\". Run `agent-shim identity add {borrower_name}` first."),
             }
         })?;
     let current = borrower.get("toolLogins").and_then(Value::as_object);

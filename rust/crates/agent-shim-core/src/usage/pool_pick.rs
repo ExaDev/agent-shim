@@ -547,7 +547,7 @@ pub fn picks_with_identity_renamed(raw: &str, from: &str, to: &str) -> Option<(S
         "schemaVersion": USAGE_SCHEMA_VERSION,
         "picks": Value::Object(picks_map),
     });
-    let text = format!("{}\n", serde_json::to_string_pretty(&doc).ok()?);
+    let text = format!("{}\n", crate::config_store::json_pretty(&doc));
     Some((text, renamed))
 }
 
@@ -604,10 +604,7 @@ pub fn record_sticky_pick(
     if let Some(parent) = picks_file.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs.create_dir_private(parent).map_err(|e| e.to_string())?;
     }
-    let text = format!(
-        "{}\n",
-        serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?
-    );
+    let text = format!("{}\n", crate::config_store::json_pretty(&doc));
     fs.write_private(picks_file, &text, false)
         .map_err(|e| e.to_string())
 }

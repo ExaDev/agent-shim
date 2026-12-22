@@ -184,8 +184,7 @@ pub fn write_routing_setting(
     if let Some(parent) = file.parent() {
         fs.mkdirp(parent)?;
     }
-    let text = serde_json::to_string_pretty(&setting.to_json())
-        .map_err(|err| std::io::Error::other(err.to_string()))?;
+    let text = agent_shim_core::config_store::json_pretty(&setting.to_json());
     fs.write_file_private(file, &format!("{text}\n"))
 }
 

@@ -694,10 +694,7 @@ impl<'a> UsageStore<'a> {
             .create_dir_private(snapshots_dir)
             .map_err(|e| e.to_string())?;
         let target = snapshot_path(snapshots_dir, identity)?;
-        let pretty = format!(
-            "{}\n",
-            serde_json::to_string_pretty(&snap_val).map_err(|e| e.to_string())?
-        );
+        let pretty = format!("{}\n", crate::config_store::json_pretty(&snap_val));
         self.fs
             .write_private(&target, &pretty, false)
             .map_err(|e| e.to_string())?;

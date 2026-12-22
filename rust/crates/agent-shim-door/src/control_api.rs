@@ -2761,7 +2761,7 @@ async fn run_config_procedure(
                 .get("name")
                 .and_then(Value::as_str)
                 .ok_or_else(|| DoorApiError::bad_request("missing name"))?;
-            add_profile(&fs, paths, name, pid, &tok).map_err(map_store_error)?;
+            add_profile(&fs, paths, name, &[], None, pid, &tok).map_err(map_store_error)?;
             let extends: Option<Vec<String>> =
                 input.get("extends").and_then(Value::as_array).map(|arr| {
                     arr.iter()

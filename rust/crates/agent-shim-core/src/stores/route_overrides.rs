@@ -6,7 +6,8 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 
 use crate::config_store::{
-    ConfigFs, ConfigStoreError, config_fault_of, read_json_file, write_json_file_atomic,
+    ConfigFs, ConfigStoreError, config_fault_of, in_order_of, read_json_file,
+    write_json_file_atomic,
 };
 use crate::families::{FAMILY_PREFIX, build_families, family_named};
 use crate::models::{claude_name_tier, is_bare_claude_name, names_a_model, without_context_marker};
@@ -479,6 +480,7 @@ pub fn write_route_overrides(
             file: path.to_path_buf(),
             issues,
         })?;
+    let checked = in_order_of(overrides, checked);
     write_json_file_atomic(fs, path, &checked, pid, token)
 }
 

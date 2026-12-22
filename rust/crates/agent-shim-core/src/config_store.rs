@@ -1132,6 +1132,38 @@ fn object_at_mut<'a>(value: &'a mut Value, path: &[String]) -> Option<&'a mut Ma
     cursor.as_object_mut()
 }
 
+/// `data`, what reading `raw` gave, with the keys of every object in the order `raw` holds them and the keys only `data` has after those: a reader lists an object's fields in the order its type declares them, and a file keeps the order it was written in.
+#[must_use]
+pub fn in_order_of(raw: &Value, data: Value) -> Value {
+    match data {
+        Value::Array(items) => {
+            let given = raw.as_array().map_or(&[][..], Vec::as_slice);
+            Value::Array(
+                items
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, item)| {
+                        in_order_of(given.get(index).unwrap_or(&Value::Null), item)
+                    })
+                    .collect(),
+            )
+        }
+        Value::Object(mut members) => {
+            let mut ordered = Map::with_capacity(members.len());
+            for (key, given) in raw.as_object().into_iter().flatten() {
+                if let Some(member) = members.shift_remove(key) {
+                    ordered.insert(key.clone(), in_order_of(given, member));
+                }
+            }
+            for (key, member) in members {
+                ordered.insert(key, in_order_of(&Value::Null, member));
+            }
+            Value::Object(ordered)
+        }
+        plain => plain,
+    }
+}
+
 /// Validates `raw`, repeatedly stripping any keys reported as `UnexpectedProperty` (recording them into [`IgnoredKeys`]) so files written by a newer release still load cleanly.
 ///
 /// # Errors
@@ -1145,7 +1177,7 @@ pub fn strip_unknown_keys_and_parse(
     let mut ignored: Vec<IgnoredKeys> = Vec::new();
     for _pass in 0..64 {
         match validate(&candidate) {
-            Ok(parsed) => return Ok((parsed, ignored)),
+            Ok(parsed) => return Ok((in_order_of(&candidate, parsed), ignored)),
             Err(issues) => {
                 let unexpected: Vec<Vec<String>> = issues
                     .iter()
@@ -1194,7 +1226,7 @@ pub fn strip_unknown_keys_and_parse(
             }
         }
     }
-    validate(&candidate).map(|parsed| (parsed, ignored))
+    validate(&candidate).map(|parsed| (in_order_of(&candidate, parsed), ignored))
 }
 
 /// Result of reading a validated configuration JSON file, including any stripped forward-compatible keys and entry insertion orders.
@@ -1220,6 +1252,14 @@ fn ordered_to_value(ordered: &Ordered) -> Value {
             Value::Object(map)
         }
     }
+}
+
+/// `value` as JavaScript writes it with two-space indentation: `JSON.stringify(value, null, 2)`, whose whole numbers carry no fraction.
+#[must_use]
+pub fn json_pretty(value: &Value) -> String {
+    let mut out = String::new();
+    write_pretty(&to_ordered(value), 0, &mut out);
+    out
 }
 
 /// Serializes `value` using JavaScript 2-space pretty formatting and a trailing newline.
@@ -1407,6 +1447,16 @@ pub fn patch_json_fields(
 mod tests {
     use super::*;
     use std::cell::RefCell;
+
+    #[test]
+    fn a_read_document_keeps_the_order_it_was_written_in() {
+        let raw = serde_json::json!({"z": 1, "list": [{"b": 1, "a": 2}], "a": {"y": 1, "x": 2}});
+        let read = serde_json::json!({"a": {"added": 0, "x": 2, "y": 1}, "list": [{"a": 2, "b": 1}], "new": true, "z": 1});
+        assert_eq!(
+            in_order_of(&raw, read).to_string(),
+            r#"{"z":1,"list":[{"b":1,"a":2}],"a":{"y":1,"x":2,"added":0},"new":true}"#
+        );
+    }
 
     struct Recording {
         calls: RefCell<Vec<String>>,

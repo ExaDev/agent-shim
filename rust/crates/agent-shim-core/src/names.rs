@@ -48,6 +48,29 @@ pub struct UnsafeName {
     pub message: String,
 }
 
+/// What a name given to something new must be.
+#[must_use]
+pub fn file_name_rule() -> String {
+    format!(
+        "must start with a letter or digit, contain only letters, digits, dots, dashes, underscores and at signs, and be at most {MAX_NAME_BYTES} bytes"
+    )
+}
+
+/// What a name read from a file must be.
+#[must_use]
+pub fn stored_name_rule() -> String {
+    format!(
+        "must be non-empty, at most {MAX_NAME_BYTES} bytes, not \".\" or \"..\", and contain no path separator or NUL"
+    )
+}
+
+/// The refusal of `attempted` as the name of a `kind`, by the rule it breaks.
+#[must_use]
+pub fn unsafe_name_message(attempted: &str, kind: &str, rule: &str) -> String {
+    let quoted = serde_json::Value::from(attempted);
+    format!("{quoted} is not a valid {kind} name: a name {rule}.")
+}
+
 fn unsafe_name(
     error: &'static str,
     attempted: &str,

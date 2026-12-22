@@ -5,7 +5,9 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 use crate::config_parse::parse_directory_rules;
-use crate::config_store::{ConfigFs, ConfigStoreError, read_json_file, write_json_file_atomic};
+use crate::config_store::{
+    ConfigFs, ConfigStoreError, in_order_of, read_json_file, write_json_file_atomic,
+};
 use crate::directory_rules as rules_core;
 use crate::paths::LayoutPaths;
 
@@ -61,6 +63,7 @@ pub fn write_directory_rules(
             file: path.to_path_buf(),
             issues,
         })?;
+    let validated = in_order_of(rules, validated);
     write_json_file_atomic(fs, path, &validated, pid, token)?;
     Ok(validated)
 }

@@ -8,11 +8,14 @@ use serde_json::{Map, Value};
 use crate::config_parse::{UrlParser, parse_provider};
 use crate::config_schema::TimeZoneCheck;
 use crate::config_store::{
-    ConfigFs, ConfigStoreError, config_fault_of, read_json_file, read_raw_json,
+    ConfigFs, ConfigStoreError, config_fault_of, in_order_of, read_json_file, read_raw_json,
     strip_unknown_keys_and_parse, write_json_file_atomic,
 };
 use crate::model_refs::map_model_refs;
-use crate::names::{is_file_name, is_stored_name, provider_file_path, require_new_provider_name};
+use crate::names::{
+    is_file_name, is_stored_name, provider_file_path, require_new_provider_name, stored_name_rule,
+    unsafe_name_message,
+};
 use crate::paths::LayoutPaths;
 use crate::provider_edits::{add_provider_candidate, update_provider_candidate};
 use crate::provider_files::{legacy_provider_conversion, provider_names};
@@ -63,7 +66,7 @@ pub fn provider_json_path(paths: &LayoutPaths, name: &str) -> Result<PathBuf, Co
         return Err(ConfigStoreError::UnsafeName {
             name: name.to_owned(),
             kind: "provider",
-            message: format!("Invalid provider name \"{name}\"."),
+            message: unsafe_name_message(name, "provider", &stored_name_rule()),
         });
     }
     provider_file_path(&paths.providers_dir, name, None)
@@ -274,9 +277,7 @@ pub fn add_provider(
         return Err(ConfigStoreError::AlreadyExists {
             kind: "provider",
             name: name.to_owned(),
-            detail: format!(
-                "Provider \"{name}\" already exists. Use `agent-shim provider set {name}` to change it."
-            ),
+            detail: format!("A provider named \"{name}\" already exists."),
         });
     }
     require_new_provider_name(name)?;
@@ -288,6 +289,7 @@ pub fn add_provider(
             file: path.clone(),
             issues,
         })?;
+    let validated = in_order_of(&candidate, validated);
     write_json_file_atomic(fs, &path, &validated, pid, token)?;
     Ok(validated)
 }
@@ -310,7 +312,9 @@ pub fn update_provider(
         read_provider(fs, paths, name, parse_url)?.ok_or_else(|| ConfigStoreError::NotFound {
             kind: "provider",
             name: name.to_owned(),
-            detail: format!("No provider named \"{name}\"."),
+            detail: format!(
+                "No provider named \"{name}\". Run `agent-shim provider add {name}` first."
+            ),
         })?;
     let candidate = update_provider_candidate(&existing, name, input)
         .map_err(ConfigStoreError::KindMismatch)?;
@@ -320,6 +324,7 @@ pub fn update_provider(
             file: path.clone(),
             issues,
         })?;
+    let validated = in_order_of(&candidate, validated);
     write_json_file_atomic(fs, &path, &validated, pid, token)?;
     Ok(validated)
 }
@@ -344,7 +349,9 @@ pub fn remove_provider(
         return Err(ConfigStoreError::NotFound {
             kind: "provider",
             name: name.to_owned(),
-            detail: format!("No provider named \"{name}\"."),
+            detail: format!(
+                "No provider named \"{name}\". Run `agent-shim provider add {name}` first."
+            ),
         });
     }
     let path = provider_json_path(paths, name)?;
@@ -588,14 +595,16 @@ pub fn rename_provider(
         return Err(ConfigStoreError::NotFound {
             kind: "provider",
             name: from.to_owned(),
-            detail: format!("No provider named \"{from}\"."),
+            detail: format!(
+                "No provider named \"{from}\". Run `agent-shim provider add {from}` first."
+            ),
         });
     }
     if provider_exists(fs, paths, to)? {
         return Err(ConfigStoreError::AlreadyExists {
             kind: "provider",
             name: to.to_owned(),
-            detail: format!("Provider \"{to}\" already exists."),
+            detail: format!("A provider named \"{to}\" already exists."),
         });
     }
     require_no_unreachable_identities(

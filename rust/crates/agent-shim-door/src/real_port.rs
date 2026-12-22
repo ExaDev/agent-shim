@@ -602,7 +602,7 @@ fn epoch_ms_u64() -> u64 {
 fn epoch_ms_f64() -> f64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64() * 1000.0)
+        .map_or(0.0, |d| (d.as_secs_f64() * 1000.0).floor())
 }
 
 /// Builds production [`EnsureFrontDoorPorts`] (`realEnsurePorts` in `src/frontdoor/realFrontDoorPort.ts`).

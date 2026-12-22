@@ -78,8 +78,10 @@ pub fn require_unreserved_provider_name(name: &str) -> Result<(), ConfigStoreErr
         return Err(ConfigStoreError::UnsafeName {
             name: name.to_owned(),
             kind: "provider",
-            message: format!(
-                "Provider name \"{name}\" must not be a bare model name, because {reason}."
+            message: crate::names::unsafe_name_message(
+                name,
+                "provider",
+                &format!("must not be a bare model name, because {reason}"),
             ),
         });
     }
@@ -138,6 +140,7 @@ pub fn write_global_config(
             issues,
         }
     })?;
+    let parsed = crate::config_store::in_order_of(config, parsed);
     write_json_file_atomic(fs, path, &parsed, pid, token)?;
     Ok(parsed)
 }

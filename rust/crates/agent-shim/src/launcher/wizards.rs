@@ -118,7 +118,7 @@ pub fn run_profile_wizard(
     let (name, created) = match mode {
         ProfileWizardMode::Existing(n) => (n, false),
         ProfileWizardMode::Create(n) => {
-            add_profile(fs, paths, &n, pid, &next_token()).map_err(store_err)?;
+            add_profile(fs, paths, &n, &[], None, pid, &next_token()).map_err(store_err)?;
             (n, true)
         }
         ProfileWizardMode::PromptNew { default_new_name } => {
@@ -139,7 +139,7 @@ pub fn run_profile_wizard(
                 prompts.cancel("Cancelled.");
                 return Ok(None);
             };
-            add_profile(fs, paths, &entered, pid, &next_token()).map_err(store_err)?;
+            add_profile(fs, paths, &entered, &[], None, pid, &next_token()).map_err(store_err)?;
             (entered, true)
         }
     };

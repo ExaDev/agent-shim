@@ -155,7 +155,7 @@ pub fn add_pool(
             name: name.to_owned(),
             kind: "pool",
             message: format!(
-                "Invalid pool name \"{name}\": a name must start with a letter or digit and contain only letters, digits, '.', '_' or '-'."
+                "\"{name}\" is not a valid pool name: it must start with a letter or number and may then contain letters, numbers, dots, hyphens and underscores."
             ),
         });
     }
@@ -165,14 +165,15 @@ pub fn add_pool(
             kind: "pool",
             name: name.to_owned(),
             detail: format!(
-                "Pool \"{name}\" already exists. Use `agent-shim pool set {name}` to change it."
+                "A pool named \"{name}\" already exists. Use `agent-shim pool set {name}` to change its members."
             ),
         });
     }
     let tuples = pools_to_tuples(&pools);
     pools_core::validate_members(&tuples, name, identities).map_err(ConfigStoreError::Usage)?;
-    let mut pool = policy_json(policy);
+    let mut pool = Map::new();
     pool.insert("identities".to_owned(), Value::Array(identities.to_vec()));
+    pool.extend(policy_json(policy));
     let pool_val = Value::Object(pool);
     pools.insert(name.to_owned(), pool_val);
     let patched = patch_global_config(
@@ -251,8 +252,9 @@ pub fn change_pool(
         compact_before_limit,
         compact_at_utilisation,
     };
-    let mut next_pool = policy_json(&policy);
+    let mut next_pool = Map::new();
     next_pool.insert("identities".to_owned(), Value::Array(identities));
+    next_pool.extend(policy_json(&policy));
     pools.insert(name.to_owned(), Value::Object(next_pool));
 
     let patched = patch_global_config(

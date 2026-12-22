@@ -64,7 +64,7 @@ pub fn reset_front_door_declaration_for_tests() {
 fn current_utc_iso() -> String {
     let now_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64() * 1000.0);
+        .map_or(0.0, |d| (d.as_secs_f64() * 1000.0).floor());
     iso_of(now_ms).unwrap_or_else(|| "1970-01-01T00:00:00.000Z".to_owned())
 }
 

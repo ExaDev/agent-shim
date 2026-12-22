@@ -1,14 +1,13 @@
 //! CLI handlers for `agent-shim profile <add|set|list|show|remove|use>` matching `src/configProfiles.ts`.
 
-use agent_shim_core::config_parse::parse_config_profile;
 use agent_shim_core::launcher_core::flags::checked_proxy_bypass;
 use agent_shim_core::stores::profiles::{
     ProfileChange, StatuslineChange, add_profile, apply_profile_change, list_profiles,
-    parse_statusline_assignment, remove_profile, require_new_profile_name, require_profile_exists,
-    set_profile_metadata,
+    parse_statusline_assignment, profile_exists, remove_profile, require_profile_exists,
 };
 use agent_shim_core::stores::{patch_global_config, read_global_config};
-use serde_json::{Map, Value, json};
+use agent_shim_host::tty_prompts::{PromptOption, PromptOutcome, SelectParams};
+use serde_json::{Map, Value};
 
 use crate::launcher::real_ports::{RealConfigFs, next_token};
 use crate::launcher::wizards::{ProfileWizardMode, run_profile_wizard};
@@ -19,6 +18,68 @@ use super::format::{
     CliContext, MutationAction, MutationReport, confirm_removal, print_json, report_mutation,
 };
 use super::parsers::{collect_bool_pairs, is_time_zone, parse_duration_literal};
+
+/// Makes sure configuration profile `name` exists before something is pointed at it. A missing one is offered for creation on a terminal, and is an error without one.
+///
+/// # Errors
+///
+/// The profile is missing and was not created.
+pub fn ensure_profile_exists(ctx: &mut CliContext<'_>, name: &str) -> Result<(), CliError> {
+    if profile_exists(&RealConfigFs, &ctx.paths, name)? {
+        return Ok(());
+    }
+    if !ctx.is_interactive {
+        require_profile_exists(&RealConfigFs, &ctx.paths, name)?;
+        return Ok(());
+    }
+    let choice = ctx
+        .prompts
+        .select(&SelectParams {
+            message: format!(
+                "No configuration profile named \"{name}\" exists yet. Create it now?"
+            ),
+            options: vec![
+                PromptOption::new("create", "Create it and choose categories"),
+                PromptOption::new("cancel", "Cancel"),
+            ],
+            initial_value: None,
+        })
+        .map_err(|err| CliError::Failure(err.to_string()))?;
+    if !matches!(choice, PromptOutcome::Value(value) if value == "create") {
+        return Err(CliError::PromptCancelled);
+    }
+    run_profile_wizard(
+        ctx.prompts,
+        &RealConfigFs,
+        &ctx.paths,
+        ProfileWizardMode::Create(name.to_owned()),
+    )?
+    .map(|_| ())
+    .ok_or(CliError::PromptCancelled)
+}
+
+/// One profile as `profile show --json` and `profile list --json` print it: its name, whether it is the global default, and the file's own content less its editor's `$schema` pointer.
+fn profile_view(name: &str, profile: &Value, global_default: Option<&str>) -> Value {
+    let mut view = Map::new();
+    view.insert("name".to_owned(), Value::from(name));
+    view.insert(
+        "globalDefault".to_owned(),
+        Value::from(global_default == Some(name)),
+    );
+    view.extend(profile.as_object().cloned().unwrap_or_default());
+    view.shift_remove("$schema");
+    Value::Object(view)
+}
+
+fn extends_of(profile: &Value) -> Vec<&str> {
+    profile
+        .get("extends")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect()
+}
 
 /// Executes `agent-shim profile <verb>` commands.
 ///
@@ -61,106 +122,38 @@ fn read_default_profile(ctx: &CliContext<'_>) -> Option<String> {
 }
 
 fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
-    let json = json_flag(parsed);
-    let name_arg = parsed.args.first().map(String::as_str);
-    let extends: Vec<String> = parsed
-        .str_list("extends")
-        .map(<[String]>::to_vec)
-        .unwrap_or_default();
-    let description = parsed.str_opt("description").map(str::to_owned);
-
-    let name = match name_arg {
-        None => {
-            if !extends.is_empty() || description.is_some() {
-                return Err(CliError::MissingInput {
-                    option: "<name>".to_owned(),
-                    what: "Configuration profile name".to_owned(),
-                });
-            }
-            if !ctx.is_interactive {
-                return Err(CliError::MissingInput {
-                    option: "<name>".to_owned(),
-                    what: "Configuration profile name".to_owned(),
-                });
-            }
-            let res = run_profile_wizard(
-                ctx.prompts,
-                &RealConfigFs,
-                &ctx.paths,
-                ProfileWizardMode::PromptNew {
-                    default_new_name: None,
-                },
-            )?
+    let name = parsed.args.first().cloned();
+    let extends = parsed.str_list("extends").unwrap_or(&[]);
+    let description = parsed.str_opt("description");
+    let (name, value) = if extends.is_empty() && description.is_none() && ctx.is_interactive {
+        let mode = name.map_or(
+            ProfileWizardMode::PromptNew {
+                default_new_name: None,
+            },
+            ProfileWizardMode::Create,
+        );
+        let created = run_profile_wizard(ctx.prompts, &RealConfigFs, &ctx.paths, mode)?
             .ok_or(CliError::PromptCancelled)?;
-            let created = require_profile_exists(&RealConfigFs, &ctx.paths, &res.name)?;
-            report_mutation(
-                &mut ctx.io,
-                json,
-                &MutationReport {
-                    action: MutationAction::Created,
-                    kind: "profile",
-                    name: res.name.clone(),
-                    value: Some(created),
-                    removed: None,
-                },
-                |io| io.out_line(&format!("Created configuration profile \"{}\".", res.name)),
-            );
-            return Ok(());
-        }
-        Some(n) => n.to_owned(),
-    };
-
-    require_new_profile_name(&name)?;
-    if !extends.is_empty() || description.is_some() {
-        let mut draft = Map::new();
-        if !extends.is_empty() {
-            draft.insert(
-                "extends".to_owned(),
-                Value::Array(extends.iter().cloned().map(Value::String).collect()),
-            );
-        }
-        if let Some(ref desc) = description {
-            draft.insert("description".to_owned(), Value::String(desc.clone()));
-        }
-        parse_config_profile(&Value::Object(draft)).map_err(|issues| {
-            let msg = issues
-                .into_iter()
-                .map(|i| i.message)
-                .collect::<Vec<_>>()
-                .join("; ");
-            CliError::Usage(format!("Invalid profile options: {msg}"))
+        let value = require_profile_exists(&RealConfigFs, &ctx.paths, &created.name)?;
+        (created.name, value)
+    } else {
+        let name = name.ok_or_else(|| {
+            CliError::Usage("missing required argument 'name' (standard input is not a terminal, so there is nothing to prompt on).".to_owned())
         })?;
-    }
-
-    let token = next_token();
-    add_profile(&RealConfigFs, &ctx.paths, &name, pid(), &token)?;
-    let value = if !extends.is_empty() || description.is_some() {
-        let ext = (!extends.is_empty()).then_some(extends.as_slice());
-        let desc = description.as_deref().map(Some);
-        set_profile_metadata(
+        let value = add_profile(
             &RealConfigFs,
             &ctx.paths,
             &name,
-            ext,
-            desc,
+            extends,
+            description,
             pid(),
             &next_token(),
-        )?
-    } else if ctx.is_interactive && !json {
-        let _ = run_profile_wizard(
-            ctx.prompts,
-            &RealConfigFs,
-            &ctx.paths,
-            ProfileWizardMode::Existing(name.clone()),
         )?;
-        require_profile_exists(&RealConfigFs, &ctx.paths, &name)?
-    } else {
-        require_profile_exists(&RealConfigFs, &ctx.paths, &name)?
+        (name, value)
     };
-
     report_mutation(
         &mut ctx.io,
-        json,
+        json_flag(parsed),
         &MutationReport {
             action: MutationAction::Created,
             kind: "profile",
@@ -181,15 +174,15 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
 
+    require_profile_exists(&RealConfigFs, &ctx.paths, name)?;
     let has_explicit = parsed.has_any_explicit_except(&["json"]);
     if !has_explicit {
         if !ctx.is_interactive {
             return Err(CliError::Usage(
-                "No changes specified. Pass --category, --entry, --extends, --description, --launch-*, or --statusline (or run on a terminal for interactive setup)."
+                "Nothing to change: pass --category, --entry, --extends, --description or a --launch-* option (standard input is not a terminal, so there is nothing to prompt on)."
                     .to_owned(),
             ));
         }
-        require_profile_exists(&RealConfigFs, &ctx.paths, name)?;
         let res = run_profile_wizard(
             ctx.prompts,
             &RealConfigFs,
@@ -304,28 +297,23 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
 
 fn cmd_list(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let json = json_flag(parsed);
-    let mut warnings = Vec::new();
+    let mut skipped = Vec::new();
     let entries = list_profiles(&RealConfigFs, &ctx.paths, &mut |name, problem| {
-        warnings.push(format!("Skipping invalid profile \"{name}\": {problem}"));
+        skipped.push(format!(
+            "agent-shim: config-profiles/{name}.json is skipped: {problem}"
+        ));
     })?;
-    for warn in warnings {
-        ctx.io.err_line(&warn);
+    for line in skipped {
+        ctx.io.err_line(&line);
     }
     let default_name = read_default_profile(ctx);
 
     if json {
-        let items: Vec<Value> = entries
+        let views = entries
             .iter()
-            .map(|entry| {
-                let is_default = default_name.as_deref() == Some(entry.name.as_str());
-                json!({
-                    "name": entry.name,
-                    "isDefault": is_default,
-                    "profile": entry.profile,
-                })
-            })
+            .map(|entry| profile_view(&entry.name, &entry.profile, default_name.as_deref()))
             .collect();
-        print_json(&mut ctx.io, &Value::Array(items));
+        print_json(&mut ctx.io, &Value::Array(views));
         return Ok(());
     }
 
@@ -342,17 +330,13 @@ fn cmd_list(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         } else {
             "  "
         };
-        let mut line = format!("{marker}{}", entry.name);
-        if let Some(extends) = entry.profile.get("extends").and_then(Value::as_array) {
-            let names: Vec<&str> = extends.iter().filter_map(Value::as_str).collect();
-            if !names.is_empty() {
-                line.push_str(&format!(" (extends {})", names.join(", ")));
-            }
-        }
-        if let Some(desc) = entry.profile.get("description").and_then(Value::as_str) {
-            line.push_str(&format!(" — {desc}"));
-        }
-        ctx.io.out_line(&line);
+        let extends = extends_of(&entry.profile);
+        let suffix = if extends.is_empty() {
+            String::new()
+        } else {
+            format!(" (extends {})", extends.join(", "))
+        };
+        ctx.io.out_line(&format!("{marker}{}{suffix}", entry.name));
     }
     Ok(())
 }
@@ -367,60 +351,54 @@ fn cmd_show(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
 
     let profile = require_profile_exists(&RealConfigFs, &ctx.paths, name)?;
     let default_name = read_default_profile(ctx);
-    let is_default = default_name.as_deref() == Some(name);
 
     if json {
         print_json(
             &mut ctx.io,
-            &json!({
-                "name": name,
-                "isDefault": is_default,
-                "profile": profile,
-            }),
+            &profile_view(name, &profile, default_name.as_deref()),
         );
         return Ok(());
     }
 
-    let suffix = if is_default { " (default)" } else { "" };
-    ctx.io.out_line(&format!("Profile: {name}{suffix}"));
-    if let Some(desc) = profile.get("description").and_then(Value::as_str) {
-        ctx.io.out_line(&format!("  Description: {desc}"));
+    let suffix = if default_name.as_deref() == Some(name) {
+        " (global default)"
+    } else {
+        ""
+    };
+    ctx.io
+        .out_line(&format!("Configuration profile: {name}{suffix}"));
+    if let Some(description) = profile.get("description").and_then(Value::as_str) {
+        ctx.io.out_line(&format!("Description: {description}"));
     }
-    if let Some(extends) = profile.get("extends").and_then(Value::as_array) {
-        let names: Vec<&str> = extends.iter().filter_map(Value::as_str).collect();
-        if !names.is_empty() {
-            ctx.io.out_line(&format!("  Extends: {}", names.join(", ")));
+    let extends = extends_of(&profile);
+    ctx.io.out_line(&format!(
+        "Extends: {}",
+        if extends.is_empty() {
+            "(nothing)".to_owned()
+        } else {
+            extends.join(", ")
         }
-    }
-    if let Some(cats) = profile.get("categories").and_then(Value::as_object)
-        && !cats.is_empty()
-    {
-        let rendered = cats
-            .iter()
-            .map(|(k, v)| format!("{k}={v}"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        ctx.io.out_line(&format!("  Categories: {rendered}"));
-    }
-    if let Some(entries) = profile.get("entries").and_then(Value::as_object)
-        && !entries.is_empty()
-    {
-        let rendered = entries
-            .iter()
-            .map(|(k, v)| format!("{k}={v}"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        ctx.io.out_line(&format!("  Entries: {rendered}"));
-    }
-    if let Some(launch) = profile.get("launch").and_then(Value::as_object)
-        && !launch.is_empty()
-    {
-        let rendered = launch
-            .iter()
-            .map(|(k, v)| format!("{k}={v}"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        ctx.io.out_line(&format!("  Launch: {rendered}"));
+    ));
+    for (label, field) in [
+        ("Categories", "categories"),
+        ("Entries", "entries"),
+        ("Launch", "launch"),
+    ] {
+        let pairs: Vec<String> = profile
+            .get(field)
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .map(|(key, setting)| format!("{key}={setting}"))
+            .collect();
+        ctx.io.out_line(&format!(
+            "{label}: {}",
+            if pairs.is_empty() {
+                "(none)".to_owned()
+            } else {
+                pairs.join(", ")
+            }
+        ));
     }
     Ok(())
 }
@@ -461,7 +439,7 @@ fn cmd_use(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
 
-    let profile = require_profile_exists(&RealConfigFs, &ctx.paths, name)?;
+    ensure_profile_exists(ctx, name)?;
     patch_global_config(
         &RealConfigFs,
         &ctx.paths,
@@ -481,12 +459,12 @@ fn cmd_use(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
             action: MutationAction::Selected,
             kind: "profile",
             name: name.to_owned(),
-            value: Some(profile),
+            value: None,
             removed: None,
         },
         |io| {
             io.out_line(&format!(
-                "Configuration profile \"{name}\" is now the global default."
+                "Global default configuration profile is now \"{name}\"."
             ));
         },
     );
