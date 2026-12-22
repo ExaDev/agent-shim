@@ -4,6 +4,7 @@ use std::io::Write;
 use std::process::ExitCode;
 
 use agent_shim::entry::{environment, hand_over, invoked_as_claude};
+use agent_shim::native;
 use agent_shim::parse::{Outcome, parse};
 use agent_shim::statusline;
 
@@ -35,12 +36,19 @@ fn main() -> ExitCode {
         {
             statusline::run(&args)
         }
-        Outcome::Command(parsed) => hand_over(
-            &args,
-            &format!(
-                "`{}` is not implemented in this build",
-                parsed.path.last().copied().unwrap_or("")
-            ),
-        ),
+        Outcome::Command(parsed) => {
+            if native::requested(&env)
+                && let Some(code) = native::run(&parsed, &env, env!("AGENT_SHIM_VERSION"))
+            {
+                return code;
+            }
+            hand_over(
+                &args,
+                &format!(
+                    "`{}` is not implemented in this build",
+                    parsed.path.last().copied().unwrap_or("")
+                ),
+            )
+        }
     }
 }
