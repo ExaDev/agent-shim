@@ -1,0 +1,273 @@
+[
+  {
+    "name": "usage and accounts",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work"
+      },
+      "home/.agent-shim/identities/other/identity.json": {
+        "name": "other"
+      },
+      "home/.agent-shim/usage/log/2026-01-02.1.jsonl": "{\"schemaVersion\":1,\"at\":\"2026-01-02T03:04:05.000Z\",\"identity\":\"work\",\"provider\":\"anthropic\",\"route\":\"r\",\"method\":\"POST\",\"endpoint\":\"/v1/messages\",\"model\":\"m1\",\"status\":200,\"latencyMs\":1,\"durationMs\":2,\"outcome\":\"completed\",\"usage\":{\"inputTokens\":5,\"outputTokens\":7,\"cacheReadInputTokens\":1,\"cacheCreationInputTokens\":2}}\n{\"schemaVersion\":1,\"at\":\"2026-01-02T04:04:05.000Z\",\"identity\":\"work\",\"provider\":\"anthropic\",\"route\":\"r\",\"method\":\"POST\",\"endpoint\":\"/v1/messages\",\"model\":\"m1\",\"status\":429,\"latencyMs\":1,\"durationMs\":2,\"outcome\":\"completed\",\"usage\":{\"inputTokens\":5,\"outputTokens\":7,\"cacheReadInputTokens\":1,\"cacheCreationInputTokens\":2},\"limit\":{\"kind\":\"rate-limited\",\"retryAfterSeconds\":3,\"evidence\":[\"a=b\"]}}\n{\"schemaVersion\":1,\"at\":\"2026-01-02T05:04:05.000Z\",\"identity\":\"other\",\"provider\":\"z\",\"route\":\"r\",\"method\":\"POST\",\"endpoint\":\"/v1/messages\",\"model\":\"m1\",\"status\":200,\"latencyMs\":1,\"durationMs\":2,\"outcome\":\"completed\",\"usage\":{\"inputTokens\":5,\"outputTokens\":7,\"cacheReadInputTokens\":1,\"cacheCreationInputTokens\":2}}\n{\"schemaVersion\":1,\"at\":\"2026-01-02T06:04:05.000Z\",\"identity\":null,\"provider\":\"z\",\"route\":\"r\",\"method\":\"POST\",\"endpoint\":\"/v1/messages\",\"model\":\"m1\",\"status\":200,\"latencyMs\":1,\"durationMs\":2,\"outcome\":\"completed\",\"usage\":{\"inputTokens\":5,\"outputTokens\":7,\"cacheReadInputTokens\":1,\"cacheCreationInputTokens\":2}}\nnot json\n",
+      "home/.agent-shim/usage/snapshots/work.json": {
+        "schemaVersion": 1,
+        "identity": "work",
+        "updatedAt": "2026-01-02T05:00:00.000Z",
+        "account": {
+          "emailAddress": "a@example.com"
+        },
+        "providers": {
+          "anthropic": {
+            "lastRequestAt": "2026-01-02T04:04:05.000Z",
+            "lastStatus": 429,
+            "rateLimit": {
+              "observedAt": "2026-01-02T04:04:05.000Z",
+              "headers": {
+                "anthropic-ratelimit-unified-status": "allowed"
+              },
+              "unified": {
+                "status": "allowed_warning",
+                "fiveHour": {
+                  "utilization": 0.834,
+                  "resetsAt": "2026-01-02T09:00:00.000Z",
+                  "status": "allowed",
+                  "graceUtilization": 0.1
+                },
+                "sevenDay": {
+                  "utilization": 0.2
+                },
+                "overageStatus": "rejected",
+                "overageDisabledReason": "out_of_credits",
+                "overageInUse": true,
+                "extraUsageSpend": {
+                  "usedMinor": 1250,
+                  "limitMinor": 10000,
+                  "currency": "GBP"
+                },
+                "fallbackAvailable": true
+              }
+            },
+            "lastLimit": {
+              "kind": "rate-limited",
+              "retryAfterSeconds": 3,
+              "evidence": [
+                "a=b"
+              ],
+              "observedAt": "2026-01-02T04:04:05.000Z",
+              "status": 429,
+              "resetAt": "2026-01-02T09:00:00.000Z",
+              "window": "five_hour"
+            }
+          },
+          "z": {
+            "lastRequestAt": "2026-01-02T05:04:05.000Z",
+            "lastStatus": 200,
+            "rateLimit": {
+              "observedAt": "2026-01-02T05:04:05.000Z",
+              "headers": {
+                "x-ratelimit-remaining": "4"
+              }
+            },
+            "quota": {
+              "observedAt": "2026-01-02T05:04:05.000Z",
+              "source": "z.ai",
+              "level": "pro",
+              "windows": [
+                {
+                  "measures": "tokens",
+                  "periodMs": 18000000,
+                  "utilization": 0.5,
+                  "limit": 1000,
+                  "used": 500.123,
+                  "resetsAt": "2026-01-02T10:00:00.000Z"
+                },
+                {
+                  "measures": "tool-calls",
+                  "period": "unit 4 x 1",
+                  "utilization": 0.25
+                }
+              ]
+            }
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/other.json": {
+        "schemaVersion": 1,
+        "identity": "other",
+        "updatedAt": "2026-01-02T05:00:00.000Z",
+        "providers": {
+          "z": {
+            "lastRequestAt": "2026-01-02T05:04:05.000Z",
+            "lastStatus": 200
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/gone.json": {
+        "schemaVersion": 1,
+        "identity": "gone",
+        "updatedAt": "2026-01-02T05:00:00.000Z",
+        "providers": {
+          "z": {
+            "lastRequestAt": "2026-01-02T05:04:05.000Z",
+            "lastStatus": 200
+          }
+        }
+      },
+      "home/.agent-shim/identities/work/.claude.json": {
+        "oauthAccount": {
+          "emailAddress": "a@example.com",
+          "organizationName": "Org",
+          "organizationType": "claude_team",
+          "billingType": "stripe_subscription",
+          "seatTier": "team_standard",
+          "hasExtraUsageEnabled": true,
+          "organizationRateLimitTier": "t1",
+          "userRateLimitTier": "t2"
+        }
+      }
+    },
+    "steps": [
+      [
+        "usage"
+      ],
+      [
+        "usage",
+        "--json"
+      ],
+      [
+        "usage",
+        "--identity",
+        "work"
+      ],
+      [
+        "usage",
+        "--identity",
+        "work",
+        "--json"
+      ],
+      [
+        "usage",
+        "--provider",
+        "z"
+      ],
+      [
+        "usage",
+        "--provider",
+        "absent"
+      ],
+      [
+        "usage",
+        "--identity",
+        "absent"
+      ],
+      [
+        "usage",
+        "--since",
+        "200w"
+      ],
+      [
+        "usage",
+        "--since",
+        "200w",
+        "--json"
+      ],
+      [
+        "usage",
+        "--since",
+        "1h"
+      ],
+      [
+        "usage",
+        "--since",
+        "bad"
+      ],
+      [
+        "usage",
+        "--resets"
+      ],
+      [
+        "usage",
+        "--resets",
+        "--json"
+      ],
+      [
+        "usage",
+        "--resets",
+        "--identity",
+        "work"
+      ],
+      [
+        "account",
+        "show"
+      ],
+      [
+        "account",
+        "show",
+        "--json"
+      ],
+      [
+        "account",
+        "show",
+        "work"
+      ],
+      [
+        "account",
+        "show",
+        "work",
+        "--json"
+      ],
+      [
+        "account",
+        "show",
+        "other"
+      ],
+      [
+        "account",
+        "show",
+        "absent"
+      ],
+      [
+        "account",
+        "show",
+        "absent",
+        "--json"
+      ],
+      [
+        "account"
+      ],
+      [
+        "account",
+        "bogus"
+      ]
+    ]
+  },
+  {
+    "name": "usage on a broken store",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work"
+      },
+      "home/.agent-shim/usage/snapshots/work.json": "{nope",
+      "home/.agent-shim/usage/log/2026-01-02.1.jsonl": "{}\n"
+    },
+    "steps": [
+      [
+        "usage"
+      ],
+      [
+        "usage",
+        "--identity",
+        "work"
+      ],
+      [
+        "account",
+        "show"
+      ],
+      [
+        "account",
+        "show",
+        "work"
+      ]
+    ]
+  }
+]

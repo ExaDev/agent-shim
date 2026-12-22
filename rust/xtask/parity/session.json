@@ -32,5 +32,218 @@
         "absent"
       ]
     ]
+  },
+  {
+    "name": "sessions with agents",
+    "files": {
+      "home/.agent-shim/identities/a/identity.json": {
+        "name": "a"
+      },
+      "home/.agent-shim/identities/b/identity.json": {
+        "name": "b"
+      },
+      "home/.agent-shim/identities/c/identity.json": {
+        "name": "c"
+      },
+      "home/.agent-shim/identities/a/projects/-work-a/aaaaaaaa-1111-4111-8111-111111111111.jsonl": "{\"type\": \"user\", \"uuid\": \"uaaaa\", \"sessionId\": \"aaaaaaaa-1111-4111-8111-111111111111\", \"timestamp\": \"2026-01-02T03:04:05.000Z\", \"cwd\": \"/work/a\", \"message\": {\"role\": \"user\", \"content\": \"hi\"}}\n",
+      "home/.agent-shim/identities/a/projects/-work-a/aaaaaaaa-1111-4111-8111-111111111111/subagents/agent-one.jsonl": "{\"type\": \"user\", \"uuid\": \"uaaaa\", \"sessionId\": \"aaaaaaaa-1111-4111-8111-111111111111\", \"timestamp\": \"2026-01-02T03:04:05.000Z\", \"cwd\": \"/work/a\", \"message\": {\"role\": \"user\", \"content\": \"hi\"}}\n",
+      "home/.agent-shim/identities/a/projects/-work-a/aaaaaaaa-1111-4111-8111-111111111111/subagents/agent-one.meta.json": {
+        "agentType": "Explore",
+        "description": "look around",
+        "toolUseId": "t1",
+        "spawnDepth": 1,
+        "requestShape": "background",
+        "stoppedByUser": true
+      },
+      "home/.agent-shim/identities/a/projects/-work-a/aaaaaaaa-1111-4111-8111-111111111111/subagents/agent-two.jsonl": "{\"type\": \"user\", \"uuid\": \"uaaaa\", \"sessionId\": \"aaaaaaaa-1111-4111-8111-111111111111\", \"timestamp\": \"2026-01-02T03:04:05.000Z\", \"cwd\": \"/work/a\", \"message\": {\"role\": \"user\", \"content\": \"hi\"}}\n",
+      "home/.agent-shim/identities/a/projects/-work-a/aaaaaaaa-1111-4111-8111-111111111111/subagents/agent-two.meta.json": {
+        "agentType": "fork",
+        "isFork": true,
+        "name": "forky",
+        "parentAgentId": "one",
+        "spawnDepth": 2
+      },
+      "home/.agent-shim/identities/a/projects/-work-a/aaaaaaaa-1111-4111-8111-111111111111/subagents/workflows/wf_r1/agent-w1.jsonl": "{\"type\": \"user\", \"uuid\": \"uaaaa\", \"sessionId\": \"aaaaaaaa-1111-4111-8111-111111111111\", \"timestamp\": \"2026-01-02T03:04:05.000Z\", \"cwd\": \"/work/a\", \"message\": {\"role\": \"user\", \"content\": \"hi\"}}\n",
+      "home/.agent-shim/identities/a/projects/-work-a/aaaaaaaa-1111-4111-8111-111111111111/subagents/workflows/wf_r1/agent-w1.meta.json": {
+        "agentType": "workflow-subagent",
+        "workflowPhase": "Phase A"
+      },
+      "home/.agent-shim/identities/a/projects/-work-a/aaaaaaaa-1111-4111-8111-111111111111/workflows/wf_r1.json": {
+        "runId": "wf_r1",
+        "workflowName": "build",
+        "status": "completed",
+        "startTime": 1,
+        "phases": [
+          "Phase A",
+          "Phase B"
+        ]
+      },
+      "home/.agent-shim/identities/a/projects/-work-a/aaaaaaaa-1111-4111-8111-111111111111/subagents/agent-bad.meta.json": "{nope",
+      "home/.agent-shim/identities/a/tasks/session-aaaaaaaa/1.json": {
+        "id": "1",
+        "subject": "do it",
+        "status": "pending"
+      },
+      "home/.agent-shim/identities/a/tasks/session-aaaaaaaa/2.json": {
+        "id": "2",
+        "subject": "did it",
+        "status": "completed"
+      },
+      "home/.agent-shim/identities/a/tasks/session-aaaaaaaa/3.json": "{nope",
+      "home/.agent-shim/identities/b/projects/-work-b/bbbbbbbb-3333-4333-8333-333333333333.jsonl": "{\"type\": \"user\", \"uuid\": \"ubbbb\", \"sessionId\": \"bbbbbbbb-3333-4333-8333-333333333333\", \"timestamp\": \"2026-01-04T03:04:05.000Z\", \"cwd\": \"/work/a\", \"message\": {\"role\": \"user\", \"content\": \"hi\"}}\n",
+      "home/.agent-shim/identities/c/projects/-work-a/aaaaaaaa-2222-4222-8222-222222222222.jsonl": "{\"type\": \"user\", \"uuid\": \"uaaaa\", \"sessionId\": \"aaaaaaaa-2222-4222-8222-222222222222\", \"timestamp\": \"2026-01-03T03:04:05.000Z\", \"cwd\": \"/work/a\", \"message\": {\"role\": \"user\", \"content\": \"hi\"}}\n",
+      "home/.agent-shim/identities/c/projects/-work-a/aaaaaaaa-2222-4222-8222-222222222222.superseded-1700000000000/subagents/agent-old.meta.json": {
+        "agentType": "Plan"
+      }
+    },
+    "steps": [
+      [
+        "session",
+        "list"
+      ],
+      [
+        "session",
+        "list",
+        "--json"
+      ],
+      [
+        "session",
+        "list",
+        "--identity",
+        "a"
+      ],
+      [
+        "session",
+        "list",
+        "--identity",
+        "a",
+        "--json"
+      ],
+      [
+        "session",
+        "list",
+        "--identity",
+        "b"
+      ],
+      [
+        "session",
+        "list",
+        "--identity",
+        "b",
+        "--all"
+      ],
+      [
+        "session",
+        "list",
+        "--identity",
+        "b",
+        "--all",
+        "--json"
+      ],
+      [
+        "session",
+        "list",
+        "--identity",
+        "c",
+        "--all"
+      ],
+      [
+        "session",
+        "list",
+        "--identity",
+        "absent"
+      ],
+      [
+        "session",
+        "show",
+        "aaaaaaaa-1"
+      ],
+      [
+        "session",
+        "show",
+        "aaaaaaaa-1",
+        "--json"
+      ],
+      [
+        "session",
+        "show",
+        "aaaaaaaa"
+      ],
+      [
+        "session",
+        "show",
+        "aaaaaaaa-2"
+      ],
+      [
+        "session",
+        "show",
+        "aaaaaaaa-2",
+        "--json"
+      ],
+      [
+        "session",
+        "show",
+        "bbbbbbbb"
+      ],
+      [
+        "session",
+        "show",
+        "bbbbbbbb",
+        "--identity",
+        "a"
+      ],
+      [
+        "session",
+        "show",
+        "bbbbbbbb",
+        "--identity",
+        "b",
+        "--json"
+      ],
+      [
+        "session",
+        "show",
+        "bbbbbbbb",
+        "--identity",
+        "absent"
+      ],
+      [
+        "session",
+        "show",
+        "zzzz"
+      ],
+      [
+        "session",
+        "show"
+      ],
+      [
+        "session"
+      ],
+      [
+        "session",
+        "bogus"
+      ]
+    ]
+  },
+  {
+    "name": "sessions of no identities",
+    "steps": [
+      [
+        "session",
+        "list",
+        "--all"
+      ],
+      [
+        "session",
+        "show",
+        "a"
+      ],
+      [
+        "session",
+        "list",
+        "--identity",
+        "x"
+      ]
+    ]
   }
 ]
