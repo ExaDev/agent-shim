@@ -9,26 +9,31 @@ use crate::paths::LayoutPaths;
 
 use super::{patch_global_config, read_global_config, reserved_virtual_model_name_reason};
 
-/// Drops empty sub-maps/lists from a `models` configuration block, returning `None` when nothing remains.
+/// Drops empty sub-maps/lists from a `models` configuration block, returning `None` when nothing remains: what is kept is written in the order `virtual`, `tiers`, `prices`, `hide`, `show`, `same`, `distinct`, `families`.
 #[must_use]
 pub fn strip_empty_models(models: &Value) -> Option<Value> {
     let obj = models.as_object()?;
     let mut out = Map::new();
-    for key in ["tiers", "virtual", "prices", "families"] {
-        if let Some(sub) = obj.get(key).and_then(Value::as_object)
-            && !sub.is_empty()
-        {
-            out.insert(key.to_owned(), Value::Object(sub.clone()));
-        }
+    for key in ["virtual", "tiers", "prices"] {
+        keep_non_empty_map(&mut out, obj, key);
     }
-    for key in ["same", "distinct"] {
+    for key in ["hide", "show", "same", "distinct"] {
         if let Some(arr) = obj.get(key).and_then(Value::as_array)
             && !arr.is_empty()
         {
             out.insert(key.to_owned(), Value::Array(arr.clone()));
         }
     }
+    keep_non_empty_map(&mut out, obj, "families");
     (!out.is_empty()).then_some(Value::Object(out))
+}
+
+fn keep_non_empty_map(out: &mut Map<String, Value>, from: &Map<String, Value>, key: &str) {
+    if let Some(sub) = from.get(key).and_then(Value::as_object)
+        && !sub.is_empty()
+    {
+        out.insert(key.to_owned(), Value::Object(sub.clone()));
+    }
 }
 
 /// Validates and normalizes a `models` config block standalone.
@@ -74,14 +79,20 @@ pub fn write_models(
     token: &str,
 ) -> Result<(), ConfigStoreError> {
     let cleaned = models.and_then(strip_empty_models);
-    patch_global_config(
-        fs,
-        paths,
-        &[("models", cleaned.as_ref())],
-        is_time_zone,
-        pid,
-        token,
-    )?;
+    write_models_as_given(fs, paths, cleaned.as_ref(), is_time_zone, pid, token)
+}
+
+/// Writes `models` as it is, or removes the block when it is absent or has no key (`writeModels`): the caller has put it in the shape it is written in.
+fn write_models_as_given(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    models: Option<&Value>,
+    is_time_zone: TimeZoneCheck<'_>,
+    pid: u32,
+    token: &str,
+) -> Result<(), ConfigStoreError> {
+    let written = models.filter(|block| block.as_object().is_some_and(|keys| !keys.is_empty()));
+    patch_global_config(fs, paths, &[("models", written)], is_time_zone, pid, token)?;
     Ok(())
 }
 
@@ -112,7 +123,7 @@ pub fn set_tier_model(
             tiers.insert(tier.to_owned(), Value::String(r.to_owned()));
         }
         None => {
-            tiers.remove(tier);
+            tiers.shift_remove(tier);
         }
     }
     if tiers.is_empty() {
@@ -130,11 +141,11 @@ pub fn set_tier_model(
     )
 }
 
-/// Sets or removes a virtual model definition in `models.virtual`.
+/// Sets (`definition: Some`) or removes (`None`) a virtual model in `models.virtual`. A new virtual model may not take a reserved name; one already defined under such a name can still be changed or removed.
 ///
 /// # Errors
 ///
-/// Returns `Usage` when `name` is reserved, or `Validation`/`NotJson`/`Io`.
+/// Returns `Usage` when a new name is reserved, or `Validation`/`NotJson`/`Io`.
 pub fn set_virtual_model(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
@@ -144,13 +155,6 @@ pub fn set_virtual_model(
     pid: u32,
     token: &str,
 ) -> Result<(), ConfigStoreError> {
-    if definition.is_some()
-        && let Some(reason) = reserved_virtual_model_name_reason(name)
-    {
-        return Err(ConfigStoreError::Usage(format!(
-            "A virtual model cannot be called \"{name}\": {reason}."
-        )));
-    }
     let mut current = read_models(fs, paths, is_time_zone)?
         .and_then(|v| v.as_object().cloned())
         .unwrap_or_default();
@@ -159,20 +163,27 @@ pub fn set_virtual_model(
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    match definition {
-        Some(def) => {
-            virt.insert(name.to_owned(), def.clone());
+    let Some(def) = definition else {
+        virt.shift_remove(name);
+        if virt.is_empty() {
+            current.shift_remove("virtual");
+        } else {
+            current.insert("virtual".to_owned(), Value::Object(virt));
         }
-        None => {
-            virt.shift_remove(name);
-        }
+        let kept = strip_empty_models(&Value::Object(current));
+        return write_models_as_given(fs, paths, kept.as_ref(), is_time_zone, pid, token);
+    };
+    if !virt.contains_key(name)
+        && let Some(reason) = reserved_virtual_model_name_reason(name)
+    {
+        return Err(ConfigStoreError::Usage(format!(
+            "A virtual model cannot be called {}: {reason}. Choose another name.",
+            super::route_overrides::json_quoted(name)
+        )));
     }
-    if virt.is_empty() {
-        current.shift_remove("virtual");
-    } else {
-        current.insert("virtual".to_owned(), Value::Object(virt));
-    }
-    write_models(
+    virt.insert(name.to_owned(), def.clone());
+    current.insert("virtual".to_owned(), Value::Object(virt));
+    write_models_as_given(
         fs,
         paths,
         Some(&Value::Object(current)),
@@ -206,6 +217,8 @@ pub fn set_model_prices(
         .unwrap_or_default();
     match prices {
         Some(p) => {
+            // A ref priced again moves to the end, as the table is rebuilt without it and the ref appended.
+            all_prices.shift_remove(model_name);
             all_prices.insert(model_name.to_owned(), p.clone());
         }
         None => {
@@ -438,6 +451,8 @@ pub fn set_family(
         .unwrap_or_default();
     match settings {
         Some(s) => {
+            // A family set again moves to the end, as the table is rebuilt without it and the key appended.
+            families.shift_remove(key);
             families.insert(key.to_owned(), s.clone());
         }
         None => {

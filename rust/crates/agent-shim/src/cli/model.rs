@@ -10,10 +10,9 @@ use agent_shim_core::families::{
     FAMILY_PREFIX, Family, build_families, expand_family_members, family_capabilities, family_mode,
     family_named, family_of_ref,
 };
-use agent_shim_core::models::{
-    IdentityAssertions, is_bare_claude_name, relate_models, without_context_marker,
-};
+use agent_shim_core::models::{IdentityAssertions, is_bare_claude_name, relate_models};
 use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::sanitise::is_js_space;
 use agent_shim_core::selection::{
     Candidate, CandidateFacts, Capabilities, Evaluated, Mode, Observation, ObservedRecord,
     WindowFacts, candidate_of, observation_of, select_member,
@@ -27,7 +26,7 @@ use agent_shim_core::stores::models::{
     set_model_prices, set_tier_model, set_virtual_model,
 };
 use agent_shim_core::stores::route_overrides::{
-    OverrideScopeIds, override_matches, read_route_overrides,
+    OverrideScopeIds, override_matches, read_canonical_route_overrides,
 };
 use agent_shim_core::usage::store::{read_recent_usage_records, read_usage_snapshot};
 use agent_shim_core::usage::windows::{RequestOutcome, UsageSnapshot, quota_facts_of};
@@ -115,33 +114,53 @@ fn as_tier(value: &str) -> Result<&'static str, CliError> {
     )))
 }
 
-fn as_price(value: &str) -> Result<f64, CliError> {
-    let Ok(parsed) = value.trim().parse::<f64>() else {
-        return Err(CliError::Usage(format!(
-            "\"{value}\" is not a price: pass a positive number of US dollars."
-        )));
-    };
-    if !parsed.is_finite() || parsed <= 0.0 {
-        return Err(CliError::Usage(format!(
-            "\"{value}\" is not a price: pass a positive number of US dollars."
-        )));
+/// `Number(value)` as JavaScript reads a number from text: surrounding white space is ignored, an empty string is zero, and the prefixes `0x`, `0o` and `0b` read whole numbers. `None` where JavaScript gives `NaN`.
+fn js_number(value: &str) -> Option<f64> {
+    let trimmed = value.trim_matches(is_js_space);
+    if trimmed.is_empty() {
+        return Some(0.0);
     }
-    Ok(parsed)
+    let lower = trimmed.to_ascii_lowercase();
+    for (prefix, radix) in [("0x", 16), ("0o", 8), ("0b", 2)] {
+        if let Some(digits) = lower.strip_prefix(prefix) {
+            #[allow(clippy::cast_precision_loss)]
+            return u64::from_str_radix(digits, radix).ok().map(|n| n as f64);
+        }
+    }
+    let unsigned = lower.trim_start_matches(['+', '-']);
+    let word = unsigned.chars().next().is_some_and(char::is_alphabetic);
+    if word && unsigned != "infinity" {
+        return None;
+    }
+    if unsigned == "infinity" {
+        return Some(if lower.starts_with('-') {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        });
+    }
+    lower.parse::<f64>().ok()
+}
+
+fn as_price(value: &str) -> Result<f64, CliError> {
+    match js_number(value) {
+        Some(parsed) if parsed.is_finite() && parsed > 0.0 => Ok(parsed),
+        _ => Err(CliError::Usage(format!(
+            "\"{value}\" is not a price: pass a positive number of US dollars."
+        ))),
+    }
 }
 
 fn as_positive_integer(value: &str) -> Result<u64, CliError> {
-    let trimmed = value.trim();
-    let Ok(parsed) = trimmed.parse::<u64>() else {
-        return Err(CliError::Usage(format!(
+    match js_number(value) {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        Some(parsed) if parsed.is_finite() && parsed.fract() == 0.0 && parsed > 0.0 => {
+            Ok(parsed as u64)
+        }
+        _ => Err(CliError::Usage(format!(
             "\"{value}\" is not a token count: pass a positive whole number."
-        )));
-    };
-    if parsed == 0 {
-        return Err(CliError::Usage(format!(
-            "\"{value}\" is not a token count: pass a positive whole number."
-        )));
+        ))),
     }
-    Ok(parsed)
 }
 
 fn assertions_from_models(models: Option<&Value>) -> IdentityAssertions {
@@ -213,7 +232,7 @@ fn explain_override(
     session: Option<&str>,
     provider: Option<&str>,
 ) -> Result<Value, CliError> {
-    let overrides = match read_route_overrides(&RealConfigFs, &ctx.paths) {
+    let overrides = match read_canonical_route_overrides(&RealConfigFs, &ctx.paths) {
         Ok(tbl) => tbl,
         Err(err) => {
             return Ok(json!({
@@ -233,16 +252,11 @@ fn explain_override(
     };
 
     let models = load_models(ctx);
-    let ports = CliSelectorPorts::new(ctx, provider.map(str::to_owned), models.as_ref());
+    let ports = CliSelectorPorts::for_cli(ctx, provider.map(str::to_owned), models.as_ref());
     let sess_id = session_identity_id_of(ctx, identity)?;
     let expanded = expand_selector_name(&winner.target, &ports, sess_id.as_deref());
 
-    let bare_lower = without_context_marker(name).to_lowercase();
-    let match_kind = if winner.key == bare_lower {
-        "exact"
-    } else {
-        "class"
-    };
+    let match_kind = if winner.exact { "exact" } else { "class" };
 
     let mut ov_obj = Map::new();
     ov_obj.insert(
@@ -356,8 +370,13 @@ fn provider_quota_facts(
     let Ok(entries) = std::fs::read_dir(snap_dir) else {
         return BTreeMap::new();
     };
-    for entry in entries.filter_map(Result::ok) {
-        let fname = entry.file_name().to_string_lossy().into_owned();
+    // Directory order, as Node lists it: by name, so of two snapshots as new as each other the first by name is the one used.
+    let mut names: Vec<String> = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    for fname in names {
         let Some(identity) = fname.strip_suffix(".json") else {
             continue;
         };
@@ -462,7 +481,7 @@ fn price_of(models: Option<&Value>, target: &str) -> Option<(f64, f64)> {
 }
 
 fn explain_virtual_model(ctx: &CliContext<'_>, name: &str) -> Result<Value, CliError> {
-    let models = load_models(ctx);
+    let models = read_models(&RealConfigFs, &ctx.paths, &is_time_zone)?;
     let virt_entry = models
         .as_ref()
         .and_then(|m| m.get("virtual"))
@@ -574,7 +593,7 @@ fn cmd_explain(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError
 
     if !matches!(parse_selector_name(name), SelectorParsed::NotSelector) {
         let models = load_models(ctx);
-        let ports = CliSelectorPorts::new(ctx, provider.map(str::to_owned), models.as_ref());
+        let ports = CliSelectorPorts::for_cli(ctx, provider.map(str::to_owned), models.as_ref());
         let sess_id = session_identity_id_of(ctx, identity)?;
         let expansion = expand_selector_name(name, &ports, sess_id.as_deref());
         let explained = match expansion {
@@ -656,7 +675,7 @@ fn cmd_match(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> 
     let json_out = parsed.flag("json");
     let home = resolve_home_dir(&ctx.env);
     let models_list = provider_models_real(&ctx.paths, &ctx.env, &home);
-    let config = load_models(ctx);
+    let config = read_models(&RealConfigFs, &ctx.paths, &is_time_zone)?;
 
     let refs: Vec<String> = models_list
         .iter()
@@ -805,6 +824,8 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .first()
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
+    let raw_mode = parsed.str_opt("mode");
+    let parsed_mode = raw_mode.map(as_mode).transpose()?;
     let models = read_models(&RealConfigFs, &ctx.paths, &is_time_zone)?;
     let existing = models
         .as_ref()
@@ -812,7 +833,6 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .and_then(|v| v.get(name))
         .ok_or_else(|| CliError::Failure(format!("No virtual model named \"{name}\".")))?;
 
-    let raw_mode = parsed.str_opt("mode");
     let added_members = parsed.str_list("member");
     if raw_mode.is_none() && added_members.is_none() {
         return Err(CliError::Usage(
@@ -820,8 +840,8 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         ));
     }
 
-    let next_mode = match raw_mode {
-        Some(m) => as_mode(m)?.0.to_owned(),
+    let next_mode = match parsed_mode {
+        Some((mode, _)) => mode.to_owned(),
         None => existing
             .get("mode")
             .and_then(Value::as_str)
@@ -881,6 +901,7 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         .first()
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
+    confirm_removal(ctx, yes, &format!("virtual model \"{name}\""))?;
     let models = read_models(&RealConfigFs, &ctx.paths, &is_time_zone)?;
     let exists = models
         .as_ref()
@@ -892,7 +913,6 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
             "No virtual model named \"{name}\"."
         )));
     }
-    confirm_removal(ctx, yes, &format!("virtual model \"{name}\""))?;
     set_virtual_model(
         &RealConfigFs,
         &ctx.paths,
@@ -964,6 +984,8 @@ fn cmd_price(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> 
         .first()
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <ref>.".to_owned()))?;
+    let input = parsed.str_opt("input").map(as_price).transpose()?;
+    let output = parsed.str_opt("output").map(as_price).transpose()?;
     if parsed.flag("clear") {
         set_model_prices(
             &RealConfigFs,
@@ -977,15 +999,11 @@ fn cmd_price(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> 
         ctx.io.out_line(&format!("Removed prices for {target}."));
         return Ok(());
     }
-    let raw_in = parsed.str_opt("input");
-    let raw_out = parsed.str_opt("output");
-    let (Some(i_str), Some(o_str)) = (raw_in, raw_out) else {
+    let (Some(input), Some(output)) = (input, output) else {
         return Err(CliError::Usage(
             "Pass both --input and --output, or --clear to remove the ref's prices.".to_owned(),
         ));
     };
-    let input = as_price(i_str)?;
-    let output = as_price(o_str)?;
     let prices = json!({ "input": input, "output": output });
     set_model_prices(
         &RealConfigFs,
@@ -1076,6 +1094,11 @@ fn cmd_family(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         .first()
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <key>.".to_owned()))?;
+    let parsed_mode = parsed.str_opt("mode").map(as_mode).transpose()?;
+    let parsed_context = parsed
+        .str_opt("context")
+        .map(as_positive_integer)
+        .transpose()?;
     if parsed.flag("clear") {
         set_family(
             &RealConfigFs,
@@ -1097,8 +1120,7 @@ fn cmd_family(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         .unwrap_or_default();
     let mut settings = existing;
 
-    if let Some(m) = parsed.str_opt("mode") {
-        let (mode_str, _) = as_mode(m)?;
+    if let Some((mode_str, _)) = parsed_mode {
         settings.insert("mode".to_owned(), Value::String(mode_str.to_owned()));
     }
     if let Some(added_names) = parsed.str_list("name") {
@@ -1123,8 +1145,7 @@ fn cmd_family(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
             Value::Array(combined.into_iter().map(Value::String).collect()),
         );
     }
-    if let Some(ctx_tok) = parsed.str_opt("context") {
-        let count = as_positive_integer(ctx_tok)?;
+    if let Some(count) = parsed_context {
         settings.insert("context".to_owned(), json!(count));
     }
     if let Some(v) = parsed.tri_bool("vision") {
@@ -1219,4 +1240,38 @@ fn cmd_list(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_number_is_read_as_javascript_reads_it() {
+        assert_eq!(js_number(" 5 "), Some(5.0));
+        assert_eq!(js_number(""), Some(0.0));
+        assert_eq!(js_number("1e3"), Some(1000.0));
+        assert_eq!(js_number("0x10"), Some(16.0));
+        assert_eq!(js_number("-Infinity"), Some(f64::NEG_INFINITY));
+        assert_eq!(js_number("inf"), None);
+        assert_eq!(js_number("nan"), None);
+        assert_eq!(js_number("1_0"), None);
+        assert_eq!(js_number("abc"), None);
+    }
+
+    #[test]
+    fn a_price_and_a_token_count_are_refused_as_the_typescript_refuses_them() {
+        assert_eq!(as_price("1e1").ok(), Some(10.0));
+        assert_eq!(as_positive_integer("0x10").ok(), Some(16));
+        for refused in ["0", "-1", "x", "Infinity"] {
+            assert!(as_price(refused).is_err(), "{refused}");
+        }
+        for refused in ["0", "1.5", "x", "Infinity"] {
+            assert!(as_positive_integer(refused).is_err(), "{refused}");
+        }
+        assert_eq!(
+            as_positive_integer("1.5").unwrap_err().to_string(),
+            "\"1.5\" is not a token count: pass a positive whole number."
+        );
+    }
 }

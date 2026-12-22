@@ -27,7 +27,7 @@ pub fn sanitise_display_text(text: &str) -> String {
 pub const MAX_DISPLAY_TEXT_CHARS: usize = 80;
 
 /// What JavaScript's `trim` removes from either end and its `\s` matches: the white space and line terminator characters of the language, which are not the same set as Unicode's `White_Space` (the next-line control is not among them).
-pub(crate) fn is_js_space(ch: char) -> bool {
+pub fn is_js_space(ch: char) -> bool {
     matches!(
         ch,
         '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'

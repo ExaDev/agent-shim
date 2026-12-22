@@ -14,9 +14,10 @@ use agent_shim::cli::identity::{rename_with_sessions, select_identity_shortcut};
 use agent_shim::cli::parsers::{
     CREDENTIAL_SOURCE_SYNTAX, CredentialCacheOpts, anchor_to_json, cache_change, collect_anchors,
     collect_bool_pairs, collect_credential_sources, collect_grant_features, collect_session_ids,
-    collect_string_pairs, collect_tool_login_assignments, collect_tool_login_surfaces, parse_bool,
-    parse_bool_pair_list, parse_bool_word, parse_credential_source, parse_duration_literal,
-    parse_duration_option, parse_env_bool, parse_pair, parse_utilisation_percent,
+    collect_string_pairs, collect_tool_login_assignments, collect_tool_login_surfaces,
+    invalid_argument, ordered_string_pairs, parse_bool, parse_bool_pair_list, parse_bool_word,
+    parse_credential_source, parse_duration_literal, parse_duration_option, parse_env_bool,
+    parse_pair, parse_utilisation_percent, parse_value,
 };
 use agent_shim::parse::{OptSource, OptValue, Outcome, parse};
 use agent_shim_core::credentials::cache::{CacheMergeOutcome, CredentialCacheStore};
@@ -286,6 +287,47 @@ fn cli_parsers_match_ts_contracts_and_never_echo_secrets() {
             .unwrap_err()
             .to_string()
             .contains("non-empty key")
+    );
+
+    // Repeated pairs keep the order their keys were first given, a later value replacing an earlier one in place.
+    let ordered = ordered_string_pairs(
+        "--env <KEY=VALUE>",
+        &["B=1".to_owned(), "A=2".to_owned(), "B=3".to_owned()],
+    )
+    .unwrap();
+    assert_eq!(
+        ordered,
+        [
+            ("B".to_owned(), "3".to_owned()),
+            ("A".to_owned(), "2".to_owned())
+        ]
+    );
+    let refused = ordered_string_pairs("--env <KEY=VALUE>", &["NOEQUALS".to_owned()]).unwrap_err();
+    assert_eq!(
+        refused,
+        CliError::InvalidOptionArgument {
+            flags: "--env <KEY=VALUE>".to_owned(),
+            value: "NOEQUALS".to_owned(),
+            message: "Expected \"<key>=<value>\", got \"NOEQUALS\" (no \"=\" found)".to_owned(),
+        }
+    );
+    let mut said = Vec::new();
+    let status = report_fatal_error(
+        &invalid_argument("--at <spec>", "x", "is no anchor"),
+        &mut |line| said.push(line.to_owned()),
+    );
+    assert_eq!(status, EXIT_USAGE);
+    assert_eq!(
+        said,
+        ["error: option '--at <spec>' argument 'x' is invalid. is no anchor"]
+    );
+    assert_eq!(
+        parse_value("--lead <duration>", "soon", parse_duration_literal).unwrap_err(),
+        invalid_argument(
+            "--lead <duration>",
+            "soon",
+            "\"soon\" is not a valid duration. Expected a count followed by ms, s, m, h, d, or w."
+        )
     );
 
     let list_map = parse_bool_pair_list("history=true,history=false,knowledge=1").unwrap();
@@ -668,20 +710,20 @@ fn rule_and_route_e2e_lifecycle() {
     assert_eq!(bad_target_err.exit_code(), EXIT_USAGE);
 
     let overrides = ws.run_json(&["route", "list", "--json"]);
-    assert_eq!(overrides["global"]["opus"], "anthropic/claude-opus-4-5");
     assert_eq!(
-        overrides["identities"]["work"]["sonnet"],
-        "auto/main-pool/haiku"
-    );
-    assert_eq!(
-        overrides["sessions"]["cse_01ABC"]["haiku"],
-        "acct:work/claude-haiku-4-5"
+        overrides,
+        json!([
+            {"scope": "session:cse_01ABC", "model": "haiku", "target": "acct:work/claude-haiku-4-5"},
+            {"scope": "identity:work", "model": "sonnet", "target": "auto/main-pool/haiku"},
+            {"scope": "global", "model": "opus", "target": "anthropic/claude-opus-4-5"},
+        ])
     );
 
     let (route_txt, _) = ws.run(&["route", "list"]);
-    assert!(route_txt.contains("session:cse_01ABC:"));
-    assert!(route_txt.contains("identity:work:"));
-    assert!(route_txt.contains("global:"));
+    assert_eq!(
+        route_txt,
+        "session:cse_01ABC  haiku -> acct:work/claude-haiku-4-5\nidentity:work  sonnet -> auto/main-pool/haiku\nglobal  opus -> anthropic/claude-opus-4-5\n"
+    );
 
     let rem_route = ws.run_json(&[
         "route",

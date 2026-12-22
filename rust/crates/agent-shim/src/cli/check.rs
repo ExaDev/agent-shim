@@ -25,7 +25,9 @@ use agent_shim_core::stores::identities::{
     read_active_identity, read_identity,
 };
 use agent_shim_core::stores::providers::{read_provider, read_provider_aliases};
-use agent_shim_core::stores::route_overrides::{read_route_overrides, route_overrides_fault};
+use agent_shim_core::stores::route_overrides::{
+    read_canonical_route_overrides, route_overrides_fault,
+};
 use agent_shim_core::usage::pool_pick::{
     PoolGraphError, RankPoolGraphInput, rank_pool_graph, read_sticky_pick,
 };
@@ -482,8 +484,8 @@ pub fn handle_check_with_ports(
     let farm_root = identity_id
         .as_deref()
         .map(|id| join_path(&ctx.paths.identities_dir, id));
-    let route_overrides_res =
-        read_route_overrides(&RealConfigFs, &ctx.paths).map_err(|e| route_overrides_fault(&e));
+    let route_overrides_res = read_canonical_route_overrides(&RealConfigFs, &ctx.paths)
+        .map_err(|e| route_overrides_fault(&e));
 
     let report = run_check(&RunCheckParams {
         is_codex,
