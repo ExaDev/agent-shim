@@ -83,12 +83,7 @@ pub fn recv_fds(sock: &UnixStream, payload_buf: &mut [u8]) -> io::Result<(usize,
     let mut space = [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(16))];
     let mut control = RecvAncillaryBuffer::new(&mut space);
     let msg = rustix::io::retry_on_intr(|| {
-        recvmsg(
-            sock.as_fd(),
-            &mut iov,
-            &mut control,
-            received_cloexec(),
-        )
+        recvmsg(sock.as_fd(), &mut iov, &mut control, received_cloexec())
     })
     .map_err(io::Error::from)?;
 
