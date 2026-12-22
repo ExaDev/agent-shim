@@ -41,6 +41,8 @@ pub enum OptValue {
 pub struct RecordedOpt {
     pub value: OptValue,
     pub source: OptSource,
+    /// Whether a value of the option followed its own negation (`--no-credential --credential x`) and the option parses its values itself: the TypeScript hands such a parser the negation's `false` as the values collected so far, which a collecting parser cannot spread.
+    pub collected_over_negation: bool,
 }
 
 /// A valid command line.
@@ -104,6 +106,14 @@ impl Parsed {
             OptValue::Values(list) => Some(list.as_slice()),
             OptValue::Bool(_) => None,
         }
+    }
+
+    /// Whether a value of option `attr` followed its negation and the option parses its values itself (see [`RecordedOpt::collected_over_negation`]).
+    #[must_use]
+    pub fn collected_over_negation(&self, attr: &str) -> bool {
+        self.options
+            .get(attr)
+            .is_some_and(|recorded| recorded.collected_over_negation)
     }
 
     /// Returns `true` when `--no-<name>` was explicitly passed (and not later overridden by `<name>`).
@@ -331,6 +341,7 @@ impl Parser<'_> {
                     RecordedOpt {
                         value: default_opt_value(default_json),
                         source: OptSource::Default,
+                        collected_over_negation: false,
                     },
                 );
             }
@@ -349,6 +360,7 @@ impl Parser<'_> {
                     .or_insert(RecordedOpt {
                         value: OptValue::Bool(true),
                         source: OptSource::Default,
+                        collected_over_negation: false,
                     });
             }
         }
@@ -436,14 +448,16 @@ impl Parser<'_> {
                     RecordedOpt {
                         value: OptValue::Bool(!option.negate),
                         source,
+                        collected_over_negation: false,
                     },
                 );
             } else if let Some(val) = value {
                 match level.values.get_mut(&attr) {
                     Some(existing) if existing.source == source => match existing.value {
                         OptValue::Values(ref mut list) => list.push(val.to_owned()),
-                        OptValue::Bool(_) => {
+                        OptValue::Bool(negated) => {
                             existing.value = OptValue::Values(vec![val.to_owned()]);
+                            existing.collected_over_negation = option.custom_parser && !negated;
                         }
                     },
                     _ => {
@@ -452,6 +466,7 @@ impl Parser<'_> {
                             RecordedOpt {
                                 value: OptValue::Values(vec![val.to_owned()]),
                                 source,
+                                collected_over_negation: false,
                             },
                         );
                     }
@@ -462,6 +477,7 @@ impl Parser<'_> {
                     RecordedOpt {
                         value: OptValue::Bool(true),
                         source,
+                        collected_over_negation: false,
                     },
                 );
             }
@@ -809,5 +825,45 @@ impl Parser<'_> {
         }
         self.check_arguments(&args)?;
         Ok(finish(args))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn command(args: &[&str]) -> Parsed {
+        let args: Vec<String> = args.iter().map(|arg| (*arg).to_owned()).collect();
+        match parse(&args, "1.0.0", &|_| None) {
+            Outcome::Command(parsed) => parsed,
+            other @ Outcome::Stopped { .. } => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_value_the_command_parses_itself_is_marked_when_it_follows_its_negation() {
+        let after = command(&[
+            "identity",
+            "set",
+            "work",
+            "--no-credential",
+            "--credential",
+            "env:X",
+        ]);
+        assert!(after.collected_over_negation("credential"));
+        assert!(!after.is_negated("credential"));
+        let before = command(&[
+            "identity",
+            "set",
+            "work",
+            "--credential",
+            "env:X",
+            "--no-credential",
+        ]);
+        assert!(!before.collected_over_negation("credential"));
+        assert!(before.is_negated("credential"));
+        // A value the parser itself reads alone has nothing to collect over.
+        let plain = command(&["identity", "set", "work", "--no-label", "--label", "x"]);
+        assert!(!plain.collected_over_negation("label"));
     }
 }
