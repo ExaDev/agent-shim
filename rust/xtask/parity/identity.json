@@ -2063,7 +2063,7 @@
   {
     "name": "identity remove forms",
     "files": {
-      "home/.agent-shim/credentials/work.token": "sk-ant-oat01-abc\n",
+      "home/.agent-shim/credentials/work.token": "placeholder-token\n",
       "home/.agent-shim/credential-cache/identity_work.json": {
         "owner": "identity work",
         "token": "x"
@@ -2400,7 +2400,7 @@
         "updatedAt": "2026-01-02T03:04:05.000Z",
         "providers": {}
       },
-      "home/.agent-shim/credentials/work.token": "sk-ant-oat01-abc\n"
+      "home/.agent-shim/credentials/work.token": "placeholder-token\n"
     },
     "steps": [
       [
@@ -3264,7 +3264,7 @@
   {
     "name": "identity move refusals",
     "files": {
-      "home/.agent-shim/credentials/new.token": "sk-ant-oat01-abc\n"
+      "home/.agent-shim/credentials/new.token": "placeholder-token\n"
     },
     "steps": [
       [
@@ -3378,7 +3378,7 @@
         "updatedAt": "2026-01-02T03:04:05.000Z",
         "providers": {}
       },
-      "home/.agent-shim/credentials/tok.token": "sk-ant-oat01-abc\n"
+      "home/.agent-shim/credentials/tok.token": "placeholder-token\n"
     },
     "steps": [
       [
@@ -3794,7 +3794,7 @@
     "name": "identity add id taken",
     "files": {
       "home/.agent-shim/identities/a/readme": "x",
-      "home/.agent-shim/credentials/b.token": "sk-ant-oat01-abc\n",
+      "home/.agent-shim/credentials/b.token": "placeholder-token\n",
       "home/.agent-shim/credential-cache/identity_c.json": {
         "owner": "identity c"
       },
