@@ -250,19 +250,37 @@ struct Followed {
     facts: TranscriptFacts,
 }
 
+/// The most bytes read and scanned before giving way to the other tasks of the thread, so the first read of a long transcript does not hold them up.
+const CHUNK_BYTES: u64 = 1024 * 1024;
+
 /// Incremental per-path transcript reader caching byte offsets and incomplete trailing bytes
 /// (`createTranscriptFollower`).
+///
+/// Reads of one path run one after another, so callers that ask together share the first one's scan and the rest only look at the size; reads of different paths do not wait for each other.
 pub struct TranscriptFollower {
     port: Arc<dyn TranscriptReadPort>,
-    followed: Mutex<HashMap<String, Followed>>,
+    chunk_bytes: u64,
+    followed: Mutex<HashMap<String, Arc<Mutex<Followed>>>>,
 }
 
 impl TranscriptFollower {
     /// Creates a follower backed by `port`.
     #[must_use]
     pub fn new(port: Arc<dyn TranscriptReadPort>) -> Self {
+        Self::with_chunk_bytes(port, CHUNK_BYTES)
+    }
+
+    /// Creates a follower that reads at most `chunk_bytes` at a time.
+    ///
+    /// # Panics
+    ///
+    /// When `chunk_bytes` is zero, which could never reach the end of a file.
+    #[must_use]
+    pub fn with_chunk_bytes(port: Arc<dyn TranscriptReadPort>, chunk_bytes: u64) -> Self {
+        assert!(chunk_bytes > 0, "a chunk holds at least one byte");
         Self {
             port,
+            chunk_bytes,
             followed: Mutex::new(HashMap::new()),
         }
     }
@@ -273,50 +291,148 @@ impl TranscriptFollower {
     /// # Errors
     ///
     /// Returns [`io::Error`] if querying file size or reading appended ranges fails for reasons
-    /// other than `NotFound`.
+    /// other than `NotFound`; what was known before the call is then kept, and the next call reads the same range again.
     pub async fn facts_of(&self, path: &str) -> io::Result<Option<TranscriptFacts>> {
-        let mut cache = self.followed.lock().await;
+        let entry = Arc::clone(
+            self.followed
+                .lock()
+                .await
+                .entry(path.to_owned())
+                .or_default(),
+        );
+        let mut known = entry.lock().await;
         let Some(size) = self.port.size_of(path).await? else {
-            cache.remove(path);
+            *known = Followed::default();
+            self.followed.lock().await.remove(path);
             return Ok(None);
         };
-        let known = cache.get(path).cloned();
-        let from = match known {
-            Some(entry) if size >= entry.size => entry,
-            _ => Followed::default(),
-        };
-        if size == from.size {
-            return Ok(Some(from.facts));
+        if size == known.size {
+            return Ok(Some(known.facts.clone()));
         }
-        let appended = self.port.read_range(path, from.size, size).await?;
-        let mut bytes = Vec::with_capacity(from.carry.len() + appended.len());
-        bytes.extend_from_slice(&from.carry);
-        bytes.extend_from_slice(&appended);
-
-        let (complete, carry) = match bytes.iter().rposition(|&b| b == NEWLINE_BYTE) {
-            None => (&[][..], bytes),
-            Some(last_break) => (&bytes[..last_break], bytes[last_break + 1..].to_vec()),
-        };
-
-        let facts = if complete.is_empty() {
-            from.facts
+        let mut next = if size > known.size {
+            known.clone()
         } else {
-            let text = String::from_utf8_lossy(complete);
-            text.split('\n').fold(from.facts, facts_after_line)
+            Followed::default()
         };
-        cache.insert(
-            path.to_owned(),
-            Followed {
-                size,
-                carry,
-                facts: facts.clone(),
-            },
-        );
-        Ok(Some(facts))
+        while next.size < size {
+            let end = size.min(next.size.saturating_add(self.chunk_bytes));
+            let chunk = self.port.read_range(path, next.size, end).await?;
+            if chunk.is_empty() {
+                break;
+            }
+            next.size += chunk.len() as u64;
+            // Only complete lines are decoded: the bytes after the last line break wait for the next chunk, so a character or a row split between two reads is never read in halves.
+            if let Some(last_break) = chunk.iter().rposition(|&byte| byte == NEWLINE_BYTE) {
+                let mut complete = std::mem::take(&mut next.carry);
+                complete.extend_from_slice(&chunk[..last_break]);
+                next.carry.extend_from_slice(&chunk[last_break + 1..]);
+                next.facts = String::from_utf8_lossy(&complete)
+                    .split('\n')
+                    .fold(std::mem::take(&mut next.facts), facts_after_line);
+            } else {
+                next.carry.extend_from_slice(&chunk);
+            }
+            if next.size < size {
+                tokio::task::yield_now().await;
+            }
+        }
+        *known = next;
+        Ok(Some(known.facts.clone()))
     }
 
     /// Drops cached offset and facts for `path`.
     pub async fn forget(&self, path: &str) {
         self.followed.lock().await.remove(path);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex as StdMutex;
+
+    /// A file in memory that records the ranges read from it.
+    #[derive(Default)]
+    struct Memory {
+        bytes: StdMutex<Vec<u8>>,
+        reads: StdMutex<Vec<(u64, u64)>>,
+    }
+
+    impl TranscriptReadPort for Memory {
+        fn size_of<'a>(&'a self, _: &'a str) -> TranscriptFuture<'a, io::Result<Option<u64>>> {
+            Box::pin(async { Ok(Some(self.bytes.lock().expect("bytes").len() as u64)) })
+        }
+
+        fn read_range<'a>(
+            &'a self,
+            _: &'a str,
+            start: u64,
+            end: u64,
+        ) -> TranscriptFuture<'a, io::Result<Vec<u8>>> {
+            Box::pin(async move {
+                self.reads.lock().expect("reads").push((start, end));
+                tokio::task::yield_now().await;
+                let range = usize::try_from(start).expect("a small file")
+                    ..usize::try_from(end).expect("a small file");
+                Ok(self.bytes.lock().expect("bytes")[range].to_vec())
+            })
+        }
+    }
+
+    fn row(bridge: &str) -> String {
+        format!(
+            "{{\"type\":\"bridge-session\",\"note\":\"é世\",\"bridgeSessionId\":\"{bridge}\"}}\n"
+        )
+    }
+
+    fn on_a_runtime(work: impl Future<Output = ()>) {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime")
+            .block_on(work);
+    }
+
+    #[test]
+    fn every_chunk_size_reads_the_same_facts() {
+        let text = format!("{}{}{}", row("cse_1"), "{}\n", row("cse_2"));
+        for chunk in 1..=text.len() as u64 + 1 {
+            let memory = Arc::new(Memory::default());
+            *memory.bytes.lock().expect("bytes") = text.clone().into_bytes();
+            let follower = TranscriptFollower::with_chunk_bytes(
+                Arc::clone(&memory) as Arc<dyn TranscriptReadPort>,
+                chunk,
+            );
+            on_a_runtime(async {
+                let facts = follower.facts_of("t").await.expect("reads").expect("held");
+                assert_eq!(facts.bridge_session_id.as_deref(), Some("cse_2"), "{chunk}");
+            });
+            assert!(
+                memory
+                    .reads
+                    .lock()
+                    .expect("reads")
+                    .iter()
+                    .all(|(start, end)| end - start <= chunk)
+            );
+        }
+    }
+
+    #[test]
+    fn callers_that_ask_together_share_one_scan() {
+        let memory = Arc::new(Memory::default());
+        *memory.bytes.lock().expect("bytes") = row("cse_1").into_bytes();
+        let follower = TranscriptFollower::new(Arc::clone(&memory) as Arc<dyn TranscriptReadPort>);
+        on_a_runtime(async {
+            let (first, second, third) = tokio::join!(
+                follower.facts_of("t"),
+                follower.facts_of("t"),
+                follower.facts_of("t")
+            );
+            let first = first.expect("reads");
+            assert!(first.is_some());
+            assert_eq!(first, second.expect("reads"));
+            assert_eq!(first, third.expect("reads"));
+        });
+        assert_eq!(memory.reads.lock().expect("reads").len(), 1);
     }
 }
