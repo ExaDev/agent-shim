@@ -1,5 +1,7 @@
 //! Unix process inspection, signaling, zombie-aware liveness, and detached spawning.
 
+#[cfg(all(unix, any(test, not(target_os = "linux"))))]
+use std::collections::BTreeSet;
 use std::collections::{BTreeMap, HashSet};
 #[cfg(unix)]
 use std::ffi::{OsStr, OsString};
@@ -9,6 +11,12 @@ use std::io;
 use std::path::Path;
 #[cfg(unix)]
 use std::process::{Child, Command, Stdio};
+#[cfg(all(unix, any(test, not(target_os = "linux"))))]
+use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
+#[cfg(unix)]
+use std::time::Duration;
+#[cfg(all(unix, any(test, not(target_os = "linux"))))]
+use std::time::Instant;
 
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
@@ -255,8 +263,126 @@ pub fn is_pid_alive(pid: u32) -> bool {
     true
 }
 
+/// The shortest time between the starts of two process-table reads. Each `ps` scans the device directory, so reads that follow each other without a pause, which a steady stream of callers makes, cost a host more system time than the checks they serve: the zombie check is advisory, and a process that has exited but was not waited for counts as running only until the next read.
+#[cfg(unix)]
+pub const PROCESS_STATE_READ_MIN_INTERVAL: Duration = Duration::from_secs(5);
+
+#[cfg(all(unix, not(target_os = "linux")))]
+static PROCESS_STATES: SharedRead = SharedRead::new(PROCESS_STATE_READ_MIN_INTERVAL);
+
+/// One `ps` over `pids`, giving those that are zombies; none when it cannot be run or fails.
+#[cfg(all(unix, not(target_os = "linux")))]
+fn read_zombies(pids: &[u32]) -> HashSet<u32> {
+    let pid_list = pids
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    Command::new("ps")
+        .args(["-p", &pid_list, "-o", "pid=,stat="])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| parse_ps_zombies(&String::from_utf8_lossy(&out.stdout)))
+        .unwrap_or_default()
+}
+
+/// The callers one read answers, and what it read.
+#[cfg(all(unix, any(test, not(target_os = "linux"))))]
+#[derive(Default)]
+struct SharedBatch {
+    pids: Mutex<BTreeSet<u32>>,
+    answer: OnceLock<HashSet<u32>>,
+}
+
+#[cfg(all(unix, any(test, not(target_os = "linux"))))]
+struct SharedState {
+    collecting: Option<Arc<SharedBatch>>,
+    reading: bool,
+    started: Option<Instant>,
+}
+
+/// A read of the process table shared by every caller that is waiting when it starts: at most one runs at a time, two never start within `interval`, and a caller always gets one that began after it asked. A caller blocks until then, so an asynchronous one asks from a thread that may block.
+#[cfg(all(unix, any(test, not(target_os = "linux"))))]
+struct SharedRead {
+    interval: Duration,
+    state: Mutex<SharedState>,
+    changed: Condvar,
+}
+
+#[cfg(all(unix, any(test, not(target_os = "linux"))))]
+impl SharedRead {
+    const fn new(interval: Duration) -> Self {
+        Self {
+            interval,
+            state: Mutex::new(SharedState {
+                collecting: None,
+                reading: false,
+                started: None,
+            }),
+            changed: Condvar::new(),
+        }
+    }
+
+    fn read(&self, pids: &[u32], read: &dyn Fn(&[u32]) -> HashSet<u32>) -> HashSet<u32> {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let batch = Arc::clone(state.collecting.get_or_insert_default());
+        batch
+            .pids
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .extend(pids);
+        loop {
+            if let Some(answer) = batch.answer.get() {
+                return answer.clone();
+            }
+            if state.reading {
+                state = self
+                    .changed
+                    .wait(state)
+                    .unwrap_or_else(PoisonError::into_inner);
+                continue;
+            }
+            let wait = state.started.map_or(Duration::ZERO, |at| {
+                self.interval.saturating_sub(at.elapsed())
+            });
+            if wait.is_zero() {
+                break;
+            }
+            state = self
+                .changed
+                .wait_timeout(state, wait)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+        // This caller's batch is the one collecting: a batch stops collecting only when one of its own callers starts its read.
+        state.collecting = None;
+        state.reading = true;
+        state.started = Some(Instant::now());
+        drop(state);
+        let asked: Vec<u32> = batch
+            .pids
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .copied()
+            .collect();
+        let answer = batch.answer.get_or_init(|| read(&asked)).clone();
+        self.state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .reading = false;
+        self.changed.notify_all();
+        answer
+    }
+}
+
 /// Return the subset of `pids` that are currently live, deduplicated in input
 /// order and excluding zombie processes.
+///
+/// Off Linux the zombie check reads the process table, so a call can block for up to [`PROCESS_STATE_READ_MIN_INTERVAL`] after the last read began.
 #[cfg(unix)]
 pub fn running_among(pids: &[u32]) -> Vec<u32> {
     let mut seen = HashSet::new();
@@ -271,22 +397,8 @@ pub fn running_among(pids: &[u32]) -> Vec<u32> {
     }
     #[cfg(not(target_os = "linux"))]
     if !alive.is_empty() {
-        let pid_list = alive
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join(",");
-        if let Ok(out) = Command::new("ps")
-            .args(["-p", &pid_list, "-o", "pid=,stat="])
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-            && out.status.success()
-        {
-            let text = String::from_utf8_lossy(&out.stdout);
-            let zombies = parse_ps_zombies(&text);
-            alive.retain(|pid| !zombies.contains(pid));
-        }
+        let zombies = PROCESS_STATES.read(&alive, &read_zombies);
+        alive.retain(|pid| !zombies.contains(pid));
     }
     alive
 }
@@ -695,6 +807,37 @@ pub fn parent_table() -> Option<BTreeMap<u32, u32>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn process_table_reads_are_shared_and_never_start_within_the_interval() {
+        const INTERVAL: Duration = Duration::from_millis(40);
+        const CALLERS: u32 = 8;
+        let shared = SharedRead::new(INTERVAL);
+        let starts: Mutex<Vec<(Instant, Vec<u32>)>> = Mutex::default();
+        let read = |pids: &[u32]| {
+            starts
+                .lock()
+                .expect("starts")
+                .push((Instant::now(), pids.to_vec()));
+            pids.iter().copied().filter(|pid| pid % 2 == 0).collect()
+        };
+        assert!(shared.read(&[1], &read).is_empty());
+        std::thread::scope(|scope| {
+            for pid in 1..=CALLERS {
+                let (shared, read) = (&shared, &read);
+                scope.spawn(move || {
+                    assert_eq!(shared.read(&[pid], read).contains(&pid), pid % 2 == 0);
+                });
+            }
+        });
+        assert_eq!(shared.read(&[2], &read), HashSet::from([2]));
+        let starts = starts.into_inner().expect("starts");
+        assert!(starts.len() < 2 + CALLERS as usize, "callers share a read");
+        for pair in starts.windows(2) {
+            assert!(pair[1].0.duration_since(pair[0].0) >= INTERVAL);
+        }
+    }
 
     #[test]
     fn parse_proc_stat_handles_spaces_and_parens() {
