@@ -903,11 +903,17 @@ fn usage_and_account_e2e_reports_resets_money_and_signin() {
     assert_eq!(since_json["invalidLines"], 1);
     assert_eq!(since_json["summaries"][0]["requests"], 2);
 
-    // Invalid --since returns EXIT_USAGE (2)
+    // An invalid --since is refused as commander refuses an option value its parser rejects: its own wording, as a usage error
     let bad_since = ws.with_ctx_err(&["usage", "--since", "soon"], |p, c| {
         handle_usage_with_ports(p, c, &no_refresh_ports)
     });
     assert_eq!(bad_since.exit_code(), EXIT_USAGE);
+    assert!(
+        bad_since
+            .to_string()
+            .starts_with("error: option '--since <duration>' argument 'soon' is invalid. "),
+        "{bad_since}"
+    );
 
     // Unknown --identity returns EXIT_FAILURE (1)
     let bad_ident = ws.with_ctx_err(&["usage", "--identity", "ghost"], |p, c| {

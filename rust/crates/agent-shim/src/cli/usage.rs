@@ -934,7 +934,12 @@ pub fn handle_usage_with_ports(
     let since_ms = match parsed.str_opt("since") {
         None => None,
         Some(raw) => {
-            let duration_ms = parse_duration_option(raw)?;
+            let duration_ms =
+                parse_duration_option(raw).map_err(|refused| CliError::InvalidOptionArgument {
+                    flags: "--since <duration>".to_owned(),
+                    value: raw.to_owned(),
+                    message: refused.to_string(),
+                })?;
             Some(ports.now_ms - duration_ms)
         }
     };
