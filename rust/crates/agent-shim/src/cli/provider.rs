@@ -22,7 +22,6 @@ use agent_shim_core::launcher_core::catalogue::{
     CatalogueModel, catalogue_binding_path, catalogue_cache_path, catalogue_matches_settings,
     catalogue_settings_path, filter_catalogue, parse_catalogue_cache, parse_catalogue_settings,
 };
-use agent_shim_core::launcher_core::farm::FarmFs as _;
 use agent_shim_core::launcher_core::model_picker::provider_model_rows;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::stores::identities::provider_cache_key;
@@ -55,7 +54,7 @@ use agent_shim_net::http_client::PooledHttpClient;
 use serde_json::{Map, Value, json};
 
 use crate::launcher::real_ports::{
-    CommandRunOptions, RealConfigFs, RealCredentialCachePort, RealFarmFs, RealRunPort, next_token,
+    CommandRunOptions, RealConfigFs, RealCredentialCachePort, RealRunPort, next_token,
     now_epoch_ms, resolve_home_dir,
 };
 use crate::parse::Parsed;
@@ -1498,14 +1497,26 @@ fn migrate_provider_snapshots(paths: &LayoutPaths, from: &str, to: &str) -> Vec<
             .to_owned();
         if let Ok(dest) = snapshot_path(dir, &id) {
             let pretty = agent_shim_core::config_store::json_pretty(&snap);
-            let farm_fs = RealFarmFs::new();
-            farm_fs.write_file_private(&dest.to_string_lossy(), &format!("{pretty}\n"), true);
-            if farm_fs.take_last_error().is_none() {
+            if replace_private_file(&dest, &format!("{pretty}\n")).is_ok() {
                 updated.push(format!("usage {id}"));
             }
         }
     }
     updated
+}
+
+/// Replaces a file with one only its owner can read, leaving its directory's mode as it is, as the TypeScript's private write does.
+fn replace_private_file(path: &Path, text: &str) -> std::io::Result<()> {
+    let temp = path.with_extension(format!("{}.tmp", std::process::id()));
+    let written = std::fs::write(&temp, text).and_then(|()| {
+        #[cfg(unix)]
+        agent_shim_os::fs::chmod_0600(&temp)?;
+        std::fs::rename(&temp, path)
+    });
+    if written.is_err() {
+        let _ = std::fs::remove_file(&temp);
+    }
+    written
 }
 
 fn rename_if_exists(src: &Path, dst: &Path) -> bool {
