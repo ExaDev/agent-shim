@@ -2,9 +2,15 @@
 //! matching `src/identityManager.ts` (`46-94`), `src/configure.ts` (`556-627`), and
 //! `src/terminalIdentity.ts`.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use agent_shim_core::config_store::{ConfigFs, ConfigStoreError};
+use agent_shim_core::identity_rename::{
+    IdentityRenameError, guard_identity_add_name, guard_identity_unfinished,
+    remove_settled_name_renames,
+};
 use agent_shim_core::launcher_core::farm::{
     FarmFs, FarmLockOptions, RecoverFarmParams, recover_farm_warning,
 };
@@ -12,21 +18,26 @@ use agent_shim_core::names::is_file_name;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::resolve::flatten::OVERRIDABLE_CATEGORIES;
 use agent_shim_core::stores::identities::{
-    add_identity, identity_directory, identity_id_of, read_identity, set_default_config_profile,
-    use_identity,
+    add_identity, free_identity_id_for_add, identity_directory, identity_id_of, read_identity,
+    require_new_identity_name, set_default_config_profile, use_identity,
 };
 use agent_shim_core::stores::profiles::{
     add_profile, list_profiles, read_profile, set_profile_categories,
 };
+use agent_shim_core::usage::store::read_usage_log;
 use agent_shim_host::is_time_zone;
-use agent_shim_host::keychain::{RealSecurityRunner, require_no_leftover_keychain_login};
+use agent_shim_host::keychain::{
+    RealSecurityRunner, cached_credential_exists, require_no_leftover_keychain_login,
+};
 use agent_shim_host::tty_prompts::{
     MultiselectParams, PromptOption, PromptsPort, SelectParams, TextParams,
 };
 use serde_json::{Map, Value};
 
 use super::LaunchError;
-use super::real_ports::next_token;
+use super::real_ports::{
+    RealFarmFs, next_token, real_identity_names_lock_ports, with_identity_names_lock,
+};
 
 /// Shipped category sharing defaults matching `src/config/schema.ts` and `resolve::decide::shipped_default`.
 pub const SHIPPED_CATEGORY_DEFAULTS: [(&str, bool); 5] = [
@@ -204,6 +215,13 @@ pub trait KeychainLoginCheck {
     ///
     /// Returns [`LaunchError::Refused`] if a conflicting login is found.
     fn require_no_leftover_login(&self, identity_dir: &str, name: &str) -> Result<(), LaunchError>;
+
+    /// Whether the Keychain caches a credential under `owner`, which keeps an id from a new identity.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LaunchError::Refused`] when the Keychain cannot be asked.
+    fn cached_credential_exists(&self, owner: &str) -> Result<bool, LaunchError>;
 }
 
 /// Real Keychain check using `agent_shim_host::keychain` on macOS and no-op elsewhere.
@@ -221,6 +239,112 @@ impl KeychainLoginCheck for RealKeychainLoginCheck {
         )
         .map_err(|e| LaunchError::refused(e.message))
     }
+
+    fn cached_credential_exists(&self, owner: &str) -> Result<bool, LaunchError> {
+        if !cfg!(target_os = "macos") {
+            return Ok(false);
+        }
+        cached_credential_exists(&RealSecurityRunner, owner)
+            .map_err(|e| LaunchError::refused(e.message))
+    }
+}
+
+fn rename_err(error: IdentityRenameError) -> LaunchError {
+    LaunchError::Store(error.to_string())
+}
+
+/// The ids the usage log has records of, which no new identity is given.
+fn logged_identity_ids(fs: &dyn ConfigFs, paths: &LayoutPaths) -> BTreeSet<String> {
+    read_usage_log(fs, Path::new(&paths.usage_log_dir), None)
+        .records
+        .into_iter()
+        .filter_map(|record| record.identity)
+        .collect()
+}
+
+/// Checks that a new identity can be made as a person asks for one, before anything is asked or written, and gives the id it is to be stored under: no unfinished rename holds the name or the id, no identity has the name, the name has the shape a new one is given, nothing is filed under the id (the Keychain's cached credentials included), and, unless `keep_keychain_login` says it is wanted, the Keychain holds no Claude Code login filed for the directory.
+///
+/// # Errors
+///
+/// Returns [`LaunchError`] with the first of those that does not hold, or when the Keychain cannot be asked.
+pub fn require_identity_addable(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    name: &str,
+    keychain: &dyn KeychainLoginCheck,
+    keep_keychain_login: bool,
+) -> Result<String, LaunchError> {
+    guard_identity_add_name(fs, paths, name).map_err(rename_err)?;
+    if identity_id_of(fs, paths, name)
+        .map_err(store_err)?
+        .is_some()
+    {
+        return Err(LaunchError::Store(format!(
+            "An identity named \"{name}\" already exists."
+        )));
+    }
+    require_new_identity_name(name).map_err(store_err)?;
+    let logged = logged_identity_ids(fs, paths);
+    // The search for a free id takes a yes or no, so a Keychain that cannot be asked is kept aside and ends the check.
+    let unasked: RefCell<Option<LaunchError>> = RefCell::new(None);
+    let cached = |owner: &str| {
+        keychain
+            .cached_credential_exists(owner)
+            .unwrap_or_else(|error| {
+                unasked.borrow_mut().get_or_insert(error);
+                false
+            })
+    };
+    let id = free_identity_id_for_add(fs, paths, name, &logged, Some(&cached));
+    if let Some(error) = unasked.into_inner() {
+        return Err(error);
+    }
+    if id != name {
+        guard_identity_unfinished(fs, paths, &id, &format!("add identity \"{id}\""))
+            .map_err(rename_err)?;
+    }
+    if !keep_keychain_login {
+        let directory = identity_directory(paths, &id);
+        keychain.require_no_leftover_login(&directory.to_string_lossy(), name)?;
+    }
+    Ok(id)
+}
+
+/// Creates the identity under the identity names lock, in `checked_id` when the add was checked against one (it is used only while it is still free).
+///
+/// # Errors
+///
+/// Returns [`LaunchError`] when the lock stays held, the name has been taken meanwhile, or the write fails.
+pub fn add_identity_locked(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    name: &str,
+    agent: Option<&str>,
+    checked_id: Option<&str>,
+) -> Result<Value, LaunchError> {
+    let token = next_token();
+    let farm_fs = RealFarmFs::new();
+    let lock_ports = real_identity_names_lock_ports(&farm_fs, &token);
+    with_identity_names_lock(paths, &lock_ports, || {
+        remove_settled_name_renames(fs, paths);
+        guard_identity_add_name(fs, paths, name).map_err(rename_err)?;
+        let logged = logged_identity_ids(fs, paths);
+        add_identity(
+            fs,
+            paths,
+            name,
+            agent,
+            checked_id,
+            &logged,
+            None,
+            &is_time_zone,
+            std::process::id(),
+            &next_token(),
+        )
+        .map(|(_, created)| created)
+        .map_err(store_err)
+    })
+    .map_err(|error| LaunchError::Store(error.to_string()))?
 }
 
 /// Interactive identity creation wizard matching `src/identityManager.ts::runIdentityWizard`.
@@ -236,13 +360,9 @@ pub fn run_identity_wizard(
     keychain: &dyn KeychainLoginCheck,
     activate: bool,
 ) -> Result<bool, LaunchError> {
-    if !is_file_name(name) {
-        return Err(LaunchError::Usage(format!(
-            "\"{name}\" is not a valid identity name — identity names must start with a letter or number and may then contain letters, numbers, dots, hyphens, underscores, and at signs."
-        )));
-    }
-    let candidate_dir = identity_directory(paths, name);
-    keychain.require_no_leftover_login(&candidate_dir.to_string_lossy(), name)?;
+    // Checked before the question, so nobody is asked to create what would then be refused; the refusal of a leftover login names the flag of `identity add` that keeps it, since this offer has none.
+    require_new_identity_name(name).map_err(store_err)?;
+    let checked_id = require_identity_addable(fs, paths, name, keychain, false)?;
 
     let choice = prompts
         .select(&SelectParams {
@@ -258,21 +378,8 @@ pub fn run_identity_wizard(
         return Ok(false);
     }
 
+    add_identity_locked(fs, paths, name, None, Some(&checked_id))?;
     let pid = std::process::id();
-    let logged_ids = BTreeSet::new();
-    add_identity(
-        fs,
-        paths,
-        name,
-        None,
-        None,
-        &logged_ids,
-        None,
-        &is_time_zone,
-        pid,
-        &next_token(),
-    )
-    .map_err(store_err)?;
 
     let profile_choice = prompts
         .select(&SelectParams {
