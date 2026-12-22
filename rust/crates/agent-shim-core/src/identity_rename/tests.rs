@@ -243,12 +243,13 @@ struct MockSessions {
 }
 
 impl SessionProbePort for MockSessions {
-    fn sessions_on(&self, directory: &str) -> Vec<SessionProcess> {
-        self.sessions
+    fn sessions_on(&self, directory: &str) -> Result<Vec<SessionProcess>, String> {
+        Ok(self
+            .sessions
             .borrow()
             .get(directory)
             .cloned()
-            .unwrap_or_default()
+            .unwrap_or_default())
     }
     fn live_launches_on(&self, identity: &str) -> Vec<SessionProcess> {
         self.launches

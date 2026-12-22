@@ -19,6 +19,10 @@ use agent_shim_core::identity_rename::{
     describe_identity_move, describe_identity_rename, discard_rename_journal,
     guard_identity_add_name, guard_identity_remove_name, move_identity, rename_identity,
 };
+#[cfg(target_os = "macos")]
+use agent_shim_core::identity_sessions::sessions_in_listing;
+#[cfg(target_os = "linux")]
+use agent_shim_core::identity_sessions::{ProcRead, ProcessTable, sessions_in_proc};
 use agent_shim_core::launcher_core::farm::{
     ClassificationPair, FarmConflict, FarmConflictChoice, FarmLockOptions,
     ResolveFarmConflictsParams, ResyncFarmParams, resolve_farm_conflicts, resync_farm,
@@ -1215,46 +1219,87 @@ impl CredentialCacheRenamePort for RealCredentialCacheRenamePort<'_> {
     }
 }
 
+/// The process table of this machine.
+#[cfg(target_os = "linux")]
+struct RealProcessTable;
+
+#[cfg(target_os = "linux")]
+impl ProcessTable for RealProcessTable {
+    fn list(&self, directory: &str) -> Result<Vec<String>, String> {
+        std::fs::read_dir(directory)
+            .and_then(|entries| {
+                entries
+                    .map(|entry| Ok(entry?.file_name().to_string_lossy().into_owned()))
+                    .collect()
+            })
+            .map_err(|error| format!("Could not read the process table: {error}."))
+    }
+
+    fn read(&self, file: &str) -> ProcRead {
+        match std::fs::read(file) {
+            Ok(bytes) => ProcRead::Text(String::from_utf8_lossy(&bytes).into_owned()),
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+                ProcRead::Unreadable
+            }
+            Err(_) => ProcRead::Absent,
+        }
+    }
+}
+
 struct RealSessionProbe<'a> {
     paths: &'a LayoutPaths,
 }
 
 impl SessionProbePort for RealSessionProbe<'_> {
-    fn sessions_on(&self, directory: &str) -> Vec<SessionProcess> {
-        let sessions_dir = Path::new(directory).join("sessions");
-        let Ok(Some(entries)) = RealConfigFs.list_dir(&sessions_dir) else {
-            return Vec::new();
+    #[cfg(target_os = "linux")]
+    fn sessions_on(&self, directory: &str) -> Result<Vec<SessionProcess>, String> {
+        sessions_in_proc(
+            &RealProcessTable,
+            directory,
+            pid(),
+            agent_shim_os::current_uid(),
+            &realpath_lossy,
+        )
+    }
+
+    #[cfg(target_os = "macos")]
+    fn sessions_on(&self, directory: &str) -> Result<Vec<SessionProcess>, String> {
+        let unreadable = |why: &str| {
+            format!(
+                "Could not read the process table to see whether a session is running (ps exited {why})."
+            )
         };
-        let mut out = Vec::new();
-        for name in entries {
-            if !name.ends_with(".json") {
-                continue;
-            }
-            let Ok(Some(raw)) = RealConfigFs.read_utf8(&sessions_dir.join(&name)) else {
-                continue;
-            };
-            let Ok(val) = serde_json::from_str::<Value>(&raw) else {
-                continue;
-            };
-            let Some(pid_u64) = val.get("pid").and_then(Value::as_u64) else {
-                continue;
-            };
-            let Ok(pid_u32) = u32::try_from(pid_u64) else {
-                continue;
-            };
-            if real_is_process_running(pid_u32) {
-                let program = val
-                    .get("entrypoint")
-                    .and_then(Value::as_str)
-                    .unwrap_or("claude")
-                    .to_owned();
-                out.push(SessionProcess {
-                    pid: pid_u32,
-                    program,
-                });
-            }
+        let output = std::process::Command::new("ps")
+            .args(["-E", "-ww", "-U"])
+            .arg(agent_shim_os::current_uid().to_string())
+            .args(["-o", "pid=,ppid=,command="])
+            .stdin(std::process::Stdio::null())
+            .output()
+            .map_err(|_| unreadable("without a status"))?;
+        if !output.status.success() {
+            return Err(unreadable(&output.status.code().map_or_else(
+                || "without a status".to_owned(),
+                |code| code.to_string(),
+            )));
         }
-        out
+        Ok(sessions_in_listing(
+            &String::from_utf8_lossy(&output.stdout),
+            directory,
+            pid(),
+            &realpath_lossy,
+        ))
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    fn sessions_on(&self, _: &str) -> Result<Vec<SessionProcess>, String> {
+        Err(format!(
+            "Cannot tell whether a session is running on {}, where a process's environment cannot be read, so an identity cannot be renamed here.",
+            if cfg!(windows) {
+                "win32"
+            } else {
+                std::env::consts::OS
+            }
+        ))
     }
 
     fn live_launches_on(&self, identity: &str) -> Vec<SessionProcess> {
@@ -1299,6 +1344,20 @@ fn realpath_lossy(raw: &str) -> String {
 }
 
 fn cmd_rename(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
+    let paths = ctx.paths.clone();
+    rename_with_sessions(parsed, ctx, &RealSessionProbe { paths: &paths })
+}
+
+/// Executes `agent-shim identity rename`, asking `sessions` what is running on the identity before its directory moves.
+///
+/// # Errors
+///
+/// As [`handle_identity`].
+pub fn rename_with_sessions(
+    parsed: &Parsed,
+    ctx: &mut CliContext<'_>,
+    sessions: &dyn SessionProbePort,
+) -> Result<(), CliError> {
     let json_out = parsed.flag("json");
     let move_dir = parsed.flag("move");
     let by_id = parsed.flag("id");
@@ -1328,7 +1387,6 @@ fn cmd_rename(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
 
     let home = resolve_home_dir(&ctx.env);
     let cache_port = RealCredentialCacheRenamePort { paths: &ctx.paths };
-    let sessions = RealSessionProbe { paths: &ctx.paths };
     let usage_log = RealUsageLogPort { paths: &ctx.paths };
     let token_seed = next_token();
     let is_macos = cfg!(target_os = "macos");
@@ -1347,7 +1405,7 @@ fn cmd_rename(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         is_macos,
         home: &home,
         realpath: &realpath_lossy,
-        sessions: &sessions,
+        sessions,
         usage_log: &usage_log,
         interrupt: &NoopInterruptPort,
         is_time_zone: &is_time_zone,

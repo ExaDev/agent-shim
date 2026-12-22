@@ -281,7 +281,12 @@ pub struct SessionProcess {
 
 /// Probe reporting active Claude Code sessions or starting launches for an identity.
 pub trait SessionProbePort {
-    fn sessions_on(&self, directory: &str) -> Vec<SessionProcess>;
+    /// The processes running against `directory`.
+    ///
+    /// # Errors
+    ///
+    /// Gives why it cannot tell, which refuses the move: "none found" would then be a guess.
+    fn sessions_on(&self, directory: &str) -> Result<Vec<SessionProcess>, String>;
     fn live_launches_on(&self, identity: &str) -> Vec<SessionProcess>;
 }
 
@@ -290,8 +295,8 @@ pub trait SessionProbePort {
 pub struct NoopSessionProbe;
 
 impl SessionProbePort for NoopSessionProbe {
-    fn sessions_on(&self, _directory: &str) -> Vec<SessionProcess> {
-        Vec::new()
+    fn sessions_on(&self, _directory: &str) -> Result<Vec<SessionProcess>, String> {
+        Ok(Vec::new())
     }
 
     fn live_launches_on(&self, _identity: &str) -> Vec<SessionProcess> {
@@ -1362,7 +1367,10 @@ fn require_no_sessions(
 ) -> Result<(), IdentityRenameError> {
     let dir = identity_directory(paths, id);
     let dir_str = dir.to_string_lossy().into_owned();
-    let mut using = ports.sessions.sessions_on(&dir_str);
+    let mut using = ports
+        .sessions
+        .sessions_on(&dir_str)
+        .map_err(IdentityRenameError::StepFailed)?;
     using.extend(ports.sessions.live_launches_on(id));
     if !using.is_empty() {
         let formatted: Vec<String> = using
