@@ -638,8 +638,16 @@ fn providers_aliases_and_full_rename() {
 
     let aliases = read_provider_aliases(&fs, &paths).expect("aliases");
     assert_eq!(aliases.get("z").map(String::as_str), Some("zai"));
-    let next_aliases = aliases_after_rename(&aliases, "zai", "zai2");
-    assert_eq!(next_aliases.get("z").map(String::as_str), Some("zai2"));
+    let recorded = [
+        ("z".to_owned(), "zai".to_owned()),
+        ("a".to_owned(), "b".to_owned()),
+    ];
+    let next_aliases = aliases_after_rename(&recorded, "zai", "zai2");
+    let expected = [("z", "zai2"), ("a", "b"), ("zai", "zai2")];
+    assert_eq!(
+        next_aliases,
+        expected.map(|(k, v)| (k.to_owned(), v.to_owned()))
+    );
     let findings = alias_findings(&aliases, &BTreeSet::from(["zai".to_owned()]));
     assert_eq!(findings[0].level, "pass");
 

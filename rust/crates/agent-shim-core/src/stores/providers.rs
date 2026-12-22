@@ -410,19 +410,25 @@ pub fn read_provider_aliases(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
 ) -> Result<BTreeMap<String, String>, ConfigStoreError> {
+    Ok(read_aliases_in_order(fs, paths)?.into_iter().collect())
+}
+
+/// The aliases in the order the file records them, which a rewrite keeps.
+fn read_aliases_in_order(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<Vec<(String, String)>, ConfigStoreError> {
     let path = Path::new(&paths.provider_aliases_file);
     let Some(outcome) = read_json_file(fs, path, &provider_aliases_result)? else {
-        return Ok(BTreeMap::new());
+        return Ok(Vec::new());
     };
-    let mut out = BTreeMap::new();
-    if let Some(obj) = outcome.value.as_object() {
-        for (k, v) in obj {
-            if let Some(s) = v.as_str() {
-                out.insert(k.clone(), s.to_owned());
-            }
-        }
-    }
-    Ok(out)
+    Ok(outcome
+        .value
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+        .collect())
 }
 
 /// Writes `provider-aliases.json`, removing it when empty.
@@ -434,6 +440,20 @@ pub fn write_provider_aliases(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     aliases: &BTreeMap<String, String>,
+    pid: u32,
+    token: &str,
+) -> Result<(), ConfigStoreError> {
+    let ordered: Vec<(String, String)> = aliases
+        .iter()
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    write_aliases_in_order(fs, paths, &ordered, pid, token)
+}
+
+fn write_aliases_in_order(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    aliases: &[(String, String)],
     pid: u32,
     token: &str,
 ) -> Result<(), ConfigStoreError> {
@@ -473,21 +493,25 @@ pub fn canonical_provider_name(
         .unwrap_or_else(|| name.to_owned())
 }
 
-/// Computes the next alias map after provider `from` is renamed to `to`.
+/// Computes the next aliases after provider `from` is renamed to `to`, keeping the order of the ones already recorded and adding a new one last.
 #[must_use]
 pub fn aliases_after_rename(
-    aliases: &BTreeMap<String, String>,
+    aliases: &[(String, String)],
     from: &str,
     to: &str,
-) -> BTreeMap<String, String> {
-    let mut next = BTreeMap::new();
-    for (alias, target) in aliases {
-        if alias != to {
+) -> Vec<(String, String)> {
+    let mut next: Vec<(String, String)> = aliases
+        .iter()
+        .filter(|(alias, _)| alias != to)
+        .map(|(alias, target)| {
             let new_target = if target == from { to } else { target };
-            next.insert(alias.clone(), new_target.to_owned());
-        }
+            (alias.clone(), new_target.to_owned())
+        })
+        .collect();
+    match next.iter_mut().find(|(alias, _)| alias == from) {
+        Some((_, target)) => to.clone_into(target),
+        None => next.push((from.to_owned(), to.to_owned())),
     }
-    next.insert(from.to_owned(), to.to_owned());
     next
 }
 
@@ -515,8 +539,10 @@ pub fn remove_provider_alias(
     pid: u32,
     token: &str,
 ) -> Result<(), ConfigStoreError> {
-    let mut aliases = read_provider_aliases(fs, paths)?;
-    if aliases.remove(alias).is_none() {
+    let mut aliases = read_aliases_in_order(fs, paths)?;
+    let recorded = aliases.len();
+    aliases.retain(|(name, _)| name != alias);
+    if aliases.len() == recorded {
         return Err(ConfigStoreError::NotFound {
             kind: "provider alias",
             name: alias.to_owned(),
@@ -525,7 +551,7 @@ pub fn remove_provider_alias(
             ),
         });
     }
-    write_provider_aliases(fs, paths, &aliases, pid, token)
+    write_aliases_in_order(fs, paths, &aliases, pid, token)
 }
 
 /// Doctor findings for `provider-aliases.json` given currently defined providers.
@@ -646,11 +672,11 @@ pub fn rename_provider(
     let from_path = provider_json_path(paths, from)?;
     let to_path = provider_json_path(paths, to)?;
     // The alias is recorded before the file moves, so a session launched under the old name is served throughout.
-    let previous = read_provider_aliases(fs, paths)?;
+    let previous = read_aliases_in_order(fs, paths)?;
     let next = aliases_after_rename(&previous, from, to);
-    write_provider_aliases(fs, paths, &next, pid, token)?;
+    write_aliases_in_order(fs, paths, &next, pid, token)?;
     if let Err(err) = fs.rename(&from_path, &to_path) {
-        write_provider_aliases(fs, paths, &previous, pid, token)?;
+        write_aliases_in_order(fs, paths, &previous, pid, token)?;
         return Err(ConfigStoreError::Io {
             path: from_path,
             code: fs.fault_code(&err),
