@@ -1859,6 +1859,31 @@ pub struct McpPermissions {
     pub directives: Option<bool>,
 }
 
+/// One routing choice of `headroom/routing.json`: whether the sessions it covers go through headroom, and the token of a `--now` request.
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct RoutingChoice {
+    /// Whether the sessions this choice covers go through headroom.
+    #[serde(rename = "viaHeadroom")]
+    pub via_headroom: bool,
+    /// The moment the person asked for the choice to apply at once, which a session applies once.
+    pub force: Option<f64>,
+}
+
+/// The live headroom routing setting (`headroom/routing.json`).
+#[derive(Shape)]
+#[serde(deny_unknown_fields)]
+pub struct RoutingSetting {
+    /// Schema format version (always `1`).
+    #[serde(rename = "schemaVersion")]
+    #[shape(min = 1, max = 1)]
+    pub schema_version: u64,
+    /// Every session with no setting of its own.
+    pub global: Option<RoutingChoice>,
+    /// One session's own setting, by launch session id.
+    pub sessions: Map<RoutingChoice>,
+}
+
 /// A repairable route-overrides table where keys and targets may be empty strings so a broken file can still be repaired.
 #[derive(Shape)]
 #[serde(untagged)]
@@ -1900,6 +1925,26 @@ static REPAIRABLE_ROUTE_OVERRIDES: std::sync::LazyLock<(
     (
         trilean_json_shape::Definitions::of::<RepairableRouteOverrides>(),
         RepairableRouteOverrides::definition(),
+    )
+});
+
+static ROUTING_SETTING: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<RoutingSetting>(),
+        RoutingSetting::definition(),
+    )
+});
+
+static MCP_PERMISSIONS: std::sync::LazyLock<(
+    trilean_json_shape::Definitions,
+    trilean_json_shape::ShapeDef,
+)> = std::sync::LazyLock::new(|| {
+    (
+        trilean_json_shape::Definitions::of::<McpPermissions>(),
+        McpPermissions::definition(),
     )
 });
 
@@ -2007,6 +2052,23 @@ static MERGED_AGENT_TREE: std::sync::LazyLock<(
     )
 });
 
+/// A refusal of the wrong kind of value in the words zod uses for it, which the TypeScript reports for the runtime files it reads with zod; every other refusal keeps the shape check's own words.
+fn zod_wording(message: &str) -> String {
+    if let Some((expected, found)) = message
+        .strip_prefix("expected ")
+        .and_then(|rest| rest.split_once(", found "))
+    {
+        let kind = expected
+            .strip_prefix("an ")
+            .or_else(|| expected.strip_prefix("a "))
+            .unwrap_or(expected);
+        if matches!(kind, "boolean" | "string" | "number" | "object" | "array") {
+            return format!("Invalid input: expected {kind}, received {found}");
+        }
+    }
+    message.to_owned()
+}
+
 fn read_runtime_shape(
     shape: &(
         trilean_json_shape::Definitions,
@@ -2032,7 +2094,7 @@ fn read_runtime_shape(
                 crate::config_parse::Issue {
                     path,
                     aborts: true,
-                    message: issue.message,
+                    message: zod_wording(&issue.message),
                     kind: issue.kind,
                 }
             })
@@ -2067,6 +2129,36 @@ pub fn route_overrides_result(value: &serde_json::Value) -> crate::config_parse:
 /// The schema issues found in `value`.
 pub fn repairable_route_overrides_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
     read_runtime_shape(&REPAIRABLE_ROUTE_OVERRIDES, value)
+}
+
+/// Validates a `headroom/routing.json` value.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn routing_setting_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    read_runtime_shape(&ROUTING_SETTING, value)
+}
+
+/// Validates a `mcp/permissions.json` value.
+///
+/// # Errors
+///
+/// The schema issues found in `value`.
+pub fn mcp_permissions_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
+    // Both required settings are booleans, which zod words a missing one by.
+    read_runtime_shape(&MCP_PERMISSIONS, value).map_err(|issues| {
+        issues
+            .into_iter()
+            .map(|mut issue| {
+                if issue.message == "missing the required property" {
+                    "Invalid input: expected boolean, received undefined"
+                        .clone_into(&mut issue.message);
+                }
+                issue
+            })
+            .collect()
+    })
 }
 
 /// Validates an [`IdentityRenameJournal`] value.
@@ -2166,6 +2258,31 @@ mod tests {
 
     use super::*;
     use crate::resolve::conditions::shape_value;
+
+    #[test]
+    fn a_wrong_kind_of_value_in_a_zod_read_file_is_worded_as_zod_words_it() {
+        let wrong = mcp_permissions_result(&json!({ "writes": "yes", "remoteControl": false }))
+            .expect_err("a string is not a boolean");
+        assert_eq!(wrong[0].path, ["writes"]);
+        assert_eq!(
+            wrong[0].message,
+            "Invalid input: expected boolean, received string"
+        );
+        let missing = mcp_permissions_result(&json!({ "writes": true }))
+            .expect_err("remoteControl is required");
+        assert_eq!(
+            missing[0].message,
+            "Invalid input: expected boolean, received undefined"
+        );
+        assert!(mcp_permissions_result(&json!({ "writes": true, "remoteControl": false })).is_ok());
+    }
+
+    #[test]
+    fn a_routing_setting_needs_its_version_and_sessions() {
+        assert!(routing_setting_result(&json!({ "schemaVersion": 1, "sessions": {} })).is_ok());
+        assert!(routing_setting_result(&json!({ "schemaVersion": 1 })).is_err());
+        assert!(routing_setting_result(&json!({ "schemaVersion": 2, "sessions": {} })).is_err());
+    }
 
     #[derive(Shape)]
     #[allow(

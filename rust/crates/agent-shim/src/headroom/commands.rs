@@ -8,6 +8,7 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use agent_shim_core::config_store::{ConfigFs, ConfigStoreError};
 use agent_shim_core::doctor::{
     AllowlistDrift, EarlierReleaseDaemon, describe_allowlist_drift, diagnose_allowlist_drift,
     parse_installed_commit,
@@ -17,8 +18,8 @@ use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::stores::read_global_config;
 use agent_shim_door::headroom_routing::{
     AllowlistFileProblem, HeadroomSocketTrustPorts, RealHeadroomSocketTrust, RoutingScope,
-    asks_for_headroom, read_routing_setting, reportable_allowlist_file_problem,
-    with_routing_choice, write_routing_setting,
+    RoutingSetting, asks_for_headroom, read_routing_document, reportable_allowlist_file_problem,
+    with_routing_choice_document, write_routing_document,
 };
 use agent_shim_door::keepers::{
     HeadroomStateFiles, HeadroomStateRecord, list_headroom_sessions, remove_headroom_session,
@@ -37,6 +38,8 @@ use agent_shim_net::http_client::{empty_body, send_uds};
 use agent_shim_net::trust::{RealTrustBundleFs, TrustBundle, TrustBundleFs, resolve_trust_bundle};
 use http::{Request, StatusCode};
 use serde_json::{Value, json};
+
+use crate::launcher::real_ports::{RealConfigFs, next_token};
 
 use super::ensure::{
     EnsureHeadroomParams, EnsureHeadroomPorts, EnsuredHeadroom, HeadroomStartError,
@@ -130,6 +133,21 @@ impl HeadroomStatus {
             "allowlistFile".to_owned(),
             Value::String(self.allowlist_file.clone()),
         );
+        if let Some(ref drift) = self.allowlist_drift {
+            let val = match drift {
+                AllowlistDrift::EarlierRelease => json!({ "startedByEarlierRelease": true }),
+                AllowlistDrift::File {
+                    missing_from_file,
+                    stale_in_file,
+                    hash_lags,
+                } => json!({
+                    "missingFromFile": missing_from_file,
+                    "staleInFile": stale_in_file,
+                    "hashLags": hash_lags,
+                }),
+            };
+            obj.insert("allowlistDrift".to_owned(), val);
+        }
         if let Some(ref problem) = self.allowlist_file_problem {
             obj.insert(
                 "allowlistFileProblem".to_owned(),
@@ -154,21 +172,6 @@ impl HeadroomStatus {
                     .collect(),
             ),
         );
-        if let Some(ref drift) = self.allowlist_drift {
-            let val = match drift {
-                AllowlistDrift::EarlierRelease => json!({ "startedByEarlierRelease": true }),
-                AllowlistDrift::File {
-                    missing_from_file,
-                    stale_in_file,
-                    hash_lags,
-                } => json!({
-                    "missingFromFile": missing_from_file,
-                    "staleInFile": stale_in_file,
-                    "hashLags": hash_lags,
-                }),
-            };
-            obj.insert("allowlistDrift".to_owned(), val);
-        }
         obj.insert("settings".to_owned(), self.settings.to_json());
         obj.insert(
             "settingsDrifted".to_owned(),
@@ -1133,6 +1136,8 @@ impl std::error::Error for HeadroomRoutingError {}
 /// Side-effect ports injected into [`execute_headroom_routing`].
 pub struct HeadroomRoutingPorts<'a> {
     pub fs: Arc<dyn DoorFs>,
+    /// Where the routing setting is read and written: the configuration store, whose files keep the modes of the files beside them.
+    pub config_fs: &'a dyn ConfigFs,
     pub is_running: &'a dyn Fn(u32) -> bool,
     pub now_ms: &'a dyn Fn() -> f64,
     pub ensure_for_door:
@@ -1171,22 +1176,29 @@ pub fn execute_headroom_routing(
         ));
     }
 
-    let current = read_routing_setting(ports.fs.as_ref(), Path::new(&paths.headroom_routing_file))
-        .map_err(HeadroomRoutingError::Io)?;
-    let setting = with_routing_choice(
+    let (current, ignored) =
+        read_routing_document(ports.config_fs, Path::new(&paths.headroom_routing_file))
+            .map_err(|err| HeadroomRoutingError::Io(err.to_string()))?;
+    let document = with_routing_choice_document(
         &current,
         &scope,
         via_headroom,
         options.now,
         (ports.now_ms)(),
     );
+    let setting = RoutingSetting::from_json(&document).ok_or_else(|| {
+        HeadroomRoutingError::Io("the routing setting is not one this release writes".to_owned())
+    })?;
     if via_headroom && let Some(pid) = door_pid {
         (ports.ensure_for_door)(paths, pid).map_err(HeadroomRoutingError::Start)?;
     }
-    write_routing_setting(
-        ports.fs.as_ref(),
+    write_routing_document(
+        ports.config_fs,
         Path::new(&paths.headroom_routing_file),
-        &setting,
+        &document,
+        &ignored,
+        std::process::id(),
+        &next_token(),
     )
     .map_err(|err| HeadroomRoutingError::Io(err.to_string()))?;
     if !asks_for_headroom(&setting)
@@ -1220,6 +1232,7 @@ pub fn run_headroom_routing_command(
         |layout: &LayoutPaths, door_pid: u32| real_ensure_headroom(layout, door_pid, false);
     let ports = HeadroomRoutingPorts {
         fs: Arc::new(RealDoorFs),
+        config_fs: &RealConfigFs,
         is_running: &real_is_process_running,
         now_ms: &epoch_ms_f64,
         ensure_for_door: &ensure,
@@ -1228,10 +1241,16 @@ pub fn run_headroom_routing_command(
 }
 
 /// Real `headroom status` snapshot collector against disk and live processes.
-#[must_use]
-pub fn run_headroom_status_command(paths: &LayoutPaths) -> HeadroomStatus {
+///
+/// # Errors
+///
+/// Returns the store's refusal when the global configuration is not valid JSON or does not validate, as the TypeScript does, since the settings the daemon would be started with come from it.
+pub fn run_headroom_status_command(
+    paths: &LayoutPaths,
+) -> Result<HeadroomStatus, ConfigStoreError> {
+    read_global_config(&RealConfigFs, paths, &is_time_zone)?;
     let fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
-    collect_headroom_status(
+    Ok(collect_headroom_status(
         fs,
         paths,
         &HeadroomStatusProcesses {
@@ -1240,12 +1259,13 @@ pub fn run_headroom_status_command(paths: &LayoutPaths) -> HeadroomStatus {
             path_trust: &RealHeadroomSocketTrust,
             front_door_liveness: &real_front_door_liveness,
         },
-    )
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use agent_shim_core::config_store::MemoryConfigFs;
     use agent_shim_core::doctor::hash_allowlist;
     use agent_shim_door::headroom_routing::{SocketKind, SocketPathStat, headroom_socket_path};
     use agent_shim_door::keepers::{
@@ -1655,8 +1675,10 @@ mod tests {
         let r_paths = LayoutPaths::build("/home/testuser/.agent-shim");
         let fs = Arc::new(MemFs::default());
         let ensured_pids = Mutex::new(Vec::new());
+        let routing_fs = MemoryConfigFs::new();
         let ports = HeadroomRoutingPorts {
             fs: fs.clone(),
+            config_fs: &routing_fs,
             is_running: &|p| p == 900,
             now_ms: &|| 9.0,
             ensure_for_door: &|_, pid| {
