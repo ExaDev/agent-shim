@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use agent_shim::cli::dispatch_config_command;
 use agent_shim::cli::error::{CliError, EXIT_FAILURE, EXIT_USAGE, report_fatal_error};
 use agent_shim::cli::format::{CliContext, CliIo};
-use agent_shim::cli::identity::select_identity_shortcut;
+use agent_shim::cli::identity::{rename_with_sessions, select_identity_shortcut};
 use agent_shim::cli::parsers::{
     CREDENTIAL_SOURCE_SYNTAX, CredentialCacheOpts, anchor_to_json, cache_change, collect_anchors,
     collect_bool_pairs, collect_credential_sources, collect_grant_features, collect_session_ids,
@@ -20,6 +20,7 @@ use agent_shim::cli::parsers::{
 };
 use agent_shim::parse::{OptSource, OptValue, Outcome, parse};
 use agent_shim_core::credentials::cache::{CacheMergeOutcome, CredentialCacheStore};
+use agent_shim_core::identity_rename::{NoopSessionProbe, SessionProbePort, SessionProcess};
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::stores::identities::{GRANT_FEATURES, TOOL_SURFACES, read_active_identity};
 use agent_shim_host::tty_prompts::{PromptOutcome, ScriptedAnswer, ScriptedPrompts};
@@ -89,6 +90,17 @@ impl TempWorkspace {
         interactive: bool,
         answers: Vec<ScriptedAnswer>,
     ) -> Result<(CliIo, bool), (CliError, CliIo)> {
+        self.run_beside(&NoopSessionProbe, argv, interactive, answers)
+    }
+
+    /// Runs a command on a machine where `sessions` says what is running, since what runs on the one the tests run on must not decide whether an identity may move.
+    fn run_beside(
+        &self,
+        sessions: &dyn SessionProbePort,
+        argv: &[&str],
+        interactive: bool,
+        answers: Vec<ScriptedAnswer>,
+    ) -> Result<(CliIo, bool), (CliError, CliIo)> {
         let args: Vec<String> = argv.iter().map(|s| (*s).to_owned()).collect();
         let env = self.env_map();
         let parsed = match parse(&args, "18.0.0-test", &|k| env.get(k).cloned()) {
@@ -109,7 +121,12 @@ impl TempWorkspace {
             prompts: &mut prompts,
             io,
         };
-        match dispatch_config_command(&parsed, &mut ctx) {
+        let outcome = if parsed.path.ends_with(&["identity", "rename"]) {
+            rename_with_sessions(&parsed, &mut ctx, sessions).map(|()| true)
+        } else {
+            dispatch_config_command(&parsed, &mut ctx)
+        };
+        match outcome {
             Ok(handled) => Ok((ctx.io, handled)),
             Err(err) => Err((err, ctx.io)),
         }
@@ -989,4 +1006,31 @@ fn identity_e2e_all_eleven_verbs_and_shortcut() {
     let removed = ws.run_json(&["identity", "remove", "office", "--yes", "--json"]);
     assert_eq!(removed["action"], "removed");
     assert!(!office_dir.exists());
+}
+
+/// A machine whose process table cannot be read.
+struct CannotTell;
+
+impl SessionProbePort for CannotTell {
+    fn sessions_on(&self, _: &str) -> Result<Vec<SessionProcess>, String> {
+        Err("cannot tell".to_owned())
+    }
+
+    fn live_launches_on(&self, _: &str) -> Vec<SessionProcess> {
+        Vec::new()
+    }
+}
+
+#[test]
+fn a_move_is_refused_when_what_is_running_cannot_be_told() {
+    let ws = TempWorkspace::new("cannot-tell");
+    ws.run(&["identity", "add", "work"]);
+    let argv = ["identity", "rename", "work", "job", "--move"];
+    let Err((error, _)) = ws.run_beside(&CannotTell, &argv, false, Vec::new()) else {
+        panic!("the move went ahead");
+    };
+    assert_eq!(error, CliError::Failure("cannot tell".to_owned()));
+    let identities = PathBuf::from(ws.paths().identities_dir);
+    assert!(identities.join("work/identity.json").exists());
+    assert!(!identities.join("job").exists());
 }

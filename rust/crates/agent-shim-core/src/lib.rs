@@ -36,6 +36,7 @@ pub mod graphemes;
 pub mod headroom;
 pub mod identity_records;
 pub mod identity_rename;
+pub mod identity_sessions;
 pub mod identity_store;
 pub mod iso_time;
 pub(crate) mod json_read;
