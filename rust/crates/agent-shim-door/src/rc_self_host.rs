@@ -545,7 +545,7 @@ pub fn mint_rc_self_host_credential(
 // Launch & Peer Ownership Attribution (rcSelfHostLaunches.ts)
 // ---------------------------------------------------------------------------
 
-struct DoorFarmFs<'a>(&'a dyn DoorFs);
+pub(crate) struct DoorFarmFs<'a>(pub(crate) &'a dyn DoorFs);
 
 impl FarmFs for DoorFarmFs<'_> {
     fn lstat(&self, path: &str) -> Option<FarmStat> {

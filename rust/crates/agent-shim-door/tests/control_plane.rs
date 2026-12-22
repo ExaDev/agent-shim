@@ -622,7 +622,7 @@ impl TestDoorHarness {
             fs: Arc::new(fs),
             door_pid: std::process::id(),
             now_ms: Arc::new(|| 1_776_000_000_000.0),
-            is_running: Arc::new(|_| false),
+            is_running: Arc::new(|pid| pid == LIVE_PID),
             socket_trust: Arc::new(RealHeadroomSocketTrust),
             keychain: Arc::new(NoopDoorKeychainPort),
             rc: rc.clone(),
@@ -1270,6 +1270,46 @@ async fn tls_pinning_auth_404_and_rpc_vs_rest_error_envelopes() {
     );
     assert!(!h.fallback_hit.load(Ordering::SeqCst));
 
+    h.close().await;
+}
+
+/// The one process the harness reports as running, for a test that needs a lock or a launch held.
+const LIVE_PID: u32 = 4_000_000;
+
+#[tokio::test]
+async fn identity_remove_refuses_while_a_launch_holds_the_resync_lock() {
+    let h = TestDoorHarness::start("remove-resync", 64).await;
+    h.client
+        .call_rpc("config/identity/add", Some(&json!({ "name": "alpha" })))
+        .await
+        .expect("config.identity.add");
+    let lock = Path::new(&h.paths.identities_dir).join(".alpha.lock");
+    let record = json!({
+        "identity": "alpha",
+        "pid": LIVE_PID,
+        "token": "held",
+        "acquiredAtMs": 1_776_000_000_000_u64,
+    });
+    std::fs::write(&lock, format!("{record}\n")).expect("write resync lock");
+
+    let refused = h
+        .client
+        .call_rpc(
+            "config/identity/remove",
+            Some(&json!({ "name": "alpha", "confirm": true })),
+        )
+        .await
+        .expect_err("a held resync lock");
+
+    assert!(matches!(
+        refused,
+        FrontDoorClientError::Rpc { status: 503, .. }
+    ));
+    assert!(
+        Path::new(&h.paths.identities_dir)
+            .join("alpha/identity.json")
+            .is_file()
+    );
     h.close().await;
 }
 
