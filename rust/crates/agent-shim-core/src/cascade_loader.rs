@@ -436,7 +436,7 @@ pub fn statusline_settings_from_cascade_tolerant(
                 .enumerate()
             {
                 let path = rule.get("path").and_then(Value::as_str).unwrap_or("");
-                if normalise_rule_path(path, home) == *dir {
+                if ports.absolute_path(&expand_tilde(path, home)) == *dir {
                     rules.push(ConfigSource {
                         config: rule.clone(),
                         entry_order: file.rule_entry_orders.get(index).cloned(),

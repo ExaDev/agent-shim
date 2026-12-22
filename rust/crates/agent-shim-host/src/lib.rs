@@ -41,3 +41,18 @@ pub use web_url::{
     ParsedWebUrl, canonical_ipv6_literal, canonical_request_target, dial_target_of,
     domain_to_ascii, parse_url, parse_web_url, resolve_web_url,
 };
+
+/// `path` as an absolute, normalised path: a relative one is resolved against the directory the process runs in, as JavaScript's `path.resolve` does, with nothing looked up on the file system. A process whose directory was removed resolves against the root.
+#[must_use]
+pub fn absolute(path: &str) -> String {
+    let joined = if std::path::Path::new(path).is_absolute() {
+        path.to_owned()
+    } else {
+        std::env::current_dir()
+            .unwrap_or_else(|_| std::path::PathBuf::from("/"))
+            .join(path)
+            .to_string_lossy()
+            .into_owned()
+    };
+    agent_shim_core::path_join::resolve_absolute(&joined)
+}

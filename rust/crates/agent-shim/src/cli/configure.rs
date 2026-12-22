@@ -18,7 +18,7 @@ use agent_shim_core::launcher_core::identity::{
     load_profile_source,
 };
 use agent_shim_core::path_join::join_path;
-use agent_shim_core::path_norm::{expand_tilde, is_ancestor_or_self, normalise_rule_path};
+use agent_shim_core::path_norm::{expand_tilde, is_ancestor_or_self};
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::resolve::decide::Decision;
 use agent_shim_core::resolve::flatten::OVERRIDABLE_CATEGORIES;
@@ -87,6 +87,8 @@ pub struct ChooseWriteTargetParams<'a> {
     pub levels: &'a [DirectoryLevelPresence],
     pub directory_rule_paths: &'a [String],
     pub active_config_profile: &'a str,
+    /// Resolves a path against the directory the process runs in.
+    pub absolute: &'a dyn Fn(&str) -> String,
 }
 
 /// Selects the target config file for a toggle using the 3-tier precedence from `src/configure.ts`.
@@ -100,11 +102,12 @@ pub fn choose_write_target(params: &ChooseWriteTargetParams<'_>) -> WriteTarget 
         }
     }
 
-    let normalised_cwd = normalise_rule_path(params.cwd, params.home);
+    let absolute = |path: &str| (params.absolute)(&expand_tilde(path, params.home));
+    let normalised_cwd = absolute(params.cwd);
     let mut best_rule_path: Option<&str> = None;
     let mut best_rule_normalised: Option<String> = None;
     for rule_path in params.directory_rule_paths {
-        let normalised_rule = normalise_rule_path(rule_path, params.home);
+        let normalised_rule = absolute(rule_path);
         if !is_ancestor_or_self(&normalised_rule, &normalised_cwd) {
             continue;
         }
@@ -422,6 +425,7 @@ impl ConfigureContext {
             levels: &self.levels,
             directory_rule_paths: &self.directory_rule_paths,
             active_config_profile: &self.active_config_profile,
+            absolute: &agent_shim_host::absolute,
         })
     }
 }

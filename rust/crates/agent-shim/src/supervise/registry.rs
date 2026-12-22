@@ -796,6 +796,10 @@ pub fn control_plugin_paths_of(control: &SessionControl) -> SessionControlPlugin
 pub struct FarmConfigFsAdapter<'a>(pub &'a dyn FarmFs);
 
 impl ConfigFs for FarmConfigFsAdapter<'_> {
+    fn absolute(&self, path: &str) -> String {
+        agent_shim_host::absolute(path)
+    }
+
     fn read_utf8(&self, path: &Path) -> io::Result<Option<String>> {
         let p = path.to_string_lossy();
         Ok(self.0.read_file_utf8(&p))

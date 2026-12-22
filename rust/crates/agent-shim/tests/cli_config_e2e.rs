@@ -1034,3 +1034,29 @@ fn a_move_is_refused_when_what_is_running_cannot_be_told() {
     assert!(identities.join("work/identity.json").exists());
     assert!(!identities.join("job").exists());
 }
+
+#[test]
+fn a_relative_rule_applies_to_the_directory_the_command_runs_in() {
+    use agent_shim_core::launcher_core::identity::{
+        LoadCascadeSourcesParams, load_cascade_sources,
+    };
+    let ws = TempWorkspace::new("relative-rule");
+    ws.run(&["profile", "add", "quiet", "--description", "Quiet"]);
+    ws.run(&["rule", "add", ".", "--config-profile", "quiet"]);
+    let here = std::env::current_dir().expect("a working directory");
+    let loaded = load_cascade_sources(&LoadCascadeSourcesParams {
+        fs: &agent_shim::launcher::real_ports::RealConfigFs,
+        paths: &ws.paths(),
+        home: &ws.user_home.to_string_lossy(),
+        cwd: &here.to_string_lossy(),
+        is_time_zone: &agent_shim_host::is_time_zone,
+        is_readable: &|_| true,
+        base_config_profile: None,
+        cli_override: None,
+    })
+    .expect("loads");
+    assert_eq!(
+        loaded.directory_selections().config_profile.as_deref(),
+        Some("quiet")
+    );
+}

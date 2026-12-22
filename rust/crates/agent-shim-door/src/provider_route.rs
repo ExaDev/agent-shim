@@ -164,6 +164,10 @@ impl fmt::Debug for DoorConfigFs {
 }
 
 impl ConfigFs for DoorConfigFs {
+    fn absolute(&self, path: &str) -> String {
+        agent_shim_host::absolute(path)
+    }
+
     fn read_utf8(&self, path: &Path) -> io::Result<Option<String>> {
         self.0.read_file_utf8(path)
     }

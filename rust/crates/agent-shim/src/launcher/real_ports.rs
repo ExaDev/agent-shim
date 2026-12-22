@@ -340,6 +340,10 @@ fn remove_recursive_real(path: &Path) -> io::Result<()> {
 pub struct RealConfigFs;
 
 impl ConfigFs for RealConfigFs {
+    fn absolute(&self, path: &str) -> String {
+        agent_shim_host::absolute(path)
+    }
+
     fn read_utf8(&self, path: &Path) -> io::Result<Option<String>> {
         match std::fs::read_to_string(path) {
             Ok(text) => Ok(Some(text)),
