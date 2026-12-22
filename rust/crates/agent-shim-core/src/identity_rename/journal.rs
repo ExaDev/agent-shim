@@ -6,14 +6,20 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
-use crate::config_read::{ConfigRead, read_config_text};
 use crate::config_store::{ConfigFs, ConfigStoreError, config_fault_of, format_json_pretty};
 use crate::iso_time::parse_iso_ms;
-use crate::names::is_stored_name;
+use crate::model_refs::rename_account_model_refs;
 use crate::paths::LayoutPaths;
+use crate::pools::rename_identity_in_pools;
 use crate::runtime_shapes::identity_rename_journal_result;
 use crate::sha256::{hex, sha256};
-use crate::stores::identities::{identity_directory, identity_json_path, identity_records};
+use crate::stores::directory_rules::list_directory_rules;
+use crate::stores::identities::{identity_records, read_active_identity};
+use crate::stores::jobs::rename_identity_in_jobs;
+use crate::stores::profiles::{list_profile_names, read_profile};
+use crate::stores::read_global_config;
+use crate::stores::route_overrides::{read_route_overrides, route_overrides_renamed};
+use crate::usage::pool_pick::picks_with_identity_renamed;
 
 use super::IdentityRenameError;
 
@@ -413,45 +419,54 @@ pub fn finish_move_command(from: &str, to: &str) -> String {
     format!("agent-shim identity rename {from} {to} --move")
 }
 
-/// Explains why an unfinished rename under both or neither name cannot finish.
+/// Why no run of the rename can finish it: the identity is under neither name, or under both.
 #[must_use]
 pub fn describe_unfinishable(both: bool) -> &'static str {
     if both {
-        "identities exist under both names (neither or both may be complete)"
+        "both names are identities"
     } else {
-        "neither identity directory exists"
+        "there is no identity under either name"
     }
 }
 
-/// Human-readable description of an unfinished journal and how to finish or discard it.
+/// The journal as a sentence for a refusal or for `doctor`: the pair, how far it got, and what to do about it. A rename that can be finished is told the command that finishes it, and the command that discards its record too when that loses nothing; one that cannot is told why and the command that discards its record, never the command that would fail.
 #[must_use]
 pub fn describe_unfinished_rename(
     journal: &RenameJournal,
     finishability: RenameFinishability,
 ) -> String {
-    let base = format!(
-        "an unfinished rename of \"{}\" to \"{}\" (started on {})",
-        journal.from, journal.to, journal.started_at
+    let applied = journal
+        .steps
+        .iter()
+        .filter(|step| step.started || step.done)
+        .count();
+    let progress = format!(
+        "an unfinished rename of identity \"{}\" to \"{}\" ({applied} of {} steps recorded as begun or done)",
+        journal.from,
+        journal.to,
+        journal.steps.len()
     );
+    let discard = discard_journal_command(&journal.from, &journal.to);
     match finishability {
         RenameFinishability::Finish { discardable } => {
-            let finish = finish_move_command(&journal.from, &journal.to);
-            if discardable {
-                let discard = discard_journal_command(&journal.from, &journal.to);
+            let discarded = if discardable {
                 format!(
-                    "{base}; no step is marked begun or done. Run `{finish}` to carry it out, or `{discard}` to discard its record."
+                    " No step is recorded as begun or done and the identity is still under \"{}\", so its record can be discarded with `{discard}`; that removes only the record.",
+                    journal.from
                 )
             } else {
-                format!("{base}. Run `{finish}` to finish it.")
-            }
-        }
-        RenameFinishability::Unfinishable { both } => {
-            let why = describe_unfinishable(both);
-            let discard = discard_journal_command(&journal.from, &journal.to);
+                String::new()
+            };
             format!(
-                "{base} that cannot be finished ({why}). Discard its record with `{discard}`; that removes only the record and changes no identity."
+                "{progress}. Finish it with `{}`; to put the name back afterwards, run `{}`.{discarded}",
+                finish_move_command(&journal.from, &journal.to),
+                finish_move_command(&journal.to, &journal.from)
             )
         }
+        RenameFinishability::Unfinishable { both } => format!(
+            "{progress} that cannot be finished: {}. If nothing is left of it to keep, discard its record with `{discard}`; that removes only the record and changes no identity.",
+            describe_unfinishable(both)
+        ),
     }
 }
 
@@ -468,7 +483,8 @@ pub fn require_name_free_of_unfinished_rename(
     same_name: &dyn Fn(&str, &str) -> bool,
     exists: &dyn Fn(&str) -> bool,
 ) -> Result<(), IdentityRenameError> {
-    let journals = read_rename_journals(fs, directory)?;
+    // A file that is not a journal names no identity and is left to `doctor`, which reports it.
+    let journals = list_rename_journals(fs, directory).journals;
     let Some(held) = journals.into_iter().find(|journal| {
         [journal.from.as_str(), journal.to.as_str()]
             .into_iter()
@@ -478,7 +494,7 @@ pub fn require_name_free_of_unfinished_rename(
     };
     let fin = finishability_of(&held, exists);
     let desc = describe_unfinished_rename(&held, fin);
-    Err(IdentityRenameError::Usage(format!(
+    Err(IdentityRenameError::NameHeldByUnfinishedRename(format!(
         "Cannot {action}: there is {desc}"
     )))
 }
@@ -513,10 +529,9 @@ fn name_rename_record_from_value(value: &Value) -> Option<NameRenameRecord> {
     let from = obj.get("from")?.as_str()?;
     let to = obj.get("to")?.as_str()?;
     let started_at = obj.get("startedAt")?.as_str()?;
-    if !is_stored_name(id)
-        || !is_stored_name(from)
-        || !is_stored_name(to)
-        || from == to
+    if id.is_empty()
+        || from.is_empty()
+        || to.is_empty()
         || !started_at.ends_with('Z')
         || parse_iso_ms(started_at).is_none()
     {
@@ -634,42 +649,107 @@ pub fn remove_name_rename_record(fs: &dyn ConfigFs, paths: &LayoutPaths, from: &
     let _ = fs.remove_file(&file);
 }
 
-fn current_stored_name_for_id(fs: &dyn ConfigFs, paths: &LayoutPaths, id: &str) -> Option<String> {
-    let json_path = identity_json_path(paths, id).ok()?;
-    let raw = fs.read_utf8(&json_path).ok().flatten()?;
-    match read_config_text(&raw) {
-        ConfigRead::Value { value, .. } => {
-            value.get("name").and_then(Value::as_str).map(str::to_owned)
+/// Where the configuration names identity `name`: the pools listing it, the jobs running as it, the directory rules pinning it or holding an `acct:<name>/` model ref, the global configuration and the profiles holding one, the active selection, the route overrides (its scope, or a target naming it), and the directories whose last pool pick it is. A configuration file that cannot be read holds no reference here.
+fn references_to_name(fs: &dyn ConfigFs, paths: &LayoutPaths, name: &str) -> Vec<String> {
+    // Asking for a rename to this name finds what a rename of `name` would change, and nothing is written.
+    let probe = format!("{name}_");
+    let mut references = Vec::new();
+    let config = read_global_config(fs, paths, &|_| true)
+        .ok()
+        .flatten()
+        .map(|outcome| outcome.value);
+    if let Some(pools) = config
+        .as_ref()
+        .and_then(|config| config.get("pools"))
+        .and_then(Value::as_object)
+    {
+        let pairs: Vec<(String, Value)> = pools
+            .iter()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        if let Some((_, changed)) = rename_identity_in_pools(&pairs, name, &probe) {
+            references.extend(changed.into_iter().map(|pool| format!("pool {pool}")));
         }
-        _ => None,
     }
+    if let Some(jobs) = config
+        .as_ref()
+        .and_then(|config| config.get("jobs"))
+        .and_then(Value::as_object)
+        && let Some((_, changed)) = rename_identity_in_jobs(jobs, name, &probe)
+    {
+        references.extend(changed.into_iter().map(|job| format!("job {job}")));
+    }
+    if config
+        .as_ref()
+        .and_then(|config| config.get("models"))
+        .is_some_and(|models| rename_account_model_refs(models, name, &probe).is_some())
+    {
+        references.push("models".to_owned());
+    }
+    for profile in list_profile_names(fs, paths).unwrap_or_default() {
+        if let Ok(Some(stored)) = read_profile(fs, paths, &profile)
+            && stored
+                .get("models")
+                .is_some_and(|models| rename_account_model_refs(models, name, &probe).is_some())
+        {
+            references.push(format!("profile {profile}"));
+        }
+    }
+    for rule in list_directory_rules(fs, paths).unwrap_or_default() {
+        let pinned = rule.get("identity").and_then(Value::as_str) == Some(name);
+        let modelled = rule
+            .get("models")
+            .is_some_and(|models| rename_account_model_refs(models, name, &probe).is_some());
+        if pinned || modelled {
+            references.push(format!(
+                "rule {}",
+                rule.get("path").and_then(Value::as_str).unwrap_or_default()
+            ));
+        }
+    }
+    if read_active_identity(fs, paths).ok().flatten().as_deref() == Some(name) {
+        references.push("the active selection".to_owned());
+    }
+    if read_route_overrides(fs, paths)
+        .ok()
+        .is_some_and(|overrides| {
+            route_overrides_renamed(&overrides, "identity", name, &probe).is_some()
+        })
+    {
+        references.push("route overrides".to_owned());
+    }
+    if let Some((_, picked)) = fs
+        .read_utf8(Path::new(&paths.usage_picks_file))
+        .ok()
+        .flatten()
+        .and_then(|text| picks_with_identity_renamed(&text, name, name))
+    {
+        references.push(format!(
+            "{picked} recorded pool pick{}",
+            if picked == 1 { "" } else { "s" }
+        ));
+    }
+    references
 }
 
-/// Whether `record` no longer holds anything: either the identity directory
-/// vanished or `identity.json` already moved away from `record.from` (e.g. finished to `record.to`).
+/// Whether `record` no longer describes a rename left half done: the identity stored under its id already carries the new name, which the rename writes last, and (unless another identity also claims the old name) no reference still names the old name, so the rename finished and only the record's removal was lost; or nothing is stored under that id any more, so there is nothing left to finish.
 #[must_use]
 pub fn is_name_rename_settled(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     record: &NameRenameRecord,
 ) -> bool {
-    let dir = identity_directory(paths, &record.id);
-    if fs.stat_kind(&dir).ok().flatten().is_none() {
-        return true;
-    }
-    let Some(json_path) = identity_json_path(paths, &record.id).ok() else {
+    let records = identity_records(fs, paths);
+    let Some(stored) = records.iter().find(|candidate| candidate.id == record.id) else {
         return true;
     };
-    if fs.stat_kind(&json_path).ok().flatten().is_none() {
-        let rec = identity_records(fs, paths)
-            .into_iter()
-            .find(|r| r.id == record.id);
-        return match rec {
-            None => true,
-            Some(r) => r.name.is_some_and(|n| n != record.from),
-        };
+    if stored.name.as_deref() != Some(record.to.as_str()) {
+        return false;
     }
-    current_stored_name_for_id(fs, paths, &record.id).is_some_and(|current| current != record.from)
+    let shared = records.iter().any(|candidate| {
+        candidate.id != record.id && candidate.name.as_deref() == Some(record.from.as_str())
+    });
+    shared || references_to_name(fs, paths, &record.from).is_empty()
 }
 
 /// Every interrupted name-only rename record that is still unfinished.
@@ -690,25 +770,43 @@ pub fn remove_settled_name_renames(fs: &dyn ConfigFs, paths: &LayoutPaths) {
     }
 }
 
-/// Explains an interrupted name-only rename and the exact command that finishes it.
+/// The sentence `doctor` and a refusal give for an unfinished rename of the name alone: what it is, what it has rewritten, and the command that finishes it.
 #[must_use]
-pub fn describe_interrupted_name_rename(record: &NameRenameRecord) -> String {
+pub fn describe_interrupted_name_rename(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    record: &NameRenameRecord,
+) -> String {
+    let references = references_to_name(fs, paths, &record.to);
+    let rewritten = if references.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " and has already rewritten references to \"{}\" ({})",
+            record.to,
+            references.join(", ")
+        )
+    };
+    // `--id` is needed when another identity also claims the old name, which then reaches neither; when the id merely differs from the name the old name would still reach the identity, and the `--id` form is given there too because it reaches it whatever the names become.
+    let claimants = identity_records(fs, paths)
+        .iter()
+        .filter(|candidate| candidate.name.as_deref() == Some(record.from.as_str()))
+        .count();
+    let finish = if claimants > 1 || record.id != record.from {
+        format!(
+            "agent-shim identity rename {} {} --id",
+            record.id, record.to
+        )
+    } else {
+        format!("agent-shim identity rename {} {}", record.from, record.to)
+    };
     format!(
-        "an interrupted rename of \"{}\" to \"{}\" (started on {}) left references partly updated while identities/{}/identity.json still names \"{}\". Finish it with `agent-shim identity rename {} {}` (or `--id` on `{}` if another identity also claims \"{}\").",
-        record.from,
-        record.to,
-        record.started_at,
-        record.id,
-        record.from,
-        record.from,
-        record.to,
-        record.id,
-        record.from
+        "A rename of identity \"{}\" to \"{}\" was interrupted{rewritten}. Finish it with `{finish}`.",
+        record.from, record.to
     )
 }
 
-/// Helpful remediation hint when an identity named `name` is missing because an
-/// interrupted name-only rename was targeting it.
+/// What a person told that no identity is named `name` should do: when an interrupted rename of the name alone is giving an identity that name, finish it. Nothing when none is.
 #[must_use]
 pub fn missing_identity_remedy(
     fs: &dyn ConfigFs,
@@ -717,13 +815,8 @@ pub fn missing_identity_remedy(
 ) -> Option<String> {
     unfinished_name_renames(fs, paths)
         .into_iter()
-        .find(|rec| rec.to == name)
-        .map(|rec| {
-            format!(
-                "An interrupted rename of \"{}\" to \"{name}\" was found; finish it with `agent-shim identity rename {} {name}`.",
-                rec.from, rec.from
-            )
-        })
+        .find(|record| record.to == name)
+        .map(|record| describe_interrupted_name_rename(fs, paths, &record))
 }
 
 /// Refuses `action` if an unfinished name-only rename (excluding `except`) holds `name`.
@@ -747,10 +840,15 @@ pub fn require_no_interrupted_name_rename(
             held: name.to_owned(),
             from: record.from.clone(),
             to: record.to.clone(),
-            message: format!(
-                "Cannot {action}: {} holds \"{name}\".",
-                describe_interrupted_name_rename(&record)
-            ),
+            message: {
+                let description = describe_interrupted_name_rename(fs, paths, &record);
+                let mut characters = description.chars();
+                let lowered: String = characters
+                    .next()
+                    .map(|first| first.to_lowercase().chain(characters).collect())
+                    .unwrap_or_default();
+                format!("Cannot {action}: {lowered}")
+            },
         });
     }
     Ok(())

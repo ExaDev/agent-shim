@@ -637,7 +637,7 @@ pub fn handle_doctor_with_ports(
     let name_renames: Vec<(String, String)> = unfinished_name_renames(&RealConfigFs, &ctx.paths)
         .into_iter()
         .map(|rec| {
-            let desc = describe_interrupted_name_rename(&rec);
+            let desc = describe_interrupted_name_rename(&RealConfigFs, &ctx.paths, &rec);
             (rec.from, desc)
         })
         .collect();

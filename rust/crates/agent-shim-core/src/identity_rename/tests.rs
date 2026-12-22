@@ -323,6 +323,31 @@ impl InterceptFs {
         }
     }
 
+    /// Refuses a write to `path` the way a test has asked: every time, or the next time only.
+    fn refuse_write(&self, path: &Path) -> io::Result<()> {
+        if self
+            .always_fail_write_path
+            .borrow()
+            .as_ref()
+            .is_some_and(|p| p == path)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "disk write refused",
+            ));
+        }
+        let fail_once = self
+            .fail_once_write_path
+            .borrow()
+            .as_ref()
+            .is_some_and(|p| p == path);
+        if fail_once {
+            *self.fail_once_write_path.borrow_mut() = None;
+            return Err(io::Error::other("disk full"));
+        }
+        Ok(())
+    }
+
     fn realpath_of(&self, target: &str) -> String {
         let clean = normalise(target);
         for (link, real) in self.symlink_parents.borrow().iter() {
@@ -352,26 +377,7 @@ impl ConfigFs for InterceptFs {
         self.inner.write_utf8(path, text)
     }
     fn write_private(&self, path: &Path, text: &str, durable: bool) -> io::Result<()> {
-        if self
-            .always_fail_write_path
-            .borrow()
-            .as_ref()
-            .is_some_and(|p| p == path)
-        {
-            return Err(io::Error::new(
-                io::ErrorKind::PermissionDenied,
-                "disk write refused",
-            ));
-        }
-        let fail_once = self
-            .fail_once_write_path
-            .borrow()
-            .as_ref()
-            .is_some_and(|p| p == path);
-        if fail_once {
-            *self.fail_once_write_path.borrow_mut() = None;
-            return Err(io::Error::other("disk full"));
-        }
+        self.refuse_write(path)?;
         self.inner.write_private(path, text, durable)
     }
     fn write_exclusive(&self, path: &Path, text: &str) -> io::Result<bool> {
@@ -384,6 +390,8 @@ impl ConfigFs for InterceptFs {
         self.inner.create_dir_private(path)
     }
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        // A file written atomically lands by a rename onto its path, which is where such a write is refused.
+        self.refuse_write(to)?;
         self.inner.rename(from, to)
     }
     fn remove_file(&self, path: &Path) -> io::Result<()> {
@@ -581,6 +589,7 @@ impl TestWorld {
         self.write_json(
             "usage/picks.json",
             &json!({
+                "schemaVersion": 1,
                 "picks": {
                     "/example/project": { "identity": "work", "at": "2026-10-30T09:00:00Z" },
                     "/example/other": { "identity": "personal", "at": "2026-10-30T09:00:00Z" }
@@ -590,6 +599,7 @@ impl TestWorld {
         self.write_json(
             "usage/anchors.json",
             &json!({
+                "schemaVersion": 1,
                 "handled": {
                     "work": "2026-10-30T10:00:00.000Z",
                     "personal": "2026-10-30T11:00:00.000Z"
@@ -1334,11 +1344,25 @@ fn interrupted_name_rename_record_lifecycle() {
     assert!(guard_identity_add_name(&w.fs, &w.paths, "client").is_err());
     assert!(missing_identity_remedy(&w.fs, &w.paths, "client").is_some());
 
-    // Simulate identity.json already written to "client" before kill: record is now settled.
+    // The name is written last: with it written and a reference still naming the old name, the rename is not over.
     w.write_json(
         "identities/work/identity.json",
         &json!({ "name": "client", "allowAmbientCredential": false }),
     );
+    assert!(!is_name_rename_settled(&w.fs, &w.paths, &rec));
+    // Killed after its last step, every reference has been rewritten and only the record's removal was lost.
+    for reference in [
+        "config.json",
+        "config-profiles/client.json",
+        "route-overrides.json",
+        "directory-rules.json",
+        "usage/picks.json",
+    ] {
+        w.fs.remove_file(&Path::new(&w.paths.root).join(reference))
+            .expect("remove reference");
+    }
+    w.fs.remove_file(Path::new(&w.paths.active_identity_file))
+        .expect("remove selection");
     assert!(is_name_rename_settled(&w.fs, &w.paths, &rec));
     remove_settled_name_renames(&w.fs, &w.paths);
     assert!(unfinished_name_renames(&w.fs, &w.paths).is_empty());
@@ -1351,4 +1375,211 @@ fn interrupted_name_rename_record_lifecycle() {
     )
     .expect("stray");
     assert_eq!(stray_name_rename_record_files(&w.fs, &w.paths).len(), 1);
+}
+
+#[test]
+fn unfinished_renames_are_worded_as_the_command_line_words_them() {
+    let w = TestWorld::new(false);
+    let journal = |from: &str, to: &str, steps: &[(bool, bool)]| RenameJournal {
+        version: RENAME_JOURNAL_VERSION,
+        from: from.to_owned(),
+        to: to.to_owned(),
+        started_at: format_utc_iso_ms(NOW_MS),
+        pid: 1,
+        steps: steps
+            .iter()
+            .enumerate()
+            .map(|(index, (started, done))| RenameJournalStep {
+                description: format!("step {index}"),
+                started: *started,
+                done: *done,
+            })
+            .collect(),
+    };
+    let write = |journal: &RenameJournal| {
+        write_rename_journal(
+            &w.fs,
+            &rename_journal_file(&w.paths.identity_renames_dir, &journal.from, &journal.to),
+            journal,
+        )
+        .expect("journal");
+    };
+
+    write(&journal("work", "client", &[(true, true), (false, false)]));
+    let held = guard_identity_add_name(&w.fs, &w.paths, "client").expect_err("held");
+    assert_eq!(held.exit_code(), EXIT_FAILURE);
+    assert_eq!(
+        held.to_string(),
+        "Cannot add identity \"client\": there is an unfinished rename of identity \"work\" to \"client\" (1 of 2 steps recorded as begun or done). Finish it with `agent-shim identity rename work client --move`; to put the name back afterwards, run `agent-shim identity rename client work --move`."
+    );
+
+    // Nothing recorded and the identity still under the old name: the record can be discarded.
+    write(&journal("personal", "other", &[(false, false)]));
+    let removal = guard_identity_remove_unfinished(&w.fs, &w.paths, "personal").expect_err("held");
+    assert!(
+        removal
+            .to_string()
+            .starts_with("Cannot remove identity \"personal\": there is an unfinished rename")
+    );
+    assert!(removal.to_string().ends_with(
+        "No step is recorded as begun or done and the identity is still under \"personal\", so its record can be discarded with `agent-shim identity rename personal other --move --discard-journal`; that removes only the record."
+    ));
+
+    // The identity under both names: no run can finish it.
+    w.write_json(
+        "identities/both/identity.json",
+        &json!({ "name": "both", "allowAmbientCredential": false }),
+    );
+    write(&journal("work", "both", &[(true, false)]));
+    let both = describe_unfinished_rename(
+        &journal("work", "both", &[(true, false)]),
+        finishability_of(&journal("work", "both", &[(true, false)]), &|name| {
+            matches!(name, "work" | "both")
+        }),
+    );
+    assert_eq!(
+        both,
+        "an unfinished rename of identity \"work\" to \"both\" (1 of 1 steps recorded as begun or done) that cannot be finished: both names are identities. If nothing is left of it to keep, discard its record with `agent-shim identity rename work both --move --discard-journal`; that removes only the record and changes no identity."
+    );
+    assert_eq!(
+        describe_unfinishable(false),
+        "there is no identity under either name"
+    );
+
+    // A file that is not a journal names no identity: it is left to `doctor`.
+    w.fs.write_private(
+        &Path::new(&w.paths.identity_renames_dir).join("ffffffffffffffff.json"),
+        "{not json",
+        false,
+    )
+    .expect("stray");
+    guard_identity_add_name(&w.fs, &w.paths, "unrelated").expect("a damaged journal holds no name");
+    let unreadable =
+        read_rename_journals(&w.fs, &w.paths.identity_renames_dir).expect_err("damaged");
+    assert!(unreadable.to_string().ends_with(
+        "(not valid JSON). If no rename was left unfinished, remove it; otherwise look at what it names before renaming anything."
+    ));
+}
+
+#[test]
+fn interrupted_name_renames_say_what_they_rewrote_and_how_to_finish() {
+    let w = TestWorld::new(false);
+    let record = NameRenameRecord {
+        version: RENAME_JOURNAL_VERSION,
+        id: "work".to_owned(),
+        from: "work".to_owned(),
+        to: "client".to_owned(),
+        started_at: format_utc_iso_ms(NOW_MS),
+    };
+    write_name_rename_record(&w.fs, &w.paths, &record).expect("record");
+    assert_eq!(
+        describe_interrupted_name_rename(&w.fs, &w.paths, &record),
+        "A rename of identity \"work\" to \"client\" was interrupted. Finish it with `agent-shim identity rename work client`."
+    );
+
+    // References already naming the new name are listed, in the order the configuration is read.
+    w.write_json(
+        "config.json",
+        &json!({ "pools": { "team": { "identities": ["client"] } } }),
+    );
+    w.write_json(
+        "directory-rules.json",
+        &json!({ "rules": [{ "path": "/x", "identity": "client" }] }),
+    );
+    w.fs.write_private(Path::new(&w.paths.active_identity_file), "client\n", false)
+        .expect("active");
+    assert_eq!(
+        describe_interrupted_name_rename(&w.fs, &w.paths, &record),
+        "A rename of identity \"work\" to \"client\" was interrupted and has already rewritten references to \"client\" (pool team, rule /x, the active selection). Finish it with `agent-shim identity rename work client`."
+    );
+
+    // A record held by an identity stored under another id is finished by that id.
+    let by_id = NameRenameRecord {
+        id: "work".to_owned(),
+        from: "nice".to_owned(),
+        to: "client".to_owned(),
+        ..record.clone()
+    };
+    assert!(
+        describe_interrupted_name_rename(&w.fs, &w.paths, &by_id)
+            .ends_with("Finish it with `agent-shim identity rename work client --id`.")
+    );
+
+    let refusal = require_no_interrupted_name_rename(
+        &w.fs,
+        &w.paths,
+        "client",
+        "add identity \"client\"",
+        None,
+    )
+    .expect_err("held");
+    assert!(refusal.to_string().starts_with(
+        "Cannot add identity \"client\": a rename of identity \"work\" to \"client\" was interrupted"
+    ));
+}
+
+#[test]
+fn a_rename_by_name_finds_its_identity_only_among_the_records_there_are() {
+    let w = TestWorld::new(false);
+    let named =
+        renamed_identity(&w.fs, &w.paths, "work", RenameOptions { by_id: false }).expect("by name");
+    assert_eq!((named.id.as_str(), named.shared), ("work", false));
+    let absent = renamed_identity(&w.fs, &w.paths, "absent", RenameOptions { by_id: false })
+        .expect_err("absent");
+    assert!(
+        absent
+            .to_string()
+            .starts_with("No identity named \"absent\".")
+    );
+    let by_id = renamed_identity(&w.fs, &w.paths, "absent", RenameOptions { by_id: true })
+        .expect_err("absent id");
+    assert_eq!(
+        by_id.to_string(),
+        "No identity is stored under identities/absent. `agent-shim identity list` shows each identity's id."
+    );
+
+    // With no identity at all, a name is never looked up and reads as an id nothing is stored under.
+    let empty = TestWorld::new(false);
+    empty
+        .fs
+        .remove_dir_all(Path::new(&empty.paths.identities_dir))
+        .expect("remove identities");
+    let none = renamed_identity(
+        &empty.fs,
+        &empty.paths,
+        "absent",
+        RenameOptions { by_id: false },
+    )
+    .expect_err("none");
+    assert_eq!(
+        none.to_string(),
+        "No identity is stored under identities/absent. `agent-shim identity list` shows each identity's id."
+    );
+}
+
+#[test]
+fn a_rewritten_file_keeps_the_order_it_was_written_in() {
+    let w = TestWorld::new(false);
+    w.fs.write_private(
+        &Path::new(&w.paths.identities_dir).join("work/identity.json"),
+        "{\"allowAmbientCredential\":false,\"label\":\"Keep\",\"name\":\"work\"}\n",
+        false,
+    )
+    .expect("write");
+    let realpath = |raw: &str| raw.to_owned();
+    let ports = w.ports(&realpath);
+    rename_identity(
+        &w.paths,
+        "work",
+        "job",
+        &ports,
+        RenameOptions { by_id: false },
+    )
+    .expect("rename");
+    let text =
+        w.fs.read_utf8(&Path::new(&w.paths.identities_dir).join("work/identity.json"))
+            .expect("read")
+            .expect("present");
+    let at = |key: &str| text.find(&format!("\"{key}\"")).expect("key present");
+    assert!(at("allowAmbientCredential") < at("label") && at("label") < at("name"));
 }

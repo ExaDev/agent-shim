@@ -187,6 +187,11 @@ fn atomic_write_private_real(path: &Path, text: &str, durable: bool) -> io::Resu
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         ensure_private_dir_real(parent)?;
     }
+    write_private_beside(path, text, durable)
+}
+
+/// Writes an owner-only file through a temporary sibling, in a directory that is already there.
+fn write_private_beside(path: &Path, text: &str, durable: bool) -> io::Result<()> {
     let name = path
         .file_name()
         .map_or_else(|| "tmp".to_owned(), |n| n.to_string_lossy().into_owned());
@@ -427,6 +432,10 @@ impl ConfigFs for RealConfigFs {
 
     fn write_private(&self, path: &Path, text: &str, durable: bool) -> io::Result<()> {
         atomic_write_private_real(path, text, durable)
+    }
+
+    fn write_file_private(&self, path: &Path, text: &str, durable: bool) -> io::Result<()> {
+        write_private_beside(path, text, durable)
     }
 
     fn write_exclusive(&self, path: &Path, text: &str) -> io::Result<bool> {

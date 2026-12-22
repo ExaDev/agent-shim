@@ -30,9 +30,8 @@ pub use engine::{
     NoopKeychainPort, NoopSessionProbe, NoopUsageLogPort, RenameOptions, ResolvedRenameTarget,
     SessionProbePort, SessionProcess, UsageLogPort, claude_code_keychain_service,
     describe_identity_move, describe_identity_rename, discard_rename_journal,
-    guard_identity_add_name, guard_identity_remove_name, manifest_with_identity, move_identity,
-    picks_with_identity_renamed, rename_identity, renamed_identity, same_identity_name,
-    stamps_with_key_renamed,
+    guard_identity_add_name, guard_identity_remove_name, guard_identity_remove_unfinished,
+    manifest_with_identity, move_identity, rename_identity, renamed_identity, same_identity_name,
 };
 pub use journal::{
     NameRenameRecord, RENAME_JOURNAL_SUFFIX, RENAME_JOURNAL_VERSION, RenameFinishability,
@@ -157,6 +156,8 @@ pub enum IdentityRenameError {
         to: String,
         message: String,
     },
+    /// An operation on a name was refused because an unfinished `--move` names it.
+    NameHeldByUnfinishedRename(String),
     InterruptedNameRename {
         held: String,
         from: String,
@@ -218,7 +219,10 @@ impl IdentityRenameError {
     /// Builds a [`Self::JournalUnreadable`] error with canonical wording.
     #[must_use]
     pub fn journal_unreadable(file: PathBuf, detail: String) -> Self {
-        let message = format!("Rename journal {} {detail}.", file.display());
+        let message = format!(
+            "{} is not a rename journal this agent-shim can read ({detail}). If no rename was left unfinished, remove it; otherwise look at what it names before renaming anything.",
+            file.display()
+        );
         Self::JournalUnreadable {
             file,
             detail,
@@ -279,6 +283,7 @@ impl fmt::Display for IdentityRenameError {
             | Self::UnfinishableRename { message: m, .. }
             | Self::FinishableRename { message: m, .. }
             | Self::NoRenameToDiscard { message: m, .. }
+            | Self::NameHeldByUnfinishedRename(m)
             | Self::InterruptedNameRename { message: m, .. }
             | Self::Keychain { message: m, .. }
             | Self::Interrupted { message: m, .. }
@@ -292,43 +297,25 @@ impl fmt::Display for IdentityRenameError {
                 holder_pid,
                 is_names_lock,
             } => {
-                let target = if *is_names_lock {
-                    "identity names lock".to_owned()
-                } else {
-                    format!("resync lock for \"{name}\"")
-                };
-                match holder_pid {
-                    Some(pid) => write!(
-                        f,
-                        "Could not acquire {target} at {} (held by pid {pid}). Try again.",
-                        path.display()
-                    ),
-                    None => write!(
-                        f,
-                        "Could not acquire {target} at {}. Try again.",
-                        path.display()
-                    ),
-                }
-            }
-            Self::LockLost {
-                name,
-                path,
-                is_names_lock,
-            } => {
+                let holder = holder_pid.map_or_else(String::new, |pid| format!(" (pid {pid})"));
                 if *is_names_lock {
                     write!(
                         f,
-                        "Identity names lock at {} was lost during rename; stopping before further changes.",
+                        "Another agent-shim identity operation{holder} holds the lock at {} after the full retry budget; nothing was changed.",
                         path.display()
                     )
                 } else {
                     write!(
                         f,
-                        "Identity resync lock for \"{name}\" at {} was lost during rename; stopping before further changes.",
+                        "Another agent-shim resync is already running for the identity stored under identities/{name}{holder}. Its lock at {} was still held after the full retry budget; nothing was changed.",
                         path.display()
                     )
                 }
             }
+            Self::LockLost { name, .. } => write!(
+                f,
+                "The lock on identity \"{name}\" was taken over by another process while it was held, so nothing it guards can be assumed unchanged."
+            ),
             Self::JournalWrite {
                 where_label,
                 failure,

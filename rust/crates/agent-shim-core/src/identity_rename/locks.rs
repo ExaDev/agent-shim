@@ -140,13 +140,14 @@ impl AcquiredLock {
             self.acquired_at_ms,
             now_ms,
         );
-        fs.write_private(&self.path, &body, false).map_err(|err| {
-            IdentityRenameError::from(ConfigStoreError::Io {
-                path: self.path.clone(),
-                code: fs.fault_code(&err),
-                message: err.to_string(),
+        fs.write_file_private(&self.path, &body, false)
+            .map_err(|err| {
+                IdentityRenameError::from(ConfigStoreError::Io {
+                    path: self.path.clone(),
+                    code: fs.fault_code(&err),
+                    message: err.to_string(),
+                })
             })
-        })
     }
 
     /// Removes the lockfile if and only if we still own its token.
@@ -174,12 +175,15 @@ pub fn acquire_identity_lock(
     token_seed: &str,
     is_names_lock: bool,
 ) -> Result<AcquiredLock, IdentityRenameError> {
-    fs.create_dir_private(dir)
-        .map_err(|err| ConfigStoreError::Io {
-            path: dir.to_path_buf(),
-            code: fs.fault_code(&err),
-            message: err.to_string(),
-        })?;
+    // Only created when genuinely absent, so a lock taken in a directory that is there changes nothing about it.
+    let io_fault = |err: std::io::Error| ConfigStoreError::Io {
+        path: dir.to_path_buf(),
+        code: fs.fault_code(&err),
+        message: err.to_string(),
+    };
+    if fs.lstat_kind(dir).map_err(io_fault)?.is_none() {
+        fs.create_dir_all(dir).map_err(io_fault)?;
+    }
 
     let lock_path = identity_lock_path(dir, name);
     let pid = lock_ports.pid();

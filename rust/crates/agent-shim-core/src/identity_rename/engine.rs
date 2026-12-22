@@ -13,12 +13,13 @@ use crate::config_parse::{
     UrlParser, parse_directory_rules, parse_global_config, parse_identity, parse_provider,
 };
 use crate::config_schema::TimeZoneCheck;
-use crate::config_store::{ConfigFs, ConfigStoreError, config_fault_of, format_json_pretty};
+use crate::config_store::{
+    ConfigFs, ConfigStoreError, format_json_pretty, in_order_of, write_text_file_atomic,
+};
 use crate::directory_rules::rename_identity_in_rules;
-use crate::identity_records::{duplicate_identity_names, identity_name_in};
 use crate::legacy::LEGACY_FARM_MANIFEST_FILENAME;
 use crate::model_refs::rename_account_model_refs;
-use crate::names::is_stored_name;
+use crate::names::{is_stored_name, stored_name_rule, unsafe_name_message};
 use crate::path_join::normalise;
 use crate::paths::LayoutPaths;
 use crate::pools::rename_identity_in_pools;
@@ -26,9 +27,10 @@ use crate::runtime_shapes::{farm_manifest_result, usage_snapshot_result};
 use crate::sha256::{hex, sha256};
 use crate::shell_quote::shell_quoted;
 use crate::stores::identities::{
-    identity_cache_key, identity_directory, identity_farm_entries, identity_id_exists,
-    identity_id_of, identity_json_path, identity_not_found, identity_records, identity_token_path,
-    list_identities, read_identity_by_id, renamed_farm_entry, require_new_identity_name,
+    displaced_identity_message, identity_cache_key, identity_directory, identity_farm_entries,
+    identity_id_exists, identity_id_of, identity_json_path, identity_not_found, identity_records,
+    identity_token_path, list_identities, read_active_identity, read_identity_by_id,
+    renamed_farm_entry, require_identity_id, require_new_identity_name,
     require_no_unreachable_identities, state_filed_under_id,
 };
 use crate::stores::jobs::rename_identity_in_jobs;
@@ -36,6 +38,9 @@ use crate::stores::profiles::{list_profile_names, profile_json_path, read_profil
 use crate::stores::providers::{list_providers, provider_json_path};
 use crate::stores::route_overrides::route_overrides_renamed;
 use crate::stores::{patch_global_config, read_global_config};
+use crate::usage::USAGE_SCHEMA_VERSION;
+use crate::usage::pool_pick::picks_with_identity_renamed;
+use crate::usage::resets::stamps_with_key_renamed;
 
 use super::IdentityRenameError;
 use super::credential_sources::{
@@ -401,39 +406,6 @@ pub fn manifest_with_identity(raw: &str, identity: &str) -> Option<String> {
     Some(format_json_pretty(&validated))
 }
 
-/// Renames `handled.<from>` to `handled.<to>` inside `usage/anchors.json`.
-#[must_use]
-pub fn stamps_with_key_renamed(raw: &str, from: &str, to: &str) -> Option<String> {
-    let mut root: Value = serde_json::from_str(raw).ok()?;
-    let handled = root.get_mut("handled")?.as_object_mut()?;
-    let old_val = handled.remove(from)?;
-    if !handled.contains_key(to) {
-        handled.insert(to.to_owned(), old_val);
-    }
-    Some(format_json_pretty(&root))
-}
-
-/// Renames `picks.<dir>.identity == from` to `to` inside `usage/picks.json`.
-#[must_use]
-pub fn picks_with_identity_renamed(raw: &str, from: &str, to: &str) -> Option<String> {
-    if from == to {
-        return None;
-    }
-    let mut root: Value = serde_json::from_str(raw).ok()?;
-    let picks = root.get_mut("picks")?.as_object_mut()?;
-    let mut changed = false;
-    for entry in picks.values_mut() {
-        let Some(obj) = entry.as_object_mut() else {
-            continue;
-        };
-        if obj.get("identity").and_then(Value::as_str) == Some(from) {
-            obj.insert("identity".to_owned(), Value::String(to.to_owned()));
-            changed = true;
-        }
-    }
-    changed.then(|| format_json_pretty(&root))
-}
-
 /// Whether `first` and `second` resolve to the same directory under `identities_dir`.
 #[must_use]
 pub fn same_identity_name(
@@ -474,6 +446,26 @@ pub fn guard_identity_add_name(
     require_no_interrupted_name_rename(fs, paths, name, &action, None)
 }
 
+/// Refuses `identity remove <name>` when an unfinished `--move` journal holds `name`: the check the command makes before it asks for confirmation.
+///
+/// # Errors
+///
+/// Returns [`IdentityRenameError`] blocking removal of `name`.
+pub fn guard_identity_remove_unfinished(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    name: &str,
+) -> Result<(), IdentityRenameError> {
+    require_name_free_of_unfinished_rename(
+        fs,
+        &paths.identity_renames_dir,
+        name,
+        &format!("remove identity \"{name}\""),
+        &|a, b| same_identity_name(fs, paths, a, b),
+        &|candidate| identity_id_exists(fs, paths, candidate).unwrap_or(false),
+    )
+}
+
 /// Refuses `identity remove <name>` when any unfinished `--move` journal or interrupted
 /// name-only rename holds `name`.
 ///
@@ -485,16 +477,14 @@ pub fn guard_identity_remove_name(
     paths: &LayoutPaths,
     name: &str,
 ) -> Result<(), IdentityRenameError> {
-    let action = format!("remove identity \"{name}\"");
-    require_name_free_of_unfinished_rename(
+    guard_identity_remove_unfinished(fs, paths, name)?;
+    require_no_interrupted_name_rename(
         fs,
-        &paths.identity_renames_dir,
+        paths,
         name,
-        &action,
-        &|a, b| same_identity_name(fs, paths, a, b),
-        &|candidate| identity_id_exists(fs, paths, candidate).unwrap_or(false),
-    )?;
-    require_no_interrupted_name_rename(fs, paths, name, &action, None)
+        &format!("remove identity \"{name}\""),
+        None,
+    )
 }
 
 /// Resolves the target identity of `from` (`by_id` or by display name).
@@ -510,23 +500,22 @@ pub fn renamed_identity(
     from: &str,
     options: RenameOptions,
 ) -> Result<ResolvedRenameTarget, IdentityRenameError> {
-    if !options.by_id {
-        let id = match identity_id_of(fs, paths, from)? {
-            Some(found) => found,
-            None => return Err(identity_not_found(fs, paths, from)?.into()),
-        };
-        if !identity_id_exists(fs, paths, &id)? {
-            return Err(displaced_error(paths, "renamed yet", from, &id));
-        }
-        return Ok(ResolvedRenameTarget {
-            id,
-            name: from.to_owned(),
-            shared: false,
-        });
-    }
-
     let records = identity_records(fs, paths);
-    let Some(record) = records.iter().find(|r| r.id == from) else {
+    let record = if options.by_id {
+        records.iter().find(|candidate| candidate.id == from)
+    } else {
+        // The name is looked up once for each record there is, and only then: with no record, nothing looks it up and no id can be found for it.
+        let mut found = None;
+        for candidate in &records {
+            if candidate.id == require_identity_id(fs, paths, from)? {
+                found = Some(candidate);
+                break;
+            }
+        }
+        found
+    };
+    // Only an id can miss here: a name that reaches no record is refused by `require_identity_id`.
+    let Some(record) = record else {
         return Err(IdentityRenameError::UnknownIdentityId {
             id: from.to_owned(),
             message: format!(
@@ -534,36 +523,23 @@ pub fn renamed_identity(
             ),
         });
     };
-    if !identity_id_exists(fs, paths, &record.id)? {
-        let label = record.name.as_deref().unwrap_or(&record.id);
-        return Err(displaced_error(paths, "renamed yet", label, &record.id));
-    }
-    let Some(name) = identity_name_in(&records, &record.id) else {
-        let problem = identity_json_path(paths, &record.id)
-            .ok()
-            .and_then(|p| fs.read_utf8(&p).err())
-            .map_or_else(
-                || "its identity.json does not name it".to_owned(),
-                |err| {
-                    config_fault_of(&ConfigStoreError::Io {
-                        path: PathBuf::new(),
-                        code: fs.fault_code(&err),
-                        message: err.to_string(),
-                    })
-                },
-            );
+    let Some(name) = record.name.clone() else {
         return Err(IdentityRenameError::NamelessIdentity {
             id: record.id.clone(),
-            problem: problem.clone(),
+            problem: String::new(),
             message: format!(
-                "Cannot rename identity stored under identities/{}: {problem}.",
+                "The identity stored under identities/{} has an identity.json whose name cannot be read, so it has no name to rename. Repair the file first.",
                 record.id
             ),
         });
     };
-    let shared = duplicate_identity_names(&records)
+    // The name is written last into the identity's own identity.json; a record read from a superseded farm has none in place to write.
+    if !identity_id_exists(fs, paths, &record.id)? {
+        return Err(displaced_error(fs, paths, "renamed", &name, &record.id));
+    }
+    let shared = records
         .iter()
-        .any(|(dup_name, ids)| dup_name == &name && ids.len() > 1);
+        .any(|other| other.id != record.id && other.name.as_deref() == Some(name.as_str()));
     Ok(ResolvedRenameTarget {
         id: record.id.clone(),
         name,
@@ -572,20 +548,17 @@ pub fn renamed_identity(
 }
 
 fn displaced_error(
+    fs: &dyn ConfigFs,
     paths: &LayoutPaths,
-    cannot_phrase: &'static str,
+    verb: &'static str,
     name: &str,
     id: &str,
 ) -> IdentityRenameError {
-    let dir_present = Path::new(&paths.identities_dir).join(id);
-    let _ = dir_present;
     IdentityRenameError::DisplacedIdentity {
-        action: cannot_phrase,
+        action: verb,
         name: name.to_owned(),
         id: id.to_owned(),
-        message: format!(
-            "Identity \"{name}\" cannot be {cannot_phrase}: its identity.json is only in a superseded farm beside identities/{id}. Launch it once (`agent-shim run @{name}`): the launch carries the file back into the directory, then try again."
-        ),
+        message: displaced_identity_message(fs, paths, verb, name, id),
     }
 }
 
@@ -612,6 +585,11 @@ struct RenamePlan<'a> {
     notes: Vec<String>,
 }
 
+/// `count` and `noun`, pluralised.
+fn counted(count: usize, noun: &str) -> String {
+    format!("{count} {noun}{}", if count == 1 { "" } else { "s" })
+}
+
 fn rel_path(paths: &LayoutPaths, target: &Path) -> String {
     let root = normalise(&paths.root);
     let target_str = normalise(&target.to_string_lossy());
@@ -625,14 +603,42 @@ fn rel_path(paths: &LayoutPaths, target: &Path) -> String {
     }
 }
 
-fn ensure_private_write(
-    fs: &dyn ConfigFs,
+/// How a rewritten file is written back, as the TypeScript writes each kind of file.
+#[derive(Clone, Copy)]
+enum Writer {
+    /// A temporary sibling renamed over the file, with the permissions a new file is given.
+    Atomic,
+    /// Owner-only, through a temporary sibling.
+    Private,
+    /// In place.
+    Plain,
+}
+
+fn write_file(
+    ports: &IdentityRenamePorts<'_>,
     path: &Path,
     contents: &str,
+    writer: Writer,
 ) -> Result<(), IdentityRenameError> {
-    fs.write_private(path, contents, false).map_err(|err| {
-        IdentityRenameError::StepFailed(format!("Failed to write {}: {err}", path.display()))
-    })
+    let fs = ports.fs;
+    match writer {
+        Writer::Atomic => {
+            write_text_file_atomic(fs, path, contents, ports.lock.pid(), ports.token_seed)
+                .map_err(IdentityRenameError::from)
+        }
+        Writer::Private => fs.write_file_private(path, contents, false).map_err(|err| {
+            IdentityRenameError::StepFailed(format!("Failed to write {}: {err}", path.display()))
+        }),
+        Writer::Plain => fs.write_utf8(path, contents).map_err(|err| {
+            IdentityRenameError::StepFailed(format!("Failed to write {}: {err}", path.display()))
+        }),
+    }
+}
+
+/// Whether the directory a rewritten file sits in is still there: a file that moved with its directory has no place to be put back, and writing here would make a stray directory under the old name.
+fn parent_exists(fs: &dyn ConfigFs, file: &Path) -> bool {
+    file.parent()
+        .is_some_and(|parent| fs.lstat_kind(parent).ok().flatten().is_some())
 }
 
 fn json_rewrite_step<'a, V, F>(
@@ -665,7 +671,8 @@ where
         return Ok(None);
     };
     let checked = validate(&next_val).map_err(IdentityRenameError::StepFailed)?;
-    let next_text = format_json_pretty(&checked);
+    // A file keeps the order it was written in, whatever order the reader lists a type's fields in.
+    let next_text = format_json_pretty(&in_order_of(&next_val, checked));
     let desc = format!("rewrite {}: {}", rel_path(paths, &file), changes.join(", "));
     let saved_original: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let fs = ports.fs;
@@ -677,14 +684,16 @@ where
             IdentityRenameError::StepFailed(format!("{}: {err}", file_apply.display()))
         })?;
         *orig_apply.borrow_mut() = current;
-        ensure_private_write(fs, &file_apply, &next_text)
+        write_file(ports, &file_apply, &next_text, Writer::Atomic)
     });
 
     let orig_undo = saved_original;
     let file_undo = file;
     let undo_fn: StepFn<'a> = Box::new(move || {
-        if let Some(orig) = orig_undo.borrow().as_ref() {
-            ensure_private_write(fs, &file_undo, orig)?;
+        if let Some(orig) = orig_undo.borrow().as_ref()
+            && parent_exists(fs, &file_undo)
+        {
+            write_file(ports, &file_undo, orig, Writer::Atomic)?;
         }
         Ok(())
     });
@@ -696,14 +705,16 @@ where
     }))
 }
 
+/// A step that rewrites one text file through `transform`, which gives the new text and a summary for the description, or nothing when the file holds nothing to change.
 fn text_rewrite_step<'a, F>(
     paths: &'a LayoutPaths,
     ports: &'a IdentityRenamePorts<'a>,
     file: PathBuf,
+    writer: Writer,
     transform: F,
 ) -> Result<Option<Step<'a>>, IdentityRenameError>
 where
-    F: Fn(&str) -> Option<(String, String)> + 'a,
+    F: Fn(&str) -> Option<(String, Option<String>)> + 'a,
 {
     let Some(raw_text) = ports
         .fs
@@ -712,10 +723,13 @@ where
     else {
         return Ok(None);
     };
-    let Some((next_text, summary)) = transform(&raw_text) else {
+    let Some((_, summary)) = transform(&raw_text) else {
         return Ok(None);
     };
-    let desc = format!("rewrite {}: {summary}", rel_path(paths, &file));
+    let desc = match summary {
+        Some(summary) => format!("rewrite {}: {summary}", rel_path(paths, &file)),
+        None => format!("rewrite {}", rel_path(paths, &file)),
+    };
     let saved_original: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let fs = ports.fs;
 
@@ -725,15 +739,22 @@ where
         let current = fs.read_utf8(&file_apply).map_err(|err| {
             IdentityRenameError::StepFailed(format!("{}: {err}", file_apply.display()))
         })?;
+        // The rewrite runs again on what is on disk by now.
+        let latest = current.as_deref().and_then(&transform);
         *orig_apply.borrow_mut() = current;
-        ensure_private_write(fs, &file_apply, &next_text)
+        if let Some((text, _)) = latest {
+            write_file(ports, &file_apply, &text, writer)?;
+        }
+        Ok(())
     });
 
     let orig_undo = saved_original;
     let file_undo = file;
     let undo_fn: StepFn<'a> = Box::new(move || {
-        if let Some(orig) = orig_undo.borrow().as_ref() {
-            ensure_private_write(fs, &file_undo, orig)?;
+        if let Some(orig) = orig_undo.borrow().as_ref()
+            && parent_exists(fs, &file_undo)
+        {
+            write_file(ports, &file_undo, orig, writer)?;
         }
         Ok(())
     });
@@ -760,14 +781,6 @@ fn move_step<'a>(
     let src_apply = source.clone();
     let dst_apply = target.clone();
     let apply_fn: StepFn<'a> = Box::new(move || {
-        if let Some(parent) = dst_apply.parent().filter(|p| !p.as_os_str().is_empty()) {
-            fs.create_dir_private(parent).map_err(|err| {
-                IdentityRenameError::StepFailed(format!(
-                    "Failed to create directory {}: {err}",
-                    parent.display()
-                ))
-            })?;
-        }
         fs.rename(&src_apply, &dst_apply).map_err(|err| {
             IdentityRenameError::StepFailed(format!(
                 "Failed to move {} to {}: {err}",
@@ -931,8 +944,10 @@ fn config_reference_steps<'a>(
             let orig_u = saved_original;
             let path_u = global_path;
             let undo_fn: StepFn<'a> = Box::new(move || {
-                if let Some(orig) = orig_u.borrow().as_ref() {
-                    ensure_private_write(fs, &path_u, orig)?;
+                if let Some(orig) = orig_u.borrow().as_ref()
+                    && parent_exists(fs, &path_u)
+                {
+                    write_file(ports, &path_u, orig, Writer::Atomic)?;
                 }
                 Ok(())
             });
@@ -942,6 +957,19 @@ fn config_reference_steps<'a>(
                 undo: undo_fn,
             });
         }
+    }
+
+    let overrides_path = PathBuf::from(&paths.route_overrides_file);
+    let from_ov = from.to_owned();
+    let to_ov = to.to_owned();
+    if let Some(step) = json_rewrite_step(
+        paths,
+        ports,
+        overrides_path,
+        |v| crate::runtime_shapes::route_overrides_result(v).map_err(|i| validation_err_string(&i)),
+        move |raw| Ok(route_overrides_renamed(raw, "identity", &from_ov, &to_ov)),
+    )? {
+        steps.push(step);
     }
 
     for profile_name in list_profile_names(ports.fs, paths)? {
@@ -965,13 +993,15 @@ fn config_reference_steps<'a>(
                 *orig_a.borrow_mut() = fs.read_utf8(&p_a).map_err(|e| {
                     IdentityRenameError::StepFailed(format!("{}: {e}", p_a.display()))
                 })?;
-                ensure_private_write(fs, &p_a, &next_text)
+                write_file(ports, &p_a, &next_text, Writer::Atomic)
             });
             let orig_u = saved_original;
             let p_u = p_path;
             let undo_fn: StepFn<'a> = Box::new(move || {
-                if let Some(orig) = orig_u.borrow().as_ref() {
-                    ensure_private_write(fs, &p_u, orig)?;
+                if let Some(orig) = orig_u.borrow().as_ref()
+                    && parent_exists(fs, &p_u)
+                {
+                    write_file(ports, &p_u, orig, Writer::Atomic)?;
                 }
                 Ok(())
             });
@@ -981,19 +1011,6 @@ fn config_reference_steps<'a>(
                 undo: undo_fn,
             });
         }
-    }
-
-    let overrides_path = PathBuf::from(&paths.route_overrides_file);
-    let from_ov = from.to_owned();
-    let to_ov = to.to_owned();
-    if let Some(step) = json_rewrite_step(
-        paths,
-        ports,
-        overrides_path,
-        |v| crate::runtime_shapes::route_overrides_result(v).map_err(|i| validation_err_string(&i)),
-        move |raw| Ok(route_overrides_renamed(raw, "identity", &from_ov, &to_ov)),
-    )? {
-        steps.push(step);
     }
 
     Ok(steps)
@@ -1021,8 +1038,7 @@ fn selection_reference_steps<'a>(
                         doc,
                         changed
                             .into_iter()
-                            .map(|_| "rules".to_owned())
-                            .take(1)
+                            .map(|rule_path| format!("rule {rule_path}"))
                             .collect(),
                     )
                 }),
@@ -1035,9 +1051,12 @@ fn selection_reference_steps<'a>(
     let active_path = PathBuf::from(&paths.active_identity_file);
     let from_a = from.to_owned();
     let to_a = to.to_owned();
-    if let Some(step) = text_rewrite_step(paths, ports, active_path, move |raw| {
-        (raw.trim() == from_a).then(|| (format!("{to_a}\n"), "active identity".to_owned()))
-    })? {
+    if read_active_identity(ports.fs, paths)?.as_deref() == Some(from)
+        && let Some(step) =
+            text_rewrite_step(paths, ports, active_path, Writer::Atomic, move |raw| {
+                (raw.trim() == from_a).then(|| (format!("{to_a}\n"), None))
+            })?
+    {
         steps.push(step);
     }
 
@@ -1053,8 +1072,9 @@ fn usage_reference_steps<'a>(
     let picks_path = PathBuf::from(&paths.usage_picks_file);
     let from_p = from.to_owned();
     let to_p = to.to_owned();
-    let step = text_rewrite_step(paths, ports, picks_path, move |raw| {
-        picks_with_identity_renamed(raw, &from_p, &to_p).map(|text| (text, "picks".to_owned()))
+    let step = text_rewrite_step(paths, ports, picks_path, Writer::Private, move |raw| {
+        picks_with_identity_renamed(raw, &from_p, &to_p)
+            .map(|(text, renamed)| (text, Some(counted(renamed, "pick"))))
     })?;
     Ok(step.into_iter().collect())
 }
@@ -1068,8 +1088,8 @@ fn anchor_stamp_step<'a>(
     let anchors_path = PathBuf::from(&paths.usage_anchors_file);
     let from_a = from.to_owned();
     let to_a = to.to_owned();
-    text_rewrite_step(paths, ports, anchors_path, move |raw| {
-        stamps_with_key_renamed(raw, &from_a, &to_a).map(|text| (text, "handled stamps".to_owned()))
+    text_rewrite_step(paths, ports, anchors_path, Writer::Private, move |raw| {
+        stamps_with_key_renamed(raw, &from_a, &to_a).map(|text| (text, Some(counted(1, "stamp"))))
     })
 }
 
@@ -1088,17 +1108,13 @@ fn snapshot_step<'a>(
     else {
         return Ok(None);
     };
-    let parsed: Value = serde_json::from_str(&raw).map_err(|_| IdentityRenameError::SnapshotUnreadable {
-        file: rel_path(paths, &source),
-        detail: "not valid JSON".to_owned(),
-        message: format!(
-            "Cannot rename: {} is not a usage snapshot this agent-shim can read (not valid JSON). Fix it or remove it, then run the command again; nothing was changed.",
-            rel_path(paths, &source)
-        ),
-    })?;
-    let validated = usage_snapshot_result(&parsed).map_err(|issues| {
-        let detail = validation_err_string(&issues);
+    // Parsed here, not only when applied: a snapshot the step cannot read would pass a dry run and fail a real one after the Keychain copy.
+    let unreadable = |inner: &str| {
         let rel = rel_path(paths, &source);
+        let detail = format!(
+            "{} is not a usage snapshot this agent-shim can read (schema version {USAGE_SCHEMA_VERSION}): {inner}",
+            source.display()
+        );
         IdentityRenameError::SnapshotUnreadable {
             file: rel.clone(),
             detail: detail.clone(),
@@ -1106,6 +1122,16 @@ fn snapshot_step<'a>(
                 "Cannot rename: {rel} is not a usage snapshot this agent-shim can read ({detail}). Fix it or remove it, then run the command again; nothing was changed."
             ),
         }
+    };
+    let parsed: Value = serde_json::from_str(&raw).map_err(|_| unreadable("not valid JSON"))?;
+    let validated = usage_snapshot_result(&parsed).map_err(|issues| {
+        unreadable(
+            &issues
+                .iter()
+                .map(|issue| format!("{}: {}", issue.path.join("."), issue.message))
+                .collect::<Vec<_>>()
+                .join("; "),
+        )
     })?;
 
     let mut next_obj = validated.as_object().cloned().unwrap_or_default();
@@ -1135,7 +1161,7 @@ fn snapshot_step<'a>(
             .read_utf8(&dst_a)
             .map_err(|e| IdentityRenameError::StepFailed(e.to_string()))?;
         if s_cell_a.borrow().is_some() {
-            ensure_private_write(fs, &dst_a, &next_text)?;
+            write_file(ports, &dst_a, &next_text, Writer::Private)?;
             let _ = fs.remove_dir_all(&src_a);
         }
         Ok(())
@@ -1147,9 +1173,9 @@ fn snapshot_step<'a>(
     let t_cell_u = saved_orig_target;
     let undo_fn: StepFn<'a> = Box::new(move || {
         if let Some(orig_src) = s_cell_u.borrow().as_ref() {
-            ensure_private_write(fs, &src_u, orig_src)?;
+            write_file(ports, &src_u, orig_src, Writer::Private)?;
             match t_cell_u.borrow().as_ref() {
-                Some(orig_dst) => ensure_private_write(fs, &dst_u, orig_dst)?,
+                Some(orig_dst) => write_file(ports, &dst_u, orig_dst, Writer::Private)?,
                 None => {
                     let _ = fs.remove_dir_all(&dst_u);
                 }
@@ -1180,11 +1206,8 @@ fn credential_cache_step<'a>(
     if entries.is_empty() {
         return None;
     }
-    let stores_label: Vec<&'static str> = entries.iter().map(|(s, _)| s.label()).collect();
-    let desc = format!(
-        "move cached credential ({}) from \"{from}\" to \"{to}\"",
-        stores_label.join(", ")
-    );
+    let desc =
+        format!("move the cached credential of identity {from} to identity {to}, if one is stored");
     let from_owner = identity_cache_key(from);
     let to_owner = identity_cache_key(to);
     let cache = ports.credential_cache;
@@ -1354,7 +1377,7 @@ fn require_names(from: &str, to: &str) -> Result<(), IdentityRenameError> {
         return Err(IdentityRenameError::UnsafeName {
             kind: "identity",
             name: from.to_owned(),
-            message: format!("Invalid identity name \"{from}\"."),
+            message: unsafe_name_message(from, "identity", &stored_name_rule()),
         });
     }
     Ok(require_new_identity_name(to)?)
@@ -1468,7 +1491,7 @@ fn require_movable(
         });
     }
     if !identity_id_exists(ports.fs, paths, &id)? {
-        return Err(displaced_error(paths, "moved", from, &id));
+        return Err(displaced_error(ports.fs, paths, "moved", from, &id));
     }
     if from.eq_ignore_ascii_case(to) {
         return Err(IdentityRenameError::CaseOnlyMove {
@@ -1493,7 +1516,7 @@ fn require_movable(
     if identity_exists_check(ports.fs, paths, to)? {
         return Err(IdentityRenameError::AlreadyExists {
             name: to.to_owned(),
-            message: format!("Identity \"{to}\" already exists."),
+            message: format!("An identity named \"{to}\" already exists."),
         });
     }
 
@@ -1906,11 +1929,13 @@ fn plan_move<'a>(
 
     for manifest_name in [FARM_MANIFEST_FILENAME, LEGACY_FARM_MANIFEST_FILENAME] {
         let to_m = to.to_owned();
-        if let Some(s) =
-            text_rewrite_step(paths, ports, identity_dir.join(manifest_name), move |raw| {
-                manifest_with_identity(raw, &to_m).map(|t| (t, "identity".to_owned()))
-            })?
-        {
+        if let Some(s) = text_rewrite_step(
+            paths,
+            ports,
+            identity_dir.join(manifest_name),
+            Writer::Plain,
+            move |raw| manifest_with_identity(raw, &to_m).map(|t| (t, Some("identity".to_owned()))),
+        )? {
             steps.push(s);
         }
     }
@@ -2575,7 +2600,7 @@ fn plan_name_change<'a>(
     if identity_exists_check(ports.fs, paths, to)? {
         return Err(IdentityRenameError::AlreadyExists {
             name: to.to_owned(),
-            message: format!("Identity \"{to}\" already exists."),
+            message: format!("An identity named \"{to}\" already exists."),
         });
     }
     for held in [resolved.name.as_str(), to]
