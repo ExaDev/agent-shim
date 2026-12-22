@@ -714,6 +714,7 @@ pub fn codex_identity_findings(
             } else {
                 format!("{name} is a valid Codex identity; its home is {farm_root}.")
             },
+            subject_precedes_message: true,
         },
         DoctorFinding {
             section: DoctorSection::SignIn,
@@ -722,6 +723,7 @@ pub fn codex_identity_findings(
             message: format!(
                 "Codex login not queried. Run agent-shim run --agent codex @{name} login status to validate its isolated login."
             ),
+            subject_precedes_message: true,
         },
     ]
 }
