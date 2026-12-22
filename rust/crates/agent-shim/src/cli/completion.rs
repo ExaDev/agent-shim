@@ -82,7 +82,8 @@ fn collect_nodes(cmd: &Cmd, path: &str, out: &mut Vec<CompletionNode>) {
         })
         .collect();
 
-    let options = if path == "root/run" {
+    // Commander forwards a `run` command's arguments untouched, so every command named `run` below the root completes the launcher's flags.
+    let options = if cmd.name == "run" && path != "root" {
         LAUNCHER_FLAG_NAMES
             .iter()
             .map(|&flag| CompletionOption {
@@ -320,6 +321,19 @@ mod tests {
             first_sentence("Use claude.ai login\nfor features."),
             "Use claude.ai login\nfor features"
         );
+    }
+
+    #[test]
+    fn every_run_command_below_the_root_completes_the_launcher_flags() {
+        let script = build_completion_script("bash").unwrap();
+        for node in ["root/run", "root/job/run"] {
+            let arm = script
+                .lines()
+                .find(|line| line.trim_start().starts_with(&format!("'{node}')")))
+                .unwrap_or_else(|| panic!("no arm for {node}"));
+            assert!(arm.contains("--identity"), "{arm}");
+            assert!(!arm.contains("--help"), "{arm}");
+        }
     }
 
     #[test]
