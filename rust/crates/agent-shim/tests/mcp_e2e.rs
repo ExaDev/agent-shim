@@ -790,17 +790,29 @@ fn stored_permissions_persistence_validation_effective_union_and_watcher() {
         Err(McpPermissionsError::NotJson { .. })
     ));
 
-    // Unknown keys and invalid types raise Validation.
+    // A setting a newer release wrote is ignored when read and put back when the file is written.
     std::fs::write(
         &paths.mcp_permissions_file,
         "{\"writes\":true,\"remoteControl\":false,\"extra\":1}\n",
     )
     .expect("write unknown key");
-    assert!(matches!(
-        read_stored_mcp_permissions(&paths),
-        Err(McpPermissionsError::Validation { .. })
-    ));
+    assert_eq!(
+        read_stored_mcp_permissions(&paths).expect("read with an unknown key"),
+        McpPermissions {
+            writes: true,
+            remote_control: false,
+            history: false,
+            directives: false,
+        }
+    );
+    write_stored_mcp_permissions(&paths, &custom).expect("write over an unknown key");
+    assert!(
+        std::fs::read_to_string(&paths.mcp_permissions_file)
+            .expect("read file")
+            .contains("\"extra\": 1")
+    );
 
+    // An invalid type raises Validation.
     std::fs::write(
         &paths.mcp_permissions_file,
         "{\"writes\":\"yes\",\"remoteControl\":false}\n",

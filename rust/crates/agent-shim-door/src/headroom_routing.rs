@@ -15,7 +15,12 @@ use http::{HeaderMap, HeaderName, HeaderValue, Method, Request, Uri};
 use http_body_util::BodyExt;
 use serde_json::{Map, Value, json};
 
+use agent_shim_core::config_store::{
+    ConfigFs, ConfigStoreError, IgnoredKeys, format_json_pretty, read_json_file,
+    restore_ignored_text, write_text_file_atomic,
+};
 use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::runtime_shapes::routing_setting_result;
 use agent_shim_core::usage::pick::PROMPT_CACHE_TTL_MS;
 use agent_shim_net::error::NetError;
 use agent_shim_net::http_client::{empty_body, forwardable_headers, full_body};
@@ -75,7 +80,9 @@ impl RoutingChoice {
         })
     }
 
-    fn to_json(self) -> Value {
+    /// The choice as the routing setting document writes it.
+    #[must_use]
+    pub fn to_json(self) -> Value {
         let mut obj = Map::new();
         obj.insert("viaHeadroom".to_owned(), Value::Bool(self.via_headroom));
         if let Some(f) = self.force
@@ -171,21 +178,91 @@ pub fn read_routing_setting(fs: &dyn DoorFs, file: &Path) -> Result<RoutingSetti
     })
 }
 
-/// Atomically writes `setting` to `file` (`writeRoutingSetting`).
+/// The routing setting document as the configuration store reads it, with the settings a newer release put in it: no file is the empty setting, and a file that is not JSON or not a routing setting is refused in the store's words.
 ///
 /// # Errors
 ///
-/// Returns any JSON serialization or filesystem write error.
-pub fn write_routing_setting(
-    fs: &dyn DoorFs,
+/// Returns the store's refusal for a file that cannot be read or is not valid.
+pub fn read_routing_document(
+    fs: &dyn ConfigFs,
     file: &Path,
-    setting: &RoutingSetting,
-) -> std::io::Result<()> {
-    if let Some(parent) = file.parent() {
-        fs.mkdirp(parent)?;
+) -> Result<(Value, Vec<IgnoredKeys>), ConfigStoreError> {
+    Ok(
+        read_json_file(fs, file, &routing_setting_result)?.map_or_else(
+            || (RoutingSetting::default().to_json(), Vec::new()),
+            |outcome| (in_schema_order(&outcome.value), outcome.ignored),
+        ),
+    )
+}
+
+/// `document` with its keys in the order the schema declares them, which is the order the TypeScript's parse hands them back in whatever order the file wrote them.
+fn in_schema_order(document: &Value) -> Value {
+    let mut ordered = Map::new();
+    for key in ["schemaVersion", "global", "sessions"] {
+        if let Some(member) = document.get(key) {
+            ordered.insert(key.to_owned(), member.clone());
+        }
     }
-    let text = agent_shim_core::config_store::json_pretty(&setting.to_json());
-    fs.write_file_private(file, &format!("{text}\n"))
+    Value::Object(ordered)
+}
+
+/// `document` with one change applied, in the order the document keeps its keys: an existing key is replaced where it stands and a new one goes last (`withRoutingChoice`).
+#[must_use]
+pub fn with_routing_choice_document(
+    document: &Value,
+    scope: &RoutingScope,
+    via_headroom: bool,
+    immediately: bool,
+    now_ms: f64,
+) -> Value {
+    let choice = RoutingChoice {
+        via_headroom,
+        force: immediately.then_some(now_ms),
+    }
+    .to_json();
+    let mut next = document.clone();
+    let Some(members) = next.as_object_mut() else {
+        return next;
+    };
+    match scope {
+        RoutingScope::Global => {
+            members.insert("global".to_owned(), choice);
+        }
+        RoutingScope::Session(id) => {
+            let mut sessions = members
+                .get("sessions")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            sessions.insert(id.clone(), choice);
+            members.insert("sessions".to_owned(), Value::Object(sessions));
+        }
+    }
+    next
+}
+
+/// Atomically writes the routing setting `document` to `file` through the configuration store, putting back the settings a newer release had there (`writeRoutingSetting`).
+///
+/// # Errors
+///
+/// Returns the store's refusal when the directory or the file cannot be written.
+pub fn write_routing_document(
+    fs: &dyn ConfigFs,
+    file: &Path,
+    document: &Value,
+    ignored: &[IgnoredKeys],
+    pid: u32,
+    token: &str,
+) -> Result<(), ConfigStoreError> {
+    let text = format_json_pretty(document);
+    let text = if ignored.is_empty() {
+        text
+    } else {
+        restore_ignored_text(&text, ignored).map_or(text, |restored| {
+            format!("{}\n", restored.trim_end_matches('\n'))
+        })
+    };
+    write_text_file_atomic(fs, file, &text, pid, token)
 }
 
 /// Produces an updated [`RoutingSetting`] applying `change` to `scope` (`withRoutingChoice`).
@@ -481,8 +558,9 @@ fn owner_only_refusal(
     }
     let perm = stat.mode & 0o777;
     if (perm & GROUP_OR_OTHER_BITS) != 0 {
+        let mode = stat.mode & PERMISSION_AND_STICKY_BITS;
         return Some(format!(
-            "the headroom {label} {t} has mode {perm:04o}, which lets other users reach it; it must be accessible to its owner only"
+            "the headroom {label} {t} has mode {mode:04o}, which lets other users reach it; it must be accessible to its owner only"
         ));
     }
     None
@@ -589,6 +667,9 @@ fn path_directories(
     Ok(directories.into_iter().map(PathBuf::from).collect())
 }
 
+/// The permission bits with the set-id and sticky bits, which the messages name a mode by.
+const PERMISSION_AND_STICKY_BITS: u32 = 0o7777;
+
 const MOVE_ROOT_REMEDY: &str = "move the agent-shim root (AGENT_SHIM_HOME) to where every directory above it is owned by this user or root and not writable by group or others";
 
 fn headroom_directory_refusal(
@@ -630,8 +711,9 @@ fn headroom_directory_refusal(
         } else {
             String::new()
         };
+        let mode = stat.mode & PERMISSION_AND_STICKY_BITS;
         return Some(format!(
-            "the directory {d} on the allowlist file's path is writable by group or others (mode {perm:04o}), so headroom refuses the file{suffix}"
+            "the directory {d} on the allowlist file's path is writable by group or others (mode {mode:04o}), so headroom refuses the file{suffix}"
         ));
     }
     None
@@ -1404,6 +1486,27 @@ mod tests {
     use tokio::sync::watch;
 
     #[test]
+    fn a_routing_change_keeps_the_order_of_the_document_and_puts_a_new_key_last() {
+        let empty = empty_routing_setting().to_json();
+        let global = with_routing_choice_document(&empty, &RoutingScope::Global, false, false, 5.0);
+        assert_eq!(
+            global.to_string(),
+            r#"{"schemaVersion":1,"sessions":{},"global":{"viaHeadroom":false}}"#
+        );
+        let session = with_routing_choice_document(
+            &in_schema_order(&global),
+            &RoutingScope::Session("s".to_owned()),
+            true,
+            true,
+            7.0,
+        );
+        assert_eq!(
+            session.to_string(),
+            r#"{"schemaVersion":1,"global":{"viaHeadroom":false},"sessions":{"s":{"viaHeadroom":true,"force":7.0}}}"#
+        );
+    }
+
+    #[test]
     fn routing_setting_and_allowlist_verification_match_ts() {
         let s = empty_routing_setting();
         assert!(!asks_for_headroom(&s));
@@ -1489,7 +1592,7 @@ mod tests {
         let trust = MockTrust(stats, HashMap::new());
         let prob = verify_allowlist_file(Path::new("/tmp/shim/hr/sock/allow"), &trust).unwrap();
         assert!(!prob.repairable);
-        assert!(prob.message.contains("0777"));
+        assert!(prob.message.contains("(mode 1777)"));
         assert!(prob.message.contains("AGENT_SHIM_HOME"));
     }
 

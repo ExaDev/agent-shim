@@ -5,13 +5,15 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use agent_shim_core::config_read::{ConfigRead, read_config_text};
-use agent_shim_core::config_store::ConfigFs;
+use agent_shim_core::config_store::{
+    ConfigStoreError, IgnoredKeys, read_json_file, restore_ignored_text, write_text_file_atomic,
+};
 use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::runtime_shapes::mcp_permissions_result;
 use agent_shim_host::{DEFAULT_POLL_INTERVAL, DirectoryWatcher};
 use serde_json::{Value, json};
 
-use crate::launcher::real_ports::RealConfigFs;
+use crate::launcher::real_ports::{RealConfigFs, next_token};
 
 #[cfg(unix)]
 const OWNER_ONLY_MODE: u32 = 0o600;
@@ -50,52 +52,15 @@ impl McpPermissions {
         })
     }
 
-    /// Strictly validates a parsed JSON value matching `StoredMcpPermissionsSchema`.
-    ///
-    /// # Errors
-    ///
-    /// Returns a human-readable validation error if unknown keys are present or any field has an
-    /// invalid type.
-    pub fn from_json_strict(value: &Value) -> Result<Self, String> {
-        let obj = value
-            .as_object()
-            .ok_or_else(|| "MCP permissions must be a JSON object".to_owned())?;
-        for key in obj.keys() {
-            if !matches!(
-                key.as_str(),
-                "writes" | "remoteControl" | "history" | "directives"
-            ) {
-                return Err(format!("unknown key \"{key}\" in MCP permissions"));
-            }
+    /// The permissions a document that `mcp_permissions_result` accepted grants: an absent `history` or `directives` is not allowed.
+    fn from_validated(value: &Value) -> Self {
+        let granted = |name: &str| value.get(name).and_then(Value::as_bool).unwrap_or(false);
+        Self {
+            writes: granted("writes"),
+            remote_control: granted("remoteControl"),
+            history: granted("history"),
+            directives: granted("directives"),
         }
-        let writes = obj
-            .get("writes")
-            .and_then(Value::as_bool)
-            .ok_or_else(|| "MCP permissions field \"writes\" must be a boolean".to_owned())?;
-        let remote_control = obj
-            .get("remoteControl")
-            .and_then(Value::as_bool)
-            .ok_or_else(|| {
-                "MCP permissions field \"remoteControl\" must be a boolean".to_owned()
-            })?;
-        let history = match obj.get("history") {
-            None => false,
-            Some(v) => v
-                .as_bool()
-                .ok_or_else(|| "MCP permissions field \"history\" must be a boolean".to_owned())?,
-        };
-        let directives = match obj.get("directives") {
-            None => false,
-            Some(v) => v.as_bool().ok_or_else(|| {
-                "MCP permissions field \"directives\" must be a boolean".to_owned()
-            })?,
-        };
-        Ok(Self {
-            writes,
-            remote_control,
-            history,
-            directives,
-        })
     }
 }
 
@@ -110,56 +75,53 @@ pub enum McpPermissionsError {
 impl fmt::Display for McpPermissionsError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotJson { path, message } => {
-                write!(f, "{}: {message}", path.display())
-            }
-            Self::Validation { path, message } => {
-                write!(f, "{}: {message}", path.display())
-            }
-            Self::Io(msg) => f.write_str(msg),
+            Self::NotJson { message, .. }
+            | Self::Validation { message, .. }
+            | Self::Io(message) => f.write_str(message),
         }
     }
 }
 
 impl std::error::Error for McpPermissionsError {}
 
-/// Reads the stored permissions (`readStoredMcpPermissions`).
-///
-/// Missing file returns [`McpPermissions::NONE`]. Damaged or invalid JSON files fail loudly rather
-/// than silently granting or denying tools.
-///
-/// # Errors
-///
-/// Returns [`McpPermissionsError`] on I/O, JSON syntax, or strict schema validation failures.
-pub fn read_stored_mcp_permissions(
+/// What reading the permission file found: the permissions and the settings a newer release put there, which a write puts back.
+fn read_stored(
     paths: &LayoutPaths,
-) -> Result<McpPermissions, McpPermissionsError> {
+) -> Result<(McpPermissions, Vec<IgnoredKeys>), McpPermissionsError> {
     let path = Path::new(&paths.mcp_permissions_file);
-    let fs = RealConfigFs;
-    let Some(raw) = fs
-        .read_utf8(path)
-        .map_err(|err| McpPermissionsError::Io(err.to_string()))?
-    else {
-        return Ok(McpPermissions::NONE);
-    };
-    match read_config_text(&raw) {
-        ConfigRead::Absent => Ok(McpPermissions::NONE),
-        ConfigRead::NotJson => Err(McpPermissionsError::NotJson {
+    match read_json_file(&RealConfigFs, path, &mcp_permissions_result) {
+        Ok(None) => Ok((McpPermissions::NONE, Vec::new())),
+        Ok(Some(outcome)) => Ok((
+            McpPermissions::from_validated(&outcome.value),
+            outcome.ignored,
+        )),
+        Err(error @ ConfigStoreError::NotJson { .. }) => Err(McpPermissionsError::NotJson {
             path: path.to_path_buf(),
-            message: "is not valid JSON".to_owned(),
+            message: error.to_string(),
         }),
-        ConfigRead::Value { value, .. } => {
-            McpPermissions::from_json_strict(&value).map_err(|message| {
-                McpPermissionsError::Validation {
-                    path: path.to_path_buf(),
-                    message,
-                }
-            })
-        }
+        Err(error @ ConfigStoreError::Validation { .. }) => Err(McpPermissionsError::Validation {
+            path: path.to_path_buf(),
+            message: error.to_string(),
+        }),
+        Err(other) => Err(McpPermissionsError::Io(other.to_string())),
     }
 }
 
-/// Writes `permissions` atomically and owner-only (`0o600` on Unix) (`writeStoredMcpPermissions`).
+/// Reads the stored permissions (`readStoredMcpPermissions`).
+///
+/// Missing file returns [`McpPermissions::NONE`]. Damaged or invalid JSON files fail loudly rather
+/// than silently granting or denying tools, and a setting a newer release wrote is ignored.
+///
+/// # Errors
+///
+/// Returns [`McpPermissionsError`] on I/O, JSON syntax, or schema validation failures.
+pub fn read_stored_mcp_permissions(
+    paths: &LayoutPaths,
+) -> Result<McpPermissions, McpPermissionsError> {
+    read_stored(paths).map(|(permissions, _)| permissions)
+}
+
+/// Writes `permissions` atomically and owner-only (`0o600` on Unix) (`writeStoredMcpPermissions`), keeping the settings a newer release put in the file.
 ///
 /// # Errors
 ///
@@ -169,14 +131,27 @@ pub fn write_stored_mcp_permissions(
     permissions: &McpPermissions,
 ) -> Result<(), McpPermissionsError> {
     let path = Path::new(&paths.mcp_permissions_file);
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|err| McpPermissionsError::Io(err.to_string()))?;
-    }
-    let fs = RealConfigFs;
-    let pretty = agent_shim_core::config_store::json_pretty(&permissions.to_json());
-    let serialized = format!("{pretty}\n");
-    fs.write_private(path, &serialized, true)
-        .map_err(|err| McpPermissionsError::Io(err.to_string()))?;
+    // A file that cannot be read is about to be replaced, so it has nothing to keep.
+    let ignored = read_stored(paths).map_or_else(|_| Vec::new(), |(_, ignored)| ignored);
+    let pretty = format!(
+        "{}\n",
+        agent_shim_core::config_store::json_pretty(&permissions.to_json())
+    );
+    let text = if ignored.is_empty() {
+        pretty
+    } else {
+        restore_ignored_text(&pretty, &ignored).map_or(pretty, |restored| {
+            format!("{}\n", restored.trim_end_matches('\n'))
+        })
+    };
+    write_text_file_atomic(
+        &RealConfigFs,
+        path,
+        &text,
+        std::process::id(),
+        &next_token(),
+    )
+    .map_err(|err| McpPermissionsError::Io(err.to_string()))?;
     #[cfg(unix)]
     agent_shim_os::fs::chmod_mode(path, OWNER_ONLY_MODE)
         .map_err(|err| McpPermissionsError::Io(err.to_string()))?;
