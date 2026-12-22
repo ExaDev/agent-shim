@@ -1,7 +1,7 @@
 //! End-to-end integration test wiring [`LiveRcRuntime`] into [`create_door_api_surface`] over
 //! loopback TLS and driving the full Remote Control oRPC API via [`DoorClient`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -18,8 +18,8 @@ use agent_shim_door::events::{
 };
 use agent_shim_door::headroom_routing::RealHeadroomSocketTrust;
 use agent_shim_door::rc_session_commands::{
-    LiveRcRuntime, LocalTargetLookup, RcSelfHostCommandDeps, RcSelfHostEventDial,
-    RcSessionCommandDeps, RcSessionCommands,
+    LiveRcRuntime, RcSelfHostCommandDeps, RcSelfHostEventDial, RcSessionCommandDeps,
+    RcSessionCommands,
 };
 use agent_shim_door::rc_sessions::{
     FsRcCredentialStore, ObservedRcExchangeInput, RcLiveUsage, RcRegistryIdentity,
@@ -355,8 +355,8 @@ async fn live_rc_runtime_wires_end_to_end_over_loopback_tls_orpc() {
     let verified_ver = RC_SESSION_COMMAND_VERIFIED_VERSIONS[0].to_owned();
     let tracker_for_obs = Arc::clone(&tracker);
     let commands = RcSessionCommands::new(RcSessionCommandDeps {
-        supervised_of: Arc::new(|_| Box::pin(async { LocalTargetLookup::NotFound })),
-        launched_of: Arc::new(|_| Box::pin(async { LocalTargetLookup::NotFound })),
+        supervised_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
+        launched_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
         self_host_version_of: Arc::new(move |_| Some(verified_ver.clone())),
         is_observed: Arc::new(move |s| tracker_for_obs.has_session(s)),
         self_host: RcSelfHostCommandDeps {

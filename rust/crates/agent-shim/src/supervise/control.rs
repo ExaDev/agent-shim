@@ -4,7 +4,7 @@
 //! `src/supervise/sessionControlPlugin.ts`, `src/supervise/sessionControl.ts`,
 //! `src/supervise/launchControl.ts`, and `src/frontdoor/doorSessionCommands.ts`.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -27,7 +27,7 @@ use crate::launcher::real_ports::RealFarmFs;
 
 use super::COMPACT_TIMEOUT_MS;
 use super::ports::{real_is_pid_running, real_running_among_set};
-use super::registry::{SupervisedBridgeLookup, supervised_session_of_bridge};
+use super::registry::{SupervisedBridgeLookup, supervised_sessions_by_bridge};
 use super::transcript::{RealTranscriptReadPort, TranscriptFollower, TranscriptReadPort};
 
 /// Name recorded in `.claude-plugin/plugin.json` and stamped onto transcript plugin-turn origins
@@ -871,19 +871,17 @@ pub enum LaunchedBridgeLookup {
     Ambiguous(Vec<String>),
 }
 
-/// Resolves which live unsupervised launch owns `bridge_session_id` via `follower`
-/// (`launchedSessionOfBridge`).
+/// Indexes every live unsupervised launch by the Remote Control `cse_` id its transcript's latest `bridge-session` row names, with one scan of the records, one liveness check and one read per transcript (`launchedSessionsByBridge`). Two live launches that name one id are [`LaunchedBridgeLookup::Ambiguous`]. Records whose launcher has gone are removed.
 ///
 /// # Errors
 ///
-/// Propagates non-`NotFound` transcript reading I/O errors.
-pub async fn launched_session_of_bridge<Fs, F, Fut>(
+/// Propagates transcript reading errors other than a missing file.
+pub async fn launched_sessions_by_bridge<Fs, F, Fut>(
     fs: &Fs,
     paths: &LayoutPaths,
-    bridge_session_id: &str,
     running_among: &mut F,
     follower: &TranscriptFollower,
-) -> std::io::Result<LaunchedBridgeLookup>
+) -> std::io::Result<HashMap<String, LaunchedBridgeLookup>>
 where
     Fs: FarmFs + Sync,
     F: FnMut(Vec<u32>) -> Fut,
@@ -896,9 +894,12 @@ where
             listed.push((join_path(directory, &name), control));
         }
     }
+    if listed.is_empty() {
+        return Ok(HashMap::new());
+    }
     let pids: Vec<u32> = listed.iter().map(|(_, c)| c.pid).collect();
     let running = running_among(pids).await;
-    let mut claims = Vec::new();
+    let mut claims: HashMap<String, Vec<LaunchedBridgeSession>> = HashMap::new();
     for (file, control) in listed {
         if !running.contains(&control.pid) {
             fs.remove_recursive(&file);
@@ -908,30 +909,64 @@ where
         let Some(conversation) = session_control_conversation(&plugin_paths) else {
             continue;
         };
-        let Some(facts) = follower.facts_of(&conversation.transcript_path).await? else {
+        let Some(bridge) = follower
+            .facts_of(&conversation.transcript_path)
+            .await?
+            .and_then(|facts| facts.bridge_session_id)
+        else {
             continue;
         };
-        if facts.bridge_session_id.as_deref() == Some(bridge_session_id) {
-            claims.push(LaunchedBridgeSession {
+        claims
+            .entry(bridge)
+            .or_default()
+            .push(LaunchedBridgeSession {
                 control,
                 conversation,
             });
-        }
     }
-    if claims.is_empty() {
-        return Ok(LaunchedBridgeLookup::None);
-    }
-    if claims.len() == 1 {
-        return Ok(LaunchedBridgeLookup::Found(
-            claims.into_iter().next().expect("single claim"),
-        ));
-    }
-    let mut ids: Vec<String> = claims
+    Ok(claims
         .into_iter()
-        .map(|c| c.conversation.conversation_id)
-        .collect();
-    ids.sort();
-    Ok(LaunchedBridgeLookup::Ambiguous(ids))
+        .map(|(bridge, mut held)| {
+            let lookup = match held.pop() {
+                Some(only) if held.is_empty() => LaunchedBridgeLookup::Found(only),
+                last => {
+                    let mut ids: Vec<String> = held
+                        .into_iter()
+                        .chain(last)
+                        .map(|claim| claim.conversation.conversation_id)
+                        .collect();
+                    ids.sort();
+                    LaunchedBridgeLookup::Ambiguous(ids)
+                }
+            };
+            (bridge, lookup)
+        })
+        .collect())
+}
+
+/// Resolves which live unsupervised launch owns `bridge_session_id` (`launchedSessionOfBridge`).
+///
+/// # Errors
+///
+/// As [`launched_sessions_by_bridge`].
+pub async fn launched_session_of_bridge<Fs, F, Fut>(
+    fs: &Fs,
+    paths: &LayoutPaths,
+    bridge_session_id: &str,
+    running_among: &mut F,
+    follower: &TranscriptFollower,
+) -> std::io::Result<LaunchedBridgeLookup>
+where
+    Fs: FarmFs + Sync,
+    F: FnMut(Vec<u32>) -> Fut,
+    Fut: std::future::Future<Output = HashSet<u32>>,
+{
+    Ok(
+        launched_sessions_by_bridge(fs, paths, running_among, follower)
+            .await?
+            .remove(bridge_session_id)
+            .unwrap_or(LaunchedBridgeLookup::None),
+    )
 }
 
 // ===========================================================================
@@ -1170,48 +1205,48 @@ pub fn door_supervised_rc_lookup_with(
     follower: Arc<TranscriptFollower>,
     read_port: Arc<dyn TranscriptReadPort>,
 ) -> RcLocalLookupFn {
-    Arc::new(move |session_id: &str| {
+    Arc::new(move |session_ids: Vec<String>| {
         let paths = paths.clone();
         let follower = Arc::clone(&follower);
         let read_port = Arc::clone(&read_port);
-        let sid = session_id.to_owned();
         Box::pin(async move {
             let fs = RealFarmFs::new();
             let mut running_fn = |pids: Vec<u32>| async move { real_running_among_set(&pids) };
-            match supervised_session_of_bridge(&fs, &paths, &sid, &mut running_fn, &follower).await
-            {
-                Ok(SupervisedBridgeLookup::Ambiguous(ids)) => LocalTargetLookup::Refused(format!(
-                    "more than one live supervised launch records Remote Control session {sid} as its current bridge session ({}), as a resumed or forked conversation can, so the door does not guess which one to act on",
-                    ids.join(", ")
-                )),
-                Ok(SupervisedBridgeLookup::None) | Err(_) => LocalTargetLookup::NotFound,
-                Ok(SupervisedBridgeLookup::Found(found)) => {
-                    let crate::supervise::registry::SupervisedBridgeSession {
-                        session,
-                        state,
-                        control,
-                    } = *found;
-                    let Some(control) = control else {
-                        return LocalTargetLookup::NotFound;
+            let Ok(mut by_bridge) =
+                supervised_sessions_by_bridge(&fs, &paths, &mut running_fn, &follower).await
+            else {
+                return HashMap::new();
+            };
+            session_ids
+                .into_iter()
+                .filter_map(|sid| {
+                    let lookup = match by_bridge.remove(&sid)? {
+                        SupervisedBridgeLookup::Ambiguous(ids) => LocalTargetLookup::Refused(format!(
+                            "more than one live supervised launch records Remote Control session {sid} as its current bridge session ({}), as a resumed or forked conversation can, so the door does not guess which one to act on",
+                            ids.join(", ")
+                        )),
+                        SupervisedBridgeLookup::None => return None,
+                        SupervisedBridgeLookup::Found(found) => {
+                            let plugin = session_control_plugin_paths(&found.control?.directory);
+                            let conversation_id = found
+                                .state
+                                .as_ref()
+                                .and_then(|s| s.conversation_id.clone())
+                                .unwrap_or(found.session.session_id);
+                            LocalTargetLookup::Found(Arc::new(LocalControlTarget {
+                                rc_session_id: sid.clone(),
+                                conversation_id,
+                                transcript_path: found.state.and_then(|s| s.transcript_path),
+                                version: session_control_version(&plugin),
+                                plugin,
+                                follower: Arc::clone(&follower),
+                                read_port: Arc::clone(&read_port),
+                            }))
+                        }
                     };
-                    let plugin = session_control_plugin_paths(&control.directory);
-                    let conversation_id = state
-                        .as_ref()
-                        .and_then(|s| s.conversation_id.clone())
-                        .unwrap_or_else(|| session.session_id.clone());
-                    let transcript_path = state.and_then(|s| s.transcript_path);
-                    let version = session_control_version(&plugin);
-                    LocalTargetLookup::Found(Arc::new(LocalControlTarget {
-                        rc_session_id: sid,
-                        conversation_id,
-                        transcript_path,
-                        version,
-                        plugin,
-                        follower,
-                        read_port,
-                    }))
-                }
-            }
+                    Some((sid, lookup))
+                })
+                .collect()
         })
     })
 }
@@ -1232,34 +1267,43 @@ pub fn door_launched_rc_lookup_with(
     follower: Arc<TranscriptFollower>,
     read_port: Arc<dyn TranscriptReadPort>,
 ) -> RcLocalLookupFn {
-    Arc::new(move |session_id: &str| {
+    Arc::new(move |session_ids: Vec<String>| {
         let paths = paths.clone();
         let follower = Arc::clone(&follower);
         let read_port = Arc::clone(&read_port);
-        let sid = session_id.to_owned();
         Box::pin(async move {
             let fs = RealFarmFs::new();
             let mut running_fn = |pids: Vec<u32>| async move { real_running_among_set(&pids) };
-            match launched_session_of_bridge(&fs, &paths, &sid, &mut running_fn, &follower).await {
-                Ok(LaunchedBridgeLookup::Ambiguous(ids)) => LocalTargetLookup::Refused(format!(
-                    "more than one live launch's control plugin records Remote Control session {sid} as its current bridge session (conversations {}), as a resumed or forked conversation can, so the door does not guess which one to act on",
-                    ids.join(", ")
-                )),
-                Ok(LaunchedBridgeLookup::None) | Err(_) => LocalTargetLookup::NotFound,
-                Ok(LaunchedBridgeLookup::Found(found)) => {
-                    let plugin = session_control_plugin_paths(&found.control.directory);
-                    let version = session_control_version(&plugin);
-                    LocalTargetLookup::Found(Arc::new(LocalControlTarget {
-                        rc_session_id: sid,
-                        conversation_id: found.conversation.conversation_id,
-                        transcript_path: Some(found.conversation.transcript_path),
-                        version,
-                        plugin,
-                        follower,
-                        read_port,
-                    }))
-                }
-            }
+            let Ok(mut by_bridge) =
+                launched_sessions_by_bridge(&fs, &paths, &mut running_fn, &follower).await
+            else {
+                return HashMap::new();
+            };
+            session_ids
+                .into_iter()
+                .filter_map(|sid| {
+                    let lookup = match by_bridge.remove(&sid)? {
+                        LaunchedBridgeLookup::Ambiguous(ids) => LocalTargetLookup::Refused(format!(
+                            "more than one live launch's control plugin records Remote Control session {sid} as its current bridge session (conversations {}), as a resumed or forked conversation can, so the door does not guess which one to act on",
+                            ids.join(", ")
+                        )),
+                        LaunchedBridgeLookup::None => return None,
+                        LaunchedBridgeLookup::Found(found) => {
+                            let plugin = session_control_plugin_paths(&found.control.directory);
+                            LocalTargetLookup::Found(Arc::new(LocalControlTarget {
+                                rc_session_id: sid.clone(),
+                                conversation_id: found.conversation.conversation_id,
+                                transcript_path: Some(found.conversation.transcript_path),
+                                version: session_control_version(&plugin),
+                                plugin,
+                                follower: Arc::clone(&follower),
+                                read_port: Arc::clone(&read_port),
+                            }))
+                        }
+                    };
+                    Some((sid, lookup))
+                })
+                .collect()
         })
     })
 }

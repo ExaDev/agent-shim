@@ -143,8 +143,8 @@ use crate::rc_mirror::{
 };
 use crate::rc_self_host::{LocalServeOutcome, RcSelfHostSurface, rc_self_host_from_env};
 use crate::rc_session_commands::{
-    LiveRcRuntime, LocalTargetLookup, RcLocalLookupFn, RcSelfHostCommandDeps, RcSessionCommandDeps,
-    RcSessionCommands, RcSessionStringResolver,
+    LiveRcRuntime, RcLocalLookupFn, RcSelfHostCommandDeps, RcSessionCommandDeps, RcSessionCommands,
+    RcSessionStringResolver,
 };
 use crate::rc_sessions::{
     FsRcCredentialStore, RcCredentialStore, RcLiveUsage, RcSessionRegistryReader, RcSessionTracker,
@@ -2394,11 +2394,11 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         supervised_of: hooks
             .supervised_rc_lookup
             .clone()
-            .unwrap_or_else(|| Arc::new(|_| Box::pin(async { LocalTargetLookup::NotFound }))),
+            .unwrap_or_else(|| Arc::new(|_| Box::pin(async { HashMap::new() }))),
         launched_of: hooks
             .launched_rc_lookup
             .clone()
-            .unwrap_or_else(|| Arc::new(|_| Box::pin(async { LocalTargetLookup::NotFound }))),
+            .unwrap_or_else(|| Arc::new(|_| Box::pin(async { HashMap::new() }))),
         self_host_version_of: self_host_version_fn,
         is_observed,
         self_host: RcSelfHostCommandDeps {

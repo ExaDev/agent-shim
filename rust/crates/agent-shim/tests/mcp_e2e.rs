@@ -5,7 +5,7 @@
 //!
 //! All state is strictly isolated under `std::env::temp_dir()`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -480,11 +480,12 @@ impl RcRuntimePort for MockRcRuntime {
         })
     }
 
-    fn route_of<'a>(&'a self, _session_id: &'a str) -> BoxFuture<'a, Value> {
+    fn routes_of<'a>(&'a self, session_ids: &'a [String]) -> BoxFuture<'a, HashMap<String, Value>> {
         Box::pin(async move {
-            json!({
-                "route": "self-hosted",
-            })
+            session_ids
+                .iter()
+                .map(|id| (id.clone(), json!({ "route": "self-hosted" })))
+                .collect()
         })
     }
 
