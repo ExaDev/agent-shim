@@ -8,6 +8,7 @@ pub mod help;
 pub mod launcher;
 pub mod mcp;
 pub mod model;
+pub mod native;
 pub mod parse;
 pub mod statusline;
 pub mod supervise;
