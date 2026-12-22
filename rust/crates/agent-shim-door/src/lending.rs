@@ -26,6 +26,10 @@ use agent_shim_core::credentials::lending::{
     slug_of_frame_body, tool_surface_of_path,
 };
 use agent_shim_core::stores::identities::IdentityGrant;
+#[cfg(target_os = "macos")]
+use agent_shim_host::keychain::{
+    RealSecurityRunner, claude_code_keychain_service, read_generic_password,
+};
 use agent_shim_net::connect::{
     CONNECT_CONNECTOR_PROXY_HOST, CONNECT_INTERCEPT_HOST, ForwardRewriteOutcome, RewriteForwardedFn,
 };
