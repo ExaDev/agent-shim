@@ -16,5 +16,29 @@
         "a"
       ]
     ]
+  },
+  {
+    "name": "configure refusals",
+    "steps": [
+      [
+        "configure",
+        "--identity",
+        "absent"
+      ],
+      [
+        "configure",
+        "projects"
+      ],
+      [
+        "configure",
+        "projects",
+        "--identity",
+        "absent"
+      ],
+      [
+        "configure",
+        "--bogus"
+      ]
+    ]
   }
 ]

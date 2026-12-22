@@ -1,6 +1,6 @@
 [
   {
-    "name": "commands not yet native",
+    "name": "statusline keys",
     "steps": [
       [
         "statusline",
@@ -10,7 +10,12 @@
         "statusline",
         "keys",
         "--json"
-      ],
+      ]
+    ]
+  },
+  {
+    "name": "headroom without state",
+    "steps": [
       [
         "headroom",
         "status"
@@ -21,6 +26,142 @@
         "--json"
       ],
       [
+        "headroom",
+        "enable"
+      ],
+      [
+        "headroom",
+        "enable",
+        "--json"
+      ],
+      [
+        "headroom",
+        "enable",
+        "--session",
+        "s1",
+        "--now"
+      ],
+      [
+        "headroom",
+        "disable"
+      ],
+      [
+        "headroom",
+        "disable",
+        "--json"
+      ],
+      [
+        "headroom",
+        "disable",
+        "--session",
+        "s1",
+        "--now",
+        "--json"
+      ],
+      [
+        "headroom",
+        "disable",
+        "--session",
+        "s2"
+      ],
+      [
+        "headroom",
+        "status"
+      ],
+      [
+        "headroom"
+      ]
+    ]
+  },
+  {
+    "name": "headroom with state",
+    "files": {
+      "home/.agent-shim/headroom/state.json": {
+        "supervisorPid": 2000000000,
+        "headroomPid": 2000000001,
+        "socketPath": "/tmp/agent-shim-parity/h.sock",
+        "version": "headroom 1.2.3",
+        "allowlistHash": "abc",
+        "settingsHash": "def",
+        "installedSource": "s",
+        "lastError": "it broke"
+      },
+      "home/.agent-shim/headroom/sessions/2000000000.json": {
+        "pid": 2000000000,
+        "startedAt": 1700000000000,
+        "supervisorPid": 2000000000
+      },
+      "home/.agent-shim/headroom/sessions/2000000002.json": {
+        "pid": 2000000002,
+        "startedAt": 1700000000001,
+        "supervisorPid": 2000000009
+      },
+      "home/.agent-shim/headroom/run/allowlist.txt": "http://127.0.0.1:1\n",
+      "home/.agent-shim/logs/headroom.log": "started\n",
+      "home/.agent-shim/config.json": {
+        "headroom": {
+          "idleShutdownMinutes": 30
+        }
+      },
+      "home/.agent-shim/frontdoor/state.json": {
+        "supervisorPid": 2000000000,
+        "port": 47000,
+        "connectPort": 47001,
+        "directPort": 47002,
+        "protocol": 1
+      }
+    },
+    "steps": [
+      [
+        "headroom",
+        "status"
+      ],
+      [
+        "headroom",
+        "status",
+        "--json"
+      ],
+      [
+        "headroom",
+        "enable"
+      ],
+      [
+        "headroom",
+        "disable",
+        "--now"
+      ],
+      [
+        "headroom",
+        "status"
+      ]
+    ]
+  },
+  {
+    "name": "headroom with odd files",
+    "files": {
+      "home/.agent-shim/headroom/state.json": "{nope",
+      "home/.agent-shim/config.json": "{\"headroom\":{\"idleShutdownMinutes\":\"x\"}}"
+    },
+    "steps": [
+      [
+        "headroom",
+        "status"
+      ],
+      [
+        "headroom",
+        "status",
+        "--json"
+      ],
+      [
+        "headroom",
+        "disable"
+      ]
+    ]
+  },
+  {
+    "name": "codex status without state",
+    "steps": [
+      [
         "codex",
         "status"
       ],
@@ -28,7 +169,166 @@
         "codex",
         "status",
         "--json"
+      ]
+    ]
+  },
+  {
+    "name": "codex status with state",
+    "files": {
+      "home/.agent-shim/frontdoor/state.json": {
+        "protocol": 1,
+        "supervisorPid": 2000000000,
+        "lastPort": 47010,
+        "lastConnectPort": 47011,
+        "lastError": "door fell over"
+      },
+      "home/.agent-shim/frontdoor/sessions/2000000000.json": {
+        "pid": 2000000000,
+        "startedAt": 1700000000000,
+        "token": "t",
+        "supervisorPid": 2000000000
+      },
+      "home/.agent-shim/frontdoor/sessions/2000000003.json": {
+        "pid": 2000000003,
+        "startedAt": 1700000000005,
+        "token": "t2"
+      },
+      "home/.agent-shim/frontdoor/sessions/bad.json": "{nope",
+      "home/.agent-shim/providers/c1.json": {
+        "kind": "codex",
+        "displayName": "C1",
+        "codex": {
+          "login": "chatgpt-sign-in"
+        }
+      },
+      "home/.agent-shim/providers/h1.json": {
+        "displayName": "H1",
+        "baseUrl": "https://api.example.com",
+        "credential": {
+          "sources": [
+            {
+              "kind": "env",
+              "name": "T"
+            }
+          ],
+          "target": "bearer"
+        }
+      },
+      "home/.agent-shim/providers/broken.json": "{nope",
+      "home/.agent-shim/codex/chatgpt-sign-in.json": {
+        "grant": {
+          "clientId": "c",
+          "sub": "s",
+          "email": "a@example.com",
+          "idToken": "i",
+          "accessToken": "a",
+          "refreshToken": "r",
+          "scopes": [
+            "chatgpt.tokens.use.direct"
+          ],
+          "expiresAt": 1900000000000
+        }
+      },
+      "home/.agent-shim/logs/frontdoor.log": "x\n",
+      "home/.claude/codex-quota.json": "{}\n"
+    },
+    "steps": [
+      [
+        "codex",
+        "status"
       ],
+      [
+        "codex",
+        "status",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "codex sign-in without plan scope",
+    "files": {
+      "home/.agent-shim/codex/chatgpt-sign-in.json": {
+        "grant": {
+          "clientId": "c",
+          "sub": "s",
+          "idToken": "i",
+          "accessToken": "a",
+          "refreshToken": "r",
+          "scopes": [],
+          "expiresAt": 1
+        }
+      }
+    },
+    "steps": [
+      [
+        "codex",
+        "status"
+      ],
+      [
+        "codex",
+        "status",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "codex sign-in registered only",
+    "files": {
+      "home/.agent-shim/codex/chatgpt-sign-in.json": {
+        "registeredClientId": "c"
+      }
+    },
+    "steps": [
+      [
+        "codex",
+        "status"
+      ],
+      [
+        "codex",
+        "status",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "codex sign-in not a sign-in file",
+    "files": {
+      "home/.agent-shim/codex/chatgpt-sign-in.json": {
+        "nope": 1
+      }
+    },
+    "steps": [
+      [
+        "codex",
+        "status"
+      ],
+      [
+        "codex",
+        "status",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "codex sign-in not json",
+    "files": {
+      "home/.agent-shim/codex/chatgpt-sign-in.json": "{nope"
+    },
+    "steps": [
+      [
+        "codex",
+        "status"
+      ],
+      [
+        "codex",
+        "status",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "frontdoor status without state",
+    "steps": [
       [
         "frontdoor",
         "status"
@@ -38,6 +338,81 @@
         "status",
         "--json"
       ],
+      [
+        "frontdoor"
+      ]
+    ]
+  },
+  {
+    "name": "frontdoor status with state",
+    "files": {
+      "home/.agent-shim/frontdoor/state.json": {
+        "protocol": 1,
+        "supervisorPid": 2000000000,
+        "port": 47000,
+        "lastPort": 47000,
+        "connectPort": 47001,
+        "lastConnectPort": 47001,
+        "directPort": 47002,
+        "lastDirectPort": 47002,
+        "lastError": "door fell over"
+      },
+      "home/.agent-shim/frontdoor/sessions/2000000003.json": {
+        "pid": 2000000003,
+        "startedAt": 1700000000005,
+        "token": "t2"
+      },
+      "home/.agent-shim/frontdoor/sessions/2000000000.json": {
+        "pid": 2000000000,
+        "startedAt": 1700000000009,
+        "token": "t",
+        "supervisorPid": 2000000000
+      },
+      "home/.agent-shim/frontdoor/draining/2000000000": "",
+      "home/.agent-shim/headroom/state.json": {
+        "supervisorPid": 2000000000,
+        "socketPath": "/tmp/agent-shim-parity/h.sock"
+      },
+      "home/.agent-shim/logs/frontdoor.log": "x\n"
+    },
+    "steps": [
+      [
+        "frontdoor",
+        "status"
+      ],
+      [
+        "frontdoor",
+        "status",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "frontdoor status with a headroom record that names no socket",
+    "files": {
+      "home/.agent-shim/headroom/state.json": {
+        "supervisorPid": 2000000000
+      },
+      "home/.agent-shim/frontdoor/state.json": {
+        "lastPort": 47000
+      }
+    },
+    "steps": [
+      [
+        "frontdoor",
+        "status"
+      ],
+      [
+        "frontdoor",
+        "status",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "mcp permissions",
+    "files": {},
+    "steps": [
       [
         "mcp",
         "permissions",
@@ -58,19 +433,221 @@
       [
         "mcp",
         "permissions",
+        "show"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "allow",
+        "history"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "allow",
+        "remote-control"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "allow",
+        "remote-control-directives"
+      ],
+      [
+        "mcp",
+        "permissions",
         "show",
         "--json"
       ],
       [
-        "frontdoor",
-        "rc",
-        "list"
+        "mcp",
+        "permissions",
+        "deny",
+        "writes"
       ],
       [
-        "frontdoor",
-        "rc",
-        "status",
+        "mcp",
+        "permissions",
+        "deny",
+        "remote-control-directives"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "show"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "allow",
+        "bogus"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "deny",
+        "bogus"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "allow"
+      ],
+      [
+        "mcp",
+        "permissions"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "bogus"
+      ]
+    ]
+  },
+  {
+    "name": "mcp permissions of earlier files",
+    "files": {
+      "home/.agent-shim/mcp/permissions.json": {
+        "writes": true,
+        "remoteControl": false
+      }
+    },
+    "steps": [
+      [
+        "mcp",
+        "permissions",
+        "show"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "show",
         "--json"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "deny",
+        "writes"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "show",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "mcp permissions of damaged files",
+    "files": {
+      "home/.agent-shim/mcp/permissions.json": "{nope"
+    },
+    "steps": [
+      [
+        "mcp",
+        "permissions",
+        "show"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "allow",
+        "writes"
+      ]
+    ]
+  },
+  {
+    "name": "mcp permissions of a file of another shape",
+    "files": {
+      "home/.agent-shim/mcp/permissions.json": {
+        "writes": "yes"
+      }
+    },
+    "steps": [
+      [
+        "mcp",
+        "permissions",
+        "show"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "show",
+        "--json"
+      ],
+      [
+        "mcp",
+        "permissions",
+        "deny",
+        "history"
+      ]
+    ]
+  },
+  {
+    "name": "update mode",
+    "files": {
+      "home/.agent-shim/config.json": {
+        "defaultConfigProfile": "p",
+        "update": {
+          "mode": "off"
+        }
+      }
+    },
+    "steps": [
+      [
+        "update",
+        "--mode",
+        "auto"
+      ],
+      [
+        "update",
+        "--mode",
+        "notify",
+        "--json"
+      ],
+      [
+        "update",
+        "--mode",
+        "off"
+      ],
+      [
+        "update",
+        "--mode",
+        "bogus"
+      ],
+      [
+        "update",
+        "--mode"
+      ]
+    ]
+  },
+  {
+    "name": "update mode without a config",
+    "steps": [
+      [
+        "update",
+        "--mode",
+        "auto",
+        "--json"
+      ],
+      [
+        "update",
+        "--mode",
+        "notify"
+      ]
+    ]
+  },
+  {
+    "name": "update mode over a broken config",
+    "files": {
+      "home/.agent-shim/config.json": "{nope"
+    },
+    "steps": [
+      [
+        "update",
+        "--mode",
+        "auto"
       ]
     ]
   }

@@ -99,5 +99,642 @@
         "--json"
       ]
     ]
+  },
+  {
+    "name": "check selections",
+    "files": {
+      "home/.claude/settings.json": {
+        "env": {
+          "A": "1",
+          "B": "2"
+        },
+        "hooks": {
+          "PreToolUse": [
+            {
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "x"
+                },
+                {
+                  "type": "command",
+                  "command": "y"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "home/.claude/settings.local.json": {
+        "env": {
+          "C": "1"
+        }
+      },
+      "home/.claude/skills/s/SKILL.md": "x\n",
+      "home/.claude/projects/-work-a/s.jsonl": "{}\n",
+      "home/.claude/projects/-work-a-b/s.jsonl": "{}\n",
+      "project/.agent-shim.json": {
+        "entries": {
+          "history/projects/work/a": false,
+          "history/projects/work-a": true
+        }
+      }
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "identity",
+        "add",
+        "work"
+      ],
+      [
+        "identity",
+        "add",
+        "second"
+      ],
+      [
+        "identity",
+        "add",
+        "codexer",
+        "--agent",
+        "codex"
+      ],
+      [
+        "check",
+        "--identity",
+        "work"
+      ],
+      [
+        "check",
+        "--identity",
+        "work",
+        "--json"
+      ],
+      [
+        "check",
+        "--identity",
+        "absent"
+      ],
+      [
+        "check",
+        "--identity",
+        "absent",
+        "--json"
+      ],
+      [
+        "check",
+        "--agent",
+        "claude",
+        "--identity",
+        "work"
+      ],
+      [
+        "check",
+        "--agent",
+        "codex"
+      ],
+      [
+        "check",
+        "--agent",
+        "codex",
+        "--json"
+      ],
+      [
+        "check",
+        "--agent",
+        "codex",
+        "--identity",
+        "codexer"
+      ],
+      [
+        "check",
+        "--agent",
+        "codex",
+        "--identity",
+        "codexer",
+        "--json"
+      ],
+      [
+        "check",
+        "--agent",
+        "claude",
+        "--identity",
+        "codexer"
+      ],
+      [
+        "check",
+        "--agent",
+        "bogus"
+      ],
+      [
+        "identity",
+        "use",
+        "second"
+      ],
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "pool",
+        "add",
+        "subs",
+        "--identity",
+        "work",
+        "--identity",
+        "second"
+      ],
+      [
+        "check",
+        "--identity",
+        "pool:subs"
+      ],
+      [
+        "check",
+        "--identity",
+        "pool:subs",
+        "--json"
+      ],
+      [
+        "check",
+        "--identity",
+        "pool:absent"
+      ],
+      [
+        "provider",
+        "add",
+        "z",
+        "--display-name",
+        "Z",
+        "--base-url",
+        "http://127.0.0.1:1",
+        "--credential",
+        "env:ZTOKEN"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--provider",
+        "z"
+      ],
+      [
+        "check",
+        "--identity",
+        "work"
+      ],
+      [
+        "check",
+        "--identity",
+        "work",
+        "--json"
+      ],
+      [
+        "check",
+        "--identity",
+        "work",
+        "--strict"
+      ],
+      [
+        "identity",
+        "set",
+        "work",
+        "--provider",
+        "absent"
+      ],
+      [
+        "check",
+        "--identity",
+        "work"
+      ],
+      [
+        "check",
+        "--identity",
+        "work",
+        "--strict"
+      ],
+      [
+        "check",
+        "--identity",
+        "work",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with a pinned claude version",
+    "files": {
+      "home/.local/share/claude/versions/1.0.0": "#!/bin/sh\n",
+      "project/.agent-shim.json": {
+        "launch": {
+          "claudeVersion": "9.9.9"
+        }
+      }
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ]
+    ]
+  },
+  {
+    "name": "check with ambient credentials and route overrides",
+    "files": {
+      "home/.agent-shim/route-overrides.json": "{nope"
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ]
+    ]
+  },
+  {
+    "name": "check with global config",
+    "files": {
+      "home/.agent-shim/config.json": "{\"walkUpLimit\": 3}"
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with directory rules",
+    "files": {
+      "home/.agent-shim/directory-rules.json": "{\"rules\":[{\"path\":3}]}"
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with profile",
+    "files": {
+      "home/.agent-shim/config-profiles/p.json": "{\"extends\":3}",
+      "project/.agent-shim.json": {
+        "configProfile": "p"
+      }
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with portable local",
+    "files": {
+      "project/.agent-shim.local.json": "{not json"
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with unknown key",
+    "files": {
+      "project/.agent-shim.json": {
+        "categories": {
+          "history": false
+        },
+        "futureKey": 1
+      }
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with empty portable",
+    "files": {
+      "project/.agent-shim.json": "",
+      "project/.agent-shim.local.json": "null"
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with a profile that extends itself",
+    "files": {
+      "home/.agent-shim/config-profiles/p.json": {
+        "extends": "p"
+      },
+      "project/.agent-shim.json": {
+        "configProfile": "p"
+      }
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with a profile that is absent",
+    "files": {
+      "project/.agent-shim.json": {
+        "configProfile": "nope"
+      }
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with a pin of an absent identity",
+    "files": {
+      "project/.agent-shim.json": {
+        "identity": "ghost"
+      }
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with a broken provider",
+    "files": {
+      "home/.agent-shim/providers/z.json": "{nope",
+      "project/.agent-shim.json": {
+        "launch": {
+          "provider": "z"
+        }
+      }
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "check with an invalid provider",
+    "files": {
+      "home/.agent-shim/providers/z.json": {
+        "baseUrl": 3
+      },
+      "project/.agent-shim.json": {
+        "launch": {
+          "provider": "z"
+        }
+      }
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ],
+      [
+        "check",
+        "--strict"
+      ],
+      [
+        "check",
+        "sub"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
   }
 ]

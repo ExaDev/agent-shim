@@ -27,5 +27,121 @@
         "bin"
       ]
     ]
+  },
+  {
+    "name": "shim options",
+    "steps": [
+      [
+        "shim",
+        "enable"
+      ],
+      [
+        "shim",
+        "disable"
+      ],
+      [
+        "shim",
+        "disable"
+      ],
+      [
+        "shim",
+        "enable",
+        "--dir",
+        "nested/deeper"
+      ],
+      [
+        "shim",
+        "enable",
+        "--dir",
+        "nested/deeper"
+      ],
+      [
+        "shim",
+        "enable",
+        "--dir",
+        "nested/deeper",
+        "--force"
+      ],
+      [
+        "shim",
+        "disable",
+        "--dir",
+        "nested/deeper"
+      ],
+      [
+        "shim",
+        "disable",
+        "--dir",
+        "nested/deeper",
+        "--force"
+      ],
+      [
+        "shim",
+        "bogus"
+      ],
+      [
+        "shim"
+      ]
+    ]
+  },
+  {
+    "name": "shim over foreign files",
+    "files": {
+      "project/bin/claude": "#!/bin/sh\necho mine\n",
+      "project/bin2/claude": "x"
+    },
+    "steps": [
+      [
+        "shim",
+        "enable",
+        "--dir",
+        "bin"
+      ],
+      [
+        "shim",
+        "disable",
+        "--dir",
+        "bin"
+      ],
+      [
+        "shim",
+        "enable",
+        "--dir",
+        "bin",
+        "--force"
+      ],
+      [
+        "shim",
+        "enable",
+        "--dir",
+        "bin2"
+      ],
+      [
+        "shim",
+        "disable",
+        "--dir",
+        "bin2"
+      ],
+      [
+        "shim",
+        "disable",
+        "--dir",
+        "bin2",
+        "--force"
+      ],
+      [
+        "shim",
+        "enable",
+        "--dir",
+        "bin",
+        "--force"
+      ],
+      [
+        "shim",
+        "disable",
+        "--dir",
+        "bin"
+      ]
+    ]
   }
 ]

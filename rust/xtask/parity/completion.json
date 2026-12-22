@@ -19,5 +19,26 @@
         "tcsh"
       ]
     ]
+  },
+  {
+    "name": "completion arguments",
+    "steps": [
+      [
+        "completion"
+      ],
+      [
+        "completion",
+        "pwsh"
+      ],
+      [
+        "completion",
+        "BASH"
+      ],
+      [
+        "completion",
+        "bash",
+        "extra"
+      ]
+    ]
   }
 ]
