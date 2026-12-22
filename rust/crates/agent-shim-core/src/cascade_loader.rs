@@ -16,7 +16,7 @@ use crate::config_schema::{
     category_map, config_profile_accepted, directory_rules_accepted, global_config_accepted,
     identity_accepted, portable_config_accepted,
 };
-use crate::config_store::{ConfigStoreError, strip_unknown_keys_and_parse};
+use crate::config_store::{ConfigStoreError, note_ignored_keys, strip_unknown_keys_and_parse};
 use crate::enrich::identity_of;
 use crate::path_join::join_path;
 use crate::path_norm::{expand_tilde, normalise_rule_path};
@@ -343,13 +343,15 @@ fn load_tolerant(
             entry_order,
             rule_entry_orders,
         } => {
-            let (stripped, _) = strip_unknown_keys_and_parse(&value, parse).map_err(|issues| {
-                ConfigStoreError::Validation {
-                    file: PathBuf::from(filepath),
-                    issues,
-                }
-                .to_string()
-            })?;
+            let (stripped, ignored) =
+                strip_unknown_keys_and_parse(&value, parse).map_err(|issues| {
+                    ConfigStoreError::Validation {
+                        file: PathBuf::from(filepath),
+                        issues,
+                    }
+                    .to_string()
+                })?;
+            note_ignored_keys(filepath, &ignored);
             Ok(Some(Loaded {
                 config: parsed(&stripped),
                 entry_order,

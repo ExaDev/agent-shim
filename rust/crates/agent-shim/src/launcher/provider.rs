@@ -586,7 +586,10 @@ pub fn provider_models_real(
         codex_env.insert("CODEX_HOME".to_owned(), rec.codex_home.clone());
     }
 
-    let entries = list_providers(&cfg_fs, paths, &parse_url, &mut |_, _| {}).unwrap_or_default();
+    let entries = list_providers(&cfg_fs, paths, &parse_url, &mut |name, message| {
+        eprintln!("agent-shim: providers/{name}.json is invalid and was skipped: {message}");
+    })
+    .unwrap_or_default();
     let mut models = Vec::new();
     for entry in entries {
         let kind = provider_kind(&entry.provider);

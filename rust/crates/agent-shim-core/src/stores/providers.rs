@@ -8,8 +8,8 @@ use serde_json::{Map, Value};
 use crate::config_parse::{UrlParser, parse_provider};
 use crate::config_schema::TimeZoneCheck;
 use crate::config_store::{
-    ConfigFs, ConfigStoreError, config_fault_of, in_order_of, read_json_file, read_raw_json,
-    strip_unknown_keys_and_parse, write_json_file_atomic,
+    ConfigFs, ConfigStoreError, config_fault_of, in_order_of, note_ignored_keys, read_json_file,
+    read_raw_json, strip_unknown_keys_and_parse, write_json_file_atomic,
 };
 use crate::model_refs::map_model_refs;
 use crate::names::{
@@ -153,8 +153,12 @@ pub fn read_provider(
             ),
         });
     }
-    let (value, _) = strip_unknown_keys_and_parse(&raw, &|v| parse_provider(v, parse_url))
-        .map_err(|issues| ConfigStoreError::Validation { file: path, issues })?;
+    let (value, ignored) = strip_unknown_keys_and_parse(&raw, &|v| parse_provider(v, parse_url))
+        .map_err(|issues| ConfigStoreError::Validation {
+            file: path.clone(),
+            issues,
+        })?;
+    note_ignored_keys(&path.to_string_lossy(), &ignored);
     Ok(Some(value))
 }
 
@@ -207,7 +211,14 @@ pub fn list_providers(
                 {
                     return Err(err);
                 }
-                on_invalid(&name, &config_fault_of(&err));
+                // A file that cannot be read says why by its code; any other fault says what is wrong in its own words, as the error describes it.
+                let message = match err {
+                    ConfigStoreError::Io { .. } => {
+                        format!("its file cannot be read ({})", config_fault_of(&err))
+                    }
+                    _ => err.to_string(),
+                };
+                on_invalid(&name, &message);
             }
         }
     }
