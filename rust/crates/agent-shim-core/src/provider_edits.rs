@@ -161,6 +161,18 @@ pub fn add_provider_candidate(input: &Value) -> Result<Value, String> {
     Ok(Value::Object(candidate))
 }
 
+/// Sets `key` to `value` where it stands, or puts it last when it is new, and takes it out when `value` is `None`.
+fn set_or_remove(candidate: &mut Map<String, Value>, key: &str, value: Option<Value>) {
+    match value {
+        Some(value) => {
+            candidate.insert(key.to_owned(), value);
+        }
+        None => {
+            candidate.shift_remove(key);
+        }
+    }
+}
+
 fn json_text(text: &str) -> Value {
     Value::String(text.to_owned())
 }
@@ -349,27 +361,32 @@ pub fn update_provider_candidate(
     } else {
         existing.as_object().cloned().unwrap_or_default()
     };
+    // A key the provider already holds keeps its place and a new one goes last, as the file is written from the existing definition with the changes laid over it.
     candidate.extend(shared);
-    candidate.shift_remove("env");
-    candidate.shift_remove("pickerModels");
-    if !env.is_empty() {
-        candidate.insert("env".to_owned(), Value::Object(env));
-    }
-    if !picker.is_empty() {
-        candidate.insert("pickerModels".to_owned(), Value::Array(picker));
-    }
+    set_or_remove(
+        &mut candidate,
+        "env",
+        (!env.is_empty()).then(|| Value::Object(env)),
+    );
+    set_or_remove(
+        &mut candidate,
+        "pickerModels",
+        (!picker.is_empty()).then(|| Value::Array(picker)),
+    );
     if codex {
         let block = merged_settings(existing.get("codex"), input.get("codex"));
-        candidate.shift_remove("codex");
-        if !is_empty_codex(Some(&block)) {
-            candidate.insert("codex".to_owned(), block);
-        }
+        set_or_remove(
+            &mut candidate,
+            "codex",
+            (!is_empty_codex(Some(&block))).then_some(block),
+        );
     } else if antigravity {
         let block = merged_settings(existing.get("antigravity"), input.get("antigravity"));
-        candidate.shift_remove("antigravity");
-        if !is_empty_antigravity(Some(&block)) {
-            candidate.insert("antigravity".to_owned(), block);
-        }
+        set_or_remove(
+            &mut candidate,
+            "antigravity",
+            (!is_empty_antigravity(Some(&block))).then_some(block),
+        );
     } else if !router {
         for (field, replaced) in [
             ("catalogue", "catalogue"),
