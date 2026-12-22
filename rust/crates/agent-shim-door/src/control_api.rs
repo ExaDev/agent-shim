@@ -4,7 +4,7 @@
 //!
 //! Mirrors `src/frontdoor/{status,rcApi,rcControl,rcEventLogApi,controlApi,configApi,launchApi,lifecycleApi,codexApi,agentTreesApi,eventsApi}.ts`.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -1931,7 +1931,8 @@ pub trait RcRuntimePort: Send + Sync {
         text: &'a str,
         options: RcSessionCommandOptions,
     ) -> BoxFuture<'a, RcCommandResult>;
-    fn route_of<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, Value>;
+    /// Which route the goal, compaction and turn verbs would take for each session, resolved in one pass; every session asked about has an entry.
+    fn routes_of<'a>(&'a self, session_ids: &'a [String]) -> BoxFuture<'a, HashMap<String, Value>>;
     fn server_state_of<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, Value>;
     fn live_rate_limits(&self, session_id: Option<&str>) -> Vec<Value>;
     fn latest_rate_limit(&self) -> Option<Value>;
@@ -2181,7 +2182,7 @@ fn profile_write_view(
         .map_err(map_store_error)?
         .ok_or_else(|| DoorApiError::not_found(format!("Config profile \"{name}\" not found.")))?;
     if let Value::Object(ref mut map) = profile {
-        map.remove("$schema");
+        map.shift_remove("$schema");
     }
     Ok(profile)
 }
@@ -3511,17 +3512,22 @@ async fn dispatch_procedure(
             {
                 return Err(DoorApiError::not_found(rc_session_not_observed_message(id)));
             }
+            let ids: Vec<String> = raw_statuses
+                .iter()
+                .map(|entry| {
+                    entry
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned()
+                })
+                .collect();
+            let mut routes = deps.rc.routes_of(&ids).await;
             let mut enriched = Vec::with_capacity(raw_statuses.len());
-            for mut entry in raw_statuses {
-                let id = entry
-                    .get("id")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_owned();
-                let (route, server_state) =
-                    tokio::join!(deps.rc.route_of(&id), deps.rc.server_state_of(&id));
+            for (mut entry, id) in raw_statuses.into_iter().zip(&ids) {
+                let server_state = deps.rc.server_state_of(id).await;
                 if let Value::Object(ref mut map) = entry {
-                    map.insert("route".to_owned(), route);
+                    map.insert("route".to_owned(), routes.remove(id).unwrap_or_default());
                     map.insert("serverState".to_owned(), server_state);
                 }
                 enriched.push(entry);
@@ -4591,7 +4597,7 @@ pub fn create_door_api_surface(deps: Arc<DoorApiDeps>) -> PrePipelineSurface {
             let raw_input = if !is_rest {
                 match read_capped_json_body(req.into_body()).await {
                     Ok(None) => json!({}),
-                    Ok(Some(Value::Object(mut obj))) => match obj.remove("json") {
+                    Ok(Some(Value::Object(mut obj))) => match obj.shift_remove("json") {
                         Some(Value::Null) | None if obj.is_empty() => json!({}),
                         Some(inner) => inner,
                         None => Value::Object(obj),

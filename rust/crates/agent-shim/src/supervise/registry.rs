@@ -2,7 +2,7 @@
 //! model-move requests, Remote Control bridge lookups, and `FarmFs` adapters matching
 //! `src/supervise/registry.ts`.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::Path;
 
@@ -659,8 +659,85 @@ pub enum SupervisedBridgeLookup {
     Ambiguous(Vec<String>),
 }
 
-/// Resolves which live supervised session currently owns `bridge_session_id` by checking each
-/// session's recorded transcript via `follower` (`supervisedSessionOfBridge`).
+/// Indexes every live supervised session, across every pool, by the Remote Control `cse_` id its transcript's latest `bridge-session` row names, with one scan of the registry, one liveness check and one read per transcript (`supervisedSessionsByBridge`). Two live launches that name one id are [`SupervisedBridgeLookup::Ambiguous`]. Entries whose launcher has gone are removed.
+///
+/// # Errors
+///
+/// Propagates transcript reading errors other than a missing file.
+pub async fn supervised_sessions_by_bridge<Fs, F, Fut>(
+    fs: &Fs,
+    paths: &LayoutPaths,
+    running_among: &mut F,
+    follower: &TranscriptFollower,
+) -> io::Result<HashMap<String, SupervisedBridgeLookup>>
+where
+    Fs: FarmFs + Sync,
+    F: FnMut(Vec<u32>) -> Fut,
+    Fut: std::future::Future<Output = HashSet<u32>>,
+{
+    let mut listed = Vec::new();
+    for pool in fs.readdir(&paths.supervise_dir) {
+        listed.extend(list_supervised(fs, paths, &pool));
+    }
+    if listed.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let pids: Vec<u32> = listed.iter().map(|entry| entry.session.pid).collect();
+    let running = running_among(pids).await;
+    let mut claims: HashMap<String, Vec<SupervisedBridgeSession>> = HashMap::new();
+    for entry in listed {
+        let session = entry.session;
+        if !running.contains(&session.pid) {
+            unregister_supervised(fs, paths, &session.pool, &session.session_id);
+            continue;
+        }
+        let state = read_session_state(fs, paths, &session.pool, &session.session_id);
+        let Some(transcript) = state.as_ref().and_then(|s| s.transcript_path.as_deref()) else {
+            continue;
+        };
+        let Some(bridge) = follower
+            .facts_of(transcript)
+            .await?
+            .and_then(|facts| facts.bridge_session_id)
+        else {
+            continue;
+        };
+        let control = read_session_control(fs, paths, &session.pool, &session.session_id)
+            .filter(|c| c.pid == session.pid);
+        claims
+            .entry(bridge)
+            .or_default()
+            .push(SupervisedBridgeSession {
+                session,
+                state,
+                control,
+            });
+    }
+    Ok(claims
+        .into_iter()
+        .map(|(bridge, mut held)| {
+            let lookup = match held.pop() {
+                Some(only) if held.is_empty() => SupervisedBridgeLookup::Found(Box::new(only)),
+                last => {
+                    let mut ids: Vec<String> = held
+                        .into_iter()
+                        .chain(last)
+                        .map(|claim| claim.session.session_id)
+                        .collect();
+                    ids.sort();
+                    SupervisedBridgeLookup::Ambiguous(ids)
+                }
+            };
+            (bridge, lookup)
+        })
+        .collect())
+}
+
+/// Resolves which live supervised session currently owns `bridge_session_id` (`supervisedSessionOfBridge`).
+///
+/// # Errors
+///
+/// As [`supervised_sessions_by_bridge`].
 pub async fn supervised_session_of_bridge<Fs, F, Fut>(
     fs: &Fs,
     paths: &LayoutPaths,
@@ -673,47 +750,12 @@ where
     F: FnMut(Vec<u32>) -> Fut,
     Fut: std::future::Future<Output = HashSet<u32>>,
 {
-    let mut listed = Vec::new();
-    for pool in fs.readdir(&paths.supervise_dir) {
-        listed.extend(list_supervised(fs, paths, &pool));
-    }
-    let pids: Vec<u32> = listed.iter().map(|entry| entry.session.pid).collect();
-    let running = running_among(pids).await;
-    let mut claims = Vec::new();
-    for entry in listed {
-        let session = entry.session;
-        if !running.contains(&session.pid) {
-            unregister_supervised(fs, paths, &session.pool, &session.session_id);
-            continue;
-        }
-        let state = read_session_state(fs, paths, &session.pool, &session.session_id);
-        let Some(transcript) = state.as_ref().and_then(|s| s.transcript_path.as_deref()) else {
-            continue;
-        };
-        let Some(facts) = follower.facts_of(transcript).await? else {
-            continue;
-        };
-        if facts.bridge_session_id.as_deref() == Some(bridge_session_id) {
-            let control = read_session_control(fs, paths, &session.pool, &session.session_id)
-                .filter(|c| c.pid == session.pid);
-            claims.push(SupervisedBridgeSession {
-                session,
-                state,
-                control,
-            });
-        }
-    }
-    if claims.is_empty() {
-        return Ok(SupervisedBridgeLookup::None);
-    }
-    if claims.len() == 1 {
-        return Ok(SupervisedBridgeLookup::Found(Box::new(
-            claims.into_iter().next().expect("single claim"),
-        )));
-    }
-    let mut ids: Vec<String> = claims.into_iter().map(|c| c.session.session_id).collect();
-    ids.sort();
-    Ok(SupervisedBridgeLookup::Ambiguous(ids))
+    Ok(
+        supervised_sessions_by_bridge(fs, paths, running_among, follower)
+            .await?
+            .remove(bridge_session_id)
+            .unwrap_or(SupervisedBridgeLookup::None),
+    )
 }
 
 /// Resolves the live context size in tokens from a session's transcript when known (`launch.ts`).

@@ -1491,11 +1491,9 @@ fn group3_control_plugin_staging_ipc_and_door_lookups() {
             Arc::clone(&follower),
             Arc::clone(&read_port),
         );
-        assert!(matches!(
-            sup_lookup("cse_missing").await,
-            LocalTargetLookup::NotFound
-        ));
-        let LocalTargetLookup::Found(target) = sup_lookup("cse_rc_live").await else {
+        let mut found = sup_lookup(vec!["cse_missing".to_owned(), "cse_rc_live".to_owned()]).await;
+        assert!(!found.contains_key("cse_missing"));
+        let Some(LocalTargetLookup::Found(target)) = found.remove("cse_rc_live") else {
             panic!("expected LocalTargetLookup::Found for supervised RC");
         };
         assert_eq!(target.version(), Some("2.1.104"));
@@ -1523,8 +1521,10 @@ fn group3_control_plugin_staging_ipc_and_door_lookups() {
         );
         let launched_lookup = door_launched_rc_lookup_with(door_paths.clone(), follower, read_port);
         assert!(matches!(
-            launched_lookup("cse_rc_live").await,
-            LocalTargetLookup::Found(_)
+            launched_lookup(vec!["cse_rc_live".to_owned()])
+                .await
+                .remove("cse_rc_live"),
+            Some(LocalTargetLookup::Found(_))
         ));
         unreg_ctrl();
         unregister_supervised(&farm_fs, &door_paths, "team", &sid_sup);

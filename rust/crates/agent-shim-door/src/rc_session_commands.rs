@@ -11,8 +11,10 @@ use std::time::Duration;
 
 /// Callback resolving a string property for a session or identity ID.
 pub type RcSessionStringResolver = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
-/// Asynchronous resolver locating a local supervised/launched target for a session.
-pub type RcLocalLookupFn = Arc<dyn Fn(&str) -> BoxFuture<'_, LocalTargetLookup> + Send + Sync>;
+/// Asynchronous resolver locating the local supervised or launched target of each of many sessions in one pass; a session it holds no target for is absent.
+pub type RcLocalLookupFn = Arc<
+    dyn Fn(Vec<String>) -> BoxFuture<'static, HashMap<String, LocalTargetLookup>> + Send + Sync,
+>;
 type DialTargetResolver = Arc<dyn Fn() -> Option<RcDialTarget> + Send + Sync>;
 type DialFactory = Arc<dyn Fn(RcDialTarget) -> Arc<dyn RcEventDial> + Send + Sync>;
 type UnboundReasonFn = Arc<dyn Fn() -> String + Send + Sync>;
@@ -894,7 +896,6 @@ pub trait RcLocalCommandTarget: Send + Sync {
 pub enum LocalTargetLookup {
     Found(Arc<dyn RcLocalCommandTarget>),
     Refused(String),
-    NotFound,
 }
 
 /// Dependencies backing [`RcSessionCommands`].
@@ -952,81 +953,93 @@ impl RcSessionCommands {
         )
     }
 
-    async fn resolve_route(&self, session_id: &str) -> Result<ResolvedRoute, RcFailure> {
-        match (self.deps.supervised_of)(session_id).await {
-            LocalTargetLookup::Found(target) => {
-                let warnings = gate_warnings("supervised session", target.version())
-                    .map_err(RcFailure::session_state)?;
-                return Ok(ResolvedRoute::Local {
-                    route_name: "supervised",
-                    target,
-                    warnings,
-                });
+    /// Resolves the route of each session and gates its version, asking the supervised and the launched lookups once each however many sessions there are, and the launched one only about the sessions no supervisor holds.
+    async fn resolve_routes(
+        &self,
+        session_ids: &[String],
+    ) -> HashMap<String, Result<ResolvedRoute, RcFailure>> {
+        let mut routes = HashMap::new();
+        let mut unclaimed: Vec<String> = session_ids.to_vec();
+        for (route_name, description, lookup) in [
+            ("supervised", "supervised session", &self.deps.supervised_of),
+            ("launched", "launched session", &self.deps.launched_of),
+        ] {
+            if unclaimed.is_empty() {
+                break;
             }
-            LocalTargetLookup::Refused(msg) => return Err(RcFailure::session_state(msg)),
-            LocalTargetLookup::NotFound => {}
-        }
-
-        match (self.deps.launched_of)(session_id).await {
-            LocalTargetLookup::Found(target) => {
-                let warnings = gate_warnings("launched session", target.version())
-                    .map_err(RcFailure::session_state)?;
-                return Ok(ResolvedRoute::Local {
-                    route_name: "launched",
-                    target,
-                    warnings,
-                });
+            for (session_id, found) in lookup(unclaimed.clone()).await {
+                let resolved = match found {
+                    LocalTargetLookup::Found(target) => {
+                        gate_warnings(description, target.version())
+                            .map(|warnings| ResolvedRoute::Local {
+                                route_name,
+                                target,
+                                warnings,
+                            })
+                            .map_err(RcFailure::session_state)
+                    }
+                    LocalTargetLookup::Refused(message) => Err(RcFailure::session_state(message)),
+                };
+                routes.insert(session_id, resolved);
             }
-            LocalTargetLookup::Refused(msg) => return Err(RcFailure::session_state(msg)),
-            LocalTargetLookup::NotFound => {}
+            unclaimed.retain(|session_id| !routes.contains_key(session_id));
         }
-
-        if !(self.deps.is_observed)(session_id) {
-            return Err(RcFailure::not_observed(rc_session_not_observed_message(
-                session_id,
-            )));
+        for session_id in unclaimed {
+            let resolved = if (self.deps.is_observed)(&session_id) {
+                gate_warnings(
+                    "self-hosted session",
+                    (self.deps.self_host_version_of)(&session_id).as_deref(),
+                )
+                .map(|warnings| ResolvedRoute::SelfHosted { warnings })
+                .map_err(RcFailure::session_state)
+            } else {
+                Err(RcFailure::not_observed(rc_session_not_observed_message(
+                    &session_id,
+                )))
+            };
+            routes.insert(session_id, resolved);
         }
-
-        let ver = (self.deps.self_host_version_of)(session_id);
-        let warnings = gate_warnings("self-hosted session", ver.as_deref())
-            .map_err(RcFailure::session_state)?;
-        Ok(ResolvedRoute::SelfHosted { warnings })
+        routes
     }
 
-    /// Inspects which command route applies to `session_id` without acquiring the per-session lock.
-    pub async fn route_of(&self, session_id: &str) -> Value {
-        match self.resolve_route(session_id).await {
-            Ok(ResolvedRoute::Local {
-                route_name,
-                warnings,
-                ..
-            }) => {
-                let mut obj = Map::new();
-                obj.insert("route".to_owned(), Value::String(route_name.to_owned()));
-                if let Some(w) = warnings {
-                    obj.insert(
-                        "warnings".to_owned(),
-                        Value::Array(w.into_iter().map(Value::String).collect()),
-                    );
-                }
-                Value::Object(obj)
+    async fn resolve_route(&self, session_id: &str) -> Result<ResolvedRoute, RcFailure> {
+        self.resolve_routes(&[session_id.to_owned()])
+            .await
+            .remove(session_id)
+            .expect("every session asked about is resolved")
+    }
+
+    /// Inspects which command route applies to each session without acquiring any per-session lock (`routesOf`).
+    pub async fn routes_of(&self, session_ids: &[String]) -> HashMap<String, Value> {
+        let described = |route: &str, warnings: Option<Vec<String>>| {
+            let mut obj = Map::new();
+            obj.insert("route".to_owned(), Value::String(route.to_owned()));
+            if let Some(w) = warnings {
+                obj.insert(
+                    "warnings".to_owned(),
+                    Value::Array(w.into_iter().map(Value::String).collect()),
+                );
             }
-            Ok(ResolvedRoute::SelfHosted { warnings }) => {
-                let mut obj = Map::new();
-                obj.insert("route".to_owned(), Value::String("self-hosted".to_owned()));
-                if let Some(w) = warnings {
-                    obj.insert(
-                        "warnings".to_owned(),
-                        Value::Array(w.into_iter().map(Value::String).collect()),
-                    );
-                }
-                Value::Object(obj)
-            }
-            Err(failure) => json!({
-                "route": Value::Null,
-                "refused": failure.message,
-            }),
-        }
+            Value::Object(obj)
+        };
+        self.resolve_routes(session_ids)
+            .await
+            .into_iter()
+            .map(|(session_id, resolved)| {
+                let value = match resolved {
+                    Ok(ResolvedRoute::Local {
+                        route_name,
+                        warnings,
+                        ..
+                    }) => described(route_name, warnings),
+                    Ok(ResolvedRoute::SelfHosted { warnings }) => {
+                        described("self-hosted", warnings)
+                    }
+                    Err(failure) => json!({ "route": Value::Null, "refused": failure.message }),
+                };
+                (session_id, value)
+            })
+            .collect()
     }
 
     fn decorate_ok(
@@ -1599,8 +1612,8 @@ impl RcRuntimePort for LiveRcRuntime {
         Box::pin(async move { self.commands.turn(session_id, text, options.wait_ms).await })
     }
 
-    fn route_of<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, Value> {
-        Box::pin(async move { self.commands.route_of(session_id).await })
+    fn routes_of<'a>(&'a self, session_ids: &'a [String]) -> BoxFuture<'a, HashMap<String, Value>> {
+        Box::pin(async move { self.commands.routes_of(session_ids).await })
     }
 
     fn server_state_of<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, Value> {
@@ -1697,8 +1710,8 @@ mod tests {
 
         let verified = RC_SESSION_COMMAND_VERIFIED_VERSIONS[0].to_owned();
         let bad_cmds = RcSessionCommands::new(RcSessionCommandDeps {
-            supervised_of: Arc::new(|_| Box::pin(async { LocalTargetLookup::NotFound })),
-            launched_of: Arc::new(|_| Box::pin(async { LocalTargetLookup::NotFound })),
+            supervised_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
+            launched_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
             self_host_version_of: Arc::new(move |_| Some(verified.clone())),
             is_observed: Arc::new(|_| true),
             self_host: RcSelfHostCommandDeps {
@@ -1808,8 +1821,8 @@ mod tests {
         ));
         let verified2 = RC_SESSION_COMMAND_VERIFIED_VERSIONS[0].to_owned();
         let cmds = RcSessionCommands::new(RcSessionCommandDeps {
-            supervised_of: Arc::new(|_| Box::pin(async { LocalTargetLookup::NotFound })),
-            launched_of: Arc::new(|_| Box::pin(async { LocalTargetLookup::NotFound })),
+            supervised_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
+            launched_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
             self_host_version_of: Arc::new(move |_| Some(verified2.clone())),
             is_observed: Arc::new(|_| true),
             self_host: RcSelfHostCommandDeps {
