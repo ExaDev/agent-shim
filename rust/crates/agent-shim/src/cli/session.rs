@@ -103,41 +103,38 @@ pub fn format_session_list(sessions: &[SessionSummary]) -> Vec<String> {
 
 fn format_agent_node(node: &AgentNode, depth: usize, lines: &mut Vec<String>) {
     let indent = "  ".repeat(depth);
-    let mut parts = Vec::new();
-    parts.push(format!(
-        "{indent}- [{}] {} {}",
+    // An empty description is still a description, so it hides the name.
+    let label = node
+        .description
+        .as_deref()
+        .or(node.name.as_deref())
+        .unwrap_or("");
+    let mut extras: Vec<&str> = Vec::new();
+    if node.background == Some(true) {
+        extras.push("background");
+    }
+    extras.extend(node.workflow_run_id.as_deref());
+    extras.extend(node.workflow_phase.as_deref());
+    extras.extend(node.team_name.as_deref());
+    if node.stopped_by_user == Some(true) {
+        extras.push("stopped");
+    }
+    let label = if label.is_empty() {
+        String::new()
+    } else {
+        format!("  {label}")
+    };
+    let extras = if extras.is_empty() {
+        String::new()
+    } else {
+        format!("  ({})", extras.join(", "))
+    };
+    lines.push(format!(
+        "{indent}- [{}] {} {}{label}{extras}",
         node.kind.as_str(),
         node.agent_type,
         node.id
     ));
-
-    if let Some(desc) = node.description.as_deref().filter(|s| !s.is_empty()) {
-        parts.push(desc.to_owned());
-    } else if let Some(name) = node.name.as_deref().filter(|s| !s.is_empty()) {
-        parts.push(name.to_owned());
-    }
-
-    let mut attrs: Vec<&str> = Vec::new();
-    if node.background == Some(true) {
-        attrs.push("background");
-    }
-    if let Some(wf) = node.workflow_run_id.as_deref().filter(|s| !s.is_empty()) {
-        attrs.push(wf);
-    }
-    if let Some(phase) = node.workflow_phase.as_deref().filter(|s| !s.is_empty()) {
-        attrs.push(phase);
-    }
-    if let Some(team) = node.team_name.as_deref().filter(|s| !s.is_empty()) {
-        attrs.push(team);
-    }
-    if node.stopped_by_user == Some(true) {
-        attrs.push("stopped");
-    }
-    if !attrs.is_empty() {
-        parts.push(format!("({})", attrs.join(", ")));
-    }
-
-    lines.push(parts.join("  "));
     for child in &node.children {
         format_agent_node(child, depth + 1, lines);
     }
