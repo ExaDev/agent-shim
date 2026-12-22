@@ -20,7 +20,7 @@ use agent_shim_core::claude_shim::{ShimFs, ShimLinkError, is_own_binary};
 use agent_shim_core::config_store::{ConfigFs, FsEntryKind};
 use agent_shim_core::credentials::cache::{
     CachedCredential, CredentialCacheEnv, CredentialCachePort, CredentialCacheStore,
-    FileCredentialCache, entry_for_owner, serialised_for,
+    FileCredentialCache, entry_for_owner, stored_entry,
 };
 use agent_shim_core::credentials::{
     CredentialCommandOptions, CredentialCommandResult, CredentialPort, SecretFileRead,
@@ -970,22 +970,9 @@ impl CredentialCachePort for RealCredentialCachePort {
             CredentialCacheStore::Keychain => {
                 #[cfg(target_os = "macos")]
                 {
-                    use agent_shim_host::keychain::{
-                        KEYCHAIN_CACHE_SERVICE, RealSecurityRunner, read_generic_password,
-                    };
-                    let bytes = read_generic_password(
-                        &RealSecurityRunner,
-                        KEYCHAIN_CACHE_SERVICE,
-                        Some(owner),
-                    )
-                    .map_err(|e| e.message)?;
-                    let Some(raw_bytes) = bytes else {
-                        return Ok(None);
-                    };
-                    let Ok(raw) = String::from_utf8(raw_bytes) else {
-                        return Ok(None);
-                    };
-                    Ok(entry_for_owner(&raw, owner))
+                    use agent_shim_host::keychain::{RealSecurityRunner, read_cached_credential};
+                    Ok(read_cached_credential(&RealSecurityRunner, owner)
+                        .and_then(|raw| entry_for_owner(&raw, owner)))
                 }
                 #[cfg(not(target_os = "macos"))]
                 {
@@ -1012,15 +999,11 @@ impl CredentialCachePort for RealCredentialCachePort {
             CredentialCacheStore::Keychain => {
                 #[cfg(target_os = "macos")]
                 {
-                    use agent_shim_host::keychain::{
-                        KEYCHAIN_CACHE_SERVICE, RealSecurityRunner, write_generic_password,
-                    };
-                    let encoded = serialised_for(entry, owner);
-                    write_generic_password(
+                    use agent_shim_host::keychain::{RealSecurityRunner, write_cached_credential};
+                    write_cached_credential(
                         &RealSecurityRunner,
-                        KEYCHAIN_CACHE_SERVICE,
                         owner,
-                        encoded.as_bytes(),
+                        &stored_entry(store, entry, owner),
                     )
                     .map_err(|e| e.message)
                 }
@@ -1029,7 +1012,7 @@ impl CredentialCachePort for RealCredentialCachePort {
                     let _ = (
                         owner,
                         entry,
-                        serialised_for as fn(&CachedCredential, &str) -> _,
+                        stored_entry as fn(CredentialCacheStore, &CachedCredential, &str) -> _,
                     );
                     Err(
                         "the keychain credential store needs macOS; use --credential-cache-store file"
@@ -1048,15 +1031,9 @@ impl CredentialCachePort for RealCredentialCachePort {
             CredentialCacheStore::Keychain => {
                 #[cfg(target_os = "macos")]
                 {
-                    use agent_shim_host::keychain::{
-                        KEYCHAIN_CACHE_SERVICE, RealSecurityRunner, delete_generic_password,
-                    };
-                    delete_generic_password(
-                        &RealSecurityRunner,
-                        KEYCHAIN_CACHE_SERVICE,
-                        Some(owner),
-                    )
-                    .map_err(|e| e.message)
+                    use agent_shim_host::keychain::{RealSecurityRunner, delete_cached_credential};
+                    delete_cached_credential(&RealSecurityRunner, owner, None)
+                        .map_err(|e| e.message)
                 }
                 #[cfg(not(target_os = "macos"))]
                 {
@@ -1685,6 +1662,26 @@ pub fn acquire_identity_names_lock(
         stale_after_ms: Some(f64::INFINITY),
         retry_delay_ms: None,
         max_attempts: ports.max_attempts,
+    })
+    .map_err(|error| match error {
+        // What holds this lock is another identity operation, not a resync of an identity.
+        IdentityLockError::Busy {
+            identity,
+            lock_path,
+            holder_pid,
+            ..
+        } => {
+            let holder = holder_pid.map_or_else(String::new, |pid| format!(" (pid {pid})"));
+            IdentityLockError::Busy {
+                message: format!(
+                    "Another agent-shim identity operation{holder} holds the lock at {lock_path} after the full retry budget; nothing was changed."
+                ),
+                identity,
+                lock_path,
+                holder_pid,
+            }
+        }
+        lost @ IdentityLockError::Lost { .. } => lost,
     })
 }
 

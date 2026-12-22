@@ -428,7 +428,7 @@ pub fn require_no_leftover_keychain_login(
     Err(KeychainError {
         kind: KeychainErrorKind::Login,
         message: format!(
-            "Cannot create identity \"{name}\": the Keychain already holds a Claude Code login filed for {config_dir} (service {service}{acct_clause}), left by an identity stored there that was moved with `identity rename --move` or removed. A new identity there would start signed in as that account. If you do not need it, delete it with `{del_cmd}` and run the command again. To create the identity signed in as that account on purpose, run `agent-shim identity add {name} --keep-keychain-login`."
+            "Cannot create identity \"{name}\": the Keychain already holds a Claude Code login filed for {config_dir} (service {service}{acct_clause}), left by an identity stored there that was moved with `identity rename --move` or removed. A new identity there would start signed in as that account. If you do not need it, delete it with `{del_cmd}` and run the command again. To create the identity signed in as that account on purpose, run `agent-shim identity add {name} --keep-keychain-login`. If another identity holds a copy of that login, as an identity moved with `identity rename --move` does when its old item could not be deleted, keeping it makes the two share one login."
         ),
         status: None,
     })
@@ -452,7 +452,7 @@ pub fn plan_keychain_login(
         return Err(KeychainError {
             kind: KeychainErrorKind::Login,
             message: format!(
-                "The Keychain already holds a login filed for {to_dir} (service {to_service}). Remove it with `{}` or choose another name.",
+                "The Keychain already holds a login filed for {to_dir} (service {to_service}). It is left by an identity stored there that was removed, since `identity remove` does not delete the Claude Code login. If you do not need it, remove it with `{}`, or choose another name.",
                 keychain_delete_command(&to_service, None)
             ),
             status: None,
@@ -569,8 +569,270 @@ pub fn delete_generic_password(
     }
 }
 
-/// Execute [`KeychainLoginPlan`]: read old password, write under new service via
-/// `security -i`, verify presence, and roll back the destination copy on failure.
+fn login_error(message: String) -> KeychainError {
+    KeychainError {
+        kind: KeychainErrorKind::Login,
+        message,
+        status: None,
+    }
+}
+
+/// Reads the password bytes of the login `plan` copies, which can wait on a person approving the read.
+///
+/// # Errors
+///
+/// A [`KeychainErrorKind::Login`] error when `security` does not give them: it failed, the item has gone, or it holds no password this tool can read. No message carries any text the tool printed, which holds the password itself.
+pub fn read_keychain_login(
+    runner: &dyn SecurityRunner,
+    plan: &KeychainLoginPlan,
+) -> Result<Vec<u8>, KeychainError> {
+    let service = &plan.from_service;
+    let read = runner.run(
+        &[
+            "find-generic-password",
+            "-s",
+            service,
+            "-a",
+            &plan.account,
+            "-g",
+        ],
+        None,
+        PERSON_PROMPT_TIMEOUT,
+    );
+    if read.status != Some(0) {
+        return Err(login_error(format!(
+            "Could not read the login stored under {service}: security exited {} while reading it.",
+            status_phrase(read.status)
+        )));
+    }
+    parse_security_password_stderr(&read.stderr)
+        .filter(|bytes| !bytes.is_empty())
+        .ok_or_else(|| {
+            login_error(format!(
+                "The login stored under {service} has no password this tool can read, so there is nothing to copy."
+            ))
+        })
+}
+
+/// Removes whatever of the copy exists and gives the error that says `message`, with the reason added when the removal fails too.
+fn abandon_copy(
+    runner: &dyn SecurityRunner,
+    plan: &KeychainLoginPlan,
+    message: String,
+) -> KeychainError {
+    match delete_generic_password(runner, &plan.to_service, Some(&plan.account)) {
+        Ok(()) => login_error(message),
+        Err(failed) => login_error(format!("{message} {}", failed.message)),
+    }
+}
+
+/// Writes `bytes`, as read by [`read_keychain_login`], under the new service through `security -i`, so they are never in an argument list, then checks the new item is there.
+///
+/// # Errors
+///
+/// A [`KeychainErrorKind::Login`] error when the login does not fit one interactive line, when adding it fails, or when it is not there afterwards. Whatever of the copy exists is removed, and the old item is untouched.
+pub fn write_keychain_login(
+    runner: &dyn SecurityRunner,
+    plan: &KeychainLoginPlan,
+    bytes: &[u8],
+) -> Result<(), KeychainError> {
+    let KeychainLoginPlan {
+        from_service,
+        to_service,
+        account,
+        ..
+    } = plan;
+    let Some(command) = build_security_add_command(to_service, account, bytes) else {
+        return Err(login_error(format!(
+            "The login stored under {from_service} is too large to copy through the input line of `security -i`, which takes at most {INTERACTIVE_LINE_LIMIT} characters of a line, in the hex form or the quoted form. Nothing has been changed. To rename anyway, delete that Keychain item with `{}`, then run the rename again (with no item there, nothing is left to copy), then sign in under the new name. This discards the stored login.",
+            keychain_delete_command(from_service, Some(account))
+        )));
+    };
+    let added = runner.run(
+        &["-i"],
+        Some(&format!("{command}\n")),
+        PERSON_PROMPT_TIMEOUT,
+    );
+    if added.status != Some(0) {
+        return Err(abandon_copy(
+            runner,
+            plan,
+            format!(
+                "Could not create the login under {to_service}: security exited {} while adding it.",
+                status_phrase(added.status)
+            ),
+        ));
+    }
+    let found = runner.run(
+        &["find-generic-password", "-s", to_service],
+        None,
+        ATTRIBUTE_TIMEOUT,
+    );
+    if found.status != Some(0) {
+        return Err(abandon_copy(
+            runner,
+            plan,
+            format!(
+                "The login under {to_service} was not found afterwards, so the copy was removed and the old login kept."
+            ),
+        ));
+    }
+    Ok(())
+}
+
+const BASE64_ALPHABET: &[u8; 64] =
+    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+fn encode_base64(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = chunk
+            .iter()
+            .enumerate()
+            .fold(0u32, |n, (i, &b)| n | (u32::from(b) << (16 - 8 * i)));
+        for i in 0..4 {
+            if i <= chunk.len() {
+                let index = (n >> (18 - 6 * i)) & 0x3f;
+                out.push(char::from(BASE64_ALPHABET[index as usize]));
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+/// The JSON the Keychain store keeps for `owner`, or nothing when `security` gave none: a missing item and any other failure to read are both no entry.
+#[must_use]
+pub fn read_cached_credential(runner: &dyn SecurityRunner, owner: &str) -> Option<String> {
+    let read = runner.run(
+        &[
+            "find-generic-password",
+            "-s",
+            KEYCHAIN_CACHE_SERVICE,
+            "-a",
+            owner,
+            "-w",
+        ],
+        None,
+        PERSON_PROMPT_TIMEOUT,
+    );
+    if read.status != Some(0) {
+        return None;
+    }
+    String::from_utf8(decode_base64(read.stdout.trim())?).ok()
+}
+
+/// Keeps `json` as the cached credential of `owner`, replacing any: base64, which has no space or quote to escape, through `security -i`, so the token is never an argument.
+///
+/// # Errors
+///
+/// A [`KeychainErrorKind::Login`] error when `security` does not add it.
+pub fn write_cached_credential(
+    runner: &dyn SecurityRunner,
+    owner: &str,
+    json: &str,
+) -> Result<(), KeychainError> {
+    let command = format!(
+        "add-generic-password -U -s {KEYCHAIN_CACHE_SERVICE} -a {} -w {}\n",
+        security_quoted(owner),
+        encode_base64(json.as_bytes())
+    );
+    if runner
+        .run(&["-i"], Some(&command), PERSON_PROMPT_TIMEOUT)
+        .status
+        == Some(0)
+    {
+        Ok(())
+    } else {
+        Err(login_error(format!(
+            "could not write the keychain credential cache for {owner}"
+        )))
+    }
+}
+
+/// Deletes the cached credential of `owner`; one that is not there is already deleted. `removed_identity` names an identity already removed when this is its last step, so that the message says only the entry is left.
+///
+/// # Errors
+///
+/// A [`KeychainErrorKind::CacheDelete`] error, with the command that deletes the entry, when it is still there.
+pub fn delete_cached_credential(
+    runner: &dyn SecurityRunner,
+    owner: &str,
+    removed_identity: Option<&str>,
+) -> Result<(), KeychainError> {
+    let deleted = runner.run(
+        &[
+            "delete-generic-password",
+            "-s",
+            KEYCHAIN_CACHE_SERVICE,
+            "-a",
+            owner,
+        ],
+        None,
+        PERSON_PROMPT_TIMEOUT,
+    );
+    if matches!(deleted.status, Some(0 | KEYCHAIN_ITEM_NOT_FOUND_STATUS)) {
+        return Ok(());
+    }
+    let (opening, which) = match removed_identity {
+        None => ("Could not delete".to_owned(), format!("for {owner} ")),
+        Some(name) => (
+            format!("Removed identity \"{name}\", but could not delete its"),
+            format!("({owner}) "),
+        ),
+    };
+    Err(KeychainError {
+        kind: KeychainErrorKind::CacheDelete,
+        message: format!(
+            "{opening} cached credential {which}from the Keychain: security exited {}. It is still there; delete it with `{}`.",
+            status_phrase(deleted.status),
+            keychain_delete_command(KEYCHAIN_CACHE_SERVICE, Some(owner))
+        ),
+        status: deleted.status,
+    })
+}
+
+/// Whether the Keychain store holds a cached credential for `owner`, asked by attributes alone, so no secret is read and nothing prompts.
+///
+/// # Errors
+///
+/// A [`KeychainErrorKind::Lookup`] error when the Keychain could not be asked, which says nothing about whether an entry is there.
+pub fn cached_credential_exists(
+    runner: &dyn SecurityRunner,
+    owner: &str,
+) -> Result<bool, KeychainError> {
+    let found = runner.run(
+        &[
+            "find-generic-password",
+            "-s",
+            KEYCHAIN_CACHE_SERVICE,
+            "-a",
+            owner,
+        ],
+        None,
+        ATTRIBUTE_TIMEOUT,
+    );
+    match found.status {
+        Some(0) => Ok(true),
+        Some(KEYCHAIN_ITEM_NOT_FOUND_STATUS) => Ok(false),
+        _ => Err(KeychainError {
+            kind: KeychainErrorKind::Lookup,
+            message: format!(
+                "Could not look up the cached credential {owner} in the Keychain: security exited {}{}.",
+                status_phrase(found.status),
+                describe_detail(&found.stderr)
+            ),
+            status: found.status,
+        }),
+    }
+}
+
+/// Execute [`KeychainLoginPlan`]: read the old login and write it under the new service.
+///
+/// # Errors
+///
+/// As [`read_keychain_login`] and [`write_keychain_login`].
 pub fn copy_keychain_login(
     runner: &dyn SecurityRunner,
     plan: &KeychainLoginPlan,
@@ -578,49 +840,8 @@ pub fn copy_keychain_login(
     if plan.already_copied {
         return Ok(());
     }
-    let Some(bytes) = read_generic_password(runner, &plan.from_service, Some(&plan.account))?
-    else {
-        return Err(KeychainError {
-            kind: KeychainErrorKind::Login,
-            message: format!(
-                "The login stored under {} disappeared before it could be copied.",
-                plan.from_service
-            ),
-            status: None,
-        });
-    };
-    if bytes.is_empty() {
-        return Err(KeychainError {
-            kind: KeychainErrorKind::Login,
-            message: format!(
-                "The login stored under {} has an empty password, so there is nothing to copy.",
-                plan.from_service
-            ),
-            status: None,
-        });
-    }
-    if let Err(err) = write_generic_password(runner, &plan.to_service, &plan.account, &bytes) {
-        let _ = delete_generic_password(runner, &plan.to_service, Some(&plan.account));
-        return Err(err);
-    }
-    let present = lookup_attributes(runner, &plan.to_service, None)?.is_some();
-    if !present {
-        let rollback = delete_generic_password(runner, &plan.to_service, Some(&plan.account));
-        let mut msg = format!(
-            "The login under {} was not found afterwards, so the copy was removed and the old login kept.",
-            plan.to_service
-        );
-        if let Err(rb_err) = rollback {
-            msg.push(' ');
-            msg.push_str(&rb_err.message);
-        }
-        return Err(KeychainError {
-            kind: KeychainErrorKind::Login,
-            message: msg,
-            status: None,
-        });
-    }
-    Ok(())
+    let bytes = read_keychain_login(runner, plan)?;
+    write_keychain_login(runner, plan, &bytes)
 }
 
 #[cfg(test)]
@@ -661,6 +882,67 @@ mod tests {
                 list.remove(0)
             }
         }
+    }
+
+    #[test]
+    fn a_cached_credential_round_trips_as_base64_without_entering_an_argument() {
+        let runner = FakeRunner::default();
+        runner.push(Some(0), "", "");
+        write_cached_credential(&runner, "identity work", "{\"token\":\"ab\"}").expect("write");
+        let (args, stdin) = runner.calls.borrow()[0].clone();
+        assert_eq!(args, ["-i"]);
+        let stdin = stdin.expect("on standard input");
+        assert!(stdin.starts_with(
+            "add-generic-password -U -s agent-shim-credential-cache -a \"identity work\" -w "
+        ));
+        let encoded = stdin.trim_end().rsplit(' ').next().expect("the value");
+        runner.push(Some(0), &format!("{encoded}\n"), "");
+        assert_eq!(
+            read_cached_credential(&runner, "identity work").as_deref(),
+            Some("{\"token\":\"ab\"}")
+        );
+        for length in 0..8 {
+            let bytes = vec![0xfb_u8; length];
+            let text = encode_base64(&bytes);
+            assert_eq!(text.len() % 4, 0, "{text}");
+            if length > 0 {
+                assert_eq!(decode_base64(&text), Some(bytes));
+            }
+        }
+    }
+
+    #[test]
+    fn a_keychain_that_cannot_be_asked_is_never_read_as_no_entry() {
+        let runner = FakeRunner::default();
+        runner.push(Some(36), "", "User interaction is not allowed.");
+        let refused = cached_credential_exists(&runner, "identity work").expect_err("locked");
+        assert_eq!(refused.kind, KeychainErrorKind::Lookup);
+        runner.push(Some(36), "", "");
+        let kept = delete_cached_credential(&runner, "identity work", Some("work"))
+            .expect_err("still there");
+        assert_eq!(kept.kind, KeychainErrorKind::CacheDelete);
+        assert!(kept.message.starts_with(
+            "Removed identity \"work\", but could not delete its cached credential (identity work) from the Keychain: security exited 36."
+        ));
+    }
+
+    #[test]
+    fn a_copy_that_is_not_there_afterwards_is_removed_and_an_empty_login_is_never_copied() {
+        let plan = KeychainLoginPlan {
+            from_service: "from".to_owned(),
+            to_service: "to".to_owned(),
+            account: "me".to_owned(),
+            already_copied: false,
+        };
+        let runner = FakeRunner::default();
+        runner.push(Some(0), "", "password: \"\"\n");
+        assert!(read_keychain_login(&runner, &plan).is_err());
+        runner.push(Some(0), "", "");
+        runner.push(Some(44), "", "");
+        runner.push(Some(0), "", "");
+        assert!(write_keychain_login(&runner, &plan, b"secret").is_err());
+        let last = runner.calls.borrow().last().expect("a call").0.clone();
+        assert_eq!(last[0], "delete-generic-password");
     }
 
     #[test]

@@ -151,7 +151,11 @@ pub trait KeychainRenamePort {
     fn delete_login(&self, service: &str, account: &str) -> Result<(), IdentityRenameError>;
 
     /// Whether a cached credential exists in the Keychain for `owner` (`"identity <id>"`).
-    fn has_cache_entry(&self, owner: &str) -> bool;
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IdentityRenameError::Keychain`] with `lookup_only` when the Keychain cannot be asked, which says nothing about whether an entry is there.
+    fn has_cache_entry(&self, owner: &str) -> Result<bool, IdentityRenameError>;
 }
 
 /// No-op Keychain implementation for non-macOS platforms and tests without Keychain state.
@@ -188,8 +192,8 @@ impl KeychainRenamePort for NoopKeychainPort {
         Ok(())
     }
 
-    fn has_cache_entry(&self, _owner: &str) -> bool {
-        false
+    fn has_cache_entry(&self, _owner: &str) -> Result<bool, IdentityRenameError> {
+        Ok(false)
     }
 }
 
@@ -446,21 +450,22 @@ pub fn guard_identity_add_name(
     require_no_interrupted_name_rename(fs, paths, name, &action, None)
 }
 
-/// Refuses `identity remove <name>` when an unfinished `--move` journal holds `name`: the check the command makes before it asks for confirmation.
+/// Refuses `action` when an unfinished `--move` journal holds `name`, as its old or new name or another spelling of either that reaches the same directory. `action` completes "Cannot ...".
 ///
 /// # Errors
 ///
-/// Returns [`IdentityRenameError`] blocking removal of `name`.
-pub fn guard_identity_remove_unfinished(
+/// Returns [`IdentityRenameError`] naming the unfinished rename.
+pub fn guard_identity_unfinished(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     name: &str,
+    action: &str,
 ) -> Result<(), IdentityRenameError> {
     require_name_free_of_unfinished_rename(
         fs,
         &paths.identity_renames_dir,
         name,
-        &format!("remove identity \"{name}\""),
+        action,
         &|a, b| same_identity_name(fs, paths, a, b),
         &|candidate| identity_id_exists(fs, paths, candidate).unwrap_or(false),
     )
@@ -477,7 +482,7 @@ pub fn guard_identity_remove_name(
     paths: &LayoutPaths,
     name: &str,
 ) -> Result<(), IdentityRenameError> {
-    guard_identity_remove_unfinished(fs, paths, name)?;
+    guard_identity_unfinished(fs, paths, name, &format!("remove identity \"{name}\""))?;
     require_no_interrupted_name_rename(
         fs,
         paths,
@@ -1521,9 +1526,18 @@ fn require_movable(
     }
 
     let logged_ids = ports.usage_log.logged_identity_ids();
-    let kc_cache_probe = |owner: &str| ports.is_macos && ports.keychain.has_cache_entry(owner);
+    let unasked: RefCell<Option<IdentityRenameError>> = RefCell::new(None);
+    let kc_cache_probe = |owner: &str| {
+        ports
+            .keychain
+            .has_cache_entry(owner)
+            .unwrap_or_else(|error| {
+                unasked.borrow_mut().get_or_insert(error);
+                false
+            })
+    };
     let lock_entry = format!(".{to}.lock");
-    if let Some(taken) = state_filed_under_id(
+    let taken = state_filed_under_id(
         ports.fs,
         paths,
         to,
@@ -1532,7 +1546,11 @@ fn require_movable(
             .is_macos
             .then_some(&kc_cache_probe as &dyn Fn(&str) -> bool),
         Some((&lock_entry, from)),
-    ) {
+    );
+    if let Some(error) = unasked.into_inner() {
+        return Err(error);
+    }
+    if let Some(taken) = taken {
         return Err(IdentityRenameError::RenameTargetTaken(format!(
             "\"{to}\" is already in use: {taken}."
         )));

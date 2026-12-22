@@ -97,6 +97,7 @@ struct MockKeychain {
     calls: RefCell<Vec<String>>,
     fail_delete_from: Cell<bool>,
     hide_new_on_has_item: Cell<bool>,
+    locked: Cell<bool>,
 }
 
 impl MockKeychain {
@@ -191,8 +192,14 @@ impl KeychainRenamePort for MockKeychain {
         Ok(())
     }
 
-    fn has_cache_entry(&self, owner: &str) -> bool {
-        self.cache_entries.borrow().contains(owner)
+    fn has_cache_entry(&self, owner: &str) -> Result<bool, IdentityRenameError> {
+        if self.locked.get() {
+            return Err(IdentityRenameError::Keychain {
+                lookup_only: true,
+                message: "the Keychain cannot be asked".to_owned(),
+            });
+        }
+        Ok(self.cache_entries.borrow().contains(owner))
     }
 }
 
@@ -1415,7 +1422,9 @@ fn unfinished_renames_are_worded_as_the_command_line_words_them() {
 
     // Nothing recorded and the identity still under the old name: the record can be discarded.
     write(&journal("personal", "other", &[(false, false)]));
-    let removal = guard_identity_remove_unfinished(&w.fs, &w.paths, "personal").expect_err("held");
+    let removal =
+        guard_identity_unfinished(&w.fs, &w.paths, "personal", "remove identity \"personal\"")
+            .expect_err("held");
     assert!(
         removal
             .to_string()
@@ -1582,4 +1591,19 @@ fn a_rewritten_file_keeps_the_order_it_was_written_in() {
             .expect("present");
     let at = |key: &str| text.find(&format!("\"{key}\"")).expect("key present");
     assert!(at("allowAmbientCredential") < at("label") && at("label") < at("name"));
+}
+
+#[test]
+fn a_move_is_refused_when_the_keychain_cannot_say_whether_the_new_id_is_taken() {
+    let w = TestWorld::new(true);
+    w.keychain.locked.set(true);
+    let realpath = |raw: &str| w.fs.realpath_of(raw);
+    let refused = describe_identity_move(&w.paths, "work", "office", &w.ports(&realpath))
+        .expect_err("cannot tell");
+    assert_eq!(refused.to_string(), "the Keychain cannot be asked");
+    assert!(
+        w.fs.read_utf8(&identity_directory(&w.paths, "work").join("identity.json"))
+            .expect("read")
+            .is_some()
+    );
 }

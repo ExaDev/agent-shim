@@ -364,6 +364,10 @@ impl KeychainLoginCheck for FakeKeychainCheck {
     ) -> Result<(), LaunchError> {
         Ok(())
     }
+
+    fn cached_credential_exists(&self, _owner: &str) -> Result<bool, LaunchError> {
+        Ok(false)
+    }
 }
 
 fn dir_entries(dir: &Path) -> Vec<String> {
@@ -1760,7 +1764,8 @@ fn scripted_prompts_wizards_and_identity_picker() {
     // Invalid name fails upfront.
     let prompts_unused = ScriptedPrompts::with_answers(Vec::new());
     let bad = run_identity_wizard(&prompts_unused, &cfg_fs, &root.paths, ".bad", &kc, false);
-    assert!(matches!(bad, Err(LaunchError::Usage(_))));
+    // Refused as a failure and not a usage error, as `identity add` refuses the same name.
+    assert!(matches!(bad, Err(LaunchError::Store(_))));
 
     // Cancel leaves store unchanged.
     let prompts_cancel = ScriptedPrompts::with_answers(vec![ScriptedAnswer::Select(

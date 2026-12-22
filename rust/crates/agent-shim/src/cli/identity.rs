@@ -4,28 +4,32 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI32, Ordering};
 
 use agent_shim_core::check_report::without_injected;
 use agent_shim_core::codex_core::identity::codex_categories;
 use agent_shim_core::config_parse::is_valid_identity_label;
-use agent_shim_core::config_store::ConfigFs;
 use agent_shim_core::credentials::cache::{
-    CacheMergeOutcome, CredentialCacheConfig, CredentialCacheStore as CoreCacheStore,
+    CacheMergeOutcome, CredentialCacheConfig, CredentialCachePort as _,
+    CredentialCacheStore as CoreCacheStore, parse_cached_credential, serialised_for,
+    serialised_without_owner,
 };
 use agent_shim_core::credentials::{describe_credential, summarise_credential};
 use agent_shim_core::identity_rename::locks::{LockOptions, LockPorts};
 use agent_shim_core::identity_rename::{
     CachedCredentialEntry, CredentialCacheRenamePort, CredentialCacheStore as RenameCacheStore,
-    IdentityRenameError, IdentityRenamePorts, KeychainLoginPlan, KeychainRenamePort,
-    NoopInterruptPort, RenameOptions, SessionProbePort, SessionProcess, UsageLogPort,
-    describe_identity_move, describe_identity_rename, discard_rename_journal,
-    guard_identity_add_name, guard_identity_remove_name, guard_identity_remove_unfinished,
-    move_identity, rename_identity,
+    IdentityRenameError, IdentityRenamePorts, InterruptPort, KeychainLoginPlan, KeychainRenamePort,
+    RenameOptions, SessionProbePort, SessionProcess, UsageLogPort, describe_identity_move,
+    describe_identity_rename, discard_rename_journal, guard_identity_remove_name,
+    guard_identity_unfinished, move_identity, remove_settled_name_renames, rename_identity,
 };
+#[cfg(any(target_os = "linux", test))]
+use agent_shim_core::identity_sessions::ProcRead;
 #[cfg(target_os = "macos")]
 use agent_shim_core::identity_sessions::sessions_in_listing;
 #[cfg(target_os = "linux")]
-use agent_shim_core::identity_sessions::{ProcRead, ProcessTable, sessions_in_proc};
+use agent_shim_core::identity_sessions::{ProcessTable, sessions_in_proc};
 use agent_shim_core::launcher_core::cli_override::{BuildCliOverrideParams, build_cli_override};
 use agent_shim_core::launcher_core::farm::{
     ClassificationPair, FarmConflict, FarmConflictChoice, FarmLockOptions, RecoverFarmParams,
@@ -37,18 +41,20 @@ use agent_shim_core::launcher_core::identity::{
     load_cascade_sources, load_profile_source,
 };
 use agent_shim_core::launcher_core::launch_records::live_launches_on;
+use agent_shim_core::launcher_core::lock::{
+    AcquireIdentityLockParams, IdentityLockError, acquire_identity_lock,
+};
 use agent_shim_core::launcher_core::report::diagnostic_lines;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::resolve::extends::ProfileSource;
 use agent_shim_core::stores::identities::{
     GrantSessions, IdentityCredentialChange, IdentityGrant, IdentityListing, REMOVED_STATE,
-    add_identity, cache_file_name_for, describe_grant_features, gone_identity_label,
-    grant_identity_login, grants_from_value, identity_directory, identity_exists,
-    identity_id_exists, identity_id_of, identity_not_found, identity_records, list_identities,
-    read_identity, remove_identity, require_identity_id, require_new_identity_name,
-    revoke_identity_login, set_allow_ambient_credential, set_default_config_profile,
-    set_identity_anchors, set_identity_credential, set_identity_label, set_identity_provider,
-    set_tool_login, unreadable_identity_label, use_identity,
+    describe_grant_features, gone_identity_label, grant_identity_login, grants_from_value,
+    identity_cache_key, identity_directory, identity_exists, identity_id_exists, identity_id_of,
+    identity_not_found, identity_records, list_identities, read_identity, remove_identity,
+    require_identity_id, revoke_identity_login, set_allow_ambient_credential,
+    set_default_config_profile, set_identity_anchors, set_identity_credential, set_identity_label,
+    set_identity_provider, set_tool_login, unreadable_identity_label, use_identity,
 };
 use agent_shim_core::stores::providers::{
     canonical_provider_name, provider_exists, read_provider_aliases,
@@ -61,6 +67,11 @@ use agent_shim_core::usage::windows::{
 use agent_shim_door::provider_route::parse_credential_block;
 use agent_shim_door::real_port::real_is_process_running;
 use agent_shim_host::anchor::{Anchor, format_anchor};
+use agent_shim_host::keychain::{
+    KeychainError, KeychainErrorKind, KeychainLoginPlan as HostLoginPlan, RealSecurityRunner,
+    cached_credential_exists, delete_cached_credential, delete_generic_password,
+    has_claude_code_login, plan_keychain_login, read_keychain_login, write_keychain_login,
+};
 use agent_shim_host::tty_prompts::PromptOption;
 use serde_json::{Map, Value, json};
 
@@ -70,7 +81,9 @@ use crate::launcher::real_ports::{
     real_identity_names_lock_ports, resolve_claude_home, resolve_git_branch, resolve_home_dir,
     sleep_sync_u64, with_identity_names_lock,
 };
-use crate::launcher::wizards::{KeychainLoginCheck, RealKeychainLoginCheck, run_identity_wizard};
+use crate::launcher::wizards::{
+    RealKeychainLoginCheck, add_identity_locked, require_identity_addable, run_identity_wizard,
+};
 use crate::parse::Parsed;
 
 use super::error::CliError;
@@ -169,80 +182,30 @@ fn collect_logged_ids(paths: &LayoutPaths) -> BTreeSet<String> {
         .collect()
 }
 
-type KeychainCacheProbe = Box<dyn Fn(&str) -> bool>;
-
-#[cfg(target_os = "macos")]
-fn keychain_has_cache_fn() -> Option<KeychainCacheProbe> {
-    use agent_shim_core::credentials::cache::KEYCHAIN_CACHE_SERVICE;
-    use agent_shim_host::keychain::{RealSecurityRunner, read_generic_password};
-    Some(Box::new(|owner: &str| {
-        read_generic_password(&RealSecurityRunner, KEYCHAIN_CACHE_SERVICE, Some(owner))
-            .ok()
-            .flatten()
-            .is_some()
-    }))
-}
-
-#[cfg(not(target_os = "macos"))]
-fn keychain_has_cache_fn() -> Option<KeychainCacheProbe> {
-    None
-}
-
-/// Throws unless `name` can be given to a new identity as a person asks for one: no unfinished rename holds it, no identity has it, it has the shape a new identity is given, and the Keychain holds no login left for its directory that `keep_keychain_login` has not asked for.
-fn require_addable(
-    paths: &LayoutPaths,
-    name: &str,
-    keep_keychain_login: bool,
-) -> Result<(), CliError> {
-    guard_identity_add_name(&RealConfigFs, paths, name)?;
-    if identity_exists(&RealConfigFs, paths, name)? {
-        return Err(CliError::Failure(format!(
-            "An identity named \"{name}\" already exists."
-        )));
-    }
-    require_new_identity_name(name)?;
-    if !keep_keychain_login {
-        let prospective_dir = identity_directory(paths, name);
-        RealKeychainLoginCheck
-            .require_no_leftover_login(&prospective_dir.to_string_lossy(), name)?;
-    }
-    Ok(())
-}
-
 fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let json_out = parsed.flag("json");
     let codex = parsed.str_opt("agent") == Some("codex");
     let keep_keychain_login = parsed.flag("keepKeychainLogin");
     let name = argument(parsed, 0, "name")?.to_owned();
     // Only a Codex identity is made without the checks first; every other is checked before any lock is taken, so a refusal leaves nothing behind.
-    if !codex {
-        require_addable(&ctx.paths, &name, keep_keychain_login)?;
-    }
-
-    let lock_tok = next_token();
-    let farm_fs = RealFarmFs::new();
-    let lock_ports = real_identity_names_lock_ports(&farm_fs, &lock_tok);
-    let logged_ids = collect_logged_ids(&ctx.paths);
-    let kc_probe = keychain_has_cache_fn();
-    let kc_ref = kc_probe.as_deref();
-
-    let (_, created) = with_identity_names_lock(&ctx.paths, &lock_ports, || {
-        guard_identity_add_name(&RealConfigFs, &ctx.paths, &name)?;
-        let added = add_identity(
+    let checked_id = if codex {
+        None
+    } else {
+        Some(require_identity_addable(
             &RealConfigFs,
             &ctx.paths,
             &name,
-            codex.then_some("codex"),
-            None,
-            &logged_ids,
-            kc_ref,
-            &is_time_zone,
-            pid(),
-            &next_token(),
-        )?;
-        Ok::<_, CliError>(added)
-    })
-    .map_err(|lock_err| CliError::Failure(lock_err.to_string()))??;
+            &RealKeychainLoginCheck,
+            keep_keychain_login,
+        )?)
+    };
+    let created = add_identity_locked(
+        &RealConfigFs,
+        &ctx.paths,
+        &name,
+        codex.then_some("codex"),
+        checked_id.as_deref(),
+    )?;
 
     report_mutation(
         &mut ctx.io,
@@ -1167,12 +1130,79 @@ fn cmd_revoke(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
     Ok(())
 }
 
+/// Removes the identity while the identity names lock is held, taking the identity's resync lock after it so that no launch resyncing it has its lock deleted from under it, or shares it with a later identity given the id.
+fn remove_locked(paths: &LayoutPaths, farm_fs: &RealFarmFs, name: &str) -> Result<(), CliError> {
+    remove_settled_name_renames(&RealConfigFs, paths);
+    guard_identity_remove_name(&RealConfigFs, paths, name)?;
+    let id = require_identity_id(&RealConfigFs, paths, name)?;
+    let live_pids = live_launches_on(farm_fs, &paths.launches_dir, &id, &real_is_process_running);
+    if id != name {
+        guard_identity_unfinished(
+            &RealConfigFs,
+            paths,
+            &id,
+            &format!("remove identity \"{id}\""),
+        )?;
+    }
+    let token = next_token();
+    let lock = acquire_identity_lock(&AcquireIdentityLockParams {
+        identity: &id,
+        dir: &paths.identities_dir,
+        fs: farm_fs,
+        now_ms: &now_epoch_ms,
+        pid: pid(),
+        token: &token,
+        is_running: &real_is_process_running,
+        sleep: &sleep_sync_u64,
+        stale_after_ms: None,
+        retry_delay_ms: None,
+        max_attempts: None,
+    })
+    .map_err(|error| match error {
+        IdentityLockError::Busy {
+            lock_path,
+            holder_pid,
+            ..
+        } => {
+            let holder = holder_pid.map_or_else(String::new, |holder| format!(" (pid {holder})"));
+            CliError::Failure(format!(
+                "Cannot remove identity \"{name}\": a launch of it{holder} is resyncing its directory and holds its lock at {lock_path}. Let that launch start, or stop it, then run the command again; nothing was changed."
+            ))
+        }
+        lost @ IdentityLockError::Lost { .. } => CliError::Failure(lost.to_string()),
+    })?;
+    let lock_file = format!(".{id}.lock");
+    let removed = remove_identity(
+        &RealConfigFs,
+        paths,
+        name,
+        &live_pids,
+        Some(&lock_file),
+        &is_time_zone,
+        pid(),
+        &next_token(),
+    );
+    lock.release(farm_fs);
+    let removed = removed?;
+    // The store cannot reach a credential cached in the Keychain; forgetting it keeps a later identity given the same id from reading it.
+    if cfg!(target_os = "macos") {
+        delete_cached_credential(
+            &RealSecurityRunner,
+            &identity_cache_key(&removed),
+            Some(name),
+        )
+        .map_err(|error| CliError::Failure(error.message))?;
+    }
+    Ok(())
+}
+
 fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let json_out = parsed.flag("json");
     let yes = parsed.flag("yes");
     let name = argument(parsed, 0, "name")?;
 
-    guard_identity_remove_unfinished(&RealConfigFs, &ctx.paths, name)?;
+    let action = format!("remove identity \"{name}\"");
+    guard_identity_unfinished(&RealConfigFs, &ctx.paths, name, &action)?;
     let id = require_identity_id(&RealConfigFs, &ctx.paths, name)?;
     confirm_removal(
         ctx,
@@ -1186,38 +1216,10 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
     let lock_tok = next_token();
     let farm_fs = RealFarmFs::new();
     let lock_ports = real_identity_names_lock_ports(&farm_fs, &lock_tok);
-    let removed_id = with_identity_names_lock(&ctx.paths, &lock_ports, || {
-        guard_identity_remove_name(&RealConfigFs, &ctx.paths, name)?;
-        let id = require_identity_id(&RealConfigFs, &ctx.paths, name)?;
-        let live_pids = live_launches_on(
-            &RealFarmFs::new(),
-            &ctx.paths.launches_dir,
-            &id,
-            &real_is_process_running,
-        );
-        let removed = remove_identity(
-            &RealConfigFs,
-            &ctx.paths,
-            name,
-            &live_pids,
-            None,
-            &is_time_zone,
-            pid(),
-            &next_token(),
-        )?;
-        Ok::<_, CliError>(removed)
+    with_identity_names_lock(&ctx.paths, &lock_ports, || {
+        remove_locked(&ctx.paths, &farm_fs, name)
     })
     .map_err(|lock_err| CliError::Failure(lock_err.to_string()))??;
-
-    #[cfg(target_os = "macos")]
-    {
-        use agent_shim_core::credentials::cache::KEYCHAIN_CACHE_SERVICE;
-        use agent_shim_core::stores::identities::identity_cache_key;
-        use agent_shim_host::keychain::{RealSecurityRunner, delete_generic_password};
-        let owner = identity_cache_key(&removed_id);
-        let _ = delete_generic_password(&RealSecurityRunner, KEYCHAIN_CACHE_SERVICE, Some(&owner));
-    }
-    let _ = removed_id;
 
     report_mutation(
         &mut ctx.io,
@@ -1237,6 +1239,91 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
 // ---------------------------------------------------------------------------
 // Real IdentityRenamePorts adapters (`src/realIdentityRename.ts`)
 // ---------------------------------------------------------------------------
+
+/// What a launch in progress is called when a refusal names it.
+const LAUNCH_PROGRAM: &str = "agent-shim launch";
+
+/// The error number for a process that has gone while its `/proc` entry was read, the same on Linux and macOS.
+const ESRCH: i32 = 3;
+
+/// Whether a read failed because there is nothing there any more.
+fn is_gone(error: &std::io::Error) -> bool {
+    error.kind() == std::io::ErrorKind::NotFound || error.raw_os_error() == Some(ESRCH)
+}
+
+/// The signals that ask a process to stop, caught while a rename applies so that it rolls back instead of leaving a half-moved identity.
+#[derive(Default)]
+struct SignalInterrupts {
+    /// The number of the first signal received, or zero.
+    received: Arc<AtomicI32>,
+}
+
+const SIGHUP: i32 = 1;
+const SIGINT: i32 = 2;
+const SIGTERM: i32 = 15;
+
+impl SignalInterrupts {
+    /// Starts catching the signals on a thread of its own. Once caught they no longer end the process, for as long as it runs.
+    fn listen() -> Result<Self, CliError> {
+        let unable = |error: std::io::Error| {
+            CliError::Failure(format!("Could not watch for interruption: {error}."))
+        };
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(unable)?;
+        let interrupts = Self::default();
+        let received = Arc::clone(&interrupts.received);
+        let note = move |number: i32| {
+            // Only the first signal is kept, since it is the one that asked the rename to stop.
+            let _ = received.compare_exchange(0, number, Ordering::SeqCst, Ordering::SeqCst);
+        };
+        #[cfg(unix)]
+        {
+            use tokio::signal::unix::{SignalKind, signal};
+            // The handlers are installed here, before this returns, and only awaited on the thread.
+            let (mut interrupt, mut terminate, mut hangup) = {
+                let _entered = runtime.enter();
+                (
+                    signal(SignalKind::interrupt()).map_err(unable)?,
+                    signal(SignalKind::terminate()).map_err(unable)?,
+                    signal(SignalKind::hangup()).map_err(unable)?,
+                )
+            };
+            std::thread::spawn(move || {
+                runtime.block_on(async move {
+                    loop {
+                        tokio::select! {
+                            _ = interrupt.recv() => note(SIGINT),
+                            _ = terminate.recv() => note(SIGTERM),
+                            _ = hangup.recv() => note(SIGHUP),
+                        }
+                    }
+                });
+            });
+        }
+        #[cfg(not(unix))]
+        std::thread::spawn(move || {
+            runtime.block_on(async move {
+                while tokio::signal::ctrl_c().await.is_ok() {
+                    note(SIGINT);
+                }
+            });
+        });
+        Ok(interrupts)
+    }
+}
+
+impl InterruptPort for SignalInterrupts {
+    fn poll_interrupted(&self) -> Option<(&'static str, i32)> {
+        match self.received.load(Ordering::SeqCst) {
+            SIGHUP => Some(("SIGHUP", SIGHUP)),
+            SIGINT => Some(("SIGINT", SIGINT)),
+            SIGTERM => Some(("SIGTERM", SIGTERM)),
+            _ => None,
+        }
+    }
+}
 
 struct RealRenameLockPorts;
 
@@ -1263,6 +1350,15 @@ impl LockPorts for RealRenameLockPorts {
     }
 }
 
+/// The Keychain's refusals as the rename carries them, one that could not ask at all told apart from one that found something wrong.
+fn keychain_fault(error: KeychainError) -> IdentityRenameError {
+    IdentityRenameError::Keychain {
+        lookup_only: error.kind == KeychainErrorKind::Lookup,
+        message: error.message,
+    }
+}
+
+/// The login and cached-credential items of the macOS Keychain. Every call is reached only where `is_macos` says there is a Keychain.
 struct RealKeychainRenamePort;
 
 impl KeychainRenamePort for RealKeychainRenamePort {
@@ -1272,40 +1368,18 @@ impl KeychainRenamePort for RealKeychainRenamePort {
         to_dir: &str,
         resuming: bool,
     ) -> Result<Option<KeychainLoginPlan>, IdentityRenameError> {
-        #[cfg(target_os = "macos")]
-        {
-            use agent_shim_host::keychain::{RealSecurityRunner, plan_keychain_login};
-            match plan_keychain_login(&RealSecurityRunner, from_dir, to_dir, resuming) {
-                Ok(None) => Ok(None),
-                Ok(Some(plan)) => Ok(Some(KeychainLoginPlan {
-                    from_service: plan.from_service,
-                    to_service: plan.to_service,
-                    account: plan.account,
-                    already_copied: plan.already_copied,
-                })),
-                Err(err) => Err(IdentityRenameError::Keychain(err.message)),
-            }
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let _ = (from_dir, to_dir, resuming);
-            Ok(None)
-        }
+        let plan = plan_keychain_login(&RealSecurityRunner, from_dir, to_dir, resuming)
+            .map_err(keychain_fault)?;
+        Ok(plan.map(|plan| KeychainLoginPlan {
+            from_service: plan.from_service,
+            to_service: plan.to_service,
+            account: plan.account,
+            already_copied: plan.already_copied,
+        }))
     }
 
     fn read_login(&self, plan: &KeychainLoginPlan) -> Result<Vec<u8>, IdentityRenameError> {
-        #[cfg(target_os = "macos")]
-        {
-            use agent_shim_host::keychain::{RealSecurityRunner, read_generic_password};
-            read_generic_password(&RealSecurityRunner, &plan.from_service, Some(&plan.account))
-                .map(|opt| opt.unwrap_or_default())
-                .map_err(|err| IdentityRenameError::Keychain(err.message))
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let _ = plan;
-            Ok(Vec::new())
-        }
+        read_keychain_login(&RealSecurityRunner, &host_plan(plan)).map_err(keychain_fault)
     }
 
     fn write_login(
@@ -1313,133 +1387,63 @@ impl KeychainRenamePort for RealKeychainRenamePort {
         plan: &KeychainLoginPlan,
         bytes: &[u8],
     ) -> Result<(), IdentityRenameError> {
-        #[cfg(target_os = "macos")]
-        {
-            use agent_shim_host::keychain::{RealSecurityRunner, write_generic_password};
-            write_generic_password(&RealSecurityRunner, &plan.to_service, &plan.account, bytes)
-                .map_err(|err| IdentityRenameError::Keychain(err.message))
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let _ = (plan, bytes);
-            Ok(())
-        }
+        write_keychain_login(&RealSecurityRunner, &host_plan(plan), bytes).map_err(keychain_fault)
     }
 
     fn has_item(&self, config_dir: &str) -> bool {
-        #[cfg(target_os = "macos")]
-        {
-            use agent_shim_host::keychain::{RealSecurityRunner, has_claude_code_login};
-            has_claude_code_login(&RealSecurityRunner, config_dir)
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let _ = config_dir;
-            false
-        }
+        // Only an item seen to be there counts: the old login is deleted on the strength of it.
+        matches!(
+            has_claude_code_login(&RealSecurityRunner, config_dir),
+            Ok(true)
+        )
     }
 
     fn delete_login(&self, service: &str, account: &str) -> Result<(), IdentityRenameError> {
-        #[cfg(target_os = "macos")]
-        {
-            use agent_shim_host::keychain::{RealSecurityRunner, delete_generic_password};
-            delete_generic_password(&RealSecurityRunner, service, Some(account))
-                .map_err(|err| IdentityRenameError::Keychain(err.message))
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let _ = (service, account);
-            Ok(())
-        }
+        delete_generic_password(&RealSecurityRunner, service, Some(account)).map_err(keychain_fault)
     }
 
-    fn has_cache_entry(&self, owner: &str) -> bool {
-        #[cfg(target_os = "macos")]
-        {
-            use agent_shim_core::credentials::cache::KEYCHAIN_CACHE_SERVICE;
-            use agent_shim_host::keychain::{RealSecurityRunner, read_generic_password};
-            read_generic_password(&RealSecurityRunner, KEYCHAIN_CACHE_SERVICE, Some(owner))
-                .ok()
-                .flatten()
-                .is_some()
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let _ = owner;
-            false
-        }
+    fn has_cache_entry(&self, owner: &str) -> Result<bool, IdentityRenameError> {
+        cached_credential_exists(&RealSecurityRunner, owner).map_err(keychain_fault)
     }
 }
 
-struct RealCredentialCacheRenamePort<'a> {
-    paths: &'a LayoutPaths,
-}
-
-impl RealCredentialCacheRenamePort<'_> {
-    fn file_path(&self, owner: &str) -> std::path::PathBuf {
-        Path::new(&self.paths.root)
-            .join("credential-cache")
-            .join(cache_file_name_for(owner))
+fn host_plan(plan: &KeychainLoginPlan) -> HostLoginPlan {
+    HostLoginPlan {
+        from_service: plan.from_service.clone(),
+        to_service: plan.to_service.clone(),
+        account: plan.account.clone(),
+        already_copied: plan.already_copied,
     }
 }
 
-impl CredentialCacheRenamePort for RealCredentialCacheRenamePort<'_> {
+/// The rename's view of the cache the launcher reads and writes, so an entry it moves is one a launch can read back.
+struct RealCredentialCacheRenamePort {
+    cache: RealCredentialCachePort,
+}
+
+const fn core_store(store: RenameCacheStore) -> CoreCacheStore {
+    match store {
+        RenameCacheStore::File => CoreCacheStore::File,
+        RenameCacheStore::Keychain => CoreCacheStore::Keychain,
+    }
+}
+
+impl CredentialCacheRenamePort for RealCredentialCacheRenamePort {
     fn read(
         &self,
         store: RenameCacheStore,
         owner: &str,
     ) -> Result<Option<CachedCredentialEntry>, String> {
-        match store {
-            RenameCacheStore::File => {
-                let Some(raw) = RealConfigFs
-                    .read_utf8(&self.file_path(owner))
-                    .map_err(|e| e.to_string())?
-                else {
-                    return Ok(None);
-                };
-                let parsed: Option<Value> = serde_json::from_str(&raw).ok();
-                let recorded_owner = parsed
-                    .as_ref()
-                    .and_then(|v| v.get("owner"))
-                    .and_then(Value::as_str)
-                    .map(str::to_owned);
-                if let Some(ref rec) = recorded_owner
-                    && rec != owner
-                {
-                    return Ok(None);
-                }
-                Ok(Some(CachedCredentialEntry {
-                    raw_json: raw,
-                    owner: recorded_owner,
-                }))
-            }
-            RenameCacheStore::Keychain => {
-                #[cfg(target_os = "macos")]
-                {
-                    use agent_shim_core::credentials::cache::KEYCHAIN_CACHE_SERVICE;
-                    use agent_shim_host::keychain::{RealSecurityRunner, read_generic_password};
-                    let bytes = read_generic_password(
-                        &RealSecurityRunner,
-                        KEYCHAIN_CACHE_SERVICE,
-                        Some(owner),
-                    )
-                    .map_err(|e| e.message)?;
-                    let Some(raw_bytes) = bytes else {
-                        return Ok(None);
-                    };
-                    let raw = String::from_utf8(raw_bytes).map_err(|e| e.to_string())?;
-                    Ok(Some(CachedCredentialEntry {
-                        raw_json: raw,
-                        owner: None,
-                    }))
-                }
-                #[cfg(not(target_os = "macos"))]
-                {
-                    let _ = owner;
-                    Ok(None)
-                }
-            }
-        }
+        Ok(self
+            .cache
+            .read(core_store(store), owner)?
+            .map(|entry| CachedCredentialEntry {
+                raw_json: match &entry.owner {
+                    Some(recorded) => serialised_for(&entry, recorded),
+                    None => serialised_without_owner(&entry),
+                },
+                owner: entry.owner,
+            }))
     }
 
     fn write(
@@ -1448,53 +1452,36 @@ impl CredentialCacheRenamePort for RealCredentialCacheRenamePort<'_> {
         owner: &str,
         entry: &CachedCredentialEntry,
     ) -> Result<(), String> {
-        match store {
-            RenameCacheStore::File => {
-                let path = self.file_path(owner);
-                if let Some(parent) = path.parent() {
-                    RealConfigFs
-                        .create_dir_private(parent)
-                        .map_err(|e| e.to_string())?;
-                }
-                RealConfigFs
-                    .write_private(&path, &entry.raw_json, false)
-                    .map_err(|e| e.to_string())
-            }
-            RenameCacheStore::Keychain => {
-                #[cfg(target_os = "macos")]
-                {
-                    use agent_shim_core::credentials::cache::KEYCHAIN_CACHE_SERVICE;
-                    use agent_shim_host::keychain::{RealSecurityRunner, write_generic_password};
-                    write_generic_password(
-                        &RealSecurityRunner,
-                        KEYCHAIN_CACHE_SERVICE,
-                        owner,
-                        entry.raw_json.as_bytes(),
-                    )
-                    .map_err(|e| e.message)
-                }
-                #[cfg(not(target_os = "macos"))]
-                {
-                    let _ = (owner, entry);
-                    Ok(())
-                }
-            }
-        }
+        let credential = parse_cached_credential(&entry.raw_json)
+            .ok_or_else(|| format!("the cached credential of {owner} cannot be read back"))?;
+        self.cache.write(core_store(store), owner, &credential)
     }
 
     fn delete(&self, store: RenameCacheStore, owner: &str) -> Result<(), String> {
-        let port = RealCredentialCachePort::new(self.paths.clone());
-        use agent_shim_core::credentials::cache::CredentialCachePort as _;
-        match store {
-            RenameCacheStore::File => port.remove(CoreCacheStore::File, owner),
-            RenameCacheStore::Keychain => port.remove(CoreCacheStore::Keychain, owner),
+        self.cache.remove(core_store(store), owner)
+    }
+}
+
+/// What one file of a process's `/proc` entry gives: its text, nothing because the process has gone, or nothing because this user may not read it. Any other failure says nothing about the process, so it is an error.
+#[cfg(any(target_os = "linux", test))]
+fn proc_read(read: std::io::Result<Vec<u8>>) -> std::io::Result<ProcRead> {
+    match read {
+        Ok(bytes) => Ok(ProcRead::Text(String::from_utf8_lossy(&bytes).into_owned())),
+        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+            Ok(ProcRead::Unreadable)
         }
+        Err(error) if is_gone(&error) => Ok(ProcRead::Absent),
+        Err(error) => Err(error),
     }
 }
 
 /// The process table of this machine.
 #[cfg(target_os = "linux")]
-struct RealProcessTable;
+#[derive(Default)]
+struct RealProcessTable {
+    /// The first read that failed for a reason that says nothing about its process.
+    fault: RefCell<Option<String>>,
+}
 
 #[cfg(target_os = "linux")]
 impl ProcessTable for RealProcessTable {
@@ -1512,13 +1499,40 @@ impl ProcessTable for RealProcessTable {
     }
 
     fn read(&self, file: &str) -> ProcRead {
-        match std::fs::read(file) {
-            Ok(bytes) => ProcRead::Text(String::from_utf8_lossy(&bytes).into_owned()),
-            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
-                ProcRead::Unreadable
-            }
-            Err(_) => ProcRead::Absent,
-        }
+        proc_read(std::fs::read(file)).unwrap_or_else(|error| {
+            self.fault.borrow_mut().get_or_insert_with(|| {
+                format!("Could not read {file} to see whether a session is running: {error}.")
+            });
+            ProcRead::Absent
+        })
+    }
+}
+
+/// Where `raw` really is, following links; a path that is not there is its own place. Any other failure leaves it unknown.
+fn real_place(raw: &str) -> Result<String, String> {
+    match std::fs::canonicalize(raw) {
+        Ok(path) => Ok(path.to_string_lossy().into_owned()),
+        Err(error) if is_gone(&error) => Ok(raw.to_owned()),
+        Err(error) => Err(format!(
+            "Could not resolve {raw} to see whether a session is running: {error}."
+        )),
+    }
+}
+
+/// Runs `look` with a resolver of paths, and fails when any path it asked about could not be resolved, since what it then found cannot be trusted to be everything.
+fn resolving_every_path<T>(
+    look: impl FnOnce(&dyn Fn(&str) -> String) -> Result<T, String>,
+) -> Result<T, String> {
+    let fault: RefCell<Option<String>> = RefCell::new(None);
+    let found = look(&|raw: &str| {
+        real_place(raw).unwrap_or_else(|error| {
+            fault.borrow_mut().get_or_insert(error);
+            raw.to_owned()
+        })
+    })?;
+    match fault.into_inner() {
+        Some(error) => Err(error),
+        None => Ok(found),
     }
 }
 
@@ -1529,13 +1543,20 @@ struct RealSessionProbe<'a> {
 impl SessionProbePort for RealSessionProbe<'_> {
     #[cfg(target_os = "linux")]
     fn sessions_on(&self, directory: &str) -> Result<Vec<SessionProcess>, String> {
-        sessions_in_proc(
-            &RealProcessTable,
-            directory,
-            pid(),
-            agent_shim_os::current_uid(),
-            &realpath_lossy,
-        )
+        let table = RealProcessTable::default();
+        let found = resolving_every_path(|realpath| {
+            sessions_in_proc(
+                &table,
+                directory,
+                pid(),
+                agent_shim_os::current_uid(),
+                realpath,
+            )
+        })?;
+        match table.fault.into_inner() {
+            Some(error) => Err(error),
+            None => Ok(found),
+        }
     }
 
     #[cfg(target_os = "macos")]
@@ -1558,12 +1579,14 @@ impl SessionProbePort for RealSessionProbe<'_> {
                 |code| code.to_string(),
             )));
         }
-        Ok(sessions_in_listing(
-            &String::from_utf8_lossy(&output.stdout),
-            directory,
-            pid(),
-            &realpath_lossy,
-        ))
+        resolving_every_path(|realpath| {
+            Ok(sessions_in_listing(
+                &String::from_utf8_lossy(&output.stdout),
+                directory,
+                pid(),
+                realpath,
+            ))
+        })
     }
 
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
@@ -1588,7 +1611,7 @@ impl SessionProbePort for RealSessionProbe<'_> {
         .into_iter()
         .map(|pid| SessionProcess {
             pid,
-            program: "agent-shim".to_owned(),
+            program: LAUNCH_PROGRAM.to_owned(),
         })
         .collect()
     }
@@ -1615,9 +1638,11 @@ impl UsageLogPort for RealUsageLogPort<'_> {
     }
 }
 
+/// Where a path the rename rewrites references to really is; every such path sits under the state root, which has just been read.
 fn realpath_lossy(raw: &str) -> String {
     std::fs::canonicalize(raw).map_or_else(|_| raw.to_owned(), |p| p.to_string_lossy().into_owned())
 }
+
 fn cmd_rename(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let paths = ctx.paths.clone();
     rename_with_sessions(parsed, ctx, &RealSessionProbe { paths: &paths })
@@ -1666,10 +1691,19 @@ pub fn rename_with_sessions(
     }
 
     let home = resolve_home_dir(&ctx.env);
-    let cache_port = RealCredentialCacheRenamePort { paths: &ctx.paths };
+    let cache_port = RealCredentialCacheRenamePort {
+        cache: RealCredentialCachePort::new(ctx.paths.clone()),
+    };
     let usage_log = RealUsageLogPort { paths: &ctx.paths };
     let token_seed = next_token();
     let is_macos = cfg!(target_os = "macos");
+
+    // Only a run that changes something is watched: a dry run and a discard are left to be stopped as they are.
+    let interrupts = if dry_run || discard_journal {
+        SignalInterrupts::default()
+    } else {
+        SignalInterrupts::listen()?
+    };
 
     let ports = IdentityRenamePorts {
         fs: &RealConfigFs,
@@ -1687,7 +1721,7 @@ pub fn rename_with_sessions(
         realpath: &realpath_lossy,
         sessions,
         usage_log: &usage_log,
-        interrupt: &NoopInterruptPort,
+        interrupt: &interrupts,
         is_time_zone: &is_time_zone,
         parse_url: &agent_shim_host::parse_url,
         token_seed: &token_seed,
@@ -2270,4 +2304,58 @@ fn cmd_resolve_conflicts(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<()
         result.retained.len()
     ));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_gone_or_withheld_process_is_read_past() {
+        let failed = |kind: std::io::ErrorKind| Err(std::io::Error::from(kind));
+        assert_eq!(
+            proc_read(failed(std::io::ErrorKind::NotFound)).expect("gone"),
+            ProcRead::Absent
+        );
+        assert_eq!(
+            proc_read(Err(std::io::Error::from_raw_os_error(ESRCH))).expect("gone"),
+            ProcRead::Absent
+        );
+        assert_eq!(
+            proc_read(failed(std::io::ErrorKind::PermissionDenied)).expect("withheld"),
+            ProcRead::Unreadable
+        );
+        assert!(proc_read(failed(std::io::ErrorKind::TimedOut)).is_err());
+    }
+
+    #[test]
+    fn a_path_that_cannot_be_resolved_leaves_what_was_found_untrusted() {
+        let dir = std::env::temp_dir().join(format!("agent-shim-resolve-{}", pid()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let file = dir.join("file");
+        std::fs::write(&file, "x").expect("file");
+        let through_a_file = file.join("below").to_string_lossy().into_owned();
+        let absent = dir.join("absent").to_string_lossy().into_owned();
+        assert_eq!(real_place(&absent).expect("absent"), absent);
+        let refused = resolving_every_path(|realpath| Ok(realpath(&through_a_file)))
+            .expect_err("not a directory");
+        assert!(refused.starts_with("Could not resolve "), "{refused}");
+        std::fs::remove_dir_all(&dir).expect("clean up");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_signal_asking_the_process_to_stop_is_seen() {
+        use agent_shim_os::process::{OsSignal, send_signal};
+
+        let interrupts = SignalInterrupts::listen().expect("listens");
+        assert_eq!(interrupts.poll_interrupted(), None);
+        send_signal(pid(), OsSignal::Hup).expect("signal");
+        // Delivery is asynchronous; the bound only stops a failure from hanging.
+        let delivered = (0..1000).find_map(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            interrupts.poll_interrupted()
+        });
+        assert_eq!(delivered, Some(("SIGHUP", SIGHUP)));
+    }
 }

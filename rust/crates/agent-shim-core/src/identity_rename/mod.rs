@@ -30,7 +30,7 @@ pub use engine::{
     NoopKeychainPort, NoopSessionProbe, NoopUsageLogPort, RenameOptions, ResolvedRenameTarget,
     SessionProbePort, SessionProcess, UsageLogPort, claude_code_keychain_service,
     describe_identity_move, describe_identity_rename, discard_rename_journal,
-    guard_identity_add_name, guard_identity_remove_name, guard_identity_remove_unfinished,
+    guard_identity_add_name, guard_identity_remove_name, guard_identity_unfinished,
     manifest_with_identity, move_identity, rename_identity, renamed_identity, same_identity_name,
 };
 pub use journal::{
