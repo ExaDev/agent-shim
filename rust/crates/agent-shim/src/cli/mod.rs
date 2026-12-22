@@ -1,14 +1,18 @@
 //! Native Rust CLI command handlers, error taxonomy, custom parsers, and output formatters.
 
 pub mod check;
+pub mod codex;
 pub mod completion;
 pub mod configure;
 pub mod credential;
 pub mod doctor;
 pub mod error;
 pub mod format;
+pub mod frontdoor;
+pub mod headroom;
 pub mod identity;
 pub mod job;
+pub mod mcp;
 pub mod model;
 pub mod parsers;
 pub mod pool;
@@ -18,6 +22,8 @@ pub mod route;
 pub mod rule;
 pub mod session;
 pub mod shim;
+pub mod statusline;
+pub mod update;
 pub mod usage;
 
 use crate::parse::Parsed;
@@ -25,9 +31,9 @@ use crate::parse::Parsed;
 use self::error::CliError;
 use self::format::CliContext;
 
-/// Dispatches native configuration, catalog, job, and credential CLI commands.
+/// Dispatches the native CLI commands: configuration, catalogue, job, credential, inspection and the read-only and settings commands of the daemons.
 ///
-/// Returns `Ok(true)` if handled cleanly or `Ok(false)` when `parsed` targets a command outside this layer.
+/// Returns `Ok(true)` if handled cleanly or `Ok(false)` when `parsed` targets a command, or a verb of one, outside this layer.
 ///
 /// # Errors
 ///
@@ -117,6 +123,12 @@ pub fn dispatch_config_command(
             configure::handle_configure(parsed, ctx)?;
             Ok(true)
         }
+        Some("statusline") => statusline::handle_statusline(parsed, ctx),
+        Some("headroom") => headroom::handle_headroom(parsed, ctx),
+        Some("codex") => codex::handle_codex(parsed, ctx),
+        Some("mcp") => mcp::handle_mcp(parsed, ctx),
+        Some("update") => update::handle_update(parsed, ctx),
+        Some("frontdoor") => frontdoor::handle_frontdoor(parsed, ctx),
         _ => Ok(false),
     }
 }
