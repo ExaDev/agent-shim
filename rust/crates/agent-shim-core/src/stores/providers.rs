@@ -8,8 +8,9 @@ use serde_json::{Map, Value};
 use crate::config_parse::{UrlParser, parse_provider};
 use crate::config_schema::TimeZoneCheck;
 use crate::config_store::{
-    ConfigFs, ConfigStoreError, config_fault_of, in_order_of, note_ignored_keys, read_json_file,
-    read_raw_json, strip_unknown_keys_and_parse, write_json_file_atomic,
+    ConfigFs, ConfigStoreError, IgnoredKeys, config_fault_of, in_order_of, note_ignored_keys,
+    read_json_file, read_raw_json, restore_ignored_keys, strip_unknown_keys_and_parse,
+    write_json_file_atomic,
 };
 use crate::model_refs::map_model_refs;
 use crate::names::{
@@ -139,6 +140,20 @@ pub fn read_provider(
     name: &str,
     parse_url: UrlParser<'_>,
 ) -> Result<Option<Value>, ConfigStoreError> {
+    Ok(read_provider_with_ignored(fs, paths, name, parse_url)?.map(|(provider, _)| provider))
+}
+
+/// Reads and validates a single provider definition with the keys it holds that this release does not know, which a write must put back.
+///
+/// # Errors
+///
+/// Returns `UnsafeName`, `NotJson`, `LegacyProvider`, `Validation`, or `Io`.
+pub fn read_provider_with_ignored(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    name: &str,
+    parse_url: UrlParser<'_>,
+) -> Result<Option<(Value, Vec<IgnoredKeys>)>, ConfigStoreError> {
     let path = provider_json_path(paths, name)?;
     let Some((raw, raw_text)) = read_raw_json(fs, &path)? else {
         return Ok(None);
@@ -159,7 +174,7 @@ pub fn read_provider(
             issues,
         })?;
     note_ignored_keys(&path.to_string_lossy(), &ignored);
-    Ok(Some(value))
+    Ok(Some((value, ignored)))
 }
 
 /// Sorted provider names in `providers_dir`.
@@ -212,11 +227,10 @@ pub fn list_providers(
                     return Err(err);
                 }
                 // A file that cannot be read says why by its code; any other fault says what is wrong in its own words, as the error describes it.
-                let message = match err {
-                    ConfigStoreError::Io { .. } => {
-                        format!("its file cannot be read ({})", config_fault_of(&err))
-                    }
-                    _ => err.to_string(),
+                let message = if matches!(err, ConfigStoreError::Io { .. }) {
+                    format!("its file cannot be read ({})", config_fault_of(&err))
+                } else {
+                    err.to_string()
                 };
                 on_invalid(&name, &message);
             }
@@ -319,13 +333,15 @@ pub fn update_provider(
     pid: u32,
     token: &str,
 ) -> Result<Value, ConfigStoreError> {
-    let existing =
-        read_provider(fs, paths, name, parse_url)?.ok_or_else(|| ConfigStoreError::NotFound {
-            kind: "provider",
-            name: name.to_owned(),
-            detail: format!(
-                "No provider named \"{name}\". Run `agent-shim provider add {name}` first."
-            ),
+    let (existing, ignored) =
+        read_provider_with_ignored(fs, paths, name, parse_url)?.ok_or_else(|| {
+            ConfigStoreError::NotFound {
+                kind: "provider",
+                name: name.to_owned(),
+                detail: format!(
+                    "No provider named \"{name}\". Run `agent-shim provider add {name}` first."
+                ),
+            }
         })?;
     let candidate = update_provider_candidate(&existing, name, input)
         .map_err(ConfigStoreError::KindMismatch)?;
@@ -336,7 +352,9 @@ pub fn update_provider(
             issues,
         })?;
     let validated = in_order_of(&candidate, validated);
-    write_json_file_atomic(fs, &path, &validated, pid, token)?;
+    // What the file held that this release does not read is written back with the change.
+    let written = restore_ignored_keys(validated.clone(), &ignored);
+    write_json_file_atomic(fs, &path, &written, pid, token)?;
     Ok(validated)
 }
 
@@ -595,7 +613,7 @@ pub fn rename_provider(
 ) -> Result<RenameProviderReport, ConfigStoreError> {
     if from == to {
         return Err(ConfigStoreError::Usage(format!(
-            "Provider is already named \"{from}\"."
+            "\"{from}\" is already the provider's name."
         )));
     }
     if !is_file_name(to) {
@@ -622,40 +640,25 @@ pub fn rename_provider(
         fs,
         paths,
         &format!("rename provider \"{from}\" to \"{to}\""),
-        "any reference to it could not be updated",
+        "an identity there that names the provider could not be updated",
     )?;
 
     let from_path = provider_json_path(paths, from)?;
     let to_path = provider_json_path(paths, to)?;
-    fs.rename(&from_path, &to_path)
-        .map_err(|err| ConfigStoreError::Io {
+    // The alias is recorded before the file moves, so a session launched under the old name is served throughout.
+    let previous = read_provider_aliases(fs, paths)?;
+    let next = aliases_after_rename(&previous, from, to);
+    write_provider_aliases(fs, paths, &next, pid, token)?;
+    if let Err(err) = fs.rename(&from_path, &to_path) {
+        write_provider_aliases(fs, paths, &previous, pid, token)?;
+        return Err(ConfigStoreError::Io {
             path: from_path,
             code: fs.fault_code(&err),
             message: err.to_string(),
-        })?;
-    let mut moved = vec![format!("providers/{from}.json -> providers/{to}.json")];
-
-    // Migrate file-based credential cache entry if one belongs to `from`.
-    let old_cache = provider_cache_file_path(paths, from);
-    if let Ok(Some(raw)) = fs.read_utf8(&old_cache)
-        && let Ok(mut parsed) = serde_json::from_str::<Value>(&raw)
-        && parsed
-            .get("owner")
-            .and_then(Value::as_str)
-            .is_none_or(|o| o == provider_cache_key(from))
-    {
-        if let Some(obj) = parsed.as_object_mut() {
-            obj.insert("owner".to_owned(), Value::String(provider_cache_key(to)));
-        }
-        let new_cache = provider_cache_file_path(paths, to);
-        write_json_file_atomic(fs, &new_cache, &parsed, pid, token)?;
-        let _ = fs.remove_file(&old_cache);
-        moved.push("credential cache".to_owned());
+        });
     }
-
-    let aliases = read_provider_aliases(fs, paths)?;
-    let next_aliases = aliases_after_rename(&aliases, from, to);
-    write_provider_aliases(fs, paths, &next_aliases, pid, token)?;
+    // The credential cached under the old name moves with the provider, through the cache's own port.
+    let moved = vec![format!("providers/{from}.json -> providers/{to}.json")];
 
     let mut rewritten = Vec::new();
     if let Some(global) = read_global_config(fs, paths, is_time_zone)? {

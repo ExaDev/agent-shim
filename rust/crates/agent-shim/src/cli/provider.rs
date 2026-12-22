@@ -9,9 +9,12 @@ use std::sync::Arc;
 use agent_shim_core::antigravity_core::translate::{AntigravityEffort, resolve_antigravity_config};
 use agent_shim_core::check_report::{display_base_url, provider_connect_timeout_ms};
 use agent_shim_core::codex_core::translate::{CodexEffort, resolve_codex_config};
-use agent_shim_core::config_store::ConfigStoreError;
+use agent_shim_core::config_parse::Parsed as ParsedShape;
+use agent_shim_core::config_shapes::provider_result;
+use agent_shim_core::config_store::{ConfigStoreError, in_order_of};
 use agent_shim_core::credentials::cache::{
-    CacheMergeOutcome, CredentialCacheConfig, CredentialCacheStore,
+    CacheMergeOutcome, CredentialCacheConfig, CredentialCachePort as _, CredentialCacheStore,
+    effective_store,
 };
 use agent_shim_core::credentials::{describe_credential, summarise_credential};
 use agent_shim_core::iso_time::iso_of;
@@ -22,6 +25,7 @@ use agent_shim_core::launcher_core::catalogue::{
 use agent_shim_core::launcher_core::farm::FarmFs as _;
 use agent_shim_core::launcher_core::model_picker::provider_model_rows;
 use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::stores::identities::provider_cache_key;
 use agent_shim_core::stores::providers::{
     add_provider, aliases_of, describe_provider_endpoint, list_providers, provider_exists,
     read_provider, read_provider_aliases, remove_provider, remove_provider_alias, rename_provider,
@@ -51,21 +55,30 @@ use agent_shim_net::http_client::PooledHttpClient;
 use serde_json::{Map, Value, json};
 
 use crate::launcher::real_ports::{
-    CommandRunOptions, RealConfigFs, RealFarmFs, RealRunPort, next_token, now_epoch_ms,
-    resolve_home_dir,
+    CommandRunOptions, RealConfigFs, RealCredentialCachePort, RealFarmFs, RealRunPort, next_token,
+    now_epoch_ms, resolve_home_dir,
 };
 use crate::parse::Parsed;
 
-use super::error::CliError;
+use super::error::{CliError, EXIT_USAGE};
 use super::format::{
     CliContext, MutationAction, MutationReport, confirm_removal, print_json, report_mutation,
 };
 use super::parsers::{
-    CredentialCacheOpts, cache_change, collect_credential_sources, collect_string_pairs,
-    is_time_zone, parse_duration_option,
+    CredentialCacheOpts, cache_change, is_time_zone, ordered_string_pairs, parse_credential_source,
+    parse_duration_option, parse_value,
 };
 
+/// What a command that needs a provider that is not defined says.
+pub(crate) fn provider_not_found(name: &str) -> CliError {
+    CliError::Failure(format!(
+        "No provider named \"{name}\". Run `agent-shim provider add {name}` first."
+    ))
+}
+
 const CLAUDE_TIERS: [&str; 4] = ["fable", "opus", "sonnet", "haiku"];
+
+const CREDENTIAL_FLAGS: &str = "--credential <source>";
 
 /// Executes `agent-shim provider <verb>` commands.
 ///
@@ -175,47 +188,89 @@ fn to_provider_view(
     Value::Object(obj)
 }
 
-fn validate_tier_name(tier: &str, context: &str) -> Result<(), CliError> {
-    if !CLAUDE_TIERS.contains(&tier) {
-        return Err(CliError::Usage(format!(
-            "{context}: Invalid option value \"{tier}\", expected {}",
-            CLAUDE_TIERS.join(" | ")
-        )));
+/// The path under `at` of each issue, which a part of a document is reported at: an issue outside the part is reported at the part itself.
+fn fragment_issues(parsed: &ParsedShape, at: &[&str]) -> String {
+    let Err(issues) = parsed else {
+        return String::new();
+    };
+    issues
+        .iter()
+        .map(|issue| {
+            let inside = at
+                .iter()
+                .enumerate()
+                .all(|(position, step)| issue.path.get(position).is_some_and(|key| key == step));
+            let path = if inside {
+                issue.path[at.len()..].join(".")
+            } else {
+                String::new()
+            };
+            format!("{path}: {}", issue.message)
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// `part` as the provider's own schema reads it inside the smallest valid provider that holds it at `at` (`fragment`): the part as read, or the issues found in it, each at its path inside the part.
+fn read_fragment(whole: &Value, at: &[&str]) -> Result<Value, String> {
+    let parsed = provider_result(whole, &parse_url);
+    match &parsed {
+        Ok(value) => {
+            // The part comes back with its fields in the order it was written in.
+            let ordered = in_order_of(whole, value.clone());
+            let mut cursor = &ordered;
+            for step in at {
+                cursor = match cursor {
+                    Value::Array(items) => step.parse::<usize>().ok().and_then(|i| items.get(i)),
+                    other => other.get(step),
+                }
+                .unwrap_or(&Value::Null);
+            }
+            Ok(cursor.clone())
+        }
+        Err(_) => Err(fragment_issues(&parsed, at)),
     }
-    Ok(())
+}
+
+const FRAGMENT_NAME: &str = "fragment";
+
+fn fragment_credential() -> Value {
+    json!({ "sources": [{ "env": "AGENT_SHIM_FRAGMENT" }] })
+}
+
+fn pairs_of(
+    parsed: &Parsed,
+    attr: &str,
+    flags: &str,
+) -> Result<Option<Vec<(String, String)>>, CliError> {
+    parsed
+        .str_list(attr)
+        .map(|values| ordered_string_pairs(flags, values))
+        .transpose()
 }
 
 fn codex_config_from_options(parsed: &Parsed) -> Result<Option<Value>, CliError> {
     let default_model = parsed.str_opt("codexDefaultModel");
-    let raw_models = parsed.str_list("codexModel");
+    let models = pairs_of(parsed, "codexModel", "--codex-model <tier=model>")?;
     let effort = parsed.str_opt("codexEffort");
     let login = parsed.str_opt("codexLogin");
-    if default_model.is_none() && raw_models.is_none() && effort.is_none() && login.is_none() {
+    if default_model.is_none() && models.is_none() && effort.is_none() && login.is_none() {
         return Ok(None);
     }
-
     let mut candidate = Map::new();
     if let Some(dm) = default_model {
-        if dm.is_empty() {
-            return Err(CliError::Usage(
-                "Invalid codex settings: defaultModel must not be empty".to_owned(),
-            ));
-        }
         candidate.insert("defaultModel".to_owned(), Value::String(dm.to_owned()));
     }
-    if let Some(pairs_raw) = raw_models {
-        let pairs = collect_string_pairs(pairs_raw)?;
-        let mut models_obj = Map::new();
-        for (tier, target) in pairs {
-            validate_tier_name(&tier, "Invalid codex settings")?;
-            if target.is_empty() {
-                return Err(CliError::Usage(format!(
-                    "Invalid codex settings: models.{tier} must not be empty"
-                )));
-            }
-            models_obj.insert(tier, Value::String(target));
-        }
-        candidate.insert("models".to_owned(), Value::Object(models_obj));
+    if let Some(pairs) = models {
+        candidate.insert(
+            "models".to_owned(),
+            Value::Object(
+                pairs
+                    .into_iter()
+                    .map(|(tier, model)| (tier, Value::String(model)))
+                    .collect(),
+            ),
+        );
     }
     if let Some(ef) = effort {
         candidate.insert("effort".to_owned(), Value::String(ef.to_owned()));
@@ -223,13 +278,25 @@ fn codex_config_from_options(parsed: &Parsed) -> Result<Option<Value>, CliError>
     if let Some(lg) = login {
         candidate.insert("login".to_owned(), Value::String(lg.to_owned()));
     }
-    Ok(Some(Value::Object(candidate)))
+    let whole = json!({
+        "kind": "codex",
+        "displayName": FRAGMENT_NAME,
+        "credential": fragment_credential(),
+        "codex": Value::Object(candidate),
+    });
+    read_fragment(&whole, &["codex"])
+        .map(Some)
+        .map_err(|issues| CliError::Usage(format!("Invalid codex settings: {issues}")))
 }
 
 fn antigravity_config_from_options(parsed: &Parsed) -> Result<Option<Value>, CliError> {
     let mode = parsed.str_opt("antigravityMode");
     let default_model = parsed.str_opt("antigravityDefaultModel");
-    let raw_models = parsed.str_list("antigravityModel");
+    let models = pairs_of(
+        parsed,
+        "antigravityModel",
+        "--antigravity-model <tier=model>",
+    )?;
     let effort = parsed.str_opt("antigravityEffort");
     let degrade = parsed.tri_bool("antigravityDegradeDownTiers");
     let endpoint = parsed.str_opt("antigravityEndpoint");
@@ -240,7 +307,7 @@ fn antigravity_config_from_options(parsed: &Parsed) -> Result<Option<Value>, Cli
 
     if mode.is_none()
         && default_model.is_none()
-        && raw_models.is_none()
+        && models.is_none()
         && effort.is_none()
         && degrade.is_none()
         && endpoint.is_none()
@@ -257,33 +324,26 @@ fn antigravity_config_from_options(parsed: &Parsed) -> Result<Option<Value>, Cli
         candidate.insert("mode".to_owned(), Value::String(m.to_owned()));
     }
     if let Some(dm) = default_model {
-        if dm.is_empty() {
-            return Err(CliError::Usage(
-                "Invalid antigravity settings: defaultModel must not be empty".to_owned(),
-            ));
-        }
         candidate.insert("defaultModel".to_owned(), Value::String(dm.to_owned()));
     }
-    if let Some(pairs_raw) = raw_models {
-        let pairs = collect_string_pairs(pairs_raw)?;
-        let mut models_obj = Map::new();
-        for (name, target) in pairs {
-            if name.is_empty() || target.is_empty() {
-                return Err(CliError::Usage(
-                    "Invalid antigravity settings: models entries must be non-empty".to_owned(),
-                ));
-            }
-            if target.contains(',') {
-                let items: Vec<Value> = target
-                    .split(',')
-                    .map(|part| Value::String(part.to_owned()))
-                    .collect();
-                models_obj.insert(name, Value::Array(items));
-            } else {
-                models_obj.insert(name, Value::String(target));
-            }
-        }
-        candidate.insert("models".to_owned(), Value::Object(models_obj));
+    if let Some(pairs) = models {
+        let entries: Map<String, Value> = pairs
+            .into_iter()
+            .map(|(name, target)| {
+                let value = if target.contains(',') {
+                    Value::Array(
+                        target
+                            .split(',')
+                            .map(|part| Value::String(part.to_owned()))
+                            .collect(),
+                    )
+                } else {
+                    Value::String(target)
+                };
+                (name, value)
+            })
+            .collect();
+        candidate.insert("models".to_owned(), Value::Object(entries));
     }
     if let Some(ef) = effort {
         candidate.insert("effort".to_owned(), Value::String(ef.to_owned()));
@@ -317,21 +377,53 @@ fn antigravity_config_from_options(parsed: &Parsed) -> Result<Option<Value>, Cli
         }
         candidate.insert("local".to_owned(), Value::Object(local));
     }
-    Ok(Some(Value::Object(candidate)))
+    let whole = json!({
+        "kind": "antigravity",
+        "displayName": FRAGMENT_NAME,
+        "credential": fragment_credential(),
+        "antigravity": Value::Object(candidate),
+    });
+    read_fragment(&whole, &["antigravity"])
+        .map(Some)
+        .map_err(|issues| CliError::Usage(format!("Invalid antigravity settings: {issues}")))
 }
 
-fn picker_models_from_pairs(pairs: &BTreeMap<String, String>) -> Result<Value, CliError> {
+/// The picker entries `--picker-model <model=tier>` describes. A tier that is not one of the four is refused by the schema, which names it.
+fn picker_models_from_pairs(pairs: &[(String, String)]) -> Result<Value, CliError> {
     let mut items = Vec::with_capacity(pairs.len());
     for (model, tier) in pairs {
-        if model.is_empty() {
-            return Err(CliError::Usage(format!(
-                "Invalid --picker-model {model}={tier}: model must not be empty"
-            )));
-        }
-        validate_tier_name(tier, &format!("Invalid --picker-model {model}={tier}"))?;
-        items.push(json!({ "model": model, "tier": tier }));
+        let whole = json!({
+            "kind": "codex",
+            "displayName": FRAGMENT_NAME,
+            "credential": fragment_credential(),
+            "pickerModels": [{ "model": model, "tier": tier }],
+        });
+        let entry = read_fragment(&whole, &["pickerModels", "0"]).map_err(|issues| {
+            CliError::Usage(format!("Invalid --picker-model {model}={tier}: {issues}"))
+        })?;
+        items.push(entry);
     }
     Ok(Value::Array(items))
+}
+
+const ENV_FLAGS: &str = "--env <KEY=VALUE>";
+const PICKER_FLAGS: &str = "--picker-model <model=tier>";
+
+/// Each `--credential` occurrence read as a credential source, the first refused one reported as Commander reports it.
+fn credential_sources(values: &[String]) -> Result<Vec<Value>, CliError> {
+    values
+        .iter()
+        .map(|spec| parse_value(CREDENTIAL_FLAGS, spec, parse_credential_source))
+        .collect()
+}
+
+fn env_object(pairs: Vec<(String, String)>) -> Value {
+    Value::Object(
+        pairs
+            .into_iter()
+            .map(|(key, value)| (key, Value::String(value)))
+            .collect(),
+    )
 }
 
 fn has_catalogue_options(parsed: &Parsed) -> bool {
@@ -341,6 +433,7 @@ fn has_catalogue_options(parsed: &Parsed) -> bool {
         || parsed.str_opt("catalogueUrl").is_some()
 }
 
+/// The catalogue setting the options describe laid over `existing`: a field given replaces that field, and the lists replace whole. `None` when no catalogue option was given.
 fn catalogue_from_options(
     parsed: &Parsed,
     existing: Option<&Value>,
@@ -353,7 +446,6 @@ fn catalogue_from_options(
         .cloned()
         .unwrap_or_default();
     if let Some(tier) = parsed.str_opt("catalogueTier") {
-        validate_tier_name(tier, "Invalid catalogue settings")?;
         obj.insert("tier".to_owned(), Value::String(tier.to_owned()));
     }
     if let Some(inc) = parsed.str_list("catalogueInclude") {
@@ -369,31 +461,32 @@ fn catalogue_from_options(
         );
     }
     if let Some(url) = parsed.str_opt("catalogueUrl") {
-        if parse_url(url).is_none() {
-            return Err(CliError::Usage(format!(
-                "Invalid catalogue settings: url: \"{url}\" is not a valid URL. Name the Claude tier its models borrow with --catalogue-tier."
-            )));
-        }
         obj.insert("url".to_owned(), Value::String(url.to_owned()));
     }
-    if !obj.get("tier").is_some_and(Value::is_string) {
-        return Err(CliError::Usage(
-            "Invalid catalogue settings: tier: Required. Name the Claude tier its models borrow with --catalogue-tier.".to_owned(),
-        ));
-    }
-    Ok(Some(Value::Object(obj)))
+    let whole = json!({
+        "displayName": FRAGMENT_NAME,
+        "baseUrl": "https://example.com",
+        "credential": fragment_credential(),
+        "catalogue": Value::Object(obj),
+    });
+    read_fragment(&whole, &["catalogue"])
+        .map(Some)
+        .map_err(|issues| {
+            CliError::Usage(format!(
+                "Invalid catalogue settings: {issues}. Name the Claude tier its models borrow with --catalogue-tier."
+            ))
+        })
 }
 
+/// `--connect-timeout` as a number of milliseconds: a duration such as `3s`, read as the option's parser reads it.
 fn connect_timeout_json(raw: &str) -> Result<Value, CliError> {
-    let ms = parse_duration_option(raw)?;
-    if !ms.is_finite() || ms <= 0.0 || ms.fract() != 0.0 {
-        return Err(CliError::Usage(format!(
-            "Invalid connect timeout \"{raw}\": expected a whole number of milliseconds."
-        )));
-    }
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let whole = ms as u64;
-    Ok(json!(whole))
+    let ms = parse_value("--connect-timeout <duration>", raw, parse_duration_option)?;
+    #[allow(clippy::cast_possible_truncation)]
+    Ok(if ms.fract() == 0.0 && ms.abs() < 9.0e15 {
+        json!(ms as i64)
+    } else {
+        json!(ms)
+    })
 }
 
 fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
@@ -410,7 +503,13 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .str_list("credential")
         .ok_or_else(|| CliError::Usage("Missing required option --credential.".to_owned()))?;
 
-    let sources = collect_credential_sources(raw_sources)?;
+    let sources = credential_sources(raw_sources)?;
+    let connect_timeout = parsed
+        .str_opt("connectTimeout")
+        .map(connect_timeout_json)
+        .transpose()?;
+    let env_pairs = pairs_of(parsed, "env", ENV_FLAGS)?;
+    let picker_pairs = pairs_of(parsed, "pickerModel", PICKER_FLAGS)?;
     let codex = codex_config_from_options(parsed)?;
     let antigravity = antigravity_config_from_options(parsed)?;
     let catalogue = catalogue_from_options(parsed, None)?;
@@ -426,23 +525,17 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     if let Some(base_url) = parsed.str_opt("baseUrl") {
         input.insert("baseUrl".to_owned(), Value::String(base_url.to_owned()));
     }
-    if let Some(ct_raw) = parsed.str_opt("connectTimeout") {
-        input.insert("connectTimeoutMs".to_owned(), connect_timeout_json(ct_raw)?);
+    if let Some(timeout) = connect_timeout {
+        input.insert("connectTimeoutMs".to_owned(), timeout);
     }
     input.insert("sources".to_owned(), Value::Array(sources));
     if let Some(target) = parsed.str_opt("credentialTarget") {
         input.insert("target".to_owned(), Value::String(target.to_owned()));
     }
-    if let Some(env_raw) = parsed.str_list("env") {
-        let pairs = collect_string_pairs(env_raw)?;
-        let env_obj: Map<String, Value> = pairs
-            .into_iter()
-            .map(|(k, v)| (k, Value::String(v)))
-            .collect();
-        input.insert("env".to_owned(), Value::Object(env_obj));
+    if let Some(pairs) = env_pairs {
+        input.insert("env".to_owned(), env_object(pairs));
     }
-    if let Some(pm_raw) = parsed.str_list("pickerModel") {
-        let pairs = collect_string_pairs(pm_raw)?;
+    if let Some(pairs) = picker_pairs {
         input.insert("pickerModels".to_owned(), picker_models_from_pairs(&pairs)?);
     }
     if let Some(cat) = catalogue {
@@ -532,6 +625,16 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         ));
     }
 
+    let credential_sources = parsed
+        .str_list("credential")
+        .map(credential_sources)
+        .transpose()?;
+    let connect_timeout = parsed
+        .str_opt("connectTimeout")
+        .map(connect_timeout_json)
+        .transpose()?;
+    let env_pairs = pairs_of(parsed, "env", ENV_FLAGS)?;
+    let picker_pairs = pairs_of(parsed, "pickerModel", PICKER_FLAGS)?;
     let unset_ct = parsed.flag("unsetConnectTimeout");
     let ct_raw = parsed.str_opt("connectTimeout");
     if unset_ct && ct_raw.is_some() {
@@ -558,7 +661,10 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         cache_opts.ttl.is_some() || cache_opts.store.is_some() || cache_opts.enabled.is_some();
     let cache_patch = if has_cache_opts {
         let existing_cache = existing.as_ref().and_then(existing_provider_cache);
-        match cache_change(&cache_opts, existing_cache.as_ref())? {
+        // Commander has already refused a bad store, and a bad ttl is thrown from the action as an `InvalidArgumentError` it never prints.
+        let outcome = cache_change(&cache_opts, existing_cache.as_ref())
+            .map_err(|_| CliError::SilentExit(EXIT_USAGE))?;
+        match outcome {
             CacheMergeOutcome::Unchanged => None,
             CacheMergeOutcome::Remove => Some(Value::Bool(false)),
             CacheMergeOutcome::Set(cfg) => Some(cfg.to_json()),
@@ -595,23 +701,17 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     }
     if unset_ct {
         input.insert("connectTimeoutMs".to_owned(), Value::Bool(false));
-    } else if let Some(raw) = ct_raw {
-        input.insert("connectTimeoutMs".to_owned(), connect_timeout_json(raw)?);
+    } else if let Some(timeout) = connect_timeout {
+        input.insert("connectTimeoutMs".to_owned(), timeout);
     }
-    if let Some(raw_creds) = parsed.str_list("credential") {
-        let sources = collect_credential_sources(raw_creds)?;
+    if let Some(sources) = credential_sources {
         input.insert("sources".to_owned(), Value::Array(sources));
     }
     if let Some(target) = parsed.str_opt("credentialTarget") {
         input.insert("target".to_owned(), Value::String(target.to_owned()));
     }
-    if let Some(env_raw) = parsed.str_list("env") {
-        let pairs = collect_string_pairs(env_raw)?;
-        let env_obj: Map<String, Value> = pairs
-            .into_iter()
-            .map(|(k, v)| (k, Value::String(v)))
-            .collect();
-        input.insert("env".to_owned(), Value::Object(env_obj));
+    if let Some(pairs) = env_pairs {
+        input.insert("env".to_owned(), env_object(pairs));
     }
     if let Some(unset_env) = parsed.str_list("unsetEnv") {
         input.insert(
@@ -619,8 +719,7 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
             Value::Array(unset_env.iter().cloned().map(Value::String).collect()),
         );
     }
-    if let Some(pm_raw) = parsed.str_list("pickerModel") {
-        let pairs = collect_string_pairs(pm_raw)?;
+    if let Some(pairs) = picker_pairs {
         input.insert("pickerModels".to_owned(), picker_models_from_pairs(&pairs)?);
     }
     if let Some(unset_pm) = parsed.str_list("unsetPickerModel") {
@@ -682,7 +781,17 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
 
 fn cmd_list(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let json_out = parsed.flag("json");
-    let entries = list_providers(&RealConfigFs, &ctx.paths, &parse_url, &mut |_, _| {})?;
+    let io = &mut ctx.io;
+    let entries = list_providers(
+        &RealConfigFs,
+        &ctx.paths,
+        &parse_url,
+        &mut |name, message| {
+            io.err_line(&format!(
+                "agent-shim: providers/{name}.json is invalid and was skipped: {message}"
+            ));
+        },
+    )?;
     let aliases = read_provider_aliases(&RealConfigFs, &ctx.paths)?;
     if json_out {
         let views: Vec<Value> = entries
@@ -737,7 +846,7 @@ fn cmd_show(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
     let found = read_provider(&RealConfigFs, &ctx.paths, name, &parse_url)?
-        .ok_or_else(|| CliError::Failure(format!("No provider named \"{name}\".")))?;
+        .ok_or_else(|| provider_not_found(name))?;
     let aliases = read_provider_aliases(&RealConfigFs, &ctx.paths)?;
     let former_names = aliases_of(&aliases, name);
     if json_out {
@@ -1086,7 +1195,7 @@ fn cmd_models(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
     let found = read_provider(&RealConfigFs, &ctx.paths, name, &parse_url)?
-        .ok_or_else(|| CliError::Failure(format!("No provider named \"{name}\".")))?;
+        .ok_or_else(|| provider_not_found(name))?;
 
     let door_fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
     let reader = TolerantReader::new(Arc::clone(&door_fs), OnUnreadable::RaiseAll);
@@ -1321,7 +1430,7 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
     if !provider_exists(&RealConfigFs, &ctx.paths, name)? {
-        return Err(CliError::Failure(format!("No provider named \"{name}\".")));
+        return Err(provider_not_found(name));
     }
     confirm_removal(ctx, yes, &format!("provider \"{name}\""))?;
     remove_provider(&RealConfigFs, &ctx.paths, name)?;
@@ -1376,7 +1485,7 @@ fn migrate_provider_snapshots(paths: &LayoutPaths, from: &str, to: &str) -> Vec<
         let Some(providers) = snap.get_mut("providers").and_then(Value::as_object_mut) else {
             continue;
         };
-        let Some(slice) = providers.remove(from) else {
+        let Some(slice) = providers.shift_remove(from) else {
             continue;
         };
         if !providers.contains_key(to) {
@@ -1463,39 +1572,33 @@ fn migrate_provider_catalogues(paths: &LayoutPaths, from: &str, to: &str) -> Vec
     moved
 }
 
-#[cfg(target_os = "macos")]
-fn migrate_provider_keychain(paths: &LayoutPaths, from: &str, to: &str) -> bool {
-    use agent_shim_core::credentials::cache::effective_store;
-    use agent_shim_core::stores::identities::provider_cache_key;
-    use agent_shim_host::keychain::{
-        RealSecurityRunner, delete_cached_credential, read_cached_credential,
-        write_cached_credential,
+/// Moves the credential cached under provider `from` to `to` in each store that may hold one: the file store, and the Keychain when the provider caches there.
+fn move_cached_credential(ctx: &CliContext<'_>, from: &str, to: &str) -> Result<bool, CliError> {
+    let cache = read_provider(&RealConfigFs, &ctx.paths, to, &parse_url)
+        .ok()
+        .flatten()
+        .as_ref()
+        .and_then(existing_provider_cache);
+    let keychain = cache.is_some_and(|cache| {
+        effective_store(&cache, cfg!(target_os = "macos")) == CredentialCacheStore::Keychain
+    });
+    let stores: &[CredentialCacheStore] = if keychain {
+        &[CredentialCacheStore::File, CredentialCacheStore::Keychain]
+    } else {
+        &[CredentialCacheStore::File]
     };
-
-    let Ok(Some(prov)) = read_provider(&RealConfigFs, paths, to, &parse_url) else {
-        return false;
-    };
-    let Some(cfg) = existing_provider_cache(&prov) else {
-        return false;
-    };
-    if effective_store(&cfg, true) != CredentialCacheStore::Keychain {
-        return false;
+    let port = RealCredentialCachePort::new(ctx.paths.clone());
+    let (old_key, new_key) = (provider_cache_key(from), provider_cache_key(to));
+    let mut moved = false;
+    for store in stores {
+        if let Some(entry) = port.read(*store, &old_key).map_err(CliError::Failure)? {
+            port.write(*store, &new_key, &entry)
+                .map_err(CliError::Failure)?;
+            port.remove(*store, &old_key).map_err(CliError::Failure)?;
+            moved = true;
+        }
     }
-    let from_key = provider_cache_key(from);
-    let to_key = provider_cache_key(to);
-    let Some(entry) = read_cached_credential(&RealSecurityRunner, &from_key) else {
-        return false;
-    };
-    if write_cached_credential(&RealSecurityRunner, &to_key, &entry).is_err() {
-        return false;
-    }
-    let _ = delete_cached_credential(&RealSecurityRunner, &from_key, None);
-    true
-}
-
-#[cfg(not(target_os = "macos"))]
-fn migrate_provider_keychain(_paths: &LayoutPaths, _from: &str, _to: &str) -> bool {
-    false
+    Ok(moved)
 }
 
 fn cmd_rename(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
@@ -1522,15 +1625,12 @@ fn cmd_rename(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         &next_token(),
     )?;
 
-    let mut updated = Vec::new();
+    let mut updated = report.rewritten;
     updated.extend(migrate_provider_snapshots(&ctx.paths, from, to));
     updated.extend(migrate_provider_catalogues(&ctx.paths, from, to));
-    let had_file_cache = report.moved.iter().any(|m| m == "credential cache");
-    let had_keychain = migrate_provider_keychain(&ctx.paths, from, to);
-    if had_file_cache || had_keychain {
+    if move_cached_credential(ctx, from, to)? {
         updated.push("credential cache".to_owned());
     }
-    updated.extend(report.rewritten);
 
     let payload = json!({
         "from": report.from,

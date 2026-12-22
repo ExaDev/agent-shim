@@ -32,15 +32,15 @@ use super::profiles::{
 };
 use super::providers::{
     add_provider, alias_findings, aliases_after_rename, describe_provider_endpoint, list_providers,
-    read_provider, read_provider_aliases, remove_provider, remove_provider_alias, rename_provider,
-    update_provider,
+    provider_json_path, read_provider, read_provider_aliases, read_provider_with_ignored,
+    remove_provider, remove_provider_alias, rename_provider, update_provider,
 };
 use super::route_overrides::{
     OverrideFindingSeverity, OverrideScopeIds, RouteOverrideScope, RouteOverridesCache,
     RouteOverridesRead, applying_overrides, canonical_overrides, no_route_overrides,
-    override_matches, read_canonical_route_overrides, read_route_overrides,
-    read_route_overrides_for_repair, route_override_doctor_findings, route_overrides_fault,
-    route_overrides_renamed, with_route_override, write_route_overrides,
+    override_matches, override_target_shape_problem, read_canonical_route_overrides,
+    read_route_overrides, read_route_overrides_for_repair, route_override_doctor_findings,
+    route_overrides_fault, route_overrides_renamed, with_route_override, write_route_overrides,
 };
 
 fn test_tz(zone: &str) -> bool {
@@ -633,7 +633,8 @@ fn providers_aliases_and_full_rename() {
     assert!(report.rewritten.contains(&"profile p1".to_owned()));
     assert!(report.rewritten.contains(&"identity work".to_owned()));
     assert!(report.rewritten.contains(&"route overrides".to_owned()));
-    assert!(report.moved.contains(&"credential cache".to_owned()));
+    // The credential cached under the old name is moved by the caller, through the cache's own port.
+    assert!(fs.read_raw(&old_cache).is_some());
 
     let aliases = read_provider_aliases(&fs, &paths).expect("aliases");
     assert_eq!(aliases.get("z").map(String::as_str), Some("zai"));
@@ -794,4 +795,248 @@ fn a_route_overrides_file_that_cannot_be_used_is_reported_without_its_path_or_co
         "{clash}"
     );
     assert!(!clash.contains(&paths.route_overrides_file));
+}
+
+fn keys_of(value: &Value) -> Vec<&str> {
+    value
+        .as_object()
+        .map(|members| members.keys().map(String::as_str).collect())
+        .unwrap_or_default()
+}
+
+#[test]
+fn the_models_block_is_written_in_the_order_the_typescript_writes_it() {
+    let fs = MemoryConfigFs::new();
+    let paths = test_paths();
+    fs.write_utf8(
+        Path::new(&paths.global_config_file),
+        r#"{"models":{"hide":["x/y"],"tiers":{"opus":"z/one","haiku":"z/two"},"show":["z/one"]}}"#,
+    )
+    .expect("write config");
+
+    // A new virtual model is added to the block as it stands.
+    set_virtual_model(
+        &fs,
+        &paths,
+        "fast",
+        Some(&json!({ "mode": "ordered", "members": ["z/one"] })),
+        &test_tz,
+        1,
+        "t1",
+    )
+    .expect("define");
+    let models = read_models(&fs, &paths, &test_tz)
+        .expect("read")
+        .expect("block");
+    assert_eq!(keys_of(&models), ["hide", "tiers", "show", "virtual"]);
+
+    // Every other write puts the kept keys in a fixed order and keeps `hide` and `show`.
+    set_tier_model(&fs, &paths, "sonnet", Some("fast"), &test_tz, 1, "t2").expect("tier");
+    let models = read_models(&fs, &paths, &test_tz)
+        .expect("read")
+        .expect("block");
+    assert_eq!(keys_of(&models), ["virtual", "tiers", "hide", "show"]);
+    assert_eq!(models["hide"], json!(["x/y"]));
+
+    // Clearing a tier leaves the others where they were.
+    set_tier_model(&fs, &paths, "opus", None, &test_tz, 1, "t3").expect("clear");
+    let models = read_models(&fs, &paths, &test_tz)
+        .expect("read")
+        .expect("block");
+    assert_eq!(keys_of(&models["tiers"]), ["haiku", "sonnet"]);
+
+    // A price or a family set again moves to the end of its table.
+    let price = json!({ "input": 1, "output": 2 });
+    for (name, at) in [("a/x", "t4"), ("b/y", "t5"), ("a/x", "t6")] {
+        set_model_prices(&fs, &paths, name, Some(&price), &test_tz, 1, at).expect("price");
+    }
+    let models = read_models(&fs, &paths, &test_tz)
+        .expect("read")
+        .expect("block");
+    assert_eq!(keys_of(&models["prices"]), ["b/y", "a/x"]);
+    for (key, at) in [("glm-5-1", "t7"), ("qwen-3", "t8"), ("glm-5-1", "t9")] {
+        set_family(
+            &fs,
+            &paths,
+            key,
+            Some(&json!({ "vision": true })),
+            &test_tz,
+            1,
+            at,
+        )
+        .expect("family");
+    }
+    let models = read_models(&fs, &paths, &test_tz)
+        .expect("read")
+        .expect("block");
+    assert_eq!(keys_of(&models["families"]), ["qwen-3", "glm-5-1"]);
+}
+
+#[test]
+fn a_reserved_virtual_model_name_is_refused_only_for_a_new_model() {
+    let fs = MemoryConfigFs::new();
+    let paths = test_paths();
+    let definition = json!({ "mode": "ordered", "members": ["z/one"] });
+    let refused = set_virtual_model(&fs, &paths, "auto/x", Some(&definition), &test_tz, 1, "t1")
+        .expect_err("a new reserved name");
+    assert!(
+        refused.to_string().ends_with("Choose another name."),
+        "{refused}"
+    );
+    assert!(
+        refused
+            .to_string()
+            .starts_with("A virtual model cannot be called \"auto/x\": ")
+    );
+
+    fs.write_utf8(
+        Path::new(&paths.global_config_file),
+        r#"{"models":{"virtual":{"auto/x":{"mode":"ordered","members":["z/one"]}}}}"#,
+    )
+    .expect("write config");
+    set_virtual_model(&fs, &paths, "auto/x", Some(&definition), &test_tz, 1, "t2")
+        .expect("one already defined can be changed");
+}
+
+#[test]
+fn route_overrides_are_read_as_written_and_matched_by_class() {
+    let fs = MemoryConfigFs::new();
+    let paths = test_paths();
+    fs.write_utf8(
+        Path::new(&paths.route_overrides_file),
+        r#"{"schemaVersion":1,"global":{"OPUS":"z/a","opus":"z/b"}}"#,
+    )
+    .expect("write overrides");
+    let raw = read_route_overrides(&fs, &paths).expect("read as written");
+    assert_eq!(keys_of(&raw["global"]), ["OPUS", "opus"]);
+    assert!(read_canonical_route_overrides(&fs, &paths).is_err());
+
+    let table =
+        json!({ "schemaVersion": 1, "global": { "opus": "z/a", "claude-opus-5-5": "z/b" } });
+    let ids = OverrideScopeIds::default();
+    let by_class = override_matches(&table, &ids, "opus");
+    assert_eq!(by_class.len(), 1);
+    assert!(!by_class[0].exact);
+    let by_name = override_matches(&table, &ids, "claude-opus-5-5[1m]");
+    assert_eq!(
+        by_name
+            .iter()
+            .map(|m| (m.key.as_str(), m.exact))
+            .collect::<Vec<_>>(),
+        [("claude-opus-5-5", true), ("opus", false)]
+    );
+    assert!(override_matches(&table, &ids, "z/opus").is_empty());
+}
+
+#[test]
+fn an_override_target_is_refused_for_its_shape_only_when_it_is_empty_or_the_bare_auto() {
+    assert_eq!(
+        override_target_shape_problem(" \t").as_deref(),
+        Some("a target names a model")
+    );
+    assert!(
+        override_target_shape_problem("auto[1m]")
+            .is_some_and(|problem| problem.contains("alone names no provider"))
+    );
+    assert_eq!(override_target_shape_problem("z/"), None);
+    assert_eq!(override_target_shape_problem("acct:a"), None);
+}
+
+#[test]
+fn a_route_overrides_file_that_would_not_be_readable_is_refused_in_the_typescripts_words() {
+    let fs = MemoryConfigFs::new();
+    let paths = test_paths();
+    for (overrides, found) in [
+        (
+            json!({ "schemaVersion": 1, "sessions": { "": { "opus": "z/one" } } }),
+            "sessions.: Invalid key in record",
+        ),
+        (
+            json!({ "schemaVersion": 1, "global": { "opus": "" } }),
+            "global.opus: Too small: expected string to have >=1 characters",
+        ),
+    ] {
+        let refused = write_route_overrides(&fs, &paths, &overrides, 1, "t1").expect_err("refused");
+        assert!(matches!(refused, ConfigStoreError::Usage(_)));
+        assert_eq!(
+            refused.to_string(),
+            format!(
+                "The route overrides would not be readable after this change: it is not the overrides file this release writes ({found}). Nothing was written; `agent-shim doctor` names what is wrong with the file."
+            )
+        );
+    }
+    assert!(fs.read_raw(&paths.route_overrides_file).is_none());
+}
+
+#[test]
+fn an_update_keeps_each_key_where_it_stood_and_writes_back_what_this_release_ignores() {
+    let fs = MemoryConfigFs::new();
+    let paths = test_paths();
+    let file = provider_json_path(&paths, "z").expect("path");
+    fs.write_utf8(
+        &file,
+        r#"{"displayName":"Z","baseUrl":"https://z.example","credential":{"sources":[{"env":"Z"}]},"surprise":1}"#,
+    )
+    .expect("write provider");
+    let (_, ignored) = read_provider_with_ignored(&fs, &paths, "z", &test_url)
+        .expect("read")
+        .expect("provider");
+    assert_eq!(ignored.len(), 1);
+    assert_eq!(ignored[0].keys, ["surprise"]);
+
+    update_provider(
+        &fs,
+        &paths,
+        "z",
+        &json!({ "env": { "A": "1" }, "connectTimeoutMs": 5000 }),
+        &test_url,
+        1,
+        "t1",
+    )
+    .expect("first update");
+    update_provider(
+        &fs,
+        &paths,
+        "z",
+        &json!({
+            "pickerModels": [{ "model": "big", "tier": "opus" }],
+            "catalogue": { "tier": "sonnet" },
+            "serverTools": "drop"
+        }),
+        &test_url,
+        1,
+        "t2",
+    )
+    .expect("second update");
+    let written: Value = serde_json::from_str(&fs.read_raw(&file).expect("file")).expect("json");
+    assert_eq!(
+        keys_of(&written),
+        [
+            "displayName",
+            "baseUrl",
+            "credential",
+            "env",
+            "connectTimeoutMs",
+            "pickerModels",
+            "catalogue",
+            "serverTools",
+            "surprise"
+        ]
+    );
+}
+
+#[test]
+fn a_rename_that_cannot_record_the_alias_leaves_the_provider_where_it_is() {
+    let fs = MemoryConfigFs::new();
+    let paths = test_paths();
+    let file = provider_json_path(&paths, "z").expect("path");
+    fs.write_utf8(
+        &file,
+        r#"{"displayName":"Z","baseUrl":"https://z.example","credential":{"sources":[{"env":"Z"}]}}"#,
+    )
+    .expect("write provider");
+    fs.write_utf8(Path::new(&paths.provider_aliases_file), "{not json")
+        .expect("write aliases");
+    rename_provider(&fs, &paths, "z", "y", &test_tz, &test_url, 1, "t1").expect_err("refused");
+    assert!(fs.read_raw(&file).is_some());
 }

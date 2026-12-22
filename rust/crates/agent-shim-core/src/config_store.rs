@@ -191,6 +191,19 @@ pub fn restore_ignored_text(value: &str, ignored: &[IgnoredKeys]) -> Option<Stri
     Some(pretty_text(&restored))
 }
 
+/// `value` with the keys a read ignored put back wherever the object that held them still exists, so a release that does not know a setting never deletes it from a file it edits. A put-back key replaces the one of the same name in place, else goes last.
+#[must_use]
+pub fn restore_ignored_keys(mut value: Value, ignored: &[IgnoredKeys]) -> Value {
+    for entry in ignored {
+        if let Some(members) = object_at_mut(&mut value, &entry.path) {
+            for (key, held) in &entry.values {
+                members.insert(key.clone(), held.clone());
+            }
+        }
+    }
+    value
+}
+
 /// The file operations a store needs, so a test can fail the rename between the write and the move.
 pub trait StoreFs {
     fn write_utf8(&self, path: &Path, contents: &str) -> std::io::Result<()>;
@@ -1525,6 +1538,24 @@ mod tests {
             in_order_of(&raw, read).to_string(),
             r#"{"z":1,"list":[{"b":1,"a":2}],"a":{"y":1,"x":2,"added":0},"new":true}"#
         );
+    }
+
+    #[test]
+    fn ignored_keys_are_put_back_where_their_holder_still_stands() {
+        let ignored = [
+            IgnoredKeys {
+                path: Vec::new(),
+                keys: vec!["surprise".to_owned()],
+                values: vec![("surprise".to_owned(), serde_json::json!(1))],
+            },
+            IgnoredKeys {
+                path: vec!["gone".to_owned()],
+                keys: vec!["lost".to_owned()],
+                values: vec![("lost".to_owned(), serde_json::json!(2))],
+            },
+        ];
+        let restored = restore_ignored_keys(serde_json::json!({"a": 1}), &ignored);
+        assert_eq!(restored.to_string(), r#"{"a":1,"surprise":1}"#);
     }
 
     struct Recording {

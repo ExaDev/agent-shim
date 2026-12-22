@@ -21,7 +21,9 @@ use agent_shim_core::credentials::{
     ResolveCredentialParams, describe_credential, resolve_credential,
 };
 use agent_shim_core::launcher_core::lock::IdentityLockError;
-use agent_shim_core::names::{MAX_NAME_BYTES, is_file_name, is_stored_name};
+use agent_shim_core::names::{
+    MAX_NAME_BYTES, is_file_name, is_stored_name, stored_name_rule, unsafe_name_message,
+};
 use agent_shim_core::shell_quote::shell_quoted;
 use agent_shim_core::stores::identities::{
     IDENTITY_FILE, IdentityCredentialChange, cache_file_name_for, identity_cache_key,
@@ -43,6 +45,7 @@ use crate::parse::Parsed;
 use super::error::{CliError, EXIT_FAILURE};
 use super::format::CliContext;
 use super::parsers::is_time_zone;
+use super::provider::provider_not_found;
 
 const FILE_NAME_FIRST_CHARS: &str = "A-Za-z0-9";
 const FILE_NAME_CHARS: &str = "A-Za-z0-9._@-";
@@ -606,7 +609,7 @@ fn credential_subject(
 ) -> Result<Subject, CliError> {
     if as_provider {
         let Some(provider) = read_provider(&RealConfigFs, &ctx.paths, name, &parse_url)? else {
-            return Err(CliError::Failure(format!("No provider named \"{name}\".")));
+            return Err(provider_not_found(name));
         };
         if provider.get("kind").and_then(Value::as_str) == Some("router") {
             return Err(CliError::Usage(format!(
@@ -840,8 +843,10 @@ fn cmd_forget(
     let work = |ctx: &mut CliContext<'_>| -> Result<(), CliError> {
         let (subject_text, cache_key) = if provider_opt.is_some() {
             if !is_stored_name(&chosen) {
-                return Err(CliError::Usage(format!(
-                    "Invalid provider name \"{chosen}\"."
+                return Err(CliError::Failure(unsafe_name_message(
+                    &chosen,
+                    "provider",
+                    &stored_name_rule(),
                 )));
             }
             if let Some(provider) = read_provider(&RealConfigFs, &ctx.paths, &chosen, &parse_url)?
