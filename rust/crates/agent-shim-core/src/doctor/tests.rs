@@ -505,3 +505,30 @@ fn run_doctor_and_format_report_clean_and_failing_cases() {
     );
     assert!(lines.iter().any(|l| l.contains("check(s) failed.")));
 }
+
+#[test]
+fn a_finding_writes_its_keys_in_the_order_the_typescript_does() {
+    let finding = |subject_precedes_message| DoctorFinding {
+        section: DoctorSection::Identity,
+        subject: Some("work".to_owned()),
+        severity: DoctorSeverity::Warn,
+        message: "m".to_owned(),
+        subject_precedes_message,
+    };
+    assert_eq!(
+        finding(false).to_json().to_string(),
+        r#"{"section":"identity","severity":"warn","message":"m","subject":"work"}"#
+    );
+    assert_eq!(
+        finding(true).to_json().to_string(),
+        r#"{"section":"identity","severity":"warn","subject":"work","message":"m"}"#
+    );
+    let without = DoctorFinding {
+        subject: None,
+        ..finding(false)
+    };
+    assert_eq!(
+        without.to_json().to_string(),
+        r#"{"section":"identity","severity":"warn","message":"m"}"#
+    );
+}

@@ -177,6 +177,8 @@ pub struct DoctorFinding {
     pub subject: Option<String>,
     pub severity: DoctorSeverity,
     pub message: String,
+    /// Whether the JSON form writes `subject` before `message`, as the Codex identity findings do; every other finding writes it last.
+    pub subject_precedes_message: bool,
 }
 
 impl DoctorFinding {
@@ -188,14 +190,26 @@ impl DoctorFinding {
             "section".to_owned(),
             Value::String(self.section.as_str().to_owned()),
         );
-        if let Some(ref subject) = self.subject {
-            obj.insert("subject".to_owned(), Value::String(subject.clone()));
-        }
         obj.insert(
             "severity".to_owned(),
             Value::String(self.severity.as_str().to_owned()),
         );
-        obj.insert("message".to_owned(), Value::String(self.message.clone()));
+        let subject = self
+            .subject
+            .as_ref()
+            .map(|subject| Value::String(subject.clone()));
+        let message = Value::String(self.message.clone());
+        if self.subject_precedes_message {
+            if let Some(subject) = subject {
+                obj.insert("subject".to_owned(), subject);
+            }
+            obj.insert("message".to_owned(), message);
+        } else {
+            obj.insert("message".to_owned(), message);
+            if let Some(subject) = subject {
+                obj.insert("subject".to_owned(), subject);
+            }
+        }
         Value::Object(obj)
     }
 }
@@ -813,6 +827,7 @@ pub fn run_doctor(params: &RunDoctorParams<'_>) -> DoctorReport {
             subject: subject.map(str::to_owned),
             severity,
             message,
+            subject_precedes_message: false,
         });
     };
 
