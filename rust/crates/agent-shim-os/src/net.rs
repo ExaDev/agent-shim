@@ -8,9 +8,29 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream};
 
 #[cfg(unix)]
 use rustix::net::{
-    AddressFamily, SocketFlags, SocketType, bind, connect, listen, socket_with,
-    sockopt::set_socket_reuseaddr,
+    AddressFamily, SocketType, bind, connect, listen, sockopt::set_socket_reuseaddr,
 };
+
+/// A stream socket that a child process does not inherit. Apple systems cannot ask for that as the socket is made, so there it is marked straight afterwards.
+#[cfg(unix)]
+fn stream_socket(family: AddressFamily) -> io::Result<std::os::fd::OwnedFd> {
+    #[cfg(target_vendor = "apple")]
+    {
+        let fd = rustix::net::socket(family, SocketType::STREAM, None)?;
+        rustix::io::fcntl_setfd(&fd, rustix::io::FdFlags::CLOEXEC)?;
+        Ok(fd)
+    }
+    #[cfg(not(target_vendor = "apple"))]
+    {
+        use rustix::net::{SocketFlags, socket_with};
+        Ok(socket_with(
+            family,
+            SocketType::STREAM,
+            SocketFlags::CLOEXEC,
+            None,
+        )?)
+    }
+}
 
 /// Return `true` if `err` indicates a local source port is already bound or
 /// excluded by the host kernel/firewall.
@@ -31,8 +51,7 @@ pub fn bind_and_connect(local: SocketAddr, remote: SocketAddr) -> io::Result<Tcp
         SocketAddr::V4(_) => AddressFamily::INET,
         SocketAddr::V6(_) => AddressFamily::INET6,
     };
-    let fd = socket_with(family, SocketType::STREAM, SocketFlags::CLOEXEC, None)
-        .map_err(io::Error::from)?;
+    let fd = stream_socket(family)?;
     set_socket_reuseaddr(&fd, true).map_err(io::Error::from)?;
     bind(&fd, &local).map_err(io::Error::from)?;
     connect(&fd, &remote).map_err(io::Error::from)?;
@@ -57,8 +76,7 @@ pub fn bind_tcp_listener_reuseaddr(addr: SocketAddr, backlog: i32) -> io::Result
         SocketAddr::V4(_) => AddressFamily::INET,
         SocketAddr::V6(_) => AddressFamily::INET6,
     };
-    let fd = socket_with(family, SocketType::STREAM, SocketFlags::CLOEXEC, None)
-        .map_err(io::Error::from)?;
+    let fd = stream_socket(family)?;
     set_socket_reuseaddr(&fd, true).map_err(io::Error::from)?;
     bind(&fd, &addr).map_err(io::Error::from)?;
     listen(&fd, backlog).map_err(io::Error::from)?;

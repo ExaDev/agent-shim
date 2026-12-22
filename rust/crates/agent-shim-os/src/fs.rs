@@ -12,7 +12,7 @@ use std::path::{Component, Path, PathBuf};
 use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt};
 
 #[cfg(unix)]
-use rustix::fs::{FlockOperation, Mode, chmod, flock};
+use rustix::fs::{FlockOperation, flock};
 
 /// Kind of filesystem entry returned by [`lstat`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,7 +122,8 @@ pub fn lstat(path: &Path) -> io::Result<Option<StatInfo>> {
 /// Set POSIX permission bits on `path` (`chmod`).
 #[cfg(unix)]
 pub fn chmod_mode(path: &Path, mode: u32) -> io::Result<()> {
-    chmod(path, Mode::from_raw_mode(mode)).map_err(io::Error::from)
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
 }
 
 /// Set `0o600` (owner read/write only) on `path`.

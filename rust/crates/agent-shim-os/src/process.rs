@@ -579,7 +579,7 @@ pub fn peer_pid_of_local_port(client_port: u16, server_port: u16) -> Option<u32>
     }
     #[cfg(target_os = "macos")]
     {
-        return peer_pid_lsof(client_port, server_port);
+        peer_pid_lsof(client_port, server_port)
     }
     #[cfg(not(target_os = "macos"))]
     {

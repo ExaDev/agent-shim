@@ -12,8 +12,8 @@ use std::os::unix::net::UnixStream;
 
 #[cfg(unix)]
 use rustix::net::{
-    AddressFamily, RecvAncillaryBuffer, RecvAncillaryMessage, RecvFlags, SendAncillaryBuffer,
-    SendAncillaryMessage, SendFlags, SocketFlags, SocketType, recvmsg, sendmsg, socketpair,
+    RecvAncillaryBuffer, RecvAncillaryMessage, RecvFlags, SendAncillaryBuffer,
+    SendAncillaryMessage, SendFlags, recvmsg, sendmsg,
 };
 
 /// Maximum file descriptors transferred in a single `SCM_RIGHTS` control message.
@@ -22,14 +22,8 @@ pub const MAX_SCM_RIGHTS_FDS: usize = 16;
 /// Create a connected pair of `CLOEXEC` Unix stream sockets.
 #[cfg(unix)]
 pub fn unix_socketpair() -> io::Result<(UnixStream, UnixStream)> {
-    let (a, b) = socketpair(
-        AddressFamily::UNIX,
-        SocketType::STREAM,
-        SocketFlags::CLOEXEC,
-        None,
-    )
-    .map_err(io::Error::from)?;
-    Ok((UnixStream::from(a), UnixStream::from(b)))
+    // The standard library marks both ends close-on-exec on every Unix.
+    UnixStream::pair()
 }
 
 /// Send `payload` together with `fds` via `SCM_RIGHTS` over a connected Unix
@@ -62,6 +56,19 @@ pub fn send_fds(sock: &UnixStream, payload: &[u8], fds: &[BorrowedFd<'_>]) -> io
         .map_err(io::Error::from)
 }
 
+/// The flag that marks a received descriptor close-on-exec as it arrives. Apple systems have none, so there they are marked straight afterwards.
+#[cfg(unix)]
+const fn received_cloexec() -> RecvFlags {
+    #[cfg(target_vendor = "apple")]
+    {
+        RecvFlags::empty()
+    }
+    #[cfg(not(target_vendor = "apple"))]
+    {
+        RecvFlags::CMSG_CLOEXEC
+    }
+}
+
 /// Receive payload bytes and any transferred file descriptors (`SCM_RIGHTS`)
 /// from a connected Unix stream socket.
 #[cfg(unix)]
@@ -80,7 +87,7 @@ pub fn recv_fds(sock: &UnixStream, payload_buf: &mut [u8]) -> io::Result<(usize,
             sock.as_fd(),
             &mut iov,
             &mut control,
-            RecvFlags::CMSG_CLOEXEC,
+            received_cloexec(),
         )
     })
     .map_err(io::Error::from)?;
@@ -90,6 +97,10 @@ pub fn recv_fds(sock: &UnixStream, payload_buf: &mut [u8]) -> io::Result<(usize,
         if let RecvAncillaryMessage::ScmRights(iter) = item {
             fds.extend(iter);
         }
+    }
+    #[cfg(target_vendor = "apple")]
+    for fd in &fds {
+        rustix::io::fcntl_setfd(fd, rustix::io::FdFlags::CLOEXEC).map_err(io::Error::from)?;
     }
     Ok((msg.bytes, fds))
 }
