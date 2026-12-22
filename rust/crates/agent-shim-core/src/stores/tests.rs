@@ -38,9 +38,9 @@ use super::providers::{
 use super::route_overrides::{
     OverrideFindingSeverity, OverrideScopeIds, RouteOverrideScope, RouteOverridesCache,
     RouteOverridesRead, applying_overrides, canonical_overrides, no_route_overrides,
-    override_matches, read_route_overrides, read_route_overrides_for_repair,
-    route_override_doctor_findings, route_overrides_fault, route_overrides_renamed,
-    with_route_override, write_route_overrides,
+    override_matches, read_canonical_route_overrides, read_route_overrides,
+    read_route_overrides_for_repair, route_override_doctor_findings, route_overrides_fault,
+    route_overrides_renamed, with_route_override, write_route_overrides,
 };
 
 fn test_tz(zone: &str) -> bool {
@@ -777,7 +777,7 @@ fn a_route_overrides_file_that_cannot_be_used_is_reported_without_its_path_or_co
     let file = Path::new(&paths.route_overrides_file);
     let fault = |text: &str| {
         fs.write_utf8(file, text).expect("write");
-        route_overrides_fault(&read_route_overrides(&fs, &paths).expect_err("unusable"))
+        route_overrides_fault(&read_canonical_route_overrides(&fs, &paths).expect_err("unusable"))
     };
     assert_eq!(fault("{nope"), "the route overrides file is not JSON");
     let shape = fault(r#"{"schemaVersion": 1, "global": 3}"#);

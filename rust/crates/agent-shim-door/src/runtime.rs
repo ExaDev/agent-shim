@@ -58,7 +58,9 @@ use agent_shim_core::stores::providers::{
     canonical_provider_name, list_providers, read_provider, read_provider_aliases,
 };
 use agent_shim_core::stores::read_global_config;
-use agent_shim_core::stores::route_overrides::{RouteOverridesRead, read_route_overrides};
+use agent_shim_core::stores::route_overrides::{
+    RouteOverridesRead, read_canonical_route_overrides,
+};
 use agent_shim_core::usage::ANTHROPIC_PROVIDER;
 use agent_shim_core::usage::pool_pick::{
     PoolDefinition, RankPoolGraphInput, rank_pool_graph, read_sticky_pick,
@@ -1447,7 +1449,8 @@ pub fn collect_door_check_report(
     let overlay_json = read_doctor_file(&paths.categories_local_file)
         .raw
         .and_then(|s| serde_json::from_str::<Value>(&s).ok());
-    let route_overrides_res = read_route_overrides(&cfg_fs, paths).map_err(|e| e.to_string());
+    let route_overrides_res =
+        read_canonical_route_overrides(&cfg_fs, paths).map_err(|e| e.to_string());
 
     let selected_provider: Option<CheckProviderInput> = if let Some(pname) = provider_arg {
         let aliases = read_provider_aliases(&cfg_fs, paths).unwrap_or_default();
@@ -2585,7 +2588,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         let p = paths.clone();
         Arc::new(move || {
             let cfg_fs = DoorConfigFs(Arc::clone(&f));
-            match read_route_overrides(&cfg_fs, &p) {
+            match read_canonical_route_overrides(&cfg_fs, &p) {
                 Ok(v) => RouteOverridesRead::Table(v),
                 Err(err) => RouteOverridesRead::Fault(err.to_string()),
             }

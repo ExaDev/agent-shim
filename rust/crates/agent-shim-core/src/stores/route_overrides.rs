@@ -5,20 +5,22 @@ use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
+use crate::config_parse::Issue;
 use crate::config_store::{
     ConfigFs, ConfigStoreError, config_fault_of, in_order_of, read_json_file,
     write_json_file_atomic,
 };
 use crate::families::{FAMILY_PREFIX, build_families, family_named};
-use crate::models::{claude_name_tier, is_bare_claude_name, names_a_model, without_context_marker};
+use crate::models::{claude_name_tier, is_bare_claude_name, without_context_marker};
 use crate::paths::LayoutPaths;
 use crate::runtime_shapes::{repairable_route_overrides_result, route_overrides_result};
+use crate::sanitise::is_js_space;
 use crate::selectors::{
     Lookup, Parsed as SelectorParsed, SelectorPorts, Target, expand_selector_name,
     parse_selector_name,
 };
 
-use super::ANTHROPIC_ROUTE_NAME;
+use super::{ANTHROPIC_ROUTE_NAME, AUTO_MODEL};
 
 /// Scope at which a route override entry is recorded.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,6 +67,8 @@ pub struct OverrideMatch {
     pub scope: RouteOverrideScope,
     pub key: String,
     pub target: String,
+    /// Whether the key is the model's exact name, and not its class.
+    pub exact: bool,
 }
 
 /// Outranked scope summary reported by `check` and `model explain`.
@@ -111,6 +115,25 @@ pub fn no_route_overrides() -> Value {
     json!({ "schemaVersion": 1 })
 }
 
+/// The keys a removal of `model` in `scope` takes, as they are stored: the lower-case key, and any a hand edit wrote in another case.
+#[must_use]
+pub fn stored_override_keys(
+    overrides: &Value,
+    scope: &RouteOverrideScope,
+    model: &str,
+) -> Vec<String> {
+    let canonical = override_key_of(model);
+    table_for_scope(overrides, scope)
+        .map(|table| {
+            table
+                .keys()
+                .filter(|existing| existing.to_lowercase() == canonical)
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Canonical override key for a bare Claude name or tier (exact lowercased name).
 #[must_use]
 pub fn override_key_of(key: &str) -> String {
@@ -123,46 +146,30 @@ pub fn is_override_key(key: &str) -> bool {
     is_bare_claude_name(key) && !key.to_lowercase().ends_with("[1m]")
 }
 
-/// Syntactic check of an override's replacement target; returns `Some(problem)` if unroutable.
+/// Why `target` cannot be an override's target by its shape alone, or `None` when it can: the bare model `auto` names no provider, and a target the door would look up again is never looked up again, so only its shape is checked here (what it names is checked by the caller against the configuration).
 #[must_use]
 pub fn override_target_shape_problem(target: &str) -> Option<String> {
-    if !names_a_model(target) {
-        return Some("must not be empty".to_owned());
+    if target.trim_matches(is_js_space).is_empty() {
+        return Some("a target names a model".to_owned());
     }
-    match parse_selector_name(target) {
-        SelectorParsed::Refusal(reason) => return Some(reason),
-        SelectorParsed::Selector(_) => return None,
-        SelectorParsed::NotSelector => {}
-    }
-    if let Some(rest) = target.strip_prefix("acct:") {
-        let Some((identity, model)) = rest.split_once('/') else {
-            return Some("an account target must be written acct:<identity>/<model>".to_owned());
-        };
-        if identity.is_empty() || !names_a_model(model) {
-            return Some("an account target must be written acct:<identity>/<model>".to_owned());
-        }
-        return None;
-    }
-    if let Some(family) = target.strip_prefix(FAMILY_PREFIX) {
-        if without_context_marker(family).trim().is_empty() {
-            return Some("a family target must name a family after family:".to_owned());
-        }
-        return None;
-    }
-    if let Some((provider, model)) = target.split_once('/') {
-        if provider.is_empty() {
-            return Some("a provider target must name a provider before '/'".to_owned());
-        }
-        if !names_a_model(model) {
-            return Some(format!(
-                "it names no model after the provider: write {provider}/<model>"
-            ));
-        }
-    }
-    None
+    (without_context_marker(target) == AUTO_MODEL).then(|| {
+        format!(
+            "\"{AUTO_MODEL}\" alone names no provider: name the provider's live model as <provider>/{AUTO_MODEL}"
+        )
+    })
 }
 
-fn require_named_scope(scope: &RouteOverrideScope) -> Result<(), ConfigStoreError> {
+/// `text` as JSON writes a string, the quoting every message of the overrides commands uses for a name.
+pub fn json_quoted(text: &str) -> String {
+    Value::String(text.to_owned()).to_string()
+}
+
+/// Refuses a named scope whose name is empty: a new entry must name what it applies to.
+///
+/// # Errors
+///
+/// Returns `ConfigStoreError::Usage` naming the scope's kind.
+pub fn require_named_scope(scope: &RouteOverrideScope) -> Result<(), ConfigStoreError> {
     match scope {
         RouteOverrideScope::Global => Ok(()),
         RouteOverrideScope::Provider(name)
@@ -180,12 +187,16 @@ fn require_named_scope(scope: &RouteOverrideScope) -> Result<(), ConfigStoreErro
     }
 }
 
-fn describe_scope(scope: &RouteOverrideScope) -> String {
+/// A scope as a message names it: `globally`, or `for <kind> "<name>"`.
+#[must_use]
+pub fn describe_scope(scope: &RouteOverrideScope) -> String {
     match scope {
         RouteOverrideScope::Global => "globally".to_owned(),
         RouteOverrideScope::Provider(name)
         | RouteOverrideScope::Identity(name)
-        | RouteOverrideScope::Session(name) => format!("for {} \"{}\"", scope.kind(), name),
+        | RouteOverrideScope::Session(name) => {
+            format!("for {} {}", scope.kind(), json_quoted(name))
+        }
     }
 }
 
@@ -291,27 +302,35 @@ pub fn override_matches(
     ids: &OverrideScopeIds<'_>,
     model: &str,
 ) -> Vec<OverrideMatch> {
+    // Keys are lower case, and a Claude name in any case names the same model.
     let bare = without_context_marker(model).to_lowercase();
-    let tier = claude_name_tier(&bare).filter(|t| *t != bare);
+    if bare.contains('/') {
+        return Vec::new();
+    }
+    let Some(tier) = claude_name_tier(&bare) else {
+        return Vec::new();
+    };
     let mut matches = Vec::new();
     for scope in scopes_of(ids) {
         let Some(table) = table_for_scope(overrides, &scope) else {
             continue;
         };
-        if let Some(target) = table.get(&bare).and_then(Value::as_str) {
+        if bare != tier
+            && let Some(target) = table.get(&bare).and_then(Value::as_str)
+        {
             matches.push(OverrideMatch {
                 scope: scope.clone(),
                 key: bare.clone(),
                 target: target.to_owned(),
+                exact: true,
             });
         }
-        if let Some(tier_name) = tier
-            && let Some(target) = table.get(tier_name).and_then(Value::as_str)
-        {
+        if let Some(target) = table.get(tier).and_then(Value::as_str) {
             matches.push(OverrideMatch {
                 scope,
-                key: tier_name.to_owned(),
+                key: tier.to_owned(),
                 target: target.to_owned(),
+                exact: false,
             });
         }
     }
@@ -331,7 +350,8 @@ pub fn with_route_override(
 ) -> Result<Value, ConfigStoreError> {
     if !is_override_key(key) {
         return Err(ConfigStoreError::Usage(format!(
-            "An override's model must be a bare Claude name or class (opus, sonnet, haiku, fable, or a name such as claude-opus-5-5, with no [1m] marker), not {key:?}."
+            "An override's model must be a bare Claude name or class (opus, sonnet, haiku, fable, or a name such as claude-opus-5-5, with no [1m] marker), not {}.",
+            json_quoted(key)
         )));
     }
     if target.is_some() {
@@ -342,7 +362,8 @@ pub fn with_route_override(
     let exists_any_case = table.is_some_and(|t| t.keys().any(|k| k.to_lowercase() == canonical));
     if target.is_none() && !exists_any_case {
         return Err(ConfigStoreError::Usage(format!(
-            "No override of {key:?} is set {}.",
+            "No override of {} is set {}.",
+            json_quoted(key),
             describe_scope(scope)
         )));
     }
@@ -350,7 +371,9 @@ pub fn with_route_override(
         && let Some(problem) = override_target_shape_problem(t)
     {
         return Err(ConfigStoreError::Usage(format!(
-            "An override cannot route {key:?} to {t:?}: {problem}."
+            "An override cannot route {} to {}: {problem}.",
+            json_quoted(key),
+            json_quoted(t)
         )));
     }
 
@@ -425,24 +448,33 @@ pub fn with_route_override(
     Ok(Value::Object(out))
 }
 
-/// Reads `route-overrides.json`, returning `{ "schemaVersion": 1 }` when absent.
+/// Reads `route-overrides.json` as written, returning `{ "schemaVersion": 1 }` when absent (`readRouteOverrides`): what the commands that edit or list the file read, so a key a hand edit wrote in another case is seen as written.
 ///
 /// # Errors
 ///
-/// Returns `NotJson`, `Validation`, `Usage` (on case clash), or `Io`.
+/// Returns `NotJson`, `Validation`, or `Io`.
 pub fn read_route_overrides(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
 ) -> Result<Value, ConfigStoreError> {
-    let Some(outcome) = read_json_file(
-        fs,
-        Path::new(&paths.route_overrides_file),
-        &route_overrides_result,
-    )?
-    else {
-        return Ok(no_route_overrides());
-    };
-    canonical_overrides(&outcome.value).map_err(ConfigStoreError::Usage)
+    Ok(
+        read_json_file(fs, Path::new(&paths.route_overrides_file), &|value| {
+            route_overrides_result(value).map_err(reworded)
+        })?
+        .map_or_else(no_route_overrides, |outcome| outcome.value),
+    )
+}
+
+/// Reads `route-overrides.json` as the door reads it: every table's keys in lower case, and two keys of one table that differ only in case refused as a clash (`canonicalOverrides`).
+///
+/// # Errors
+///
+/// Returns `NotJson`, `Validation`, `Usage` (on a case clash), or `Io`.
+pub fn read_canonical_route_overrides(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<Value, ConfigStoreError> {
+    canonical_overrides(&read_route_overrides(fs, paths)?).map_err(ConfigStoreError::Usage)
 }
 
 /// Reads `route-overrides.json` with relaxed empty-key/empty-target checks for repair removal.
@@ -462,6 +494,25 @@ pub fn read_route_overrides_for_repair(
     .map_or_else(no_route_overrides, |o| o.value))
 }
 
+/// `issues` worded as the schema of the overrides file words them: a name or a target shorter than one character is "Too small", and a scope or table named by the empty string is an invalid key of its record.
+fn reworded(issues: Vec<Issue>) -> Vec<Issue> {
+    issues
+        .into_iter()
+        .map(|mut issue| {
+            if issue.message.starts_with("the key must match") {
+                issue.message = "Invalid key in record".to_owned();
+            } else if let Some(least) = issue
+                .message
+                .strip_prefix("expected at least ")
+                .and_then(|rest| rest.strip_suffix(" characters"))
+            {
+                issue.message = format!("Too small: expected string to have >={least} characters");
+            }
+            issue
+        })
+        .collect()
+}
+
 /// Validates and atomically writes `route-overrides.json`.
 ///
 /// # Errors
@@ -475,11 +526,24 @@ pub fn write_route_overrides(
     token: &str,
 ) -> Result<(), ConfigStoreError> {
     let path = Path::new(&paths.route_overrides_file);
-    let checked =
-        route_overrides_result(overrides).map_err(|issues| ConfigStoreError::Validation {
-            file: path.to_path_buf(),
-            issues,
-        })?;
+    // Checked against the schema the readers use, so no write leaves a file the door refuses every request over.
+    let checked = route_overrides_result(overrides).map_err(|issues| {
+        let found: Vec<String> = reworded(issues)
+            .iter()
+            .map(|issue| {
+                let place = if issue.path.is_empty() {
+                    "(top level)".to_owned()
+                } else {
+                    issue.path.join(".")
+                };
+                format!("{place}: {}", issue.message)
+            })
+            .collect();
+        ConfigStoreError::Usage(format!(
+            "The route overrides would not be readable after this change: it is not the overrides file this release writes ({}). Nothing was written; `agent-shim doctor` names what is wrong with the file.",
+            found.join("; ")
+        ))
+    })?;
     let checked = in_order_of(overrides, checked);
     write_json_file_atomic(fs, path, &checked, pid, token)
 }
@@ -671,7 +735,7 @@ pub fn route_overrides_renamed(
             }
         }
         if field == target_scope_field
-            && let Some(moved) = renamed.remove(from)
+            && let Some(moved) = renamed.shift_remove(from)
         {
             changes.push(format!("{field} {from} -> {to}"));
             let mut merged_to = renamed
@@ -853,12 +917,10 @@ pub fn override_target_problem(
         crate::selectors::Expansion::Expanded { name, .. } => name,
     };
     if let Some(rest) = routed.strip_prefix("acct:") {
-        let Some((identity, model)) = rest.split_once('/') else {
+        let Some((identity, _)) = rest.split_once('/').filter(|(_, model)| !model.is_empty())
+        else {
             return Some("an account target is acct:<identity>/<model>".to_owned());
         };
-        if identity.is_empty() || model.is_empty() {
-            return Some("an account target is acct:<identity>/<model>".to_owned());
-        }
         return (!names.identities.contains(identity))
             .then(|| format!("no identity \"{identity}\" is defined"));
     }
@@ -869,7 +931,8 @@ pub fn override_target_problem(
     if let Some((provider, model)) = routed.split_once('/') {
         if model.is_empty() {
             return Some(format!(
-                "{routed:?} names no model after the provider: write {provider}/<model>"
+                "{} names no model after the provider: write {provider}/<model>",
+                json_quoted(&routed)
             ));
         }
         return (!(names.providers.contains(provider) || provider == ANTHROPIC_ROUTE_NAME))
@@ -883,7 +946,8 @@ pub fn override_target_problem(
         None
     } else {
         Some(format!(
-            "{target:?} names no provider, virtual model, family or Claude model"
+            "{} names no provider, virtual model, family or Claude model",
+            json_quoted(target)
         ))
     }
 }
