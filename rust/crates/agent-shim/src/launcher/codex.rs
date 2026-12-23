@@ -624,3 +624,27 @@ pub async fn run_codex(
 
     run_codex_child(&plan).await
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_relative_state_root_is_still_found_inside_the_canonical_home() {
+        let identity_home = absolute_from("/root/project", "../home/.agent-shim/identities/cx");
+        assert_eq!(identity_home, "/root/home/.agent-shim/identities/cx");
+        for holding in ["/", "/root/home", &identity_home] {
+            assert!(
+                path_is_inside_or_equal(holding, &identity_home),
+                "{holding}"
+            );
+        }
+        for apart in ["/root/home/.codex", "/root/home/.agent", "/root/project"] {
+            assert!(!path_is_inside_or_equal(apart, &identity_home), "{apart}");
+        }
+        assert_eq!(
+            absolute_from("/root/project", "/root/home/x/../.codex/"),
+            "/root/home/.codex"
+        );
+    }
+}

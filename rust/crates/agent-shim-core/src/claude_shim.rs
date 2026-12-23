@@ -966,4 +966,46 @@ mod tests {
         );
         assert_eq!(not_on_path, PathShadowStatus::NotOnPath);
     }
+
+    #[test]
+    fn a_record_with_a_newer_key_still_names_the_installed_shim() {
+        let fs = FakeShimFs::default();
+        let file = Path::new("/layout/claude-shim.json");
+        fs.files.borrow_mut().insert(
+            file.to_path_buf(),
+            br#"{"targetPath":"/bin/claude","method":"copy","installedAtMs":1,"later":true}"#
+                .to_vec(),
+        );
+        let state = read_claude_shim_state(&fs, file).expect("the record is honoured");
+        assert_eq!(state.target_path, "/bin/claude");
+    }
+
+    #[test]
+    fn a_missing_setting_of_the_record_is_worded_by_the_type_it_should_have_had() {
+        let issues =
+            claude_shim_state_result(&serde_json::json!({})).expect_err("nothing is there");
+        let worded: Vec<(String, String)> = issues
+            .into_iter()
+            .map(|issue| (issue.path.join("."), issue.message))
+            .collect();
+        for (path, message) in [
+            (
+                "targetPath",
+                "Invalid input: expected string, received undefined",
+            ),
+            (
+                "method",
+                "Invalid option: expected one of \"hardlink\"|\"copy\"",
+            ),
+            (
+                "installedAtMs",
+                "Invalid input: expected number, received undefined",
+            ),
+        ] {
+            assert!(
+                worded.contains(&(path.to_owned(), message.to_owned())),
+                "{worded:?}"
+            );
+        }
+    }
 }
