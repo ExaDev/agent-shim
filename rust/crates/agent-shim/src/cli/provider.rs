@@ -3,6 +3,7 @@
 //! and `src/realCatalogueRefresh.ts`.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -30,7 +31,7 @@ use agent_shim_core::stores::providers::{
     read_provider, read_provider_aliases, remove_provider, remove_provider_alias, rename_provider,
     update_provider,
 };
-use agent_shim_core::usage::store::snapshot_path;
+use agent_shim_core::usage::store::{list_usage_snapshots, snapshot_path};
 use agent_shim_door::codex::{
     CodexAuthFs, CodexAuthStore, CodexCliAuthPorts, CodexCliAuthStore, DoorCodexAuthFs,
     PooledUpstreamFetch, SiwcPorts, SiwcStore, UpstreamFetch,
@@ -1459,28 +1460,22 @@ fn is_uuid_dir_name(s: &str) -> bool {
             .all(|p| p.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-fn migrate_provider_snapshots(paths: &LayoutPaths, from: &str, to: &str) -> Vec<String> {
-    let mut updated = Vec::new();
+/// Moves provider `from`'s slice of each usage snapshot to `to`, unless `to` already has a newer one. Every snapshot is read and validated before any is written.
+fn migrate_provider_snapshots(
+    paths: &LayoutPaths,
+    from: &str,
+    to: &str,
+) -> Result<Vec<String>, CliError> {
     let dir = Path::new(&paths.usage_snapshots_dir);
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return updated;
-    };
-    let mut files: Vec<String> = entries
-        .filter_map(Result::ok)
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            name.ends_with(".json").then_some(name)
-        })
-        .collect();
-    files.sort();
-    for file in files {
-        let path = dir.join(&file);
-        let Ok(raw) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        let Ok(mut snap) = serde_json::from_str::<Value>(&raw) else {
-            continue;
-        };
+    let snapshots = list_usage_snapshots(&RealConfigFs, dir)
+        .map_err(|err| CliError::Failure(err.to_string()))?;
+    let mut updated = Vec::new();
+    for snapshot in snapshots {
+        let id = snapshot.identity;
+        let dest = snapshot_path(dir, &id).map_err(CliError::Failure)?;
+        let raw = std::fs::read_to_string(&dest).map_err(state_failure)?;
+        let mut snap = serde_json::from_str::<Value>(&raw)
+            .map_err(|err| CliError::Failure(err.to_string()))?;
         let Some(providers) = snap.get_mut("providers").and_then(Value::as_object_mut) else {
             continue;
         };
@@ -1490,25 +1485,26 @@ fn migrate_provider_snapshots(paths: &LayoutPaths, from: &str, to: &str) -> Vec<
         if !providers.contains_key(to) {
             providers.insert(to.to_owned(), slice);
         }
-        let id = snap
-            .get("identity")
-            .and_then(Value::as_str)
-            .unwrap_or(file.trim_end_matches(".json"))
-            .to_owned();
-        if let Ok(dest) = snapshot_path(dir, &id) {
-            let pretty = agent_shim_core::config_store::json_pretty(&snap);
-            if replace_private_file(&dest, &format!("{pretty}\n")).is_ok() {
-                updated.push(format!("usage {id}"));
-            }
-        }
+        let pretty = agent_shim_core::config_store::json_pretty(&snap);
+        replace_private_file(&dest, &format!("{pretty}\n")).map_err(state_failure)?;
+        updated.push(format!("usage {id}"));
     }
-    updated
+    Ok(updated)
+}
+
+fn state_failure(err: std::io::Error) -> CliError {
+    CliError::Failure(err.to_string())
 }
 
 /// Replaces a file with one only its owner can read, leaving its directory's mode as it is, as the TypeScript's private write does.
 fn replace_private_file(path: &Path, text: &str) -> std::io::Result<()> {
     let temp = path.with_extension(format!("{}.tmp", std::process::id()));
-    let written = std::fs::write(&temp, text).and_then(|()| {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let written = options.open(&temp).and_then(|mut file| {
+        file.write_all(text.as_bytes())?;
         #[cfg(unix)]
         agent_shim_os::fs::chmod_0600(&temp)?;
         std::fs::rename(&temp, path)
@@ -1519,31 +1515,37 @@ fn replace_private_file(path: &Path, text: &str) -> std::io::Result<()> {
     written
 }
 
-fn rename_if_exists(src: &Path, dst: &Path) -> bool {
+/// Renames `src` to `dst` when it is there, saying whether it was.
+fn rename_if_exists(src: &Path, dst: &Path) -> Result<bool, CliError> {
     if !src.exists() {
-        return false;
+        return Ok(false);
     }
     if let Some(parent) = dst.parent() {
-        let _ = std::fs::create_dir_all(parent);
+        std::fs::create_dir_all(parent).map_err(state_failure)?;
     }
-    std::fs::rename(src, dst).is_ok()
+    std::fs::rename(src, dst).map_err(state_failure)?;
+    Ok(true)
 }
 
-fn migrate_provider_catalogues(paths: &LayoutPaths, from: &str, to: &str) -> Vec<String> {
+fn migrate_provider_catalogues(
+    paths: &LayoutPaths,
+    from: &str,
+    to: &str,
+) -> Result<Vec<String>, CliError> {
     let mut moved = Vec::new();
     let from_cache = PathBuf::from(catalogue_cache_path(&paths.catalogue_dir, from, None));
     let to_cache = PathBuf::from(catalogue_cache_path(&paths.catalogue_dir, to, None));
-    if rename_if_exists(&from_cache, &to_cache) {
+    if rename_if_exists(&from_cache, &to_cache)? {
         moved.push("catalogue".to_owned());
     }
     let from_digest = PathBuf::from(catalogue_settings_path(&paths.catalogue_dir, from));
     let to_digest = PathBuf::from(catalogue_settings_path(&paths.catalogue_dir, to));
-    if rename_if_exists(&from_digest, &to_digest) {
+    if rename_if_exists(&from_digest, &to_digest)? {
         moved.push("catalogue digest".to_owned());
     }
     let from_binding = PathBuf::from(catalogue_binding_path(&paths.catalogue_dir, from, None));
     let to_binding = PathBuf::from(catalogue_binding_path(&paths.catalogue_dir, to, None));
-    if rename_if_exists(&from_binding, &to_binding) && !moved.iter().any(|m| m == "catalogue") {
+    if rename_if_exists(&from_binding, &to_binding)? && !moved.iter().any(|m| m == "catalogue") {
         moved.push("catalogue".to_owned());
     }
 
@@ -1573,14 +1575,14 @@ fn migrate_provider_catalogues(paths: &LayoutPaths, from: &str, to: &str) -> Vec
                     ));
                     let d =
                         PathBuf::from(loc_fn(&paths.catalogue_dir, to, Some((sup_pid, &gen_str))));
-                    if rename_if_exists(&s, &d) && !moved.iter().any(|m| m == "catalogue") {
+                    if rename_if_exists(&s, &d)? && !moved.iter().any(|m| m == "catalogue") {
                         moved.push("catalogue".to_owned());
                     }
                 }
             }
         }
     }
-    moved
+    Ok(moved)
 }
 
 /// Moves the credential cached under provider `from` to `to` in each store that may hold one: the file store, and the Keychain when the provider caches there.
@@ -1637,8 +1639,8 @@ fn cmd_rename(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
     )?;
 
     let mut updated = report.rewritten;
-    updated.extend(migrate_provider_snapshots(&ctx.paths, from, to));
-    updated.extend(migrate_provider_catalogues(&ctx.paths, from, to));
+    updated.extend(migrate_provider_snapshots(&ctx.paths, from, to)?);
+    updated.extend(migrate_provider_catalogues(&ctx.paths, from, to)?);
     if move_cached_credential(ctx, from, to)? {
         updated.push("credential cache".to_owned());
     }
