@@ -187,7 +187,7 @@ impl ClaudePrintSession {
                 }
                 Some(_) => {}
                 None => {
-                    return Err(self.eof_control_error(request_id).await);
+                    return Err(self.eof_control_error().await);
                 }
             }
         }
@@ -326,13 +326,11 @@ impl ClaudePrintSession {
         Ok(())
     }
 
-    async fn eof_control_error(&mut self, request_id: &str) -> ClaudePrintError {
+    async fn eof_control_error(&mut self) -> ClaudePrintError {
         if let Some(exited) = self.collect_non_zero_exit().await {
             return exited;
         }
-        ClaudePrintError::Protocol(format!(
-            "stdout closed waiting for control_response to {request_id}"
-        ))
+        ClaudePrintError::ClosedEarly
     }
 
     async fn collect_non_zero_exit(&mut self) -> Option<ClaudePrintError> {

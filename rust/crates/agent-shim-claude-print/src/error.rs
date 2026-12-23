@@ -19,6 +19,8 @@ pub enum ClaudePrintError {
     Io(io::Error),
     /// Malformed or unexpected JSONL protocol frame on stdout.
     Protocol(String),
+    /// Claude Code ended successfully before answering a control request.
+    ClosedEarly,
     /// Claude CLI returned a `control_response` with `subtype == "error"`.
     ControlError {
         /// Request ID whose control request failed.
@@ -53,6 +55,7 @@ impl fmt::Display for ClaudePrintError {
             }
             Self::Io(err) => write!(f, "claude stream-json I/O failed: {err}"),
             Self::Protocol(detail) => write!(f, "claude stream-json protocol error: {detail}"),
+            Self::ClosedEarly => write!(f, "Query closed before response received"),
             Self::ControlError {
                 request_id,
                 error,
