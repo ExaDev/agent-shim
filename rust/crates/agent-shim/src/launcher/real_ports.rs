@@ -1508,6 +1508,11 @@ pub fn resolve_real_claude_binary(
     )
 }
 
+/// The directories a `PATH` value names, the empty entries that would mean the working directory left out.
+fn named_path_entries(path: &str) -> impl Iterator<Item = PathBuf> + '_ {
+    std::env::split_paths(OsStr::new(path)).filter(|dir| !dir.as_os_str().is_empty())
+}
+
 /// Discovers the real `codex` binary (`AGENT_SHIM_CODEX_BIN`, resolved against `cwd`, or else `PATH`), skipping own binaries.
 ///
 /// # Errors
@@ -1529,9 +1534,7 @@ pub fn resolve_real_codex_binary(
         }
     } else if let Some(path_val) = env.get("PATH") {
         // An empty entry names no directory: read as the working directory it would run whatever `codex` a project holds.
-        for dir in
-            std::env::split_paths(OsStr::new(path_val)).filter(|dir| !dir.as_os_str().is_empty())
-        {
+        for dir in named_path_entries(path_val) {
             if let Some(candidate) = find_executable_in_dir(&dir, "codex", env)
                 && !is_own_shim_binary(paths, &candidate)
             {
@@ -1902,6 +1905,24 @@ mod tests {
             marked.get(AGENT_SHIM_LAUNCHER_PID).map(String::as_str),
             Some("9001")
         );
+    }
+
+    #[test]
+    fn an_empty_path_entry_names_no_directory() {
+        let named: Vec<PathBuf> = named_path_entries(":/usr/bin::./tools:").collect();
+        assert_eq!(named, [PathBuf::from("/usr/bin"), PathBuf::from("./tools")]);
+    }
+
+    #[test]
+    fn an_explicit_codex_is_resolved_from_the_working_directory_even_when_empty() {
+        let paths = LayoutPaths::build("/nowhere/layout");
+        let resolved = |explicit: &str| {
+            let env = BTreeMap::from([("AGENT_SHIM_CODEX_BIN".to_owned(), explicit.to_owned())]);
+            resolve_real_codex_binary(&paths, &env, "/work/project").expect("taken as named")
+        };
+        assert_eq!(resolved("../bin/codex"), "/work/bin/codex");
+        assert_eq!(resolved("/opt/codex/./codex"), "/opt/codex/codex");
+        assert_eq!(resolved(""), "/work/project");
     }
 
     #[test]

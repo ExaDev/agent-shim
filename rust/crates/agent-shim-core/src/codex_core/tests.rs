@@ -331,3 +331,19 @@ fn quota_headers_auth_merge_app_server_schemas_and_guard() {
     .unwrap();
     assert_eq!(limits.rate_limits.primary.unwrap().used_percent, 15.0);
 }
+
+#[test]
+fn the_ambient_credential_variable_is_read_only_when_it_decides() {
+    let env = BTreeMap::from([
+        ("OPENAI_API_KEY".to_owned(), "made-up".to_owned()),
+        (
+            "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL".to_owned(),
+            "maybe".to_owned(),
+        ),
+    ]);
+    assert_eq!(
+        codex_credential_guard(&env, true),
+        Ok(CodexCredentialGuardResult::Ok)
+    );
+    assert!(codex_credential_guard(&env, false).is_err());
+}
