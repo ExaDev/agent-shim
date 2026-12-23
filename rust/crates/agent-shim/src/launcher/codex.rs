@@ -335,8 +335,7 @@ pub fn prepare_codex_launch(
             category_flags: &parsed.category_flags,
             share_flags: &parsed.share_flags,
             hide_flags: &parsed.hide_flags,
-        })
-        .map_err(|e| LaunchError::Usage(e.to_string()))?;
+        })?;
 
         let cascade_loaded = load_cascade_sources(&LoadCascadeSourcesParams {
             fs: options.config_fs,

@@ -107,6 +107,9 @@ impl From<LaunchError> for CliError {
                 2 => Self::Usage(message),
                 _ => Self::Failure(message),
             },
+            LaunchError::Reported { exit_code } => {
+                Self::SilentExit(u8::try_from(exit_code).unwrap_or(EXIT_FAILURE))
+            }
             LaunchError::PromptCancelled | LaunchError::IdentityPickerCancelled => {
                 Self::PromptCancelled
             }

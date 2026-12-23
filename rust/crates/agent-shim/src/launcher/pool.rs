@@ -5,9 +5,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use agent_shim_claude_print::{PROBE_LAUNCH_FLAGS, probe_usage};
+use agent_shim_core::claude_print_protocol::CLAUDE_AGENT_SDK_VERSION;
 use agent_shim_core::config_store::ConfigFs;
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::launcher_core::argv::{ProviderArg, parse_launcher_argv};
@@ -324,6 +326,25 @@ pub fn refresh_stale_pool_members<'a>(
     }
 }
 
+/// Set once a usage probe has opened a session in this process.
+static PROBE_SESSION_OPENED: AtomicBool = AtomicBool::new(false);
+
+/// `env` as a launch that follows this process's usage probes passes it on. The Agent SDK the TypeScript probes through writes into the launcher's own environment, on being loaded and on opening a session, so every child launched afterwards carries what it wrote.
+pub(super) fn environment_after_probes(env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+    let mut env = env.clone();
+    if PROBE_SESSION_OPENED.load(Ordering::Relaxed) {
+        env.insert(
+            "CLAUDE_AGENT_SDK_VERSION".to_owned(),
+            CLAUDE_AGENT_SDK_VERSION.to_owned(),
+        );
+        env.insert(
+            "NoDefaultCurrentDirectoryInExePath".to_owned(),
+            "1".to_owned(),
+        );
+    }
+    env
+}
+
 /// Production [`AnthropicUsageRefresher`] driving headless `claude --print` `usage` probes
 /// (`src/usage/realAnthropicUsageProbe.ts`).
 #[must_use]
@@ -357,6 +378,7 @@ pub fn real_anthropic_usage_refresher(
                 &identity,
                 &flags,
                 move |run| async move {
+                    PROBE_SESSION_OPENED.store(true, Ordering::Relaxed);
                     probe_usage(
                         &run.launch,
                         Duration::from_millis(QUOTA_REQUEST_TIMEOUT_MS),

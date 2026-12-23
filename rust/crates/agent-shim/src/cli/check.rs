@@ -459,7 +459,7 @@ pub fn handle_check_with_ports(
     let (classification_defaults, classification_overlay) = if is_codex {
         (codex_categories(), None)
     } else {
-        load_classification(&RealConfigFs, &ctx.paths)
+        load_classification(&RealConfigFs, &ctx.paths)?
     };
 
     let installed = if is_codex {

@@ -65,7 +65,7 @@ pub struct ProviderNamingParams<'a> {
 }
 
 fn store_err_to_launch(err: ConfigStoreError) -> LaunchError {
-    LaunchError::refused(err.to_string())
+    LaunchError::Store(err.to_string())
 }
 
 fn provider_kind(definition: &Value) -> &str {

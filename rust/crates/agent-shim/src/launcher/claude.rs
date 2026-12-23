@@ -83,6 +83,7 @@ use agent_shim_door::real_port::{
 use agent_shim_door::state::{FrontDoorSessionDetails, RealDoorFs, read_front_door_state};
 use agent_shim_host::is_time_zone;
 use agent_shim_host::tty_prompts::{PromptOption, PromptsPort, SelectParams, TtyPrompts};
+use agent_shim_net::http_server::random_uuid_v4;
 use serde_json::{Map, Value};
 
 use crate::headroom::commands::real_ensure_headroom;
@@ -91,8 +92,8 @@ use super::picker::{
     PickerOutcome, RunIdentityPickerParams, run_identity_picker, valid_identity_names,
 };
 use super::pool::{
-    ResolvePoolParams, member_provider_resolver, parse_pool_definitions, refresh_launch_pool_usage,
-    resolve_pool_launch,
+    ResolvePoolParams, environment_after_probes, member_provider_resolver, parse_pool_definitions,
+    refresh_launch_pool_usage, resolve_pool_launch,
 };
 use super::provider::{
     ProviderNamingParams, ResolvedProvider, SelectedProvider, build_model_picker_settings,
@@ -103,9 +104,9 @@ use super::real_ports::{
     IdentityNamesLockPorts, RealConfigFs, RealCredentialPort, RealFarmFs, RealHoldPort,
     RealRunPort, StartedProviderReachability, acquire_identity_names_lock, child_exit_code,
     configure_command_env, current_ppid, identity_sign_in, mark_launched_child, next_token,
-    non_waiting_identity_names_lock_ports, now_epoch_ms, real_env_map,
-    real_identity_names_lock_ports, refuse_launch_loop, resolve_claude_home, resolve_git_branch,
-    resolve_git_root, resolve_home_dir, resolve_real_claude_binary, sleep_sync, sleep_sync_u64,
+    non_waiting_identity_names_lock_ports, now_epoch_ms, real_identity_names_lock_ports,
+    refuse_launch_loop, resolve_claude_home, resolve_git_branch, resolve_git_root,
+    resolve_home_dir, resolve_real_claude_binary, sleep_sync, sleep_sync_u64,
     start_provider_reachability, stored_login_usable,
 };
 use super::wizards::{
@@ -340,15 +341,19 @@ impl FarmRuntime<'_> {
 }
 
 /// Loads shipper classification defaults + optional validated `categories.local.json` overlay.
-#[must_use]
-pub fn load_classification(fs: &dyn ConfigFs, paths: &LayoutPaths) -> (Value, Option<Value>) {
-    let defaults = shipped_map();
+///
+/// # Errors
+///
+/// Returns a refusal when the overlay exists and cannot be read or is not valid, since ignoring it would share what it hides.
+pub fn load_classification(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<(Value, Option<Value>), LaunchError> {
     let overlay_path = Path::new(&paths.categories_local_file);
     let overlay = read_json_file(fs, overlay_path, &category_classification_overlay_result)
-        .ok()
-        .flatten()
+        .map_err(|error| LaunchError::refused(error.to_string()))?
         .map(|o| o.value);
-    (defaults, overlay)
+    Ok((shipped_map(), overlay))
 }
 
 /// Summary of every decision made for a single launch (`src/launcher.ts::LaunchDecision`).
@@ -528,6 +533,46 @@ pub fn run_native_launch(
     }
     let discovered = resolve_binary(None)?;
     spawn.spawn_inherit(&discovered.path, &parsed.rest, env)
+}
+
+/// Says why the launch is refused and ends it with `exit_code`, so the boundary does not say it again.
+fn refuse(log: &dyn LogPort, message: &str, exit_code: i32) -> LaunchError {
+    log.error(message);
+    LaunchError::Reported { exit_code }
+}
+
+/// Logs a refusal the step below described, keeping its exit status. A store's failure is passed on, to be reported under the tool's name as any unexpected failure is.
+fn reported(log: &dyn LogPort, error: LaunchError) -> LaunchError {
+    match error {
+        LaunchError::Store(_) => error,
+        refusal => refuse(log, &refusal.to_string(), refusal.exit_code()),
+    }
+}
+
+/// [`decide_identity`] over the active-identity file on disk, which is read only if the decision reaches it and refuses the launch when it cannot be.
+fn decide_from_disk(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    env: &BTreeMap<String, String>,
+    argv0_identity: Option<&str>,
+    directory_pinned_identity: Option<&str>,
+) -> Result<IdentityDecision, LaunchError> {
+    let unread = std::cell::RefCell::new(None);
+    let decision = decide_identity(&DecideIdentityParams {
+        env,
+        argv0_identity,
+        directory_pinned_identity,
+        read_active_identity_file: &|| {
+            read_active_identity(fs, paths)
+                .map_err(|error| *unread.borrow_mut() = Some(error.to_string()))
+                .ok()
+                .flatten()
+        },
+    });
+    match unread.into_inner() {
+        Some(message) => Err(LaunchError::refused(message)),
+        None => decision.map_err(|error| LaunchError::refused(error.to_string())),
+    }
 }
 
 fn load_cascade<'a>(
@@ -733,8 +778,7 @@ fn pick_from_pool(
         let msg = format!(
             "agent-shim: pool \"{pool_name}\" was selected, but this launcher has no farm wired to read usage and pick a member with."
         );
-        params.log.error(&msg);
-        return Err(LaunchError::refused(msg));
+        return Err(refuse(params.log, &msg, 1));
     };
 
     let empty_pools = BTreeMap::new();
@@ -773,9 +817,7 @@ fn pick_from_pool(
         record_pick: !read_only,
         log: params.log,
     })
-    .inspect_err(|err| {
-        params.log.error(&err.to_string());
-    })?;
+    .map_err(|err| reported(params.log, err))?;
 
     let mut next = decided;
     next.name = Some(res.identity);
@@ -810,28 +852,24 @@ fn decide_launch(
         parse_launcher_argv(params.argv).map_err(|e| LaunchError::Usage(e.to_string()))?;
 
     let argv_id = params.picked_identity.or(parsed_argv.identity.as_deref());
-    let decided_identity = decide_identity(&DecideIdentityParams {
-        env: params.env,
-        argv0_identity: argv_id,
-        directory_pinned_identity: params.directory_pinned_identity,
-        read_active_identity_file: &|| read_active_identity(params.fs, params.paths).ok().flatten(),
-    })
-    .map_err(|e| LaunchError::refused(e.to_string()))?;
+    let decided_identity = decide_from_disk(
+        params.fs,
+        params.paths,
+        params.env,
+        argv_id,
+        params.directory_pinned_identity,
+    )?;
 
     let config_dir_escape_hatch = decided_identity.config_dir_escape_hatch;
     let env = launch_environment(params.env, config_dir_escape_hatch);
 
     let cli_override = build_cli_override(&BuildCliOverrideParams {
         env: &env,
-        provider_flag: match parsed_argv.provider {
-            Some(ProviderArg::Named(ref s)) => Some(s.as_str()),
-            _ => None,
-        },
+        provider_flag: None,
         category_flags: &parsed_argv.category_flags,
         share_flags: &parsed_argv.share_flags,
         hide_flags: &parsed_argv.hide_flags,
-    })
-    .map_err(|e| LaunchError::Usage(e.to_string()))?;
+    })?;
 
     let picked = pick_from_pool(decided_identity, params, &parsed_argv, read_only, &env)?;
     let identity_decision = picked.decision;
@@ -904,11 +942,7 @@ fn decide_launch(
             },
             &mut |msg| params.log.warn(msg),
         )
-        .map_err(|e| {
-            let msg = e.to_string();
-            params.log.error(&msg);
-            LaunchError::refused(msg)
-        })?;
+        .map_err(|e| refuse(params.log, &e.to_string(), 1))?;
     }
 
     let loaded_identity = if let Some(ref name) = identity_decision.name {
@@ -921,14 +955,9 @@ fn decide_launch(
                 let msg = format!(
                     "agent-shim: no identity named \"{name}\" (selected via {src}). {remedy}"
                 );
-                params.log.error(&msg);
-                return Err(LaunchError::refused(msg));
+                return Err(refuse(params.log, &msg, 1));
             }
-            Err(err) => {
-                let msg = err.to_string();
-                params.log.error(&msg);
-                return Err(LaunchError::refused(msg));
-            }
+            Err(err) => return Err(LaunchError::refused(err.to_string())),
         }
     } else {
         None
@@ -943,8 +972,7 @@ fn decide_launch(
         let n = identity_decision.name.as_deref().unwrap_or("");
         let msg =
             format!("Identity \"{n}\" belongs to Codex. Use agent-shim run --agent codex @{n}.");
-        params.log.error(&msg);
-        return Err(LaunchError::refused(msg));
+        return Err(refuse(params.log, &msg, 1));
     }
 
     let identity_default_profile = loaded_identity
@@ -971,14 +999,9 @@ fn decide_launch(
                     "agent-shim: no configuration profile named \"{pname}\" (selected via {}). Run `agent-shim profile add {pname}` first.",
                     config_profile_decision.source.as_str()
                 );
-                params.log.error(&msg);
-                return Err(LaunchError::refused(msg));
+                return Err(refuse(params.log, &msg, 1));
             }
-            Err(err) => {
-                let msg = err.to_string();
-                params.log.error(&msg);
-                return Err(LaunchError::refused(msg));
-            }
+            Err(err) => return Err(LaunchError::refused(err.to_string())),
         }
     }
 
@@ -1064,14 +1087,10 @@ fn decide_launch(
             identity_provider,
         };
         if read_only {
-            selected_provider = select_provider(&naming).inspect_err(|e| {
-                params.log.error(&e.to_string());
-            })?;
+            selected_provider = select_provider(&naming).map_err(|e| reported(params.log, e))?;
         } else {
-            if let Some(rp) =
-                resolve_provider(&naming, &env, params.credentials).inspect_err(|e| {
-                    params.log.error(&e.to_string());
-                })?
+            if let Some(rp) = resolve_provider(&naming, &env, params.credentials)
+                .map_err(|e| reported(params.log, e))?
             {
                 for w in &rp.credential.warnings {
                     params.log.warn(w);
@@ -1145,8 +1164,7 @@ fn decide_launch(
             let msg = format!(
                 "agent-shim: identity {iname} needs its credential resolved, but this launcher has no credential port wired"
             );
-            params.log.error(&msg);
-            return Err(LaunchError::refused(msg));
+            return Err(refuse(params.log, &msg, 1));
         };
         let subject = format!("identity {iname}");
         let cache_key = identity_cache_key(fid);
@@ -1165,12 +1183,11 @@ fn decide_launch(
                 Some(cred)
             }
             CredentialResolution::Unavailable { message, .. } => {
-                let full = format!("agent-shim: {message}");
-                params.log.error(&full);
-                return Err(LaunchError::Refused {
-                    message: full,
-                    exit_code: CREDENTIAL_UNAVAILABLE_EXIT,
-                });
+                return Err(refuse(
+                    params.log,
+                    &format!("agent-shim: {message}"),
+                    CREDENTIAL_UNAVAILABLE_EXIT,
+                ));
             }
         }
     } else {
@@ -1210,8 +1227,7 @@ fn decide_launch(
                 "{message} (not resolved here: the launch proceeds only if that value is the identity's own injected credential)"
             ));
         } else {
-            params.log.error(&message);
-            return Err(LaunchError::refused(message));
+            return Err(refuse(params.log, &message, 1));
         }
     }
 
@@ -1319,7 +1335,7 @@ fn decide_launch(
         &extra_flags,
         &parsed_argv.rest,
         None,
-    );
+    )?;
 
     let config_dir = if !config_dir_escape_hatch && let Some(ref fid) = farm_identity {
         Some(join_path(&params.paths.identities_dir, fid))
@@ -1423,7 +1439,7 @@ fn build_args_for_supervisor(
     extra_flags: &[String],
     rest: &[String],
     supervisor_pid_override: Option<u32>,
-) -> (Vec<String>, bool) {
+) -> Result<(Vec<String>, bool), LaunchError> {
     let door_fs: Arc<dyn agent_shim_door::state::DoorFs> = Arc::new(RealDoorFs);
     let listed = listed_provider_catalogues(
         fs,
@@ -1442,14 +1458,13 @@ fn build_args_for_supervisor(
     } else {
         merge_settings(&[supervised_settings, picker_settings.as_deref()])
     }
-    .ok()
-    .flatten();
+    .map_err(LaunchError::refused)?;
     let launcher_settings = supervised
         .and_then(|s| s.settings_file.clone())
         .or(merged_opt);
 
     if !starts_session {
-        return (rest.to_vec(), false);
+        return Ok((rest.to_vec(), false));
     }
 
     let base_rest = match supervised {
@@ -1459,7 +1474,7 @@ fn build_args_for_supervisor(
     let with_settings = with_launcher_settings(&base_rest, launcher_settings.as_deref());
     let flag_args = build_flag_args(flags.skip_permissions, flags.remote_control, session_name);
     let args = build_argv(&flag_args, extra_flags, &with_settings);
-    (args, picker_settings.is_some() && caller_settings)
+    Ok((args, picker_settings.is_some() && caller_settings))
 }
 
 /// Read-only launch resolution returning what a launch would pick without changing disk or starting
@@ -1603,12 +1618,15 @@ fn prepare_launch_inner(
     let decided = decide_launch(params, false, removers)?;
     let env = &decided.env;
 
-    let billing = params.farm.map(|_| BillingFacts {
-        login: decided.billing_login.as_ref(),
-        snapshot: decided.billing_snapshot.as_ref(),
-        provider: decided.billing_provider.as_deref(),
-        now_ms: decided.billing_now_ms,
-    });
+    let billing = params
+        .farm
+        .and(decided.farm_identity.as_ref())
+        .map(|_| BillingFacts {
+            login: decided.billing_login.as_ref(),
+            snapshot: decided.billing_snapshot.as_ref(),
+            provider: decided.billing_provider.as_deref(),
+            now_ms: decided.billing_now_ms,
+        });
     let profile_pair = decided
         .config_profile_decision
         .name
@@ -1714,19 +1732,10 @@ fn prepare_launch_inner(
             lock,
         })
         .map_err(|err| match err {
-            ResyncFarmError::Lock(e) => {
-                let msg = e.to_string();
-                params.log.error(&msg);
-                LaunchError::refused(msg)
-            }
-            ResyncFarmError::IdentityGone { message, .. } => {
-                params.log.error(&message);
-                LaunchError::refused(message)
-            }
+            ResyncFarmError::Lock(e) => refuse(params.log, &e.to_string(), 1),
+            ResyncFarmError::IdentityGone { message, .. } => refuse(params.log, &message, 1),
             ResyncFarmError::Settings(e) => {
-                let msg = format!("{}: {}", e.name(), e.message());
-                params.log.error(&msg);
-                LaunchError::refused(msg)
+                LaunchError::refused(format!("{}: {}", e.name(), e.message()))
             }
         })?;
         warnings = diagnostic_lines(&res.diagnostics);
@@ -1758,7 +1767,7 @@ fn prepare_launch_inner(
             decided.models.as_ref(),
             targets_cb,
         )
-        .inspect_err(|err| params.log.error(&err.to_string()))?;
+        .map_err(|err| reported(params.log, err))?;
     }
 
     let reachability = if params.probe_reachability {
@@ -1786,7 +1795,7 @@ fn prepare_launch_inner(
         .supervised
         .map(|s| s.session_id.clone())
         .or_else(|| params.session_id_override.clone())
-        .unwrap_or_else(|| format!("ses-{}", next_token()));
+        .unwrap_or_else(random_uuid_v4);
 
     let home = params
         .farm
@@ -1831,8 +1840,7 @@ fn prepare_launch_inner(
     if front_door_engaged {
         let Some(fd_port) = params.frontdoor else {
             let msg = "agent-shim: this launch routes through the front-door daemon, but this launcher has no front-door port wired; refusing to launch without it.";
-            params.log.error(msg);
-            return Err(LaunchError::refused(msg));
+            return Err(refuse(params.log, msg, 1));
         };
         let details = FrontDoorSessionDetails {
             session_id: session_id.clone(),
@@ -1847,10 +1855,7 @@ fn prepare_launch_inner(
                 env.get("NODE_EXTRA_CA_CERTS").map(String::as_str),
                 Some(details.clone()),
             )
-            .map_err(|msg| {
-                params.log.error(&msg);
-                LaunchError::refused(msg)
-            })?;
+            .map_err(LaunchError::refused)?;
         let mut pending_fd = PendingRelease(Some(initial_fd_release));
 
         let mut before_pid = ensured.supervisor_pid;
@@ -1877,10 +1882,7 @@ fn prepare_launch_inner(
                     env.get("NODE_EXTRA_CA_CERTS").map(String::as_str),
                     Some(details.clone()),
                 )
-                .map_err(|msg| {
-                    params.log.error(&msg);
-                    LaunchError::refused(msg)
-                })?;
+                .map_err(LaunchError::refused)?;
             ensured = next_ensured;
             pending_fd.0 = Some(next_release);
             if ensured.supervisor_pid == before_pid {
@@ -1903,15 +1905,11 @@ fn prepare_launch_inner(
     if decided.flags.headroom {
         let Some(hr_port) = params.headroom else {
             let msg = "agent-shim: headroom routing was requested but this launcher has no headroom port wired; refusing to launch without it.";
-            params.log.error(msg);
-            return Err(LaunchError::refused(msg));
+            return Err(refuse(params.log, msg, 1));
         };
         let (hr, hr_release) = hr_port
             .ensure(params.paths, &cwd, decided.resolved_provider.is_some())
-            .map_err(|msg| {
-                params.log.error(&msg);
-                LaunchError::refused(msg)
-            })?;
+            .map_err(LaunchError::refused)?;
         if let Ok(mut g) = removers.lock() {
             g.push(hr_release);
         }
@@ -1999,7 +1997,7 @@ fn prepare_launch_inner(
         &decided.extra_flags,
         &decided.parsed_rest,
         front_door.as_ref().map(|fd| fd.supervisor_pid),
-    );
+    )?;
 
     if let Some(hook) = params.stage_control_plugin
         && let Some(staged) = hook(
@@ -2039,24 +2037,14 @@ fn prepare_launch_inner(
 
     let delay_ms = decided.flags.delay_ms;
     let pause = decided.flags.pause;
-    let log_for_hold_is_stdio = std::env::var_os("AGENT_SHIM_QUIET_HOLD").is_none();
-
     let hold_fn: Box<dyn FnOnce() -> HoldOutcome + Send> = match params.hold.as_ref() {
         Some(hold_port) => {
             let hold_port = Arc::clone(hold_port);
             let hold_cfg = LaunchHold { delay_ms, pause };
             Box::new(move || {
-                let mut messages = Vec::new();
-                let outcome = hold_before_launch(&hold_cfg, Some(hold_port.as_ref()), &mut |msg| {
-                    messages.push(msg.to_owned());
-                });
-                if log_for_hold_is_stdio {
-                    let stdio = StdioLogPort::detect();
-                    for msg in messages {
-                        stdio.info(&msg);
-                    }
-                }
-                outcome
+                hold_before_launch(&hold_cfg, Some(hold_port.as_ref()), &mut |message| {
+                    StdioLogPort::detect().info(message);
+                })
             })
         }
         None => Box::new(|| HoldOutcome::Go),
@@ -2139,7 +2127,8 @@ where
         let farm_fs = RealFarmFs::new();
         let run = RealRunPort;
         let log = RecordingLogPort::new();
-        let (class_defaults, class_overlay) = load_classification(&fs, &paths_owned);
+        let (class_defaults, class_overlay) =
+            load_classification(&fs, &paths_owned).map_err(|e| e.to_string())?;
         let loaded = load_cascade(&fs, &paths_owned, &home_owned, &cwd_owned, None, None)
             .map_err(|e| e.to_string())?;
         let selections = read_directory_selections(&loaded.levels);
@@ -2269,10 +2258,11 @@ pub struct RunClaudeOptions {
 /// Returns [`LaunchError`] carrying the exact exit code for usage, cancel, refusal, or I/O errors.
 pub async fn run_claude(
     paths: &LayoutPaths,
+    env: &BTreeMap<String, String>,
     argv: &[String],
     options: &RunClaudeOptions,
 ) -> Result<i32, LaunchError> {
-    let env = real_env_map();
+    let env = env.clone();
     refuse_launch_loop(&env, current_ppid())?;
 
     let home = resolve_home_dir(&env);
@@ -2293,7 +2283,7 @@ pub async fn run_claude(
     let farm_fs = RealFarmFs::new();
     let run = RealRunPort;
     let log = StdioLogPort::detect();
-    let (class_defaults, class_overlay) = load_classification(&fs, paths);
+    let (class_defaults, class_overlay) = load_classification(&fs, paths)?;
     let loaded = load_cascade(&fs, paths, &home, &cwd, None, None)?;
     let selections = read_directory_selections(&loaded.levels);
     let global_default_profile = loaded
@@ -2346,13 +2336,13 @@ pub async fn run_claude(
     let interactive = stdin_tty && stdout_tty;
 
     let prompts = TtyPrompts;
-    let initial_decision = decide_identity(&DecideIdentityParams {
-        env: &env,
-        argv0_identity: parsed_native.identity.as_deref(),
-        directory_pinned_identity: selections.identity.as_deref(),
-        read_active_identity_file: &|| read_active_identity(&fs, paths).ok().flatten(),
-    })
-    .map_err(|e| LaunchError::refused(e.to_string()))?;
+    let initial_decision = decide_from_disk(
+        &fs,
+        paths,
+        &env,
+        parsed_native.identity.as_deref(),
+        selections.identity.as_deref(),
+    )?;
 
     let mut allow_missing_config_profile = false;
     if stdin_tty {
@@ -2378,10 +2368,11 @@ pub async fn run_claude(
                 return Err(LaunchError::PromptCancelled);
             }
         }
-        let loaded_id = initial_decision
-            .name
-            .as_deref()
-            .and_then(|n| read_identity(&fs, paths, n, &is_time_zone).ok().flatten());
+        let loaded_id = match initial_decision.name.as_deref() {
+            Some(name) => read_identity(&fs, paths, name, &is_time_zone)
+                .map_err(|error| LaunchError::refused(error.to_string()))?,
+            None => None,
+        };
         let id_default_prof = loaded_id
             .as_ref()
             .and_then(|v| v.get("defaultConfigProfile"))
@@ -2394,7 +2385,7 @@ pub async fn run_claude(
             global_default_config_profile: global_default_profile.as_deref(),
         });
         if let Some(ref pname) = prof_decision.name
-            && read_profile(&fs, paths, pname).ok().flatten().is_none()
+            && matches!(read_profile(&fs, paths, pname), Ok(None))
         {
             let choice = prompts
                 .select(&SelectParams {
@@ -2485,6 +2476,7 @@ pub async fn run_claude(
         });
         refresh_launch_pool_usage(paths, argv, &env, &home, &cwd, log_warn).await;
     }
+    let env = environment_after_probes(&env);
 
     let default_update_hook = crate::update::launch_hook::real_update_check_hook(
         paths.clone(),

@@ -10,14 +10,17 @@ use agent_shim::statusline;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    // The client's own command is the TypeScript's whole: its arguments are the client's, not this tool's.
+    let env = environment();
+    // Under the client's own name the arguments are the launcher's and the client's, never this tool's commands.
     if invoked_as_claude() {
+        if native::requested(&env) {
+            return native::launch(&args, &env);
+        }
         return hand_over(
             &args,
             "launching the client is not implemented in this build",
         );
     }
-    let env = environment();
     // The shortcut is answered before any command is read, here as in the TypeScript, so it is never taken for an unknown command.
     if let Some(name) = native::shortcut_name(&args) {
         if native::requested(&env) {
