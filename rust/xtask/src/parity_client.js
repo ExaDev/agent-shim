@@ -1,4 +1,4 @@
-// The `claude` a parity scenario finds. It reports its arguments and environment, records each call under the scenario's root, and ends as `FAKE_CLIENT_EXIT` or `FAKE_CLIENT_SIGNAL` say. It takes its modules from `process`, which works however Node reads a file with no extension, as the one this is written to has none.
+// The `claude` or `codex` a parity scenario finds. It reports its arguments and environment, records each call under the scenario's root, and ends as `FAKE_CLIENT_EXIT` or `FAKE_CLIENT_SIGNAL` say. It takes its modules from `process`, which works however Node reads a file with no extension, as the one this is written to has none.
 const fs = process.getBuiltinModule("node:fs");
 const path = process.getBuiltinModule("node:path");
 const crypto = process.getBuiltinModule("node:crypto");

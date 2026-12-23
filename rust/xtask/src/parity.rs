@@ -4,7 +4,7 @@
 //!
 //! The binary must be able to answer natively: a command it hands over even with the native commands on would compare the TypeScript with itself, so the native side is given an executable that reports the hand-over and fails, and such a step is reported as not implemented and not as equal.
 //!
-//! A scenario that launches the client names the programs it may find in `tools`: `PATH` is then a directory of this task's own, holding a stand-in `claude` that reports how it was started, so no real client can be reached.
+//! A scenario that launches a client names the programs it may find in `tools`: `PATH` is then a directory of this task's own, holding a stand-in `claude` and `codex` that report how they were started, so no real client can be reached.
 //!
 //! Linux only. On macOS the identity commands ask the login Keychain, which belongs to the person running the task and not to the scenario's home directory.
 
@@ -35,6 +35,9 @@ const DELEGATE_DIRECTORY: &str = "delegate";
 /// The first word of a step run under the client's own name instead of this tool's, in a scenario that names its `tools`.
 const CLIENT_NAME: &str = "claude";
 
+/// The other client a scenario's `PATH` may hold, which is only ever launched through `run`.
+const CODEX_NAME: &str = "codex";
+
 /// What a value of `env` or the content of a file writes for the scenario's root, whose path is only known when the task runs.
 const ROOT_PLACEHOLDER: &str = "$ROOT";
 /// Stands in a scenario's environment for the process id of this task, which is the parent of every command it runs.
@@ -43,13 +46,13 @@ const PARENT_PLACEHOLDER: &str = "$PARENT_PID";
 /// The programs a launching step needs from the `PATH` of whoever runs the task: what the stand-in client and the TypeScript side run on, and what a launch asks questions of.
 const TOOLS: [&str; 4] = ["node", "git", "sh", "ps"];
 
-/// The stand-in client, run by `node`, whose path is written ahead of it as its interpreter.
+/// The stand-in for either client, run by `node`, whose path is written ahead of it as its interpreter.
 const FAKE_CLIENT: &str = include_str!("parity_client.js");
 
 /// Which programs a scenario's `PATH` holds.
 #[derive(Clone, Copy)]
 enum Tools {
-    /// The stand-in client and the programs of [`TOOLS`].
+    /// The stand-in clients and the programs of [`TOOLS`].
     Client,
     /// The programs of [`TOOLS`] alone, so no client is found.
     NoClient,
@@ -145,7 +148,9 @@ fn install_tools(base: &Path, binary: &Path) -> Result<(), TaskError> {
         link(&found, &client.join(tool))?;
         link(&found, &bare.join(tool))?;
     }
-    write_executable(&client.join(CLIENT_NAME), &fake_client(&bare))?;
+    for name in [CLIENT_NAME, CODEX_NAME] {
+        write_executable(&client.join(name), &fake_client(&bare))?;
+    }
     link(binary, &shim.join(CLIENT_NAME))
 }
 
