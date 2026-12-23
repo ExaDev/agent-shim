@@ -115,5 +115,45 @@
         "--json"
       ]
     ]
+  },
+  {
+    "name": "pool removal of the last pool",
+    "steps": [
+      [
+        "identity",
+        "add",
+        "a"
+      ],
+      [
+        "pool",
+        "add",
+        "only",
+        "--identity",
+        "a"
+      ],
+      [
+        "pool",
+        "use",
+        "only"
+      ],
+      [
+        "pool",
+        "remove",
+        "only",
+        "--yes"
+      ],
+      [
+        "pool",
+        "list"
+      ],
+      [
+        "pool",
+        "list",
+        "--json"
+      ],
+      [
+        "doctor"
+      ]
+    ]
   }
 ]
