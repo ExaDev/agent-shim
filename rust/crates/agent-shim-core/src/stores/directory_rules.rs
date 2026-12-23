@@ -127,7 +127,7 @@ pub fn add_directory_rule(
         options.config_profile.as_deref(),
         options.identity.as_deref(),
     )
-    .map_err(ConfigStoreError::Usage)?;
+    .map_err(ConfigStoreError::MissingTarget)?;
     let written = write_directory_rules(fs, paths, &updated, pid, token)?;
     Ok(written
         .get("rules")
@@ -179,13 +179,8 @@ pub fn update_directory_rule(
         to_change(&options.config_profile),
         to_change(&options.identity),
     )
-    .map_err(|msg| {
-        if msg.contains("at least one") {
-            ConfigStoreError::MissingTarget(msg)
-        } else {
-            ConfigStoreError::Usage(msg)
-        }
-    })?;
+    // The rule was found above, so the only refusal left is a rule that would do nothing.
+    .map_err(ConfigStoreError::MissingTarget)?;
     let written = write_directory_rules(fs, paths, &updated, pid, token)?;
     Ok(written
         .get("rules")

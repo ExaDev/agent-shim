@@ -299,6 +299,8 @@ pub enum ConfigStoreError {
     /// An identity's `identity.json` is only in a superseded farm an interrupted resync left, so nothing can be written where it belongs.
     Displaced(String),
     Usage(String),
+    /// A change that was understood and turned down, which exits as a failure where `Usage` exits as a mistake in the command line.
+    Refused(String),
 }
 
 impl fmt::Display for ConfigStoreError {
@@ -334,7 +336,8 @@ impl fmt::Display for ConfigStoreError {
             | Self::Busy { message, .. }
             | Self::LockLost(message)
             | Self::Displaced(message)
-            | Self::Usage(message) => write!(f, "{message}"),
+            | Self::Usage(message)
+            | Self::Refused(message) => write!(f, "{message}"),
             Self::DuplicateIdentityName(err) => write!(f, "{}", err.message()),
         }
     }
