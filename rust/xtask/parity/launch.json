@@ -1543,6 +1543,14 @@
    [
     "run",
     "@work"
+   ],
+   [
+    "check"
+   ],
+   [
+    "identity",
+    "resync",
+    "work"
    ]
   ],
   "files": {
@@ -1905,6 +1913,58 @@
    },
    "home/.agent-shim/identities/b/identity.json": {
     "name": "b"
+   },
+   "home/.agent-shim/usage/snapshots/a.json": {
+    "schemaVersion": 1,
+    "identity": "a",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "allowed",
+        "fiveHour": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        },
+        "sevenDay": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        }
+       }
+      }
+     }
+    }
+   },
+   "home/.agent-shim/usage/snapshots/b.json": {
+    "schemaVersion": 1,
+    "identity": "b",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "allowed",
+        "fiveHour": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        },
+        "sevenDay": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        }
+       }
+      }
+     }
+    }
    }
   }
  },
@@ -1944,6 +2004,58 @@
    },
    "home/.agent-shim/identities/b/identity.json": {
     "name": "b"
+   },
+   "home/.agent-shim/usage/snapshots/a.json": {
+    "schemaVersion": 1,
+    "identity": "a",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "allowed",
+        "fiveHour": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        },
+        "sevenDay": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        }
+       }
+      }
+     }
+    }
+   },
+   "home/.agent-shim/usage/snapshots/b.json": {
+    "schemaVersion": 1,
+    "identity": "b",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "allowed",
+        "fiveHour": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        },
+        "sevenDay": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        }
+       }
+      }
+     }
+    }
    }
   }
  },
@@ -2265,6 +2377,438 @@
    "home/.agent-shim/identities/a/identity.json": {
     "name": "a"
    }
+  }
+ },
+ {
+  "name": "launch pool picks the member whose quota expires first",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ],
+   [
+    "run",
+    "@pool:subs",
+    "--explain"
+   ],
+   [
+    "claude",
+    "@pool:subs"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a",
+       "b"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   },
+   "home/.agent-shim/identities/b/identity.json": {
+    "name": "b"
+   },
+   "home/.agent-shim/usage/snapshots/a.json": {
+    "schemaVersion": 1,
+    "identity": "a",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "allowed",
+        "fiveHour": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-07T00:00:00.000Z",
+         "status": "allowed"
+        },
+        "sevenDay": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-07T00:00:00.000Z",
+         "status": "allowed"
+        }
+       }
+      }
+     }
+    }
+   },
+   "home/.agent-shim/usage/snapshots/b.json": {
+    "schemaVersion": 1,
+    "identity": "b",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "allowed",
+        "fiveHour": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        },
+        "sevenDay": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "launch pool skips a refused member",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ],
+   [
+    "run",
+    "@pool:subs",
+    "--explain"
+   ],
+   [
+    "claude",
+    "@pool:subs"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a",
+       "b"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   },
+   "home/.agent-shim/identities/b/identity.json": {
+    "name": "b"
+   },
+   "home/.agent-shim/usage/snapshots/a.json": {
+    "schemaVersion": 1,
+    "identity": "a",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "rejected",
+        "fiveHour": {
+         "utilization": 1.0,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "rejected"
+        },
+        "sevenDay": {
+         "utilization": 1.0,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "rejected"
+        }
+       }
+      }
+     }
+    }
+   },
+   "home/.agent-shim/usage/snapshots/b.json": {
+    "schemaVersion": 1,
+    "identity": "b",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "allowed",
+        "fiveHour": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-07T00:00:00.000Z",
+         "status": "allowed"
+        },
+        "sevenDay": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-07T00:00:00.000Z",
+         "status": "allowed"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "launch pool with every member refused",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ],
+   [
+    "run",
+    "@pool:subs",
+    "--explain"
+   ],
+   [
+    "claude",
+    "@pool:subs"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a",
+       "b"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   },
+   "home/.agent-shim/identities/b/identity.json": {
+    "name": "b"
+   },
+   "home/.agent-shim/usage/snapshots/a.json": {
+    "schemaVersion": 1,
+    "identity": "a",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "rejected",
+        "fiveHour": {
+         "utilization": 1.0,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "rejected"
+        },
+        "sevenDay": {
+         "utilization": 1.0,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "rejected"
+        }
+       }
+      }
+     }
+    }
+   },
+   "home/.agent-shim/usage/snapshots/b.json": {
+    "schemaVersion": 1,
+    "identity": "b",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "rejected",
+        "fiveHour": {
+         "utilization": 1.0,
+         "resetsAt": "2099-01-07T00:00:00.000Z",
+         "status": "rejected"
+        },
+        "sevenDay": {
+         "utilization": 1.0,
+         "resetsAt": "2099-01-07T00:00:00.000Z",
+         "status": "rejected"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "launch pool listed preference over usage",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ],
+   [
+    "run",
+    "@pool:subs",
+    "--explain"
+   ],
+   [
+    "claude",
+    "@pool:subs"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a",
+       "b"
+      ],
+      "preference": "listed"
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   },
+   "home/.agent-shim/identities/b/identity.json": {
+    "name": "b"
+   },
+   "home/.agent-shim/usage/snapshots/a.json": {
+    "schemaVersion": 1,
+    "identity": "a",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "allowed",
+        "fiveHour": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-07T00:00:00.000Z",
+         "status": "allowed"
+        },
+        "sevenDay": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-07T00:00:00.000Z",
+         "status": "allowed"
+        }
+       }
+      }
+     }
+    }
+   },
+   "home/.agent-shim/usage/snapshots/b.json": {
+    "schemaVersion": 1,
+    "identity": "b",
+    "updatedAt": "2099-01-01T00:00:00.000Z",
+    "providers": {
+     "anthropic": {
+      "rateLimit": {
+       "observedAt": "2099-01-01T00:00:00.000Z",
+       "headers": {},
+       "unified": {
+        "status": "allowed",
+        "fiveHour": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        },
+        "sevenDay": {
+         "utilization": 0.5,
+         "resetsAt": "2099-01-02T00:00:00.000Z",
+         "status": "allowed"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "launch identity active file unreadable",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ],
+   [
+    "run",
+    "@work",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/active-identity/x": "x\n"
   }
  },
  {
