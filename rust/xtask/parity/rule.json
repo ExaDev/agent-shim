@@ -69,5 +69,40 @@
         "--json"
       ]
     ]
+  },
+  {
+    "name": "rule that would set nothing",
+    "steps": [
+      [
+        "rule",
+        "add",
+        "here"
+      ],
+      [
+        "identity",
+        "add",
+        "a"
+      ],
+      [
+        "rule",
+        "add",
+        "here",
+        "--identity",
+        "a"
+      ],
+      [
+        "rule",
+        "set",
+        "here",
+        "--no-identity"
+      ],
+      [
+        "rule",
+        "add",
+        "here",
+        "--identity",
+        "a"
+      ]
+    ]
   }
 ]

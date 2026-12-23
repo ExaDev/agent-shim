@@ -530,7 +530,7 @@ pub fn require_no_unreachable_identities(
         } else {
             "them"
         };
-        return Err(ConfigStoreError::Usage(format!(
+        return Err(ConfigStoreError::Refused(format!(
             "Cannot {cannot}: {} cannot be reached, so {because}. Repair or remove {pronoun} first; nothing was changed.",
             joined.join(", ")
         )));
@@ -1027,7 +1027,7 @@ pub fn add_identity(
     let chosen_id = match checked_id {
         Some(id) => {
             if state_filed_under_id(fs, paths, id, logged_ids, keychain_has_cache, None).is_some() {
-                return Err(ConfigStoreError::Usage(format!(
+                return Err(ConfigStoreError::Refused(format!(
                     "Cannot add identity \"{name}\": identities/{id}, the directory it was checked against, was taken while it was being added. Run the command again."
                 )));
             }
@@ -1946,7 +1946,7 @@ impl IdentityNameReader {
             .filter(|n| is_stored_name(n));
         let Some(name) = parsed_name else {
             self.cached.remove(id);
-            return Err(ConfigStoreError::Usage(format!(
+            return Err(ConfigStoreError::Refused(format!(
                 "the identity.json of identity id \"{id}\" names no identity"
             )));
         };

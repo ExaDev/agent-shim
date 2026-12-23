@@ -301,7 +301,7 @@ pub fn set_profile_categories(
 ) -> Result<Value, ConfigStoreError> {
     let existing = require_profile_exists(fs, paths, name)?;
     let cat_patch =
-        profile_edits::categories_patch(&existing, patch).map_err(ConfigStoreError::Usage)?;
+        profile_edits::categories_patch(&existing, patch).map_err(ConfigStoreError::Refused)?;
     let map = cat_patch.as_object().cloned().unwrap_or_default();
     patch_profile_from_map(fs, paths, name, &map, pid, token)
 }
