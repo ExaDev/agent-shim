@@ -33,8 +33,8 @@ use agent_shim_core::stores::providers::{
 };
 use agent_shim_core::usage::store::{list_usage_snapshots, snapshot_path};
 use agent_shim_door::codex::{
-    CodexAuthFs, CodexAuthStore, CodexCliAuthPorts, CodexCliAuthStore, DoorCodexAuthFs,
-    PooledUpstreamFetch, SiwcPorts, SiwcStore, UpstreamFetch,
+    CodexAuthFs, CodexAuthStore, CodexCliAuthPorts, CodexCliAuthStore, PooledUpstreamFetch,
+    RealCodexAuthFs, SiwcPorts, SiwcStore, UpstreamFetch,
 };
 use agent_shim_door::keepers::{
     CatalogueFetch, CatalogueOwner, OnUnreadable, RefreshCatalogueDeps, StoredCatalogue,
@@ -1101,7 +1101,7 @@ fn refresh_catalogue_for_cli(
     });
 
     let codex_auth: Option<Arc<dyn CodexAuthStore>> = login.map(|lg| {
-        let auth_fs: Arc<dyn CodexAuthFs> = Arc::new(DoorCodexAuthFs(Arc::clone(&door_fs)));
+        let auth_fs: Arc<dyn CodexAuthFs> = Arc::new(RealCodexAuthFs);
         if lg.as_str() == "chatgpt-sign-in" {
             let siwc = Arc::new(SiwcPorts::with_pooled_http(Arc::clone(&http_client)));
             Arc::new(SiwcStore::new(
