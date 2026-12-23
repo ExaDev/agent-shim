@@ -61,6 +61,18 @@ impl fmt::Display for DnsError {
 
 impl std::error::Error for DnsError {}
 
+impl DnsError {
+    /// The code Node's error carries for this failure, which a probe's reason leads with: only the two absences have one here.
+    #[must_use]
+    pub const fn code(&self) -> Option<&'static str> {
+        match self {
+            Self::NotFound(_) => Some("ENOTFOUND"),
+            Self::NoData(_) => Some("ENODATA"),
+            _ => None,
+        }
+    }
+}
+
 /// Configuration for [`resolve_a_records`] and [`DoorLookup`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DnsConfig {
@@ -336,7 +348,7 @@ pub fn decode_a_response(
         offset = rdata_end;
     }
     if addrs.is_empty() {
-        return Err(DnsError::NoData(format!("no A record for {host}")));
+        return Err(DnsError::NoData(format!("queryA ENODATA {host}")));
     }
     Ok(DnsDecodedResponse::Addresses(addrs))
 }
@@ -659,6 +671,14 @@ nameserver 2001:4860:4860::8888
         let nodata_err = decode_a_response(&nodata, 0x1234, "api.example.com").unwrap_err();
         assert!(matches!(nodata_err, DnsError::NoData(_)));
         assert!(nodata_err.to_string().contains(DNS_BYPASS_HINT));
+        assert_eq!(
+            crate::error::NetError::from(nodata_err).probe_reason(),
+            format!("ENODATA: queryA ENODATA api.example.com{DNS_BYPASS_HINT}")
+        );
+        assert_eq!(
+            crate::error::NetError::from(nx_err).probe_reason(),
+            format!("ENOTFOUND: queryA ENOTFOUND api.example.com{DNS_BYPASS_HINT}")
+        );
 
         let servfail = build_dns_response(&query, 2, false, &[], false);
         let sf_err = decode_a_response(&servfail, 0x1234, "api.example.com").unwrap_err();

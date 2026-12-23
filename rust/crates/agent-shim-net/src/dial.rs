@@ -444,11 +444,7 @@ impl DoorDialer {
             let _ = stream.set_nodelay(true);
             return Ok(stream);
         }
-        let addrs = self
-            .lookup
-            .resolve(host)
-            .await
-            .map_err(|err| NetError::Dns(err.to_string()))?;
+        let addrs = self.lookup.resolve(host).await.map_err(NetError::from)?;
         let stream = dial_with_attempts(&self.ports, self.is_windows, |local_port| {
             let addrs = addrs.clone();
             async move { Self::connect_from_local_port(&addrs, port, local_port).await }
@@ -472,11 +468,7 @@ impl DoorDialer {
             let _ = stream.set_nodelay(true);
             return Ok(stream);
         }
-        let addrs = self
-            .lookup
-            .resolve(host)
-            .await
-            .map_err(|err| NetError::Dns(err.to_string()))?;
+        let addrs = self.lookup.resolve(host).await.map_err(NetError::from)?;
         let mut last_err = None;
         for ip in addrs {
             match TcpStream::connect(SocketAddr::new(ip, port)).await {
