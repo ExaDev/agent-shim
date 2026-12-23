@@ -16,7 +16,7 @@ use agent_shim_core::check_report::{
 };
 use agent_shim_core::classify::shipped_map;
 use agent_shim_core::config_shapes::category_classification_overlay_result;
-use agent_shim_core::config_store::{ConfigFs, read_json_file};
+use agent_shim_core::config_store::{ConfigFs, ConfigStoreError, read_json_file};
 use agent_shim_core::credentials::{
     CREDENTIAL_UNAVAILABLE_EXIT, CredentialBlock, CredentialPort, CredentialResolution,
     CredentialSummary, CredentialTarget, ResolveCredentialParams, ResolvedCredential,
@@ -549,6 +549,23 @@ fn reported(log: &dyn LogPort, error: LaunchError) -> LaunchError {
     }
 }
 
+/// A file that could not be read, in the words Node uses for it, which are what the TypeScript reports.
+fn unread_file_message(error: &ConfigStoreError) -> String {
+    match error {
+        ConfigStoreError::Io {
+            code: Some(code), ..
+        } if code == "EISDIR" => "EISDIR: illegal operation on a directory, read".to_owned(),
+        ConfigStoreError::Io {
+            code: Some(code),
+            path,
+            ..
+        } if code == "EACCES" => {
+            format!("EACCES: permission denied, open '{}'", path.display())
+        }
+        other => other.to_string(),
+    }
+}
+
 /// [`decide_identity`] over the active-identity file on disk, which is read only if the decision reaches it and refuses the launch when it cannot be.
 fn decide_from_disk(
     fs: &dyn ConfigFs,
@@ -564,7 +581,7 @@ fn decide_from_disk(
         directory_pinned_identity,
         read_active_identity_file: &|| {
             read_active_identity(fs, paths)
-                .map_err(|error| *unread.borrow_mut() = Some(error.to_string()))
+                .map_err(|error| *unread.borrow_mut() = Some(unread_file_message(&error)))
                 .ok()
                 .flatten()
         },
