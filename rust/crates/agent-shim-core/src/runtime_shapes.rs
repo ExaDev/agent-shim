@@ -2203,7 +2203,23 @@ pub fn provider_aliases_result(value: &serde_json::Value) -> crate::config_parse
 ///
 /// The schema issues found in `value`.
 pub fn claude_shim_state_result(value: &serde_json::Value) -> crate::config_parse::Parsed {
-    read_runtime_shape(&CLAUDE_SHIM_STATE, value)
+    // zod words a missing setting by the type it should have had.
+    read_runtime_shape(&CLAUDE_SHIM_STATE, value).map_err(|issues| {
+        issues
+            .into_iter()
+            .map(|mut issue| {
+                if issue.message == "missing the required property" {
+                    let wording = match issue.path.last().map(String::as_str) {
+                        Some("targetPath") => "Invalid input: expected string, received undefined",
+                        Some("method") => r#"Invalid option: expected one of "hardlink"|"copy""#,
+                        _ => "Invalid input: expected number, received undefined",
+                    };
+                    wording.clone_into(&mut issue.message);
+                }
+                issue
+            })
+            .collect()
+    })
 }
 
 /// Validates a `headroom/state.json` record.
