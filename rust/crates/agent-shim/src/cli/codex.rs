@@ -1,16 +1,26 @@
-//! CLI handler for `agent-shim codex status` matching `src/codex/commands.ts`.
+//! CLI handlers for `agent-shim codex status`, `login` and `logout` matching `src/codex/commands.ts`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::Arc;
 
 use agent_shim_core::config_parse::parse_provider;
 use agent_shim_core::doctor::{SIWC_PLAN_SCOPE, parse_siwc_file};
 use agent_shim_core::path_join::join_path;
-use agent_shim_door::real_port::real_is_process_running;
+use agent_shim_door::codex::{
+    CallbackListener, CodexAuthFs, LoopbackCallbackListener, RealCodexAuthFs, SiwcLoginPorts,
+    SiwcPorts, SiwcStore, run_siwc_login, run_siwc_logout,
+};
+use agent_shim_door::real_port::{real_is_process_running, run_async_sync};
 use agent_shim_door::state::{
-    DoorFs, FrontDoorSessionSummary, FrontDoorState, RealDoorFs, list_front_door_sessions,
+    FrontDoorSessionSummary, FrontDoorState, RealDoorFs, list_front_door_sessions,
     read_front_door_state,
 };
 use agent_shim_host::parse_url;
+use agent_shim_net::dial::{DoorDialer, SourcePortRange};
+use agent_shim_net::dns::{DnsConfig, DoorLookup};
+use agent_shim_net::http_client::PooledHttpClient;
+use agent_shim_net::http_server::random_uuid_v4;
 use serde_json::{Map, Value, json};
 
 use crate::launcher::real_ports::resolve_claude_home;
@@ -43,11 +53,15 @@ struct CodexStatus {
     log_exists: bool,
 }
 
-fn read_sign_in_status(fs: &dyn DoorFs, file: &str) -> SignInStatus {
-    let Ok(Some(raw)) = fs.read_file_utf8(Path::new(file)) else {
-        return SignInStatus::None;
+/// A file that is there and cannot be read fails the whole status, as it does in the TypeScript; one that reads and is no sign-in file is reported.
+fn read_sign_in_status(file: &str) -> Result<SignInStatus, CliError> {
+    let Some(raw) = RealCodexAuthFs
+        .read(Path::new(file))
+        .map_err(CliError::Failure)?
+    else {
+        return Ok(SignInStatus::None);
     };
-    match parse_siwc_file(&raw, file) {
+    Ok(match parse_siwc_file(&raw, file) {
         Ok(parsed) => match parsed.grant {
             None => SignInStatus::None,
             Some(grant) => SignInStatus::SignedIn {
@@ -57,7 +71,7 @@ fn read_sign_in_status(fs: &dyn DoorFs, file: &str) -> SignInStatus {
             },
         },
         Err(message) => SignInStatus::Unreadable(message),
-    }
+    })
 }
 
 /// The names of the provider files whose kind is `codex`, sorted; a file that does not validate is skipped, since the point is to name what is served and not to fail a status read.
@@ -83,7 +97,7 @@ fn codex_provider_names(providers_dir: &str) -> Vec<String> {
     names
 }
 
-fn collect_codex_status(ctx: &CliContext<'_>) -> CodexStatus {
+fn collect_codex_status(ctx: &CliContext<'_>) -> Result<CodexStatus, CliError> {
     let fs = RealDoorFs;
     let paths = &ctx.paths;
     let front_door = read_front_door_state(&fs, Path::new(&paths.frontdoor_state_file), false)
@@ -102,17 +116,22 @@ fn collect_codex_status(ctx: &CliContext<'_>) -> CodexStatus {
         .collect();
     let home = ctx.home.to_string_lossy();
     let usage_snapshot_path = join_path(&resolve_claude_home(&ctx.env, &home), "codex-quota.json");
-    CodexStatus {
+    let sign_in = read_sign_in_status(&paths.chatgpt_sign_in_file)?;
+    let usage_snapshot_exists = RealCodexAuthFs
+        .read(Path::new(&usage_snapshot_path))
+        .map_err(CliError::Failure)?
+        .is_some();
+    Ok(CodexStatus {
         front_door,
         supervisor_alive,
         sessions,
         codex_providers: codex_provider_names(&paths.providers_dir),
-        sign_in: read_sign_in_status(&fs, &paths.chatgpt_sign_in_file),
-        usage_snapshot_exists: std::fs::read_to_string(&usage_snapshot_path).is_ok(),
+        sign_in,
+        usage_snapshot_exists,
         usage_snapshot_path,
         log_path: paths.frontdoor_log_path.clone(),
         log_exists: std::fs::symlink_metadata(&paths.frontdoor_log_path).is_ok(),
-    }
+    })
 }
 
 fn format_sign_in(sign_in: &SignInStatus) -> String {
@@ -262,22 +281,149 @@ fn status_json(status: &CodexStatus) -> Value {
     })
 }
 
-/// Runs `agent-shim codex status [--json]`. Returns `Ok(false)` for `codex login` and `codex logout`, which talk to the issuer and the browser and are handed over.
+/// The command that opens `url` in the system browser.
+fn browser_command(url: &str) -> (&'static str, Vec<&str>) {
+    if cfg!(target_os = "macos") {
+        ("open", vec![url])
+    } else if cfg!(windows) {
+        ("cmd", vec!["/c", "start", "", url])
+    } else {
+        ("xdg-open", vec![url])
+    }
+}
+
+/// Opens the system browser at `url`, in a process group of its own so the sign-in never waits on it and a signal to the sign-in leaves it open.
+fn open_in_browser(url: &str) -> Result<(), String> {
+    let (file, args) = browser_command(url);
+    let mut command = std::process::Command::new(file);
+    command
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    command.spawn().map(drop).map_err(|error| {
+        format!(
+            "spawn {file} {}",
+            if error.kind() == std::io::ErrorKind::NotFound {
+                "ENOENT".to_owned()
+            } else {
+                error.to_string()
+            }
+        )
+    })
+}
+
+/// The real ports for a sign-in or sign-out: the sign-in file and this process's own HTTP client, with a temporary file suffix no other process shares.
+fn siwc_session(file: PathBuf) -> (Arc<SiwcStore>, Arc<SiwcPorts>) {
+    let lookup = Arc::new(DoorLookup::with_config(
+        DnsConfig::system().unwrap_or_default(),
+    ));
+    let dialer = Arc::new(DoorDialer::new(
+        Arc::new(SourcePortRange::default_door_range()),
+        lookup,
+    ));
+    let siwc = Arc::new(SiwcPorts::with_pooled_http(Arc::new(
+        PooledHttpClient::new(dialer),
+    )));
+    let store = Arc::new(SiwcStore::new(
+        file,
+        Arc::new(RealCodexAuthFs),
+        Arc::clone(&siwc),
+        format!("{}.{}", std::process::id(), random_uuid_v4()),
+    ));
+    (store, siwc)
+}
+
+/// `agent-shim codex login`: signs in through the browser and stores the grant.
+fn login(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
+    let json = parsed.flag("json");
+    let open = !parsed.is_negated("open");
+    let file = PathBuf::from(&ctx.paths.chatgpt_sign_in_file);
+    let result = run_async_sync(move || async move {
+        let (store, siwc) = siwc_session(file);
+        let ports = SiwcLoginPorts {
+            store,
+            siwc,
+            listen: Arc::new(|port, state| {
+                Box::pin(async move {
+                    let listener = LoopbackCallbackListener::bind(port, state).await?;
+                    Ok(Box::new(listener) as Box<dyn CallbackListener>)
+                })
+            }),
+            open_browser: Arc::new(open_in_browser),
+            // Under `--json` the output is the one result object, so neither the address nor the note of a second attempt is printed.
+            print: Arc::new(move |line| {
+                if !json {
+                    println!("{line}");
+                }
+            }),
+        };
+        run_siwc_login(&ports, open).await
+    })
+    .map_err(|error| CliError::Failure(error.to_string()))?;
+    if json {
+        print_json(
+            &mut ctx.io,
+            &json!({ "action": "login", "email": result.email, "sub": result.sub }),
+        );
+    } else {
+        ctx.io.out_line(&format!(
+            "Signed in{}. Set \"codex\": {{ \"login\": \"chatgpt-sign-in\" }} on a codex provider to use it.",
+            result
+                .email
+                .map_or_else(String::new, |email| format!(" as {email}"))
+        ));
+    }
+    Ok(())
+}
+
+/// `agent-shim codex logout`: revokes the sign-in at the issuer and removes it from this machine.
+fn logout(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
+    let file = PathBuf::from(&ctx.paths.chatgpt_sign_in_file);
+    let result = run_async_sync(move || async move {
+        let (store, siwc) = siwc_session(file);
+        run_siwc_logout(&store, &siwc).await
+    })
+    .map_err(|error| CliError::Failure(error.to_string()))?;
+    if parsed.flag("json") {
+        print_json(
+            &mut ctx.io,
+            &json!({ "action": "logout", "hadGrant": result.had_grant, "revoked": result.revoked }),
+        );
+    } else {
+        ctx.io.out_line(if !result.had_grant {
+            "Not signed in."
+        } else if result.revoked {
+            "Signed out and revoked the login at OpenAI."
+        } else {
+            "Signed out here, but OpenAI could not be told to revoke the login: revoke it in ChatGPT settings."
+        });
+    }
+    Ok(())
+}
+
+/// Runs `agent-shim codex status`, `login` or `logout`. Returns `Ok(false)` for any other word.
 ///
 /// # Errors
 ///
-/// Never fails: every file it reads is reported in the status, not refused.
+/// `status` fails only on a sign-in file or usage snapshot that is there and cannot be read. `login` and `logout` fail on a sign-in file that is not one or cannot be read or written, and `login` on a sign-in that is refused or not finished.
 pub fn handle_codex(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<bool, CliError> {
-    if parsed.path.get(2).copied() != Some("status") {
-        return Ok(false);
-    }
-    let status = collect_codex_status(ctx);
-    if parsed.flag("json") {
-        print_json(&mut ctx.io, &status_json(&status));
-    } else {
-        for line in format_codex_status(&status) {
-            ctx.io.out_line(&line);
+    match parsed.path.get(2).copied() {
+        Some("login") => login(parsed, ctx)?,
+        Some("logout") => logout(parsed, ctx)?,
+        Some("status") => {
+            let status = collect_codex_status(ctx)?;
+            if parsed.flag("json") {
+                print_json(&mut ctx.io, &status_json(&status));
+            } else {
+                for line in format_codex_status(&status) {
+                    ctx.io.out_line(&line);
+                }
+            }
         }
+        _ => return Ok(false),
     }
     Ok(true)
 }
