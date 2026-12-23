@@ -1549,19 +1549,15 @@ pub fn mark_launched_child(env: &BTreeMap<String, String>, pid: u32) -> BTreeMap
     next
 }
 
-/// Refuses when `AGENT_SHIM_LAUNCHER_PID` matches our parent PID, catching recursive PATH loops.
+/// Refuses a launch made by the very program the parent launcher started: a script reaches this tool by replacing itself, which keeps its process id and so its parent.
 ///
 /// # Errors
 ///
-/// Returns [`LaunchError::Usage`] when invoked directly by a previously launched child shim.
+/// Returns a refusal for such a launch.
 pub fn refuse_launch_loop(env: &BTreeMap<String, String>, ppid: u32) -> Result<(), LaunchError> {
-    let Some(recorded) = env.get(AGENT_SHIM_LAUNCHER_PID).filter(|s| !s.is_empty()) else {
-        return Ok(());
-    };
-    if recorded == &ppid.to_string() {
-        return Err(LaunchError::Usage(
-            "Launch loop detected: claude resolved back to agent-shim. Set AGENT_SHIM_CLAUDE_BIN or adjust PATH so claude finds the real binary."
-                .to_owned(),
+    if env.get(AGENT_SHIM_LAUNCHER_PID) == Some(&ppid.to_string()) {
+        return Err(LaunchError::refused(
+            "the program agent-shim started as the real binary started agent-shim again, which would repeat without end. It is a script or link that leads back here: remove it from PATH, or point PATH at the real binary ahead of it.",
         ));
     }
     Ok(())

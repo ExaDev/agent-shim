@@ -1,0 +1,2701 @@
+[
+ {
+  "name": "launch guard refuses ANTHROPIC_API_KEY",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "claude",
+    "@work"
+   ],
+   [
+    "run",
+    "-p",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard refuses ANTHROPIC_AUTH_TOKEN",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_AUTH_TOKEN": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "claude",
+    "@work"
+   ],
+   [
+    "run",
+    "-p",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard refuses CLAUDE_CODE_OAUTH_TOKEN",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "CLAUDE_CODE_OAUTH_TOKEN": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "claude",
+    "@work"
+   ],
+   [
+    "run",
+    "-p",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard refuses CLAUDE_CODE_USE_BEDROCK",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "CLAUDE_CODE_USE_BEDROCK": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "claude",
+    "@work"
+   ],
+   [
+    "run",
+    "-p",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard refuses CLAUDE_CODE_USE_VERTEX",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "CLAUDE_CODE_USE_VERTEX": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "claude",
+    "@work"
+   ],
+   [
+    "run",
+    "-p",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard refuses CLAUDE_CODE_USE_FOUNDRY",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "CLAUDE_CODE_USE_FOUNDRY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "claude",
+    "@work"
+   ],
+   [
+    "run",
+    "-p",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard ignores an empty variable",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": ""
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard opt in for one launch",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up",
+   "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL": "1"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard malformed opt in",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up",
+   "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL": "yes"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard opt in by identity",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work",
+    "allowAmbientCredential": true
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard under the configuration directory escape hatch",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up",
+   "CLAUDE_CONFIG_DIR": "$ROOT/home/elsewhere"
+  },
+  "steps": [
+   [
+    "run",
+    "-p",
+    "hi"
+   ],
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard bare",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_AUTH_TOKEN": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "-p",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard drops what a parent injected",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up",
+   "AGENT_SHIM_INJECTED": "{\"ANTHROPIC_API_KEY\": \"da53422a4618735f8ae72abdb21c16d340849b1a510ef20768b131171f8f7122\"}"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "claude",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard keeps what was changed after a parent injected it",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "changed",
+   "AGENT_SHIM_INJECTED": "{\"ANTHROPIC_API_KEY\": \"da53422a4618735f8ae72abdb21c16d340849b1a510ef20768b131171f8f7122\"}"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch guard under the escape hatch keeps the injected marker",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "CLAUDE_CONFIG_DIR": "$ROOT/home/elsewhere",
+   "ANTHROPIC_API_KEY": "made-up",
+   "AGENT_SHIM_INJECTED": "{\"ANTHROPIC_API_KEY\": \"da53422a4618735f8ae72abdb21c16d340849b1a510ef20768b131171f8f7122\"}"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity sources",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "-p",
+    "hi"
+   ],
+   [
+    "run",
+    "@work",
+    "-p"
+   ],
+   [
+    "run",
+    "--identity",
+    "work"
+   ],
+   [
+    "run",
+    "--identity=work"
+   ],
+   [
+    "run",
+    "@work",
+    "--identity",
+    "home"
+   ],
+   [
+    "run",
+    "@absent"
+   ],
+   [
+    "run",
+    "@../x"
+   ],
+   [
+    "run",
+    "@pool:none"
+   ],
+   [
+    "claude",
+    "-p",
+    "hi"
+   ],
+   [
+    "claude",
+    "@work"
+   ],
+   [
+    "claude"
+   ],
+   [
+    "@work"
+   ],
+   [
+    "run",
+    "-p",
+    "again"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/identities/home/identity.json": {
+    "name": "home"
+   }
+  }
+ },
+ {
+  "name": "launch identity from the environment",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "AGENT_SHIM_IDENTITY": "work"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity unsafe from the environment",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "AGENT_SHIM_IDENTITY": "../x"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity legacy environment name",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "CLAUDE_USE_IDENTITY": "work"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity from a directory rule",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/directory-rules.json": {
+    "rules": [
+     {
+      "path": "$ROOT/project",
+      "identity": "work"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "launch identity from a committed file",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "project/.agent-shim.json": {
+    "identity": "work"
+   }
+  }
+ },
+ {
+  "name": "launch identity active file empty",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/active-identity": "\n"
+  }
+ },
+ {
+  "name": "launch identity superseded configuration directory",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "CLAUDE_CONFIG_DIR": "$ROOT/home/elsewhere"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity duplicate name",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/identities/other/identity.json": {
+    "name": "work"
+   }
+  }
+ },
+ {
+  "name": "launch identity broken file",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/identities/work/identity.json": "{\n"
+  }
+ },
+ {
+  "name": "launch identity invalid file",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work",
+    "nonsense": 1,
+    "credential": 3
+   }
+  }
+ },
+ {
+  "name": "launch identity of codex",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work",
+    "agent": "codex"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity broken global configuration",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": "{\n"
+  }
+ },
+ {
+  "name": "launch identity broken directory rules",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/directory-rules.json": "{\n"
+  }
+ },
+ {
+  "name": "launch arguments",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--",
+    "--provider",
+    "x"
+   ],
+   [
+    "run",
+    "@work",
+    "mcp",
+    "add",
+    "name",
+    "--",
+    "npx",
+    "-y",
+    "pkg"
+   ],
+   [
+    "run",
+    "@work",
+    "plugin",
+    "list"
+   ],
+   [
+    "run",
+    "@work",
+    "--name",
+    "demo",
+    "--remote-control"
+   ],
+   [
+    "run",
+    "@work",
+    "--skip-permissions",
+    "-n",
+    "demo",
+    "hi"
+   ],
+   [
+    "run",
+    "@work",
+    "--delay",
+    "0s"
+   ],
+   [
+    "run",
+    "@work",
+    "--delay",
+    "nonsense"
+   ],
+   [
+    "run",
+    "@work",
+    "--category",
+    "history=false"
+   ],
+   [
+    "run",
+    "@work",
+    "--category",
+    "nonsense=true"
+   ],
+   [
+    "run",
+    "@work",
+    "--category",
+    "history"
+   ],
+   [
+    "run",
+    "@work",
+    "--share",
+    "history/x"
+   ],
+   [
+    "run",
+    "@work",
+    "--hide",
+    "history/projects"
+   ],
+   [
+    "run",
+    "@work",
+    "--hide",
+    "bare"
+   ],
+   [
+    "run",
+    "@work",
+    "--config-profile"
+   ],
+   [
+    "run",
+    "--agent"
+   ],
+   [
+    "run",
+    "--agent",
+    "other"
+   ],
+   [
+    "run",
+    "--agent=claude",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch extra flags",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "CLAUDE_EXTRA_FLAGS": "  --print   --verbose "
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch flags from the environment",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "AGENT_SHIM_SKIP_PERMISSIONS": "1",
+   "AGENT_SHIM_REMOTE_CONTROL": "true",
+   "AGENT_SHIM_STATUSLINE": "{}"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch malformed flag from the environment",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "AGENT_SHIM_HEADROOM": "maybe"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch overrides from the environment",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "AGENT_SHIM_CATEGORY_OVERRIDE": "history=false",
+   "AGENT_SHIM_ENTRY_OVERRIDE": "knowledge/skills=false"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch launch settings from the configuration",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "hi"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "launch": {
+     "skipPermissions": true,
+     "remoteControl": true,
+     "delay": "5s",
+     "pause": true,
+     "explain": true
+    }
+   }
+  }
+ },
+ {
+  "name": "launch client exit status",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "FAKE_CLIENT_EXIT": "7"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "claude",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch client killed by a signal",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "FAKE_CLIENT_SIGNAL": "SIGTERM"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch no client",
+  "tools": "no client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "run",
+    "--native"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch native",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "--native",
+    "-p",
+    "hi"
+   ],
+   [
+    "run",
+    "--native",
+    "@work"
+   ],
+   [
+    "run",
+    "--native",
+    "--provider",
+    "x"
+   ],
+   [
+    "run",
+    "--native",
+    "--no-headroom"
+   ],
+   [
+    "claude",
+    "--native",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch pinned version",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--claude-version",
+    "2.0.0"
+   ],
+   [
+    "run",
+    "@work",
+    "--claude-version",
+    "9.9.9"
+   ],
+   [
+    "run",
+    "@work",
+    "--claude-version",
+    "nonsense"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  },
+  "clients": [
+   "home/.local/share/claude/versions/2.0.0"
+  ]
+ },
+ {
+  "name": "launch shim first on the path",
+  "tools": "shim",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "claude",
+    "@work"
+   ],
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch launched by its own client",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "AGENT_SHIM_LAUNCHER_PID": "$PARENT_PID"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch missing profile",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "AGENT_SHIM_CONFIG_PROFILE": "gone"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--config-profile",
+    "absent"
+   ],
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch profile",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "run",
+    "@work",
+    "--config-profile",
+    "open"
+   ],
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config-profiles/quiet.json": {
+    "categories": {
+     "history": false
+    }
+   },
+   "home/.agent-shim/config-profiles/open.json": {
+    "categories": {
+     "history": true
+    }
+   },
+   "home/.agent-shim/config.json": {
+    "defaultConfigProfile": "quiet"
+   }
+  }
+ },
+ {
+  "name": "launch broken profile",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--config-profile",
+    "broken"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config-profiles/broken.json": "{\n"
+  }
+ },
+ {
+  "name": "launch invalid profile",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--config-profile",
+    "broken"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config-profiles/broken.json": {
+    "categories": 3
+   }
+  }
+ },
+ {
+  "name": "launch broken local classification",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/categories.local.json": "{\n"
+  }
+ },
+ {
+  "name": "launch unclassified entry",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.claude/mystery/file": "x\n",
+   "home/.claude/other-mystery": "x\n"
+  }
+ },
+ {
+  "name": "launch broken committed file",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "project/.agent-shim.json": "{\n"
+  }
+ },
+ {
+  "name": "launch identity credential",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "WORK_TOKEN": "made-up-token"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "run",
+    "@work",
+    "--explain"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work",
+    "credential": {
+     "sources": [
+      {
+       "type": "env",
+       "name": "WORK_TOKEN"
+      }
+     ],
+     "target": "oauthToken"
+    }
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity credential for a key",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "WORK_TOKEN": "made-up-token"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work",
+    "credential": {
+     "sources": [
+      {
+       "type": "env",
+       "name": "WORK_TOKEN"
+      }
+     ],
+     "target": "apiKey"
+    }
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity credential equal to the ambient one",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "WORK_TOKEN": "made-up-token",
+   "ANTHROPIC_AUTH_TOKEN": "made-up-token"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work",
+    "credential": {
+     "sources": [
+      {
+       "type": "env",
+       "name": "WORK_TOKEN"
+      }
+     ]
+    }
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity credential beside another ambient one",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "WORK_TOKEN": "made-up-token",
+   "ANTHROPIC_AUTH_TOKEN": "another"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work",
+    "credential": {
+     "sources": [
+      {
+       "type": "env",
+       "name": "WORK_TOKEN"
+      }
+     ]
+    }
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch identity credential unavailable",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ],
+   [
+    "claude",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work",
+    "credential": {
+     "sources": [
+      {
+       "type": "env",
+       "name": "WORK_TOKEN"
+      },
+      {
+       "type": "file",
+       "path": "$ROOT/home/absent-token"
+      }
+     ]
+    }
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch help and version",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "--help"
+   ],
+   [
+    "run",
+    "-h"
+   ],
+   [
+    "run",
+    "--version"
+   ],
+   [
+    "run",
+    "@work",
+    "--help"
+   ],
+   [
+    "run",
+    "@work",
+    "--version"
+   ],
+   [
+    "claude",
+    "--version"
+   ],
+   [
+    "claude",
+    "--help"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch pool picks a member",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ],
+   [
+    "run",
+    "--identity",
+    "pool:subs",
+    "-p"
+   ],
+   [
+    "claude",
+    "@pool:subs"
+   ],
+   [
+    "run",
+    "@pool:subs",
+    "--explain"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a",
+       "b"
+      ],
+      "preference": "listed"
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   },
+   "home/.agent-shim/identities/b/identity.json": {
+    "name": "b"
+   }
+  }
+ },
+ {
+  "name": "launch pool by the default preference",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a",
+       "b"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   },
+   "home/.agent-shim/identities/b/identity.json": {
+    "name": "b"
+   }
+  }
+ },
+ {
+  "name": "launch pool from the environment",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "AGENT_SHIM_IDENTITY": "pool:subs"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   }
+  }
+ },
+ {
+  "name": "launch pool from the active identity file",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   },
+   "home/.agent-shim/active-identity": "pool:subs\n"
+  }
+ },
+ {
+  "name": "launch pool with a missing member",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "ghost",
+       "a"
+      ],
+      "preference": "listed"
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   }
+  }
+ },
+ {
+  "name": "launch pool with no member present",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "ghost"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "launch pool that is empty",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": []
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "launch pool that is not defined",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:other",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   }
+  }
+ },
+ {
+  "name": "launch pool that nests another",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:outer",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "outer": {
+      "identities": [
+       "pool:inner"
+      ]
+     },
+     "inner": {
+      "identities": [
+       "a"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   }
+  }
+ },
+ {
+  "name": "launch pool that names itself",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:outer",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "outer": {
+      "identities": [
+       "pool:inner"
+      ]
+     },
+     "inner": {
+      "identities": [
+       "pool:outer"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   }
+  }
+ },
+ {
+  "name": "launch pool under the guard",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@pool:subs",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "a"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/identities/a/identity.json": {
+    "name": "a"
+   }
+  }
+ },
+ {
+  "name": "launch provider unknown",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--provider",
+    "absent"
+   ],
+   [
+    "run",
+    "@work",
+    "--provider=absent"
+   ],
+   [
+    "run",
+    "@work",
+    "--provider",
+    "../x"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch provider unknown from the environment",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "AGENT_SHIM_PROVIDER": "absent"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch provider empty",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--provider=",
+    "-p"
+   ],
+   [
+    "run",
+    "@work",
+    "--no-provider",
+    "-p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch provider broken file",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--provider",
+    "p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/providers/p.json": "{\n"
+  }
+ },
+ {
+  "name": "launch provider invalid file",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--provider",
+    "p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/providers/p.json": {
+    "displayName": "P"
+   }
+  }
+ },
+ {
+  "name": "launch provider without its credential",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--provider",
+    "p"
+   ],
+   [
+    "claude",
+    "@work",
+    "--provider",
+    "p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/providers/p.json": {
+    "displayName": "P",
+    "baseUrl": "https://p.example",
+    "credential": {
+     "sources": [
+      {
+       "env": "P_TOKEN"
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "launch provider over an ambient credential",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--provider",
+    "p"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/providers/p.json": {
+    "displayName": "P",
+    "baseUrl": "https://p.example",
+    "credential": {
+     "sources": [
+      {
+       "env": "P_TOKEN"
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "launch ambient credential and an absent provider",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--provider",
+    "absent"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch ambient credential and an absent profile",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--config-profile",
+    "absent"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch ambient credential and a broken profile",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--config-profile",
+    "broken"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n",
+   "home/.agent-shim/config-profiles/broken.json": "{\n"
+  }
+ },
+ {
+  "name": "launch ambient credential and an absent identity",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@absent"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch ambient credential and a refused override",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--hide",
+    "bare"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch ambient credential and a missing client",
+  "tools": "no client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ },
+ {
+  "name": "launch ambient credential and a nonsense version",
+  "tools": "client",
+  "env": {
+   "AGENT_SHIM_TRACK_USAGE": "0",
+   "ANTHROPIC_API_KEY": "made-up"
+  },
+  "steps": [
+   [
+    "run",
+    "@work",
+    "--claude-version",
+    "nonsense"
+   ]
+  ],
+  "files": {
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   },
+   "home/.claude/CLAUDE.md": "knowledge\n",
+   "home/.claude/settings.json": {
+    "theme": "dark"
+   },
+   "home/.claude/history.jsonl": "{}\n",
+   "home/.claude/.credentials.json": "secret\n",
+   "home/.claude/skills/a/SKILL.md": "a\n"
+  }
+ }
+]

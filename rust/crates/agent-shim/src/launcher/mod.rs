@@ -13,6 +13,7 @@ use std::fmt;
 use std::io::Write as _;
 use std::sync::{Arc, Mutex};
 
+use agent_shim_core::launcher_core::cli_override::CliOverrideError;
 use agent_shim_core::launcher_core::flags::LAUNCH_CANCELLED_EXIT;
 use agent_shim_core::launcher_core::report::{
     ReportRow, TextFormat, ansi_style, plain_style, render_report, styled_diagnostic,
@@ -25,6 +26,8 @@ pub enum LaunchError {
     Refused { message: String, exit_code: i32 },
     /// Invalid CLI flag or usage error (exit code 2).
     Usage(String),
+    /// The launch already said why it is refused; only the exit status is left to give.
+    Reported { exit_code: i32 },
     /// Named identity was not found (exit code 1).
     IdentityNotFound(String),
     /// User cancelled an interactive setup wizard (exit code 130).
@@ -39,15 +42,27 @@ pub enum LaunchError {
     Io(String),
 }
 
+impl From<CliOverrideError> for LaunchError {
+    /// A value that does not parse is a usage error; one that parses and names something a launch may not toggle is refused.
+    fn from(error: CliOverrideError) -> Self {
+        match error {
+            CliOverrideError::Usage(message) => Self::Usage(message),
+            CliOverrideError::InvalidCategory(_) | CliOverrideError::InvalidEntryKey(_) => {
+                Self::refused(error.to_string())
+            }
+        }
+    }
+}
+
 impl LaunchError {
     /// Exit code this error maps to at the CLI boundary.
     #[must_use]
     pub const fn exit_code(&self) -> i32 {
         match self {
-            Self::Refused { exit_code, .. } => *exit_code,
+            Self::Refused { exit_code, .. } | Self::Reported { exit_code } => *exit_code,
             Self::Usage(_) | Self::NoIdentityToPick(_) => 2,
-            Self::PromptCancelled | Self::IdentityPickerCancelled => LAUNCH_CANCELLED_EXIT,
-            Self::IdentityNotFound(_) | Self::Store(_) | Self::Io(_) => 1,
+            Self::IdentityPickerCancelled => LAUNCH_CANCELLED_EXIT,
+            Self::PromptCancelled | Self::IdentityNotFound(_) | Self::Store(_) | Self::Io(_) => 1,
         }
     }
 
@@ -70,6 +85,7 @@ impl fmt::Display for LaunchError {
             | Self::NoIdentityToPick(message)
             | Self::Store(message)
             | Self::Io(message) => f.write_str(message),
+            Self::Reported { .. } => Ok(()),
             Self::PromptCancelled => f.write_str("Cancelled."),
             Self::IdentityPickerCancelled => {
                 f.write_str("launch cancelled at the identity picker: no identity was chosen.")
@@ -256,5 +272,20 @@ impl LogPort for RecordingLogPort {
         if let Ok(mut g) = self.error_lines.lock() {
             g.push(message.to_owned());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_override_that_names_what_may_not_be_toggled_fails_and_an_unreadable_one_is_usage() {
+        let category = CliOverrideError::InvalidCategory("secret".to_owned());
+        let entry = CliOverrideError::InvalidEntryKey("bare".to_owned());
+        let usage = CliOverrideError::Usage("unreadable".to_owned());
+        assert_eq!(LaunchError::from(category).exit_code(), 1);
+        assert_eq!(LaunchError::from(entry).exit_code(), 1);
+        assert_eq!(LaunchError::from(usage).exit_code(), 2);
     }
 }

@@ -75,6 +75,7 @@ use agent_shim_host::keychain::{
 use agent_shim_host::tty_prompts::PromptOption;
 use serde_json::{Map, Value, json};
 
+use crate::launcher::LaunchError;
 use crate::launcher::claude::load_classification;
 use crate::launcher::real_ports::{
     RealConfigFs, RealCredentialCachePort, RealFarmFs, RealRunPort, next_token, now_epoch_ms,
@@ -1975,7 +1976,7 @@ fn cmd_resync(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
     let claude_home = resolve_claude_home(&ctx.env, &home);
     let git = resolve_git_branch(&RealRunPort, &cwd);
     let (classification_defaults, classification_overlay) =
-        load_classification(&RealConfigFs, &ctx.paths);
+        load_classification(&RealConfigFs, &ctx.paths)?;
     let is_readable = |dir: &str| std::fs::read_dir(dir).is_ok();
     let cascade_sources = |base_config_profile: Option<String>, cli_override| {
         load_cascade_sources(&LoadCascadeSourcesParams {
@@ -2071,7 +2072,7 @@ fn cmd_resync(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
             share_flags: &[],
             hide_flags: &[],
         })
-        .map_err(|err| CliError::Usage(err.to_string()))?;
+        .map_err(LaunchError::from)?;
         let cascade = cascade_sources(decision.name.clone(), cli_override)?;
         let load_profile = |candidate: &str| -> Option<ProfileSource> {
             load_profile_source(&RealConfigFs, &ctx.paths, candidate)
@@ -2177,7 +2178,7 @@ fn cmd_resolve_conflicts(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<()
     let name = argument(parsed, 0, "name")?;
     // The farm and its superseded copies are filed under the identity's id.
     let id = require_identity_id(&RealConfigFs, &ctx.paths, name)?;
-    let (defaults, overlay) = load_classification(&RealConfigFs, &ctx.paths);
+    let (defaults, overlay) = load_classification(&RealConfigFs, &ctx.paths)?;
     let codex = codex_categories();
     let is_codex = read_identity(&RealConfigFs, &ctx.paths, name, &is_time_zone)?
         .as_ref()

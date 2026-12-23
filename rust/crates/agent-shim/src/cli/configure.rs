@@ -288,7 +288,7 @@ pub fn configure_classifications(
     let farm_fs = RealFarmFs::new();
     let mut names = farm_fs.readdir(claude_home);
     names.sort();
-    let (defaults, overlay) = load_classification(&RealConfigFs, paths);
+    let (defaults, overlay) = load_classification(&RealConfigFs, paths)?;
     let unclassified = classify_entries(&names, &defaults, overlay.as_ref()).unclassified;
 
     let mut additions: BTreeMap<&'static str, Vec<String>> = CATEGORY_NAMES
@@ -443,7 +443,7 @@ fn build_configure_context(
         return Err(identity_not_found(&RealConfigFs, paths, identity_name)?.into());
     };
 
-    let (defaults, overlay) = load_classification(&RealConfigFs, paths);
+    let (defaults, overlay) = load_classification(&RealConfigFs, paths)?;
     let is_readable = |dir: &str| std::fs::read_dir(dir).is_ok();
     let loaded_prelim = load_cascade_sources(&LoadCascadeSourcesParams {
         fs: &RealConfigFs,
