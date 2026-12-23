@@ -2804,6 +2804,35 @@
     ]
   },
   {
+    "name": "provider rename broken snapshot",
+    "files": {
+      "home/.agent-shim/providers/z.json": {
+        "displayName": "Z",
+        "baseUrl": "https://z.example",
+        "credential": {
+          "sources": [
+            {
+              "env": "Z"
+            }
+          ]
+        }
+      },
+      "home/.agent-shim/usage/snapshots/a.json": "{not json"
+    },
+    "steps": [
+      [
+        "provider",
+        "rename",
+        "z",
+        "y"
+      ],
+      [
+        "provider",
+        "list"
+      ]
+    ]
+  },
+  {
     "name": "provider rename broken aliases",
     "files": {
       "home/.agent-shim/providers/z.json": {
@@ -2834,6 +2863,26 @@
         "provider",
         "show",
         "z"
+      ],
+      [
+        "provider",
+        "add",
+        "y",
+        "--display-name",
+        "Y",
+        "--base-url",
+        "https://y.example",
+        "--credential",
+        "env:Y",
+        "--json"
+      ],
+      [
+        "provider",
+        "set",
+        "z",
+        "--display-name",
+        "Zed",
+        "--json"
       ]
     ]
   }
