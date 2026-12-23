@@ -564,7 +564,7 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         &next_token(),
     )?;
 
-    let aliases = read_provider_aliases(&RealConfigFs, &ctx.paths).unwrap_or_default();
+    let aliases = read_provider_aliases(&RealConfigFs, &ctx.paths)?;
     let former = aliases_of(&aliases, name);
     let view = to_provider_view(name, &created, &former, true);
 
@@ -748,7 +748,7 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         &next_token(),
     )?;
 
-    let aliases = read_provider_aliases(&RealConfigFs, &ctx.paths).unwrap_or_default();
+    let aliases = read_provider_aliases(&RealConfigFs, &ctx.paths)?;
     let former = aliases_of(&aliases, name);
     let view = to_provider_view(name, &updated, &former, true);
 
