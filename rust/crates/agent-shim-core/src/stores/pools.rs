@@ -78,11 +78,11 @@ pub fn write_pools(
     pid: u32,
     token: &str,
 ) -> Result<(), ConfigStoreError> {
-    let val = (!pools.is_empty()).then(|| Value::Object(pools.clone()));
+    let val = Value::Object(pools.clone());
     patch_global_config(
         fs,
         paths,
-        &[("pools", val.as_ref())],
+        &[("pools", Some(&val))],
         is_time_zone,
         pid,
         token,

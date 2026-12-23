@@ -661,6 +661,31 @@ fn providers_aliases_and_full_rename() {
 }
 
 #[test]
+fn removing_the_last_pool_leaves_an_empty_pools_object() {
+    let fs = MemoryConfigFs::new();
+    let paths = test_paths();
+    add_pool(
+        &fs,
+        &paths,
+        "subs",
+        &[json!("work")],
+        &PoolPolicy::default(),
+        &test_tz,
+        1,
+        "t1",
+    )
+    .expect("add");
+    remove_pool(&fs, &paths, "subs", &test_tz, 1, "t2").expect("remove");
+    let written = fs
+        .read_raw(Path::new(&paths.global_config_file))
+        .expect("config");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&written).expect("json"),
+        json!({ "pools": {} })
+    );
+}
+
+#[test]
 fn route_overrides_matching_cache_and_doctor_checks() {
     let fs = MemoryConfigFs::new();
     let paths = test_paths();
