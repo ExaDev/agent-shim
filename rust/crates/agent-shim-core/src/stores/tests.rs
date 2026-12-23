@@ -648,7 +648,8 @@ fn providers_aliases_and_full_rename() {
         next_aliases,
         expected.map(|(k, v)| (k.to_owned(), v.to_owned()))
     );
-    let findings = alias_findings(&aliases, &BTreeSet::from(["zai".to_owned()]));
+    let recorded_aliases: Vec<(String, String)> = aliases.into_iter().collect();
+    let findings = alias_findings(&recorded_aliases, &BTreeSet::from(["zai".to_owned()]));
     assert_eq!(findings[0].level, "pass");
 
     remove_provider_alias(&fs, &paths, "z", 1, "t14").expect("unalias");

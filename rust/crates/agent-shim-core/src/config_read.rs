@@ -205,7 +205,7 @@ impl Parser<'_> {
 }
 
 /// A name as an array index: a whole number without a leading zero below 2^32 - 1, which JavaScript lists before every other name, in ascending order.
-fn array_index(name: &str) -> Option<u64> {
+pub(crate) fn array_index(name: &str) -> Option<u64> {
     let index: u64 = if name == "0"
         || (!name.starts_with('0')
             && !name.is_empty()
