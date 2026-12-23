@@ -10,6 +10,7 @@ use agent_shim_core::agents::read::{SessionAgentTree, SessionSummary};
 use agent_shim_core::agents::sessions::SessionView;
 use agent_shim_core::check_report::{AmbientCredentialGuardResult, CheckReport, CredentialReport};
 use agent_shim_core::doctor::report::DoctorReport;
+use agent_shim_core::identity_rename::journal::name_rename_record_file;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::resolve::decide::EntryFacts;
 use agent_shim_core::resolve::pipeline::{ResolveDecisionsInput, resolve_decisions};
@@ -1310,6 +1311,81 @@ async fn identity_remove_refuses_while_a_launch_holds_the_resync_lock() {
             .join("alpha/identity.json")
             .is_file()
     );
+    h.close().await;
+}
+
+#[tokio::test]
+async fn identity_add_waits_its_turn_behind_the_names_lock() {
+    let h = TestDoorHarness::start("add-names-lock", 64).await;
+    std::fs::create_dir_all(&h.paths.root).expect("create the root");
+    let record = json!({
+        "identity": "identity-names",
+        "pid": LIVE_PID,
+        "token": "held",
+        "acquiredAtMs": 1_776_000_000_000_u64,
+    });
+    std::fs::write(
+        Path::new(&h.paths.root).join(".identity-names.lock"),
+        format!("{record}\n"),
+    )
+    .expect("write names lock");
+
+    let refused = h
+        .client
+        .call_rpc("config/identity/add", Some(&json!({ "name": "alpha" })))
+        .await
+        .expect_err("a held names lock");
+
+    assert!(matches!(
+        refused,
+        FrontDoorClientError::Rpc { status: 503, .. }
+    ));
+    assert!(!Path::new(&h.paths.identities_dir).join("alpha").exists());
+    h.close().await;
+}
+
+#[tokio::test]
+async fn identity_add_and_remove_refuse_a_name_an_unfinished_rename_holds() {
+    let h = TestDoorHarness::start("unfinished-rename", 64).await;
+    h.client
+        .call_rpc("config/identity/add", Some(&json!({ "name": "alpha" })))
+        .await
+        .expect("config.identity.add");
+    let journal = name_rename_record_file(&h.paths, "alpha", "beta");
+    std::fs::create_dir_all(&h.paths.identity_name_renames_dir).expect("create the records");
+    let record = json!({
+        "version": 1,
+        "id": "alpha",
+        "from": "alpha",
+        "to": "beta",
+        "startedAt": "2026-12-16T12:00:00.000Z",
+    });
+    std::fs::write(&journal, format!("{record}\n")).expect("write rename record");
+
+    for (procedure, input) in [
+        (
+            "config/identity/remove",
+            json!({ "name": "alpha", "confirm": true }),
+        ),
+        ("config/identity/add", json!({ "name": "beta" })),
+    ] {
+        let refused = h
+            .client
+            .call_rpc(procedure, Some(&input))
+            .await
+            .expect_err(procedure);
+        assert!(matches!(
+            refused,
+            FrontDoorClientError::Rpc { status: 400, .. }
+        ));
+    }
+
+    assert!(
+        Path::new(&h.paths.identities_dir)
+            .join("alpha/identity.json")
+            .is_file()
+    );
+    assert!(!Path::new(&h.paths.identities_dir).join("beta").exists());
     h.close().await;
 }
 
