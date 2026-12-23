@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::future::Future;
+use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::process::Stdio;
@@ -101,6 +102,13 @@ const SIWC_SCOPES: [&str; 6] = [
 const SIWC_AGENT_NAME: &str = "agent-shim";
 const SIWC_LOGIN_TIMEOUT_MS: u64 = 300_000;
 const SIWC_TOKEN_TIMEOUT_MS: u64 = 30_000;
+/// What the browser shows once the redirect has landed.
+const CALLBACK_PAGE: &str = "<!doctype html><meta charset=utf-8><title>Signed in</title><p>You can close this tab and return to the terminal.</p>";
+/// How long closing the callback listener waits for the page to leave before cutting the connection.
+const CALLBACK_DRAIN: Duration = Duration::from_secs(1);
+/// Owner read and write only: the sign-in file holds the login's tokens.
+#[cfg(unix)]
+const PRIVATE_FILE_MODE: u32 = 0o600;
 const REVOKE_TIMEOUT_MS: u64 = 30_000;
 const SHUTDOWN_GRACE_MS: u64 = 5_000;
 const ERROR_BODY_CHARS: usize = 300;
@@ -417,21 +425,27 @@ fn decode_form_component(s: &str) -> String {
 }
 
 fn parse_query_params(url_or_path: &str) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    // The first of a repeated key is the one `URLSearchParams.get` answers with.
+    for (key, value) in query_pairs(url_or_path) {
+        out.entry(key).or_insert(value);
+    }
+    out
+}
+
+/// Every pair of the query of `url_or_path`, decoded, in the order written.
+fn query_pairs(url_or_path: &str) -> Vec<(String, String)> {
     let query = url_or_path
         .split_once('?')
         .map_or("", |(_, q)| q.split('#').next().unwrap_or(""));
-    let mut out = BTreeMap::new();
-    for pair in query.split('&') {
-        if pair.is_empty() {
-            continue;
-        }
-        let (k, v) = match pair.split_once('=') {
-            Some((k, v)) => (k, v),
-            None => (pair, ""),
-        };
-        out.insert(decode_form_component(k), decode_form_component(v));
-    }
-    out
+    query
+        .split('&')
+        .filter(|pair| !pair.is_empty())
+        .map(|pair| {
+            let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+            (decode_form_component(key), decode_form_component(value))
+        })
+        .collect()
 }
 
 fn current_iso(now_ms: f64) -> String {
@@ -497,6 +511,63 @@ impl CodexAuthFs for DoorCodexAuthFs {
             .map_err(|e| e.to_string())?;
         let _ = self.0.remove_recursive(from);
         Ok(())
+    }
+}
+
+/// The failure of a file operation in the words Node's `fs` reports it, which is what a refused sign-in file is reported as.
+fn node_fs_message(error: &std::io::Error, syscall: &str, path: &Path) -> String {
+    match error.kind() {
+        std::io::ErrorKind::IsADirectory => {
+            format!("EISDIR: illegal operation on a directory, {syscall}")
+        }
+        std::io::ErrorKind::PermissionDenied => {
+            format!("EACCES: permission denied, {syscall} '{}'", path.display())
+        }
+        _ => format!("{}: {error}", path.display()),
+    }
+}
+
+/// The sign-in file on disk as the `codex login` and `codex logout` commands write it: a missing directory is made with the process's default permissions and an existing one is left as it is, the file is owner-only, and it is replaced by a rename.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RealCodexAuthFs;
+
+impl CodexAuthFs for RealCodexAuthFs {
+    fn read(&self, file_path: &Path) -> Result<Option<String>, String> {
+        match std::fs::read(file_path) {
+            Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) if error.kind() == std::io::ErrorKind::IsADirectory => {
+                Err(node_fs_message(&error, "read", file_path))
+            }
+            Err(error) => Err(node_fs_message(&error, "open", file_path)),
+        }
+    }
+
+    fn write_private(&self, file_path: &Path, contents: &str) -> Result<(), String> {
+        use std::io::Write as _;
+        if let Some(parent) = file_path.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|error| node_fs_message(&error, "mkdir", parent))?;
+        }
+        let fault = |error: std::io::Error| node_fs_message(&error, "open", file_path);
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create(true).truncate(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, PRIVATE_FILE_MODE);
+        let mut file = options.open(file_path).map_err(fault)?;
+        file.write_all(contents.as_bytes()).map_err(fault)?;
+        // The mode above applies only to a file the open creates, and a temporary file left by a crashed refresh keeps the one it had.
+        #[cfg(unix)]
+        std::fs::set_permissions(
+            file_path,
+            std::os::unix::fs::PermissionsExt::from_mode(PRIVATE_FILE_MODE),
+        )
+        .map_err(fault)?;
+        Ok(())
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> Result<(), String> {
+        std::fs::rename(from, to).map_err(|error| node_fs_message(&error, "rename", from))
     }
 }
 
@@ -976,11 +1047,98 @@ pub fn parse_callback(
     })
 }
 
-fn is_invalid_grant_body(detail: &str) -> bool {
-    serde_json::from_str::<Value>(detail)
-        .ok()
-        .and_then(|v| v.get("error").and_then(Value::as_str).map(str::to_owned))
-        .is_some_and(|e| e == "invalid_grant")
+/// What Node's `fetch` fails with when its signal's time runs out.
+const NODE_TIMEOUT_MESSAGE: &str = "The operation was aborted due to timeout";
+/// What Node's `fetch` fails with when no answer could be had.
+const NODE_FETCH_FAILED: &str = "fetch failed";
+
+/// One Sign in with ChatGPT call, bounded as a whole (the answer's body included) and failing in the words Node's `fetch` fails with.
+async fn siwc_call(
+    ports: &SiwcPorts,
+    url: &str,
+    method: Method,
+    headers: BTreeMap<String, String>,
+    body: Option<String>,
+    timeout_ms: u64,
+) -> Result<(u16, String), String> {
+    let call = async {
+        let response = ports
+            .fetch
+            .fetch(
+                url,
+                UpstreamRequest {
+                    method,
+                    headers,
+                    body,
+                    timeout_ms: None,
+                    abort: None,
+                },
+            )
+            .await
+            .map_err(|_| NODE_FETCH_FAILED.to_owned())?;
+        let status = response.status;
+        let text = response.text().await.map_err(|_| "terminated".to_owned())?;
+        Ok((status, text))
+    };
+    tokio::time::timeout(Duration::from_millis(timeout_ms), call)
+        .await
+        .unwrap_or_else(|_| Err(NODE_TIMEOUT_MESSAGE.to_owned()))
+}
+
+fn form_headers() -> BTreeMap<String, String> {
+    BTreeMap::from([(
+        "Content-Type".to_owned(),
+        "application/x-www-form-urlencoded".to_owned(),
+    )])
+}
+
+/// Whether an error body holds `"error": "invalid_grant"`, read as text: the body kept is cut short, so it need not be whole JSON.
+fn names_invalid_grant(detail: &str) -> bool {
+    detail.match_indices("\"error\"").any(|(at, key)| {
+        detail[at + key.len()..]
+            .trim_start()
+            .strip_prefix(':')
+            .is_some_and(|rest| rest.trim_start().starts_with("\"invalid_grant\""))
+    })
+}
+
+/// An optional text of the token endpoint's answer, which may be left out but, when given, is not empty.
+fn optional_token(answer: &Map<String, Value>, key: &str) -> Result<Option<String>, ()> {
+    answer.get(key).map_or(Ok(None), |value| {
+        value
+            .as_str()
+            .filter(|text| !text.is_empty())
+            .map(|text| Some(text.to_owned()))
+            .ok_or(())
+    })
+}
+
+/// The token endpoint's answer, or `None` when it is not one.
+fn grant_tokens(answer: &Value, now_ms: f64) -> Option<GrantTokens> {
+    let answer = answer.as_object()?;
+    let access_token = optional_token(answer, "access_token").ok()??;
+    let expires_in = answer
+        .get("expires_in")
+        .and_then(Value::as_f64)
+        .filter(|seconds| seconds.is_finite() && *seconds > 0.0)?;
+    let scopes = match answer.get("scope") {
+        None => None,
+        Some(scope) => Some(
+            scope
+                .as_str()?
+                .split(' ')
+                .filter(|part| !part.is_empty())
+                .map(str::to_owned)
+                .collect(),
+        ),
+    };
+    Some(GrantTokens {
+        access_token,
+        refresh_token: optional_token(answer, "refresh_token").ok()?,
+        id_token: optional_token(answer, "id_token").ok()?,
+        scopes,
+        expires_at: now_ms + expires_in * MS_PER_SECOND,
+    })
 }
 
 async fn post_siwc_token(
@@ -989,87 +1147,31 @@ async fn post_siwc_token(
     what: &str,
 ) -> Result<GrantTokens, SiwcError> {
     form.push(("resource", SIWC_RESOURCE));
-    let mut headers = BTreeMap::new();
-    headers.insert(
-        "Content-Type".to_owned(),
-        "application/x-www-form-urlencoded".to_owned(),
-    );
-    let response = ports
-        .fetch
-        .fetch(
-            SIWC_TOKEN_URL,
-            UpstreamRequest {
-                method: Method::POST,
-                headers,
-                body: Some(encode_form_pairs(&form)),
-                timeout_ms: Some(SIWC_TOKEN_TIMEOUT_MS),
-                abort: None,
-            },
-        )
-        .await
-        .map_err(|e| SiwcError::Other(format!("the {what} failed: {e}")))?;
-
-    let status = response.status;
-    let ok = response.ok();
-    let text = response.text().await.map_err(SiwcError::Other)?;
-    if !ok {
+    let (status, text) = siwc_call(
+        ports,
+        SIWC_TOKEN_URL,
+        Method::POST,
+        form_headers(),
+        Some(encode_form_pairs(&form)),
+        SIWC_TOKEN_TIMEOUT_MS,
+    )
+    .await
+    .map_err(SiwcError::Other)?;
+    if !(200..300).contains(&status) {
         let detail: String = text.chars().take(ERROR_BODY_CHARS).collect();
         let message = format!("the {what} failed with HTTP {status}: {detail}");
-        return if is_invalid_grant_body(&text) || is_invalid_grant_body(&detail) {
-            Err(SiwcError::InvalidGrant(message))
+        return Err(if names_invalid_grant(&detail) {
+            SiwcError::InvalidGrant(message)
         } else {
-            Err(SiwcError::Other(message))
-        };
+            SiwcError::Other(message)
+        });
     }
-
-    let val: Value = serde_json::from_str(&text)
+    let answer: Value = serde_json::from_str(&text)
         .map_err(|_| SiwcError::Other(format!("the {what} returned invalid JSON")))?;
-    let obj = val.as_object().ok_or_else(|| {
+    grant_tokens(&answer, (ports.now_ms)()).ok_or_else(|| {
         SiwcError::Other(format!(
             "the {what} answered without an access token and a lifetime"
         ))
-    })?;
-    let access_token = obj
-        .get("access_token")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| {
-            SiwcError::Other(format!(
-                "the {what} answered without an access token and a lifetime"
-            ))
-        })?
-        .to_owned();
-    let expires_in = obj
-        .get("expires_in")
-        .and_then(Value::as_f64)
-        .filter(|n| n.is_finite() && *n > 0.0)
-        .ok_or_else(|| {
-            SiwcError::Other(format!(
-                "the {what} answered without an access token and a lifetime"
-            ))
-        })?;
-    let refresh_token = obj
-        .get("refresh_token")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned);
-    let id_token = obj
-        .get("id_token")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned);
-    let scopes = obj.get("scope").and_then(Value::as_str).map(|s| {
-        s.split(' ')
-            .filter(|part| !part.is_empty())
-            .map(str::to_owned)
-            .collect()
-    });
-    Ok(GrantTokens {
-        access_token,
-        refresh_token,
-        id_token,
-        scopes,
-        expires_at: (ports.now_ms)() + expires_in * MS_PER_SECOND,
     })
 }
 
@@ -1148,43 +1250,45 @@ pub async fn verify_id_token(
         ));
     }
     let (header_seg, payload_seg, sig_seg) = (parts[0], parts[1], parts[2]);
-    let header_val = decode_jwt_segment(header_seg)?;
-    let alg = header_val
+    let header = decode_jwt_segment(header_seg)?;
+    let alg = header
         .get("alg")
         .and_then(Value::as_str)
         .ok_or_else(|| SiwcError::Other("the ID token header is missing alg".to_owned()))?;
+    let header_kid = optional_text(&header, "kid")
+        .map_err(|()| SiwcError::Other("the ID token header's kid is not text".to_owned()))?;
     if alg != "RS256" {
         return Err(SiwcError::Other(format!(
             "the ID token is signed with {alg}, and only RS256 is accepted"
         )));
     }
-    let header_kid = header_val.get("kid").and_then(Value::as_str);
 
-    let jwks_resp = ports
-        .fetch
-        .fetch(
-            SIWC_JWKS_URL,
-            UpstreamRequest {
-                method: Method::GET,
-                headers: BTreeMap::new(),
-                body: None,
-                timeout_ms: Some(SIWC_TOKEN_TIMEOUT_MS),
-                abort: None,
-            },
-        )
-        .await
-        .map_err(|e| SiwcError::Other(format!("the issuer's key set could not be fetched: {e}")))?;
-    let jwks_status = jwks_resp.status;
-    if !jwks_resp.ok() {
+    let (status, text) = siwc_call(
+        ports,
+        SIWC_JWKS_URL,
+        Method::GET,
+        BTreeMap::new(),
+        None,
+        SIWC_TOKEN_TIMEOUT_MS,
+    )
+    .await
+    .map_err(SiwcError::Other)?;
+    if !(200..300).contains(&status) {
         return Err(SiwcError::Other(format!(
-            "the issuer's key set could not be fetched (HTTP {jwks_status})"
+            "the issuer's key set could not be fetched (HTTP {status})"
         )));
     }
-    let jwks_json = jwks_resp.json().await.map_err(SiwcError::Other)?;
-    let keys = jwks_json
+    let invalid_keys = || SiwcError::Other("invalid issuer JWKS payload".to_owned());
+    let key_set: Value = serde_json::from_str(&text).map_err(|_| invalid_keys())?;
+    let keys = key_set
         .get("keys")
         .and_then(Value::as_array)
-        .ok_or_else(|| SiwcError::Other("invalid issuer JWKS payload".to_owned()))?;
+        .filter(|keys| {
+            keys.iter().all(|key| {
+                key.get("kty").is_some_and(Value::is_string) && optional_text(key, "kid").is_ok()
+            })
+        })
+        .ok_or_else(invalid_keys)?;
     let matched_key = keys
         .iter()
         .find(|key| {
@@ -1215,57 +1319,82 @@ pub async fn verify_id_token(
         ));
     }
 
-    let claims = decode_jwt_segment(payload_seg)?;
-    let claims_obj = claims
-        .as_object()
-        .ok_or_else(|| SiwcError::Other("the ID token payload is not an object".to_owned()))?;
-    let iss = claims_obj
-        .get("iss")
-        .and_then(Value::as_str)
-        .ok_or_else(|| SiwcError::Other("the ID token is missing iss".to_owned()))?;
-    if iss != SIWC_ISSUER {
+    let payload = decode_jwt_segment(payload_seg)?;
+    let claims = id_token_claims(&payload).map_err(SiwcError::Other)?;
+    if claims.iss != SIWC_ISSUER {
         return Err(SiwcError::Other(format!(
-            "the ID token was issued by {iss}, not {SIWC_ISSUER}"
+            "the ID token was issued by {}, not {SIWC_ISSUER}",
+            claims.iss
         )));
     }
-    let aud_ok = match claims_obj.get("aud") {
-        Some(Value::String(s)) => s == expected_client_id,
-        Some(Value::Array(arr)) => arr.iter().any(|v| v.as_str() == Some(expected_client_id)),
-        _ => false,
-    };
-    if !aud_ok {
+    if !claims.aud.contains(&expected_client_id) {
         return Err(SiwcError::Other(
             "the ID token was issued for a different client".to_owned(),
         ));
     }
-    let exp = claims_obj
-        .get("exp")
-        .and_then(Value::as_f64)
-        .filter(|v| v.is_finite())
-        .ok_or_else(|| SiwcError::Other("the ID token is missing numeric exp".to_owned()))?;
-    if exp * MS_PER_SECOND <= (ports.now_ms)() {
+    if claims.exp * MS_PER_SECOND <= (ports.now_ms)() {
         return Err(SiwcError::Other(
             "the ID token has already expired".to_owned(),
         ));
     }
-    if let Some(nonce) = expected_nonce
-        && claims_obj.get("nonce").and_then(Value::as_str) != Some(nonce)
-    {
+    if expected_nonce.is_some_and(|nonce| claims.nonce != Some(nonce)) {
         return Err(SiwcError::Other(
             "the ID token's nonce did not match the request".to_owned(),
         ));
     }
-    let sub = claims_obj
-        .get("sub")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| SiwcError::Other("the ID token is missing sub".to_owned()))?
-        .to_owned();
-    let email = claims_obj
-        .get("email")
-        .and_then(Value::as_str)
-        .map(str::to_owned);
-    Ok(VerifiedIdentity { sub, email })
+    Ok(VerifiedIdentity {
+        sub: claims.sub.to_owned(),
+        email: claims.email.map(str::to_owned),
+    })
+}
+
+/// A member that may be left out but, when given, is text.
+fn optional_text<'a>(object: &'a Value, key: &str) -> Result<Option<&'a str>, ()> {
+    object
+        .get(key)
+        .map_or(Ok(None), |value| value.as_str().map(Some).ok_or(()))
+}
+
+/// The claims of an ID token this tool reads, every one of the shape it must have before any is judged.
+struct IdTokenClaims<'a> {
+    iss: &'a str,
+    sub: &'a str,
+    aud: Vec<&'a str>,
+    exp: f64,
+    nonce: Option<&'a str>,
+    email: Option<&'a str>,
+}
+
+fn id_token_claims(claims: &Value) -> Result<IdTokenClaims<'_>, String> {
+    let missing = |what: &str| format!("the ID token is missing {what}");
+    let malformed = |what: &str| format!("the ID token's {what} is not text");
+    if !claims.is_object() {
+        return Err("the ID token payload is not an object".to_owned());
+    }
+    let audience = match claims.get("aud") {
+        Some(Value::String(one)) => Some(vec![one.as_str()]),
+        Some(Value::Array(many)) => many.iter().map(Value::as_str).collect(),
+        _ => None,
+    };
+    Ok(IdTokenClaims {
+        iss: claims
+            .get("iss")
+            .and_then(Value::as_str)
+            .ok_or_else(|| missing("iss"))?,
+        sub: claims
+            .get("sub")
+            .and_then(Value::as_str)
+            .filter(|sub| !sub.is_empty())
+            .ok_or_else(|| missing("sub"))?,
+        aud: audience.ok_or_else(|| missing("aud"))?,
+        exp: claims
+            .get("exp")
+            .and_then(Value::as_f64)
+            .filter(|exp| exp.is_finite())
+            .ok_or_else(|| missing("numeric exp"))?,
+        nonce: optional_text(claims, "nonce").map_err(|()| malformed("nonce"))?,
+        email: optional_text(claims, "email").map_err(|()| malformed("email"))?,
+    })
 }
 
 /// Serializes a [`SiwcFile`] deterministically for atomic `0600` persistence.
@@ -1347,11 +1476,7 @@ impl SiwcStore {
     /// Returns [`CodexAuthError`] if the file cannot be read or fails validation.
     pub fn read(&self) -> Result<Option<SiwcFile>, CodexAuthError> {
         let display = self.file_path.display().to_string();
-        let Some(raw) = self
-            .fs
-            .read(&self.file_path)
-            .map_err(|e| CodexAuthError(format!("failed to read {display}: {e}")))?
-        else {
+        let Some(raw) = self.fs.read(&self.file_path).map_err(CodexAuthError)? else {
             return Ok(None);
         };
         parse_siwc_file(&raw, &display)
@@ -1499,52 +1624,70 @@ impl fmt::Debug for LoopbackCallbackListener {
 }
 
 impl LoopbackCallbackListener {
-    /// Starts a loopback HTTP listener accepting requests carrying matching `expected_state`.
+    /// Listens on `port` of the loopback address for the one request that ends the sign-in: a `GET` of [`SIWC_CALLBACK_PATH`] carrying `expected_state` once. Any other request is refused and leaves the sign-in waiting. The port is the one the authorisation request names, so no other is ever taken in its place: the redirect, and its code, would go to whoever holds it.
     ///
     /// # Errors
     ///
-    /// Returns [`SiwcError::Other`] if binding `port` fails.
+    /// Returns [`SiwcError::Other`] if `port` cannot be listened on.
     pub async fn bind(port: u16, expected_state: String) -> Result<Self, SiwcError> {
+        let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, port))
+            .map_err(|error| SiwcError::Other(listen_failure(port, &error)))?;
         let (tx, rx) = tokio::sync::oneshot::channel::<String>();
         let tx = Arc::new(Mutex::new(Some(tx)));
         let server = start_http_server(
-            ListenSource::PreferredPort(Some(port)),
+            ListenSource::Inherit(listener),
             None,
             Arc::new(move |req, _addr, _abort| {
                 let expected = expected_state.clone();
                 let tx = Arc::clone(&tx);
                 Box::pin(async move {
                     let uri = req.uri().to_string();
-                    let params = parse_query_params(&uri);
-                    if params.get("state").map(String::as_str) != Some(expected.as_str()) {
-                        return Response::builder()
-                            .status(StatusCode::BAD_REQUEST)
-                            .header("content-type", "text/plain")
-                            .body(full_body("State mismatch; ignoring stale callback.\n"))
-                            .unwrap_or_else(|_| Response::new(empty_body()));
+                    let states: Vec<String> = query_pairs(&uri)
+                        .into_iter()
+                        .filter_map(|(key, value)| (key == "state").then_some(value))
+                        .collect();
+                    if req.method() != Method::GET
+                        || req.uri().path() != SIWC_CALLBACK_PATH
+                        || states != [expected]
+                    {
+                        let mut refused = Response::new(full_body("Not found"));
+                        *refused.status_mut() = StatusCode::NOT_FOUND;
+                        return refused;
                     }
                     if let Ok(mut guard) = tx.lock()
                         && let Some(sender) = guard.take()
                     {
                         let _ = sender.send(uri);
                     }
-                    Response::builder()
-                        .status(StatusCode::OK)
-                        .header("content-type", "text/html; charset=utf-8")
-                        .body(full_body(
-                            "<!doctype html><title>agent-shim</title><p>Sign-in complete. You may close this tab.</p>",
-                        ))
-                        .unwrap_or_else(|_| Response::new(empty_body()))
+                    let mut page = Response::new(full_body(CALLBACK_PAGE));
+                    page.headers_mut().insert(
+                        http::header::CONTENT_TYPE,
+                        HeaderValue::from_static("text/html; charset=utf-8"),
+                    );
+                    page
                 })
             }),
         )
         .await
-        .map_err(|e| SiwcError::Other(format!("could not bind callback port {port}: {e}")))?;
+        .map_err(|error| SiwcError::Other(error.to_string()))?;
 
         Ok(Self {
             rx: AsyncMutex::new(Some(rx)),
             server: AsyncMutex::new(Some(server)),
         })
+    }
+}
+
+/// Why the callback port could not be listened on, as the TypeScript words it.
+fn listen_failure(port: u16, error: &std::io::Error) -> String {
+    match error.kind() {
+        std::io::ErrorKind::AddrInUse => format!(
+            "port {port} is in use (another sign-in, such as `codex login`, may be running): finish or stop it and try again"
+        ),
+        std::io::ErrorKind::PermissionDenied => {
+            format!("listen EACCES: permission denied 127.0.0.1:{port}")
+        }
+        _ => error.to_string(),
     }
 }
 
@@ -1561,7 +1704,9 @@ impl CallbackListener for LoopbackCallbackListener {
             tokio::time::timeout(timeout, rx)
                 .await
                 .map_err(|_| {
-                    SiwcError::Other("timed out waiting for the sign-in callback".to_owned())
+                    SiwcError::Other(
+                        "timed out waiting for the browser sign-in to finish".to_owned(),
+                    )
                 })?
                 .map_err(|_| {
                     SiwcError::Other("callback listener closed before redirect".to_owned())
@@ -1572,7 +1717,13 @@ impl CallbackListener for LoopbackCallbackListener {
     fn close<'a>(&'a self) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         Box::pin(async move {
             if let Some(handle) = self.server.lock().await.take() {
-                handle.close().await;
+                // The page answering the callback may still be on its way to the browser, so it is let out before anything is cut off.
+                if tokio::time::timeout(CALLBACK_DRAIN, handle.drain())
+                    .await
+                    .is_err()
+                {
+                    handle.close().await;
+                }
             }
         })
     }
@@ -1588,12 +1739,15 @@ pub type ListenCallbackFn = Arc<
         + Sync,
 >;
 
+/// Opens the system browser at an address, or says why it could not be started.
+pub type OpenBrowserFn = Arc<dyn Fn(&str) -> Result<(), String> + Send + Sync>;
+
 /// Ports for [`run_siwc_login`].
 pub struct SiwcLoginPorts {
     pub store: Arc<SiwcStore>,
     pub siwc: Arc<SiwcPorts>,
     pub listen: ListenCallbackFn,
-    pub open_browser: Arc<dyn Fn(&str) + Send + Sync>,
+    pub open_browser: OpenBrowserFn,
     pub print: Arc<dyn Fn(&str) + Send + Sync>,
 }
 
@@ -1643,7 +1797,7 @@ async fn authorize_once(
     let outcome = async {
         (ports.print)(&format!("Sign in at: {url}"));
         if open {
-            (ports.open_browser)(&url);
+            (ports.open_browser)(&url).map_err(SiwcError::Other)?;
         }
         let cb_url = listener
             .wait_for_callback(Duration::from_millis(SIWC_LOGIN_TIMEOUT_MS))
@@ -1778,29 +1932,20 @@ pub async fn run_siwc_logout(
             revoked: false,
         });
     };
-    let mut headers = BTreeMap::new();
-    headers.insert(
-        "Content-Type".to_owned(),
-        "application/x-www-form-urlencoded".to_owned(),
-    );
-    let revoked = siwc
-        .fetch
-        .fetch(
-            SIWC_REVOKE_URL,
-            UpstreamRequest {
-                method: Method::POST,
-                headers,
-                body: Some(encode_form_pairs(&[
-                    ("token", &grant.refresh_token),
-                    ("token_type_hint", "refresh_token"),
-                    ("client_id", &grant.client_id),
-                ])),
-                timeout_ms: Some(REVOKE_TIMEOUT_MS),
-                abort: None,
-            },
-        )
-        .await
-        .is_ok_and(|resp| resp.ok());
+    let revoked = siwc_call(
+        siwc,
+        SIWC_REVOKE_URL,
+        Method::POST,
+        form_headers(),
+        Some(encode_form_pairs(&[
+            ("token", &grant.refresh_token),
+            ("token_type_hint", "refresh_token"),
+            ("client_id", &grant.client_id),
+        ])),
+        REVOKE_TIMEOUT_MS,
+    )
+    .await
+    .is_ok_and(|(status, _)| (200..300).contains(&status));
     store.write(&SiwcFile {
         registered_client_id: Some(grant.client_id),
         grant: None,
