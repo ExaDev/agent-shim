@@ -30,6 +30,7 @@ use agent_shim_core::launcher_core::flags::{HoldKey, HoldPort};
 use agent_shim_core::launcher_core::lock::{
     AcquireIdentityLockParams, IdentityLockError, IdentityLockHandle, acquire_identity_lock,
 };
+use agent_shim_core::path_join::{join_path, resolve_absolute};
 use agent_shim_core::path_norm::expand_tilde;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::sha256::{hex, sha256};
@@ -1507,7 +1508,7 @@ pub fn resolve_real_claude_binary(
     )
 }
 
-/// Discovers the real `codex` binary (`AGENT_SHIM_CODEX_BIN` or `PATH`), skipping own binaries.
+/// Discovers the real `codex` binary (`AGENT_SHIM_CODEX_BIN`, resolved against `cwd`, or else `PATH`), skipping own binaries.
 ///
 /// # Errors
 ///
@@ -1515,14 +1516,22 @@ pub fn resolve_real_claude_binary(
 pub fn resolve_real_codex_binary(
     paths: &LayoutPaths,
     env: &BTreeMap<String, String>,
+    cwd: &str,
 ) -> Result<String, LaunchError> {
-    if let Some(explicit) = env.get("AGENT_SHIM_CODEX_BIN").filter(|s| !s.is_empty()) {
-        let candidate = PathBuf::from(explicit);
-        if !is_own_shim_binary(paths, &candidate) {
-            return Ok(candidate.to_string_lossy().into_owned());
+    if let Some(explicit) = env.get("AGENT_SHIM_CODEX_BIN") {
+        let candidate = if Path::new(explicit).is_absolute() {
+            resolve_absolute(explicit)
+        } else {
+            resolve_absolute(&join_path(cwd, explicit))
+        };
+        if !is_own_shim_binary(paths, Path::new(&candidate)) {
+            return Ok(candidate);
         }
     } else if let Some(path_val) = env.get("PATH") {
-        for dir in std::env::split_paths(OsStr::new(path_val)) {
+        // An empty entry names no directory: read as the working directory it would run whatever `codex` a project holds.
+        for dir in
+            std::env::split_paths(OsStr::new(path_val)).filter(|dir| !dir.as_os_str().is_empty())
+        {
             if let Some(candidate) = find_executable_in_dir(&dir, "codex", env)
                 && !is_own_shim_binary(paths, &candidate)
             {

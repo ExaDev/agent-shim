@@ -550,7 +550,7 @@ fn reported(log: &dyn LogPort, error: LaunchError) -> LaunchError {
 }
 
 /// A file that could not be read, in the words Node uses for it, which are what the TypeScript reports.
-fn unread_file_message(error: &ConfigStoreError) -> String {
+pub(super) fn unread_file_message(error: &ConfigStoreError) -> String {
     match error {
         ConfigStoreError::Io {
             code: Some(code), ..
@@ -567,7 +567,7 @@ fn unread_file_message(error: &ConfigStoreError) -> String {
 }
 
 /// [`decide_identity`] over the active-identity file on disk, which is read only if the decision reaches it and refuses the launch when it cannot be.
-fn decide_from_disk(
+pub(super) fn decide_from_disk(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     env: &BTreeMap<String, String>,
@@ -592,7 +592,7 @@ fn decide_from_disk(
     }
 }
 
-fn load_cascade<'a>(
+pub(super) fn load_cascade<'a>(
     fs: &'a dyn ConfigFs,
     paths: &'a LayoutPaths,
     home: &'a str,
@@ -611,7 +611,7 @@ fn load_cascade<'a>(
         base_config_profile,
         cli_override,
     })
-    .map_err(|e| LaunchError::refused(e.to_string()))
+    .map_err(|e| LaunchError::refused(unread_file_message(&e)))
 }
 
 struct ResolvedCascadeLayer {
@@ -2168,7 +2168,7 @@ where
             classification_defaults: class_defaults,
             classification_overlay: class_overlay,
             now_ms: &now_epoch_ms,
-            unique_suffix: next_token(),
+            unique_suffix: format!("{}.{}", std::process::id(), random_uuid_v4()),
             pid: std::process::id(),
             is_running: &real_is_process_running,
             sleep_u64: &sleep_sync_u64,
@@ -2330,7 +2330,7 @@ pub async fn run_claude(
         classification_defaults: class_defaults.clone(),
         classification_overlay: class_overlay.clone(),
         now_ms: &now_epoch_ms,
-        unique_suffix: next_token(),
+        unique_suffix: format!("{}.{}", std::process::id(), random_uuid_v4()),
         pid: std::process::id(),
         is_running: &real_is_process_running,
         sleep_u64: &sleep_sync_u64,

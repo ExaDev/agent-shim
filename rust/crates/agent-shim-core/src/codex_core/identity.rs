@@ -62,12 +62,14 @@ pub fn codex_credential_guard(
     let Some(&variable) = found else {
         return Ok(CodexCredentialGuardResult::Ok);
     };
-    let env_allow = parse_env_bool(
-        "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL",
-        env.get("AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL")
-            .map(String::as_str),
-    )? == Some(true);
-    if allow_ambient_credential || env_allow {
+    // The variable is read only when it decides, so a value it cannot hold does not stop an identity that already allows the credential.
+    let allowed = allow_ambient_credential
+        || parse_env_bool(
+            "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL",
+            env.get("AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL")
+                .map(String::as_str),
+        )? == Some(true);
+    if allowed {
         return Ok(CodexCredentialGuardResult::Ok);
     }
     Ok(CodexCredentialGuardResult::Refused {

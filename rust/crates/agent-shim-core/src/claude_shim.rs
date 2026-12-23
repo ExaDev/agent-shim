@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use crate::config_store::strip_unknown_keys_and_parse;
 use crate::config_store::{ConfigStoreError, config_fault_of};
 use crate::path_join::{dirname, resolve_absolute};
 use crate::runtime_shapes::claude_shim_state_result;
@@ -373,6 +374,8 @@ pub fn is_own_binary(
 pub fn read_claude_shim_state(fs: &dyn ShimFs, shim_file: &Path) -> Option<ClaudeShimState> {
     let raw = fs.read_file_utf8(shim_file).ok()??;
     let val: Value = serde_json::from_str(&raw).ok()?;
+    // A key a newer release added is dropped, so the target it records is still honoured.
+    let (val, _) = strip_unknown_keys_and_parse(&val, &claude_shim_state_result).ok()?;
     ClaudeShimState::from_json(&val).ok()
 }
 

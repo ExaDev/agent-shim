@@ -8,7 +8,9 @@ use std::process::Stdio;
 use agent_shim_core::codex_core::identity::{
     CodexCredentialGuardResult, canonical_codex_home, codex_categories, codex_credential_guard,
 };
-use agent_shim_core::config_store::ConfigFs;
+use agent_shim_core::config_store::{
+    ConfigFs, ConfigStoreError, note_ignored_keys, read_json_file, strip_unknown_keys_and_parse,
+};
 use agent_shim_core::launcher_core::argv::{ParsedLauncherArgv, parse_launcher_argv};
 use agent_shim_core::launcher_core::cli_override::{BuildCliOverrideParams, build_cli_override};
 use agent_shim_core::launcher_core::farm::{
@@ -16,27 +18,27 @@ use agent_shim_core::launcher_core::farm::{
     recover_farm_warning, resync_farm,
 };
 use agent_shim_core::launcher_core::identity::{
-    DecideConfigProfileParams, DecideIdentityParams, LoadCascadeSourcesParams,
-    decide_config_profile, decide_identity, load_cascade_sources, load_profile_source,
+    DecideConfigProfileParams, decide_config_profile, load_profile_source,
     read_directory_selections,
 };
-use agent_shim_core::path_join::join_path;
+use agent_shim_core::path_join::{join_path, resolve_absolute};
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::resolve::types::Severity;
 use agent_shim_core::resolve::walk::assemble_cascade;
-use agent_shim_core::stores::identities::{
-    read_active_identity, read_identity_by_id, require_identity_id,
-};
-use agent_shim_core::stores::profiles::read_profile;
+use agent_shim_core::runtime_shapes::claude_shim_state_result;
+use agent_shim_core::stores::identities::{read_identity_by_id, require_identity_id};
+use agent_shim_core::stores::profiles::profile_json_path;
 use agent_shim_door::real_port::real_is_process_running;
 use agent_shim_host::is_time_zone;
+use agent_shim_net::http_server::random_uuid_v4;
 use serde_json::Value;
 
 use super::LaunchError;
+use super::claude::{decide_from_disk, load_cascade, unread_file_message};
 use super::real_ports::{
     RealConfigFs, RealFarmFs, RealRunPort, child_exit_code, current_ppid, mark_launched_child,
-    next_token, now_epoch_ms, real_env_map, refuse_launch_loop, resolve_git_branch,
-    resolve_home_dir, resolve_real_codex_binary, sleep_sync_u64, with_identity_names_lock,
+    next_token, now_epoch_ms, refuse_launch_loop, resolve_git_branch, resolve_home_dir,
+    resolve_real_codex_binary, sleep_sync_u64, with_identity_names_lock,
 };
 
 #[cfg(unix)]
@@ -151,13 +153,18 @@ pub struct CodexLaunchPlan {
     pub codex_home: String,
 }
 
-fn path_is_inside_or_equal(canonical: &str, candidate: &str) -> bool {
-    let can_p = Path::new(canonical);
-    let cand_p = Path::new(candidate);
-    if cand_p == can_p {
-        return true;
+/// `path` as `path.resolve` writes it from the directory `cwd`.
+fn absolute_from(cwd: &str, path: &str) -> String {
+    if Path::new(path).is_absolute() {
+        resolve_absolute(path)
+    } else {
+        resolve_absolute(&join_path(cwd, path))
     }
-    cand_p.starts_with(can_p)
+}
+
+/// Whether the absolute path `candidate` is `directory` or lies under it.
+fn path_is_inside_or_equal(directory: &str, candidate: &str) -> bool {
+    Path::new(candidate).starts_with(directory)
 }
 
 /// Validates and resyncs a Codex identity without importing canonical logins
@@ -173,34 +180,26 @@ pub fn prepare_codex_launch(
     let parsed = parse_codex_argv(options.argv)?;
     check_codex_config_args(&parsed.rest)?;
 
-    let is_readable = |dir: &str| std::fs::read_dir(dir).is_ok();
-    let loaded = load_cascade_sources(&LoadCascadeSourcesParams {
-        fs: options.config_fs,
-        paths: options.paths,
-        home: options.home,
-        cwd: options.cwd,
-        is_time_zone: &is_time_zone,
-        is_readable: &is_readable,
-        base_config_profile: None,
-        cli_override: None,
-    })
-    .map_err(|e| LaunchError::refused(e.to_string()))?;
+    let loaded = load_cascade(
+        options.config_fs,
+        options.paths,
+        options.home,
+        options.cwd,
+        None,
+        None,
+    )?;
     let selections = read_directory_selections(&loaded.levels);
 
     // CLAUDE_CONFIG_DIR belongs to Claude Code and cannot bypass Codex identity selection.
     let mut env_for_identity = options.env.clone();
     env_for_identity.remove("CLAUDE_CONFIG_DIR");
-    let decision = decide_identity(&DecideIdentityParams {
-        env: &env_for_identity,
-        argv0_identity: parsed.identity.as_deref(),
-        directory_pinned_identity: selections.identity.as_deref(),
-        read_active_identity_file: &|| {
-            read_active_identity(options.config_fs, options.paths)
-                .ok()
-                .flatten()
-        },
-    })
-    .map_err(|e| LaunchError::Usage(e.to_string()))?;
+    let decision = decide_from_disk(
+        options.config_fs,
+        options.paths,
+        &env_for_identity,
+        parsed.identity.as_deref(),
+        selections.identity.as_deref(),
+    )?;
 
     if decision.pool.is_some() {
         return Err(LaunchError::Usage(
@@ -234,7 +233,7 @@ pub fn prepare_codex_launch(
         // Refuse wrong-agent identities before running recovery under Codex categories.
         if let Some(before) =
             read_identity_by_id(options.config_fs, options.paths, &id, &is_time_zone)
-                .map_err(|e| LaunchError::Store(e.to_string()))?
+                .map_err(|e| store_failure(&e))?
             && before.get("agent").and_then(Value::as_str) != Some("codex")
         {
             return Err(LaunchError::Usage(format!(
@@ -270,7 +269,7 @@ pub fn prepare_codex_launch(
         .map_err(|e| LaunchError::refused(e.to_string()))?;
 
         let identity = read_identity_by_id(options.config_fs, options.paths, &id, &is_time_zone)
-            .map_err(|e| LaunchError::Store(e.to_string()))?;
+            .map_err(|e| store_failure(&e))?;
         if identity
             .as_ref()
             .and_then(|v| v.get("agent"))
@@ -319,10 +318,15 @@ pub fn prepare_codex_launch(
             identity_default_config_profile: identity_default_profile,
             global_default_config_profile: global_default_profile,
         });
+        // Only that the profile is there is asked here; what it holds is judged when the cascade loads it.
         if let Some(ref pname) = profile.name
-            && read_profile(options.config_fs, options.paths, pname)
-                .map_err(|e| LaunchError::Store(e.to_string()))?
-                .is_none()
+            && read_json_file(
+                options.config_fs,
+                &profile_json_path(options.paths, pname).map_err(|e| store_failure(&e))?,
+                &|value| Ok(value.clone()),
+            )
+            .map_err(|e| store_failure(&e))?
+            .is_none()
         {
             return Err(LaunchError::Usage(format!(
                 "No configuration profile named \"{pname}\"."
@@ -337,25 +341,29 @@ pub fn prepare_codex_launch(
             hide_flags: &parsed.hide_flags,
         })?;
 
-        let cascade_loaded = load_cascade_sources(&LoadCascadeSourcesParams {
-            fs: options.config_fs,
-            paths: options.paths,
-            home: options.home,
-            cwd: options.cwd,
-            is_time_zone: &is_time_zone,
-            is_readable: &is_readable,
-            base_config_profile: profile.name.clone(),
+        let cascade_loaded = load_cascade(
+            options.config_fs,
+            options.paths,
+            options.home,
+            options.cwd,
+            profile.name.clone(),
             cli_override,
-        })
-        .map_err(|e| LaunchError::refused(e.to_string()))?;
+        )?;
 
+        let unread_profile = std::cell::RefCell::new(None);
         let load_profile = |pname: &str| {
             load_profile_source(options.config_fs, options.paths, pname)
+                .map_err(|error| {
+                    unread_profile.borrow_mut().get_or_insert(store_failure(&error));
+                })
                 .ok()
                 .flatten()
         };
         let cascade_input = cascade_loaded.as_cascade_input(&load_profile);
         let assembled = assemble_cascade(&cascade_input);
+        if let Some(refusal) = unread_profile.borrow_mut().take() {
+            return Err(refusal);
+        }
         let error_msgs: Vec<String> = assembled
             .diagnostics
             .iter()
@@ -366,9 +374,12 @@ pub fn prepare_codex_launch(
             return Err(LaunchError::Usage(error_msgs.join("\n")));
         }
 
-        let canonical = canonical_codex_home(options.env, options.home);
+        let canonical = absolute_from(
+            options.cwd,
+            &canonical_codex_home(options.env, options.home),
+        );
         let farm_root = join_path(&options.paths.identities_dir, &id);
-        if path_is_inside_or_equal(&canonical, &farm_root) {
+        if path_is_inside_or_equal(&canonical, &absolute_from(options.cwd, &farm_root)) {
             return Err(LaunchError::Usage(
                 "The canonical Codex home cannot contain an identity home.".to_owned(),
             ));
@@ -384,8 +395,10 @@ pub fn prepare_codex_launch(
             retry_delay_ms: None,
             max_attempts: None,
         };
+        let unread_identity = std::cell::RefCell::new(None);
         let id_still_codex = || {
             read_identity_by_id(options.config_fs, options.paths, &id, &is_time_zone)
+                .map_err(|error| *unread_identity.borrow_mut() = Some(store_failure(&error)))
                 .ok()
                 .flatten()
                 .and_then(|v| v.get("agent").and_then(Value::as_str).map(str::to_owned))
@@ -412,8 +425,11 @@ pub fn prepare_codex_launch(
             unique_suffix: options.unique_suffix,
             identity_exists: Some(&id_still_codex),
             lock: resync_lock,
-        })
-        .map_err(|e| LaunchError::refused(e.to_string()))?;
+        });
+        if let Some(refusal) = unread_identity.borrow_mut().take() {
+            return Err(refusal);
+        }
+        let res = res.map_err(|e| LaunchError::refused(e.to_string()))?;
 
         for diag in &res.diagnostics {
             (options.warn)(&diag.message);
@@ -444,6 +460,46 @@ pub fn prepare_codex_launch(
     .map_err(|e| LaunchError::refused(e.to_string()))?
 }
 
+/// A store failure in the words the TypeScript reports it, which for a file the system refused are Node's.
+fn store_failure(error: &ConfigStoreError) -> LaunchError {
+    LaunchError::Store(unread_file_message(error))
+}
+
+/// Why `bin` could not be started, as Node's `spawn` words it.
+fn spawn_failure(bin: &str, error: &std::io::Error) -> String {
+    match error.kind() {
+        std::io::ErrorKind::NotFound => format!("spawn {bin} ENOENT"),
+        std::io::ErrorKind::PermissionDenied => format!("spawn {bin} EACCES"),
+        _ => format!("spawn {bin}: {error}"),
+    }
+}
+
+/// Refuses a launch when the record of the installed shim is there but cannot be used, since which `codex` on `PATH` is this tool can then not be told.
+fn check_shim_record(fs: &dyn ConfigFs, paths: &LayoutPaths) -> Result<(), LaunchError> {
+    let file = PathBuf::from(&paths.claude_shim_file);
+    let text = fs.read_utf8(&file).map_err(|error| {
+        store_failure(&ConfigStoreError::Io {
+            path: file.clone(),
+            code: fs.fault_code(&error),
+            message: error.to_string(),
+        })
+    })?;
+    let Some(text) = text else {
+        return Ok(());
+    };
+    let value: Value = serde_json::from_str(&text)
+        .map_err(|_| store_failure(&ConfigStoreError::NotJson { file: file.clone() }))?;
+    let (_, ignored) =
+        strip_unknown_keys_and_parse(&value, &claude_shim_state_result).map_err(|issues| {
+            store_failure(&ConfigStoreError::Validation {
+                file: file.clone(),
+                issues,
+            })
+        })?;
+    note_ignored_keys(&paths.claude_shim_file, &ignored);
+    Ok(())
+}
+
 /// Spawns Codex inheriting stdio and forwards `SIGINT`, `SIGTERM`, and `SIGHUP` on Unix
 /// (`src/codex/launch.ts::runCodexChild`).
 ///
@@ -463,7 +519,7 @@ pub async fn run_codex_child(plan: &CodexLaunchPlan) -> Result<i32, LaunchError>
     }
     let mut child = cmd
         .spawn()
-        .map_err(|err| LaunchError::Io(format!("failed to start {}: {err}", plan.bin)))?;
+        .map_err(|err| LaunchError::Io(spawn_failure(&plan.bin, &err)))?;
 
     #[cfg(unix)]
     {
@@ -513,27 +569,32 @@ pub async fn run_codex_child(plan: &CodexLaunchPlan) -> Result<i32, LaunchError>
     }
 }
 
-/// Real CLI entrypoint for `agent-shim codex` / `--agent codex` (`src/codex/launch.ts::runCodex`).
+/// Real CLI entrypoint for `agent-shim run --agent codex` (`src/codex/launch.ts::runCodex`).
 ///
 /// # Errors
 ///
 /// Returns [`LaunchError`] on loop, argument, identity, resync, permission, or spawn failure.
-pub async fn run_codex(paths: &LayoutPaths, argv: &[String]) -> Result<i32, LaunchError> {
-    let env = real_env_map();
-    refuse_launch_loop(&env, current_ppid())?;
+pub async fn run_codex(
+    paths: &LayoutPaths,
+    env: &BTreeMap<String, String>,
+    argv: &[String],
+) -> Result<i32, LaunchError> {
+    refuse_launch_loop(env, current_ppid())?;
+    let fs = RealConfigFs;
+    check_shim_record(&fs, paths)?;
 
-    let home = resolve_home_dir(&env);
+    let home = resolve_home_dir(env);
     let cwd = std::env::current_dir()
         .and_then(std::fs::canonicalize)
-        .unwrap_or_else(|_| PathBuf::from("."))
+        .map_err(|_| LaunchError::refused("ENOENT: no such file or directory, uv_cwd"))?
         .to_string_lossy()
         .into_owned();
 
-    let fs = RealConfigFs;
     let farm_fs = RealFarmFs::new();
     let git = resolve_git_branch(&RealRunPort, &cwd);
-    let unique_suffix = next_token();
-    let resolve_binary = || resolve_real_codex_binary(paths, &env);
+    // Names the farm a resync supersedes, in the form the TypeScript gives it.
+    let unique_suffix = format!("{}.{}", std::process::id(), random_uuid_v4());
+    let resolve_binary = || resolve_real_codex_binary(paths, env, &cwd);
     let warn_cb = |msg: &str| {
         eprintln!("agent-shim: {msg}");
     };
@@ -541,7 +602,7 @@ pub async fn run_codex(paths: &LayoutPaths, argv: &[String]) -> Result<i32, Laun
     let plan = prepare_codex_launch(&CodexLaunchOptions {
         paths,
         argv,
-        env: &env,
+        env,
         cwd: &cwd,
         home: &home,
         fs: &farm_fs,

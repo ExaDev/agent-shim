@@ -14,6 +14,7 @@ use crate::cli::format::{CliContext, CliIo};
 use crate::cli::identity::select_identity_shortcut;
 use crate::launcher::LaunchError;
 use crate::launcher::claude::{RunClaudeOptions, run_claude};
+use crate::launcher::codex::run_codex;
 use crate::parse::Parsed;
 
 /// The environment variable that turns the native commands on: `1` runs every command this build implements in this process, and any other value or none hands them all over as before.
@@ -58,8 +59,7 @@ fn context<'a>(
 #[derive(Debug, PartialEq, Eq)]
 enum RunTarget<'a> {
     Claude(&'a [String]),
-    /// Codex, whose launch this build hands over.
-    Codex,
+    Codex(&'a [String]),
 }
 
 /// Reads a leading `--agent <name>` or `--agent=<name>`, which only `run` takes: after the client's own name the same words are the client's.
@@ -79,15 +79,20 @@ fn run_target(args: &[String]) -> Result<RunTarget<'_>, CliError> {
     };
     match agent {
         Some("claude") => Ok(RunTarget::Claude(forwarded)),
-        Some("codex") => Ok(RunTarget::Codex),
+        Some("codex") => Ok(RunTarget::Codex(forwarded)),
         _ => Err(CliError::Usage(
             "--agent requires claude or codex, and must immediately follow run.".to_owned(),
         )),
     }
 }
 
-/// Launches the client with the launcher's own arguments `args` and returns the status this process exits with: the client's, or a refusal's.
+/// Launches Claude Code with the launcher's own arguments `args` and returns the status this process exits with: the client's, or a refusal's.
 pub fn launch(args: &[String], env: &BTreeMap<String, String>) -> ExitCode {
+    launch_client(&RunTarget::Claude(args), env)
+}
+
+/// Launches the client `target` names and returns the status this process exits with.
+fn launch_client(target: &RunTarget<'_>, env: &BTreeMap<String, String>) -> ExitCode {
     let home = std::env::home_dir().unwrap_or_else(|| PathBuf::from("/"));
     let root = resolve_agent_shim_home(
         &|name| env.get(name).cloned(),
@@ -101,12 +106,16 @@ pub fn launch(args: &[String], env: &BTreeMap<String, String>) -> ExitCode {
         Ok(runtime) => runtime,
         Err(error) => return report(&CliError::Failure(error.to_string())),
     };
-    match runtime.block_on(run_claude(
-        &LayoutPaths::build(&root),
-        env,
-        args,
-        &RunClaudeOptions::default(),
-    )) {
+    let paths = LayoutPaths::build(&root);
+    let launched = runtime.block_on(async {
+        match target {
+            RunTarget::Claude(args) => {
+                run_claude(&paths, env, args, &RunClaudeOptions::default()).await
+            }
+            RunTarget::Codex(args) => run_codex(&paths, env, args).await,
+        }
+    });
+    match launched {
         Ok(status) => ExitCode::from(u8::try_from(status).unwrap_or(1)),
         Err(LaunchError::Reported { exit_code }) => {
             ExitCode::from(u8::try_from(exit_code).unwrap_or(1))
@@ -122,11 +131,10 @@ pub fn launch(args: &[String], env: &BTreeMap<String, String>) -> ExitCode {
 #[must_use]
 pub fn run(parsed: &Parsed, env: &BTreeMap<String, String>, version: &str) -> Option<ExitCode> {
     if matches!(parsed.path.as_slice(), [_, "run"]) {
-        return match run_target(&parsed.args) {
-            Ok(RunTarget::Claude(args)) => Some(launch(args, env)),
-            Ok(RunTarget::Codex) => None,
-            Err(error) => Some(report(&error)),
-        };
+        return Some(match run_target(&parsed.args) {
+            Ok(target) => launch_client(&target, env),
+            Err(error) => report(&error),
+        });
     }
     let mut prompts = TtyPrompts;
     let mut ctx = match context(env, version, &mut prompts) {
@@ -178,8 +186,8 @@ mod tests {
         assert_eq!(run_target(&forwarded), Ok(RunTarget::Claude(&forwarded)));
         let spaced = words(&["--agent", "claude", "-p"]);
         assert_eq!(run_target(&spaced), Ok(RunTarget::Claude(&spaced[2..])));
-        let joined = words(&["--agent=codex"]);
-        assert_eq!(run_target(&joined), Ok(RunTarget::Codex));
+        let joined = words(&["--agent=codex", "login"]);
+        assert_eq!(run_target(&joined), Ok(RunTarget::Codex(&joined[1..])));
         for refused in [words(&["--agent"]), words(&["--agent=other"])] {
             assert!(matches!(run_target(&refused), Err(CliError::Usage(_))));
         }
