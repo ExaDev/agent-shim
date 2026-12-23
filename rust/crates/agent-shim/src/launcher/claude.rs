@@ -2725,3 +2725,32 @@ fn build_supervise_prepare_fn(
 /// Ensures `KeychainLoginCheck` trait object isn't flagged dead if unused in non-interactive builds.
 #[allow(dead_code)]
 pub(crate) fn _assert_keychain_trait(_check: &dyn KeychainLoginCheck) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unread(code: &str) -> ConfigStoreError {
+        ConfigStoreError::Io {
+            path: PathBuf::from("/layout/active-identity"),
+            code: Some(code.to_owned()),
+            message: "the system's wording".to_owned(),
+        }
+    }
+
+    #[test]
+    fn an_unread_file_is_reported_in_nodes_words() {
+        assert_eq!(
+            unread_file_message(&unread("EISDIR")),
+            "EISDIR: illegal operation on a directory, read"
+        );
+        assert_eq!(
+            unread_file_message(&unread("EACCES")),
+            "EACCES: permission denied, open '/layout/active-identity'"
+        );
+        assert_eq!(
+            unread_file_message(&unread("EIO")),
+            unread("EIO").to_string()
+        );
+    }
+}
