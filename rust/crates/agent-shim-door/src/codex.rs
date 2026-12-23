@@ -491,7 +491,14 @@ impl fmt::Debug for DoorCodexAuthFs {
 
 impl CodexAuthFs for DoorCodexAuthFs {
     fn read(&self, file_path: &Path) -> Result<Option<String>, String> {
-        self.0.read_file_utf8(file_path).map_err(|e| e.to_string())
+        self.0.read_file_utf8(file_path).map_err(|error| {
+            let syscall = if error.kind() == std::io::ErrorKind::IsADirectory {
+                "read"
+            } else {
+                "open"
+            };
+            node_fs_message(&error, syscall, file_path)
+        })
     }
 
     fn write_private(&self, file_path: &Path, contents: &str) -> Result<(), String> {
