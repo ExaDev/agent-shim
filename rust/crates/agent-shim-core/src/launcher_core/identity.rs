@@ -9,7 +9,7 @@ use serde_json::Value;
 use crate::config_parse::{UrlParser, parse_config_profile, parse_directory_rules};
 use crate::config_schema::{TimeZoneCheck, is_pool_name};
 use crate::config_store::{ConfigFs, ConfigStoreError, ReadJsonOutcome, read_json_file};
-use crate::names::is_file_name;
+use crate::names::{file_name_rule, is_file_name, unsafe_name_message};
 use crate::path_join::join_path;
 use crate::path_norm::expand_tilde;
 use crate::paths::LayoutPaths;
@@ -118,8 +118,13 @@ fn selected(
             name: selector.to_owned(),
             kind: "identity",
             message: format!(
-                "Invalid identity name \"{selector}\" from {}: a name may contain letters, numbers, '.', '_' or '-', and must not start with '.', or be pool:<name> for a pool.",
-                source.label()
+                "{}: {}",
+                source.label(),
+                unsafe_name_message(
+                    selector,
+                    "identity",
+                    &format!("{}, or be pool:<name> for a pool", file_name_rule()),
+                ),
             ),
         });
     }
