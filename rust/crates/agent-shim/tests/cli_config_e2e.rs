@@ -336,7 +336,26 @@ fn cli_parsers_match_ts_contracts_and_never_echo_secrets() {
     assert!(parse_bool_pair_list("").unwrap().is_empty());
     assert!(parse_bool_pair_list("history=yes").is_err());
 
-    assert!(collect_bool_pairs(&["history=true,knowledge=false".to_owned()]).is_err());
+    let toggle = |values: &[&str]| {
+        let values: Vec<String> = values.iter().map(|&value| value.to_owned()).collect();
+        collect_bool_pairs("--category <category=bool>", &values)
+    };
+    assert_eq!(
+        toggle(&["history=true,knowledge=false"]).unwrap_err(),
+        invalid_argument(
+            "--category <category=bool>",
+            "history=true,knowledge=false",
+            "Expected \"true\", \"false\", \"1\" or \"0\", got \"true,knowledge=false\""
+        )
+    );
+    // The order keys were first given in is the order they are written in.
+    assert_eq!(
+        toggle(&["settings=true", "history=false", "settings=0"]).unwrap(),
+        [
+            ("settings".to_owned(), false),
+            ("history".to_owned(), false)
+        ]
+    );
     let sp = collect_string_pairs(&["A=1".to_owned(), "B=x=y".to_owned()]).unwrap();
     assert_eq!(sp.get("B").map(String::as_str), Some("x=y"));
 

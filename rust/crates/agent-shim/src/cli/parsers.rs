@@ -83,7 +83,7 @@ pub fn parse_bool_word(value: &str) -> Option<bool> {
 pub fn parse_bool(value: &str) -> Result<bool, CliError> {
     parse_bool_word(value).ok_or_else(|| {
         CliError::Usage(format!(
-            "Invalid boolean \"{value}\". Expected \"true\", \"false\", \"1\" or \"0\"."
+            "Expected \"true\", \"false\", \"1\" or \"0\", got \"{value}\""
         ))
     })
 }
@@ -143,17 +143,22 @@ pub fn parse_bool_pair_list(spec: &str) -> Result<BTreeMap<String, bool>, CliErr
     Ok(out)
 }
 
-/// Collects repeated `<key>=<bool>` options (commas are part of the value and not split).
+/// Collects repeated `<key>=<bool>` occurrences of the option `flags` (commas are part of the value and not split), in the order the keys were first given, a later occurrence of a key replacing its value where the key stood.
 ///
 /// # Errors
 ///
-/// Returns [`CliError::Usage`] on any malformed pair or non-boolean value.
-pub fn collect_bool_pairs(values: &[String]) -> Result<BTreeMap<String, bool>, CliError> {
-    let mut out = BTreeMap::new();
+/// Returns [`CliError::InvalidOptionArgument`] naming the first occurrence that is not a `<key>=<bool>` pair.
+pub fn collect_bool_pairs(flags: &str, values: &[String]) -> Result<Vec<(String, bool)>, CliError> {
+    let mut out: Vec<(String, bool)> = Vec::new();
     for item in values {
-        let (key, raw_val) = parse_pair(item)?;
-        let flag = parse_bool(raw_val)?;
-        out.insert(key.to_owned(), flag);
+        let (key, flag) = parse_value(flags, item, |spec| {
+            let (key, raw_val) = parse_pair(spec)?;
+            Ok((key.to_owned(), parse_bool(raw_val)?))
+        })?;
+        match out.iter_mut().find(|(known, _)| *known == key) {
+            Some(slot) => slot.1 = flag,
+            None => out.push((key, flag)),
+        }
     }
     Ok(out)
 }

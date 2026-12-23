@@ -17,7 +17,7 @@ use super::error::CliError;
 use super::format::{
     CliContext, MutationAction, MutationReport, confirm_removal, print_json, report_mutation,
 };
-use super::parsers::{collect_bool_pairs, is_time_zone, parse_duration_literal};
+use super::parsers::{collect_bool_pairs, is_time_zone, parse_duration_literal, parse_value};
 
 /// Makes sure configuration profile `name` exists before something is pointed at it. A missing one is offered for creation on a terminal, and is an error without one.
 ///
@@ -174,6 +174,26 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
 
+    // Option values are refused while the command line is read, so before anything about the profile is.
+    let toggles = |option: &str, flags: &str| {
+        collect_bool_pairs(flags, parsed.str_list(option).unwrap_or(&[])).map(|pairs| {
+            pairs
+                .into_iter()
+                .map(|(key, value)| (key, Value::Bool(value)))
+                .collect::<Map<_, _>>()
+        })
+    };
+    let categories = toggles("category", "--category <category=bool>")?;
+    let entries = toggles("entry", "--entry <path=bool>")?;
+    let launch_delay = parsed
+        .opt_str_or_negated("launchDelay")
+        .map(|delay| {
+            delay
+                .map(|raw| parse_value("--launch-delay <duration>", raw, parse_duration_literal))
+                .transpose()
+        })
+        .transpose()?;
+
     require_profile_exists(&RealConfigFs, &ctx.paths, name)?;
     let has_explicit = parsed.has_any_explicit_except(&["json"]);
     if !has_explicit {
@@ -206,19 +226,12 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         return Ok(());
     }
 
-    let mut change = ProfileChange::default();
-
-    let cat_items = parsed.str_list("category").unwrap_or(&[]);
-    if !cat_items.is_empty() {
-        let map = collect_bool_pairs(cat_items)?;
-        change.category = Some(map.into_iter().map(|(k, v)| (k, Value::Bool(v))).collect());
-    }
-
-    let entry_items = parsed.str_list("entry").unwrap_or(&[]);
-    if !entry_items.is_empty() {
-        let map = collect_bool_pairs(entry_items)?;
-        change.entry = Some(map.into_iter().map(|(k, v)| (k, Value::Bool(v))).collect());
-    }
+    let mut change = ProfileChange {
+        category: (!categories.is_empty()).then_some(categories),
+        entry: (!entries.is_empty()).then_some(entries),
+        launch_delay,
+        ..ProfileChange::default()
+    };
 
     change.extends = parsed
         .opt_list_or_negated("extends")
@@ -248,13 +261,6 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     change.launch_claude_version = parsed
         .opt_str_or_negated("launchClaudeVersion")
         .map(|o| o.map(str::to_owned));
-
-    if let Some(opt_delay) = parsed.opt_str_or_negated("launchDelay") {
-        change.launch_delay = match opt_delay {
-            None => Some(None),
-            Some(raw) => Some(Some(parse_duration_literal(raw)?)),
-        };
-    }
 
     change.launch_pause = parsed.tri_bool("launchPause");
     change.launch_explain = parsed.tri_bool("launchExplain");
