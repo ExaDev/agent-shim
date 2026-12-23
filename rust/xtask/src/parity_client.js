@@ -1,10 +1,11 @@
-// The `claude` a parity scenario finds. It reports its arguments and environment, records each call under the scenario's root, and ends as `FAKE_CLIENT_EXIT` or `FAKE_CLIENT_SIGNAL` say. CommonJS, since the file it is written to has no extension.
-const fs = require("node:fs");
-const path = require("node:path");
-const crypto = require("node:crypto");
+// The `claude` a parity scenario finds. It reports its arguments and environment, records each call under the scenario's root, and ends as `FAKE_CLIENT_EXIT` or `FAKE_CLIENT_SIGNAL` say. It takes its modules from `process`, which works however Node reads a file with no extension, as the one this is written to has none.
+const fs = process.getBuiltinModule("node:fs");
+const path = process.getBuiltinModule("node:path");
+const crypto = process.getBuiltinModule("node:crypto");
 
 const args = process.argv.slice(2);
 const env = process.env;
+const KEEP_ALIVE_MS = 1000;
 fs.appendFileSync(path.join(env.HOME, "..", "client-calls.log"), `${JSON.stringify(args)}\n`);
 
 // What only one side of a comparison has: the switch that turns the native commands on, what the hand-over to the TypeScript adds, and what the shell script standing in for its executable exports.
@@ -32,14 +33,15 @@ if (args[0] === "--version") {
   console.log("2.0.0 (Claude Code)");
 } else {
   console.log(`argv ${JSON.stringify(args)}`);
-  for (const name of Object.keys(env).filter((name) => !HARNESS.has(name)).sort()) {
+  for (const name of Object.keys(env).filter((key) => !HARNESS.has(key)).sort()) {
     console.log(`env ${name}=${JSON.stringify(shown(name))}`);
   }
 }
 
 if (env.FAKE_CLIENT_SIGNAL) {
   process.kill(process.pid, env.FAKE_CLIENT_SIGNAL);
-  setInterval(() => {}, 1000);
+  // Holds the process open until the signal above ends it.
+  setInterval(() => undefined, KEEP_ALIVE_MS);
 } else {
   process.exitCode = Number(env.FAKE_CLIENT_EXIT ?? 0);
 }
