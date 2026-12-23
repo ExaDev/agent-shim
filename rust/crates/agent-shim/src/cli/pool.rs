@@ -34,7 +34,7 @@ use super::error::CliError;
 use super::format::{
     CliContext, CliIo, MutationAction, MutationReport, confirm_removal, print_json, report_mutation,
 };
-use super::parsers::{is_time_zone, parse_utilisation_percent};
+use super::parsers::{is_time_zone, parse_utilisation_percent, parse_value};
 
 /// Executes `agent-shim pool <verb>` commands.
 ///
@@ -55,6 +55,14 @@ pub fn handle_pool(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliE
             "Unknown pool subcommand \"{verb}\"."
         ))),
     }
+}
+
+fn utilisation(raw: &str) -> Result<u64, CliError> {
+    parse_value(
+        "--compact-at-utilisation <percent>",
+        raw,
+        parse_utilisation_percent,
+    )
 }
 
 fn pid() -> u32 {
@@ -144,6 +152,11 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .first()
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
+    // Option values are refused while the command line is read, so before anything else is.
+    let compact_at_utilisation = parsed
+        .str_opt("compactAtUtilisation")
+        .map(utilisation)
+        .transpose()?;
     let members: Vec<String> = parsed
         .str_list("identity")
         .map(<[String]>::to_vec)
@@ -157,10 +170,6 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let preference = parsed.str_opt("preference").map(str::to_owned);
     let resume_on_limit = parsed.tri_bool("resumeOnLimit");
     let compact_before_limit = parsed.tri_bool("compactBeforeLimit");
-    let compact_at_utilisation = parsed
-        .str_opt("compactAtUtilisation")
-        .map(parse_utilisation_percent)
-        .transpose()?;
 
     validate_member_selectors(ctx, &members)?;
     let identities_val: Vec<Value> = members.iter().cloned().map(Value::String).collect();
@@ -211,6 +220,11 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
 
+    let compact_at_utilisation = parsed
+        .opt_str_or_negated("compactAtUtilisation")
+        .map(|share| share.map(utilisation).transpose())
+        .transpose()?;
+
     require_pool(&RealConfigFs, &ctx.paths, name, &is_time_zone)?;
     if !parsed.has_any_explicit_except(&["json"]) {
         return Err(CliError::Usage(
@@ -223,12 +237,6 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     if let Some(ref members) = identity_names {
         validate_member_selectors(ctx, members)?;
     }
-
-    let compact_at_utilisation = match parsed.opt_str_or_negated("compactAtUtilisation") {
-        None => None,
-        Some(None) => Some(None),
-        Some(Some(raw)) => Some(Some(parse_utilisation_percent(raw)?)),
-    };
 
     let change = PoolChange {
         identities: identity_names.map(|list| list.into_iter().map(Value::String).collect()),
