@@ -86,10 +86,8 @@ pub async fn probe_usage_raw(
 ) -> Result<Option<GetUsageSummary>, ClaudePrintError> {
     let deadline = Instant::now() + timeout;
     let cli_options = CliArgsOptions {
-        tools: Some(Vec::new()),
         setting_sources: Some(Vec::new()),
         strict_mcp_config: true,
-        permission_mode: Some("dontAsk".to_owned()),
         persist_session: Some(false),
         ..CliArgsOptions::default()
     };
@@ -429,10 +427,8 @@ done
                 "--verbose",
                 "--input-format",
                 "stream-json",
-                "--tools=",
                 "--setting-sources=",
                 "--strict-mcp-config",
-                "--permission-mode=dontAsk",
                 "--no-session-persistence",
             ]
         );
