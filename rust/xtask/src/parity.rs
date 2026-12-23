@@ -4,6 +4,8 @@
 //!
 //! The binary must be able to answer natively: a command it hands over even with the native commands on would compare the TypeScript with itself, so the native side is given an executable that reports the hand-over and fails, and such a step is reported as not implemented and not as equal.
 //!
+//! A scenario that launches the client names the programs it may find in `tools`: `PATH` is then a directory of this task's own, holding a stand-in `claude` that reports how it was started, so no real client can be reached.
+//!
 //! Linux only. On macOS the identity commands ask the login Keychain, which belongs to the person running the task and not to the scenario's home directory.
 
 use std::collections::BTreeMap;
@@ -30,11 +32,40 @@ const UUID_GROUPS: [usize; 5] = [8, 4, 4, 4, 12];
 /// The directory a binary extracts the TypeScript executable to, which only one of the two runs does.
 const DELEGATE_DIRECTORY: &str = "delegate";
 
-/// Files put in place before the first step, by path relative to the scenario's root, and the command lines.
+/// The first word of a step run under the client's own name instead of this tool's, in a scenario that names its `tools`.
+const CLIENT_NAME: &str = "claude";
+
+/// What a value of `env` or the content of a file writes for the scenario's root, whose path is only known when the task runs.
+const ROOT_PLACEHOLDER: &str = "$ROOT";
+/// Stands in a scenario's environment for the process id of this task, which is the parent of every command it runs.
+const PARENT_PLACEHOLDER: &str = "$PARENT_PID";
+
+/// The programs a launching step needs from the `PATH` of whoever runs the task: what the stand-in client and the TypeScript side run on, and what a launch asks questions of.
+const TOOLS: [&str; 4] = ["node", "git", "sh", "ps"];
+
+/// The stand-in client, run by `node`, whose path is written ahead of it as its interpreter.
+const FAKE_CLIENT: &str = include_str!("parity_client.js");
+
+/// Which programs a scenario's `PATH` holds.
+#[derive(Clone, Copy)]
+enum Tools {
+    /// The stand-in client and the programs of [`TOOLS`].
+    Client,
+    /// The programs of [`TOOLS`] alone, so no client is found.
+    NoClient,
+    /// This binary under the client's name, ahead of the stand-in: what an enabled shim leaves on `PATH`.
+    Shim,
+}
+
+/// Files put in place before the first step, by path relative to the scenario's root, the command lines, and for a launching scenario the programs and variables they run with.
 struct Scenario {
     name: String,
     files: BTreeMap<String, String>,
     steps: Vec<Vec<String>>,
+    env: BTreeMap<String, String>,
+    tools: Option<Tools>,
+    /// Paths relative to the root where the stand-in client is also installed.
+    clients: Vec<String>,
 }
 
 /// What one step answered and left behind.
@@ -73,6 +104,7 @@ pub fn run(binary: &Path, typescript: &Path, only: Option<&str>) -> Result<Vec<S
         &stand_in,
         &format!("#!/bin/sh\necho '{HANDED_OVER}' >&2\nexit {HANDED_OVER_STATUS}\n"),
     )?;
+    install_tools(&base, binary)?;
     let mut problems = Vec::new();
     let mut steps = 0;
     let mut equal = 0;
@@ -94,6 +126,47 @@ pub fn run(binary: &Path, typescript: &Path, only: Option<&str>) -> Result<Vec<S
         problems.len()
     );
     Ok(problems)
+}
+
+/// The directories a launching scenario's `PATH` is made of, beside the scenario's root so that no answer depends on where they are.
+fn install_tools(base: &Path, binary: &Path) -> Result<(), TaskError> {
+    let client = base.join("client");
+    let bare = base.join("bare");
+    let shim = base.join("shim");
+    for directory in [&client, &bare, &shim] {
+        create(directory)?;
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    for tool in TOOLS {
+        let found = std::env::split_paths(&path)
+            .map(|directory| directory.join(tool))
+            .find(|candidate| candidate.is_file())
+            .ok_or_else(|| TaskError::Build(format!("{tool} is not on PATH")))?;
+        link(&found, &client.join(tool))?;
+        link(&found, &bare.join(tool))?;
+    }
+    write_executable(&client.join(CLIENT_NAME), &fake_client(&bare))?;
+    link(binary, &shim.join(CLIENT_NAME))
+}
+
+/// The stand-in client's text, naming the `node` beside it as its interpreter.
+fn fake_client(tools: &Path) -> String {
+    format!("#!{}\n{FAKE_CLIENT}", tools.join("node").display())
+}
+
+fn link(target: &Path, at: &Path) -> Result<(), TaskError> {
+    let fault = |source| TaskError::Io {
+        path: at.to_path_buf(),
+        source,
+    };
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(target, at).map_err(fault)
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::copy(target, at).map(drop).map_err(fault)
+    }
 }
 
 /// The scenarios of every file under `parity/`, one file per command group.
@@ -165,7 +238,44 @@ fn parse_scenarios(text: &str) -> Result<Vec<Scenario>, TaskError> {
                 })
                 .collect::<Option<Vec<Vec<String>>>>()
                 .ok_or_else(|| malformed(&format!("{name}: a step is not a list of words")))?;
-            Ok(Scenario { name, files, steps })
+            let env = match entry.get("env") {
+                None => BTreeMap::new(),
+                Some(env) => env
+                    .as_object()
+                    .and_then(|env| {
+                        env.iter()
+                            .map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned())))
+                            .collect()
+                    })
+                    .ok_or_else(|| malformed(&format!("{name}: env is not text by name")))?,
+            };
+            let tools = match entry.get("tools").map(Value::as_str) {
+                None => None,
+                Some(Some("client")) => Some(Tools::Client),
+                Some(Some("no client")) => Some(Tools::NoClient),
+                Some(Some("shim")) => Some(Tools::Shim),
+                Some(_) => return Err(malformed(&format!("{name}: unknown tools"))),
+            };
+            let clients = match entry.get("clients") {
+                None => Vec::new(),
+                Some(clients) => clients
+                    .as_array()
+                    .and_then(|paths| {
+                        paths
+                            .iter()
+                            .map(|path| path.as_str().map(str::to_owned))
+                            .collect()
+                    })
+                    .ok_or_else(|| malformed(&format!("{name}: clients is not a list of paths")))?,
+            };
+            Ok(Scenario {
+                name,
+                files,
+                steps,
+                env,
+                tools,
+                clients,
+            })
         })
         .collect()
 }
@@ -183,31 +293,63 @@ fn observe(
     let project = root.join("project");
     create(&root.join("home/.claude"))?;
     create(&project)?;
+    let root_text = root.to_string_lossy().into_owned();
     for (path, content) in &scenario.files {
         let target = root.join(path);
         if let Some(parent) = target.parent() {
             create(parent)?;
         }
-        std::fs::write(&target, content).map_err(|source| TaskError::Io {
-            path: target.clone(),
-            source,
-        })?;
+        std::fs::write(&target, content.replace(ROOT_PLACEHOLDER, &root_text)).map_err(
+            |source| TaskError::Io {
+                path: target.clone(),
+                source,
+            },
+        )?;
     }
+    for path in &scenario.clients {
+        let target = root.join(path);
+        if let Some(parent) = target.parent() {
+            create(parent)?;
+        }
+        write_executable(&target, &fake_client(&base.join("bare")))?;
+    }
+    let path = match scenario.tools {
+        None => std::env::var_os("PATH").unwrap_or_default(),
+        Some(Tools::Client) => base.join("client").into_os_string(),
+        Some(Tools::NoClient) => base.join("bare").into_os_string(),
+        Some(Tools::Shim) => std::env::join_paths([base.join("shim"), base.join("client")])
+            .map_err(|error| TaskError::Build(error.to_string()))?,
+    };
     scenario
         .steps
         .iter()
         .map(|step| {
-            let output = Command::new(binary)
-                .args(step)
+            let parent = std::process::id().to_string();
+            let mut command = Command::new(binary);
+            let mut words = step.as_slice();
+            #[cfg(unix)]
+            if scenario.tools.is_some()
+                && let Some((first, rest)) = step.split_first()
+                && first == CLIENT_NAME
+            {
+                std::os::unix::process::CommandExt::arg0(&mut command, CLIENT_NAME);
+                words = rest;
+            }
+            let output = command
+                .args(words)
                 .current_dir(&project)
                 .env_clear()
                 .env("HOME", root.join("home"))
-                .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+                .env("PATH", &path)
                 .env("TZ", "UTC")
                 .env("LANG", "en_US.UTF-8")
                 .env("NO_COLOR", "1")
                 .env("AGENT_SHIM_TS_EXECUTABLE", delegate)
                 .envs(native.then_some(("AGENT_SHIM_NATIVE", "1")))
+                .envs(scenario.env.iter().map(|(name, value)| {
+                    let value = value.replace(ROOT_PLACEHOLDER, &root_text);
+                    (name, value.replace(PARENT_PLACEHOLDER, &parent))
+                }))
                 .stdin(Stdio::null())
                 .output()
                 .map_err(|source| TaskError::Io {
