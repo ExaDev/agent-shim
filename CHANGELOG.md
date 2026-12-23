@@ -1,3 +1,23 @@
+## [18.3.0](https://github.com/ExaDev/agent-shim/compare/v18.2.3...v18.3.0) (2026-12-23)
+
+### Features
+
+* **rust:** port remaining 7 published schemas to trilean-json-shape ([bca49f3](https://github.com/ExaDev/agent-shim/commit/bca49f335d9ef416cdcba341e6ed5c628908c47d))
+
+### Bug Fixes
+
+* **release:** carry Node in the Intel Homebrew formula ([8f203ed](https://github.com/ExaDev/agent-shim/commit/8f203edce3976ef6b4a3b34269eed5733d20a644))
+
+### Build System
+
+* **deps:** move off pnpm and es-toolkit releases with advisories ([09fef5a](https://github.com/ExaDev/agent-shim/commit/09fef5ad04d5ae2bfdb779d0a8ced52c7074c598))
+
+### Tests
+
+* **conformance:** capture Claude Code stream-json protocol fixtures from Agent SDK ([654aeb0](https://github.com/ExaDev/agent-shim/commit/654aeb0cdfeb508c2c725fbea9846a7fbd7f003b))
+* **conformance:** port canonical JSON and 208 corpus format fixtures to Rust ([1c86975](https://github.com/ExaDev/agent-shim/commit/1c8697509d91f8776619a84345e99126d9703416))
+* **conformance:** wire remaining referencesFact cases in Rust harness ([a23b3ad](https://github.com/ExaDev/agent-shim/commit/a23b3adfc96ad4386579fa06cb798caa93a85315))
+
 ## [18.2.3](https://github.com/ExaDev/agent-shim/compare/v18.2.2...v18.2.3) (2026-12-20)
 
 ### Documentation
