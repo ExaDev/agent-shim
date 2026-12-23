@@ -3,6 +3,8 @@
 use std::fmt;
 use std::io;
 
+use crate::dns::DnsError;
+
 /// Errors raised across X.509 issuance, TLS setup, DNS lookup, TCP/TLS dial,
 /// HTTP transport, and CONNECT proxy setup.
 #[derive(Debug)]
@@ -51,6 +53,18 @@ impl std::error::Error for NetError {
         match self {
             Self::Io(err) => Some(err),
             _ => None,
+        }
+    }
+}
+
+impl From<DnsError> for NetError {
+    fn from(err: DnsError) -> Self {
+        match err.code() {
+            Some(code) => Self::Connect {
+                code,
+                message: err.to_string(),
+            },
+            None => Self::Dns(err.to_string()),
         }
     }
 }
