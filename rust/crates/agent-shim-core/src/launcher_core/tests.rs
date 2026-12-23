@@ -994,3 +994,19 @@ fn report_lock_launch_records_and_farm_lifecycle() {
         },
     );
 }
+
+#[test]
+fn an_unsafe_selector_is_refused_as_an_unsafe_name_with_where_it_came_from() {
+    let env = BTreeMap::from([("AGENT_SHIM_IDENTITY".to_owned(), "../x".to_owned())]);
+    let refused = decide_identity(&DecideIdentityParams {
+        env: &env,
+        argv0_identity: None,
+        directory_pinned_identity: None,
+        read_active_identity_file: &|| None,
+    })
+    .unwrap_err();
+    assert!(refused.to_string().contains(&format!(
+        "AGENT_SHIM_IDENTITY: \"../x\" is not a valid identity name: a name {}, or be pool:<name> for a pool.",
+        crate::names::file_name_rule()
+    )));
+}
