@@ -1,0 +1,4790 @@
+[
+ {
+  "name": "codex: a launch and a second one forward native arguments",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--model",
+    "x",
+    "-p",
+    "work",
+    "exec",
+    "say hi"
+   ],
+   [
+    "run",
+    "--agent=codex",
+    "@cx",
+    "--",
+    "-c",
+    "sqlite_home=/elsewhere"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "login"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "logout"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "login",
+    "status"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--help"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--identity",
+    "other"
+   ]
+  ]
+ },
+ {
+  "name": "codex: prefix sharing flags",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--share",
+    "unknown.txt",
+    "--hide",
+    "skills"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--category",
+    "history=false",
+    "-p",
+    "x"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--share=unknown.txt",
+    "--category=knowledge=false"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--share",
+    "auth.json"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--category",
+    "secret=true"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--category",
+    "nonsense"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--category"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--share"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--hide",
+    "bare"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "--identity"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "--identity=cx",
+    "--identity",
+    "cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "--identity",
+    "cx",
+    "exec"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--identity",
+    "cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override -c sqlite_home=/x",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "-c",
+    "sqlite_home=/x"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override --config cli_auth_credentials_store=keyring",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config",
+    "cli_auth_credentials_store=keyring"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override --config=sqlite_home=/x",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config=sqlite_home=/x"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override -csqlite_home=/x",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "-csqlite_home=/x"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override -c=cli_auth_credentials_store=x",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "-c=cli_auth_credentials_store=x"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override -c \"sqlite_home\" =1",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "-c",
+    "\"sqlite_home\" =1"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override exec -c  'sqlite_home'=1",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "exec",
+    "-c",
+    " 'sqlite_home'=1"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override -c",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "-c"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override -c model=x",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "-c",
+    "model=x"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override --config",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config"
+   ]
+  ]
+ },
+ {
+  "name": "codex: config override -cmodel=x --config=a.b=1",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "-cmodel=x",
+    "--config=a.b=1"
+   ]
+  ]
+ },
+ {
+  "name": "codex: ambient OPENAI_API_KEY is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ],
+  "env": {
+   "OPENAI_API_KEY": "made-up"
+  }
+ },
+ {
+  "name": "codex: ambient OPENAI_API_KEY empty is not one",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_API_KEY": ""
+  }
+ },
+ {
+  "name": "codex: ambient CODEX_API_KEY is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ],
+  "env": {
+   "CODEX_API_KEY": "made-up"
+  }
+ },
+ {
+  "name": "codex: ambient CODEX_API_KEY empty is not one",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "CODEX_API_KEY": ""
+  }
+ },
+ {
+  "name": "codex: ambient CODEX_ACCESS_TOKEN is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ],
+  "env": {
+   "CODEX_ACCESS_TOKEN": "made-up"
+  }
+ },
+ {
+  "name": "codex: ambient CODEX_ACCESS_TOKEN empty is not one",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "CODEX_ACCESS_TOKEN": ""
+  }
+ },
+ {
+  "name": "codex: ambient OPENAI_IDENTITY_TOKEN_FILE is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ],
+  "env": {
+   "OPENAI_IDENTITY_TOKEN_FILE": "made-up"
+  }
+ },
+ {
+  "name": "codex: ambient OPENAI_IDENTITY_TOKEN_FILE empty is not one",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_IDENTITY_TOKEN_FILE": ""
+  }
+ },
+ {
+  "name": "codex: ambient OPENAI_FEDERATION_RULE_ID is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ],
+  "env": {
+   "OPENAI_FEDERATION_RULE_ID": "made-up"
+  }
+ },
+ {
+  "name": "codex: ambient OPENAI_FEDERATION_RULE_ID empty is not one",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_FEDERATION_RULE_ID": ""
+  }
+ },
+ {
+  "name": "codex: ambient credential with the variable '1'",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_API_KEY": "made-up",
+   "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL": "1"
+  }
+ },
+ {
+  "name": "codex: ambient credential with the variable 'true'",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_API_KEY": "made-up",
+   "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL": "true"
+  }
+ },
+ {
+  "name": "codex: ambient credential with the variable '0'",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_API_KEY": "made-up",
+   "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL": "0"
+  }
+ },
+ {
+  "name": "codex: ambient credential with the variable 'maybe'",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_API_KEY": "made-up",
+   "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL": "maybe"
+  }
+ },
+ {
+  "name": "codex: ambient credential with the variable ''",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_API_KEY": "made-up",
+   "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL": ""
+  }
+ },
+ {
+  "name": "codex: an identity allowing the ambient credential",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex",
+    "allowAmbientCredential": true
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_API_KEY": "made-up"
+  }
+ },
+ {
+  "name": "codex: an allowing identity reads no variable",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex",
+    "allowAmbientCredential": true
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "OPENAI_API_KEY": "made-up",
+   "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL": "maybe"
+  }
+ },
+ {
+  "name": "codex: no variable is read with no ambient credential",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL": "maybe"
+  }
+ },
+ {
+  "name": "codex: no identity selected",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "exec"
+   ]
+  ]
+ },
+ {
+  "name": "codex: no identity at all",
+  "tools": "client",
+  "files": {
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a pool is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "cx"
+      ]
+     }
+    }
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@pool:subs"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "--identity",
+    "pool:subs"
+   ]
+  ]
+ },
+ {
+  "name": "codex: an active pool is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config.json": {
+    "pools": {
+     "subs": {
+      "identities": [
+       "cx"
+      ]
+     }
+    }
+   },
+   "home/.agent-shim/active-identity": "pool:subs\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ]
+ },
+ {
+  "name": "codex: unknown and unsafe identities",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@nobody"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@../x"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "--identity",
+    "a/b"
+   ]
+  ]
+ },
+ {
+  "name": "codex: an unsafe active identity",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/active-identity": "../x\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ]
+ },
+ {
+  "name": "codex: an unsafe identity in the environment",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_IDENTITY": "../x"
+  }
+ },
+ {
+  "name": "codex: an unreadable active identity",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/active-identity/x": ""
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: an active identity",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/active-identity": "cx\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ]
+ },
+ {
+  "name": "codex: the identity from the environment",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_IDENTITY": "cx"
+  }
+ },
+ {
+  "name": "codex: the identity pinned by the project",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "project/.agent-shim.json": {
+    "identity": "cx"
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a Claude identity is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/identities/work/identity.json": {
+    "name": "work"
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@work"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@work",
+    "login"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a Codex identity is refused by a Claude launch",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "claude",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: Claude-only credential is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex",
+    "credential": {
+     "target": "bearer",
+     "sources": [
+      {
+       "type": "literal",
+       "value": "made-up"
+      }
+     ]
+    }
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: Claude-only provider is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex",
+    "provider": "p"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: Claude-only anchors is refused",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex",
+    "anchors": [
+     "09:00/Europe/London"
+    ]
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: homes inherited from another session are not sources",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ],
+  "env": {
+   "CODEX_HOME": "$ROOT/elsewhere",
+   "CODEX_SQLITE_HOME": "$ROOT/elsewhere",
+   "CLAUDE_CONFIG_DIR": "$ROOT/claude",
+   "AGENT_SHIM_IDENTITY": "cx"
+  }
+ },
+ {
+  "name": "codex: agent words",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "other"
+   ],
+   [
+    "run",
+    "--agent"
+   ],
+   [
+    "run",
+    "--agent="
+   ],
+   [
+    "run",
+    "--agent=codex"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a broken identity file",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": "{",
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ]
+ },
+ {
+  "name": "codex: an invalid identity file",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "nope"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a newer key in the identity file",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex",
+    "later": 1
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: two identities of one name",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/identities/two/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a broken global config",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config.json": "{"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: an invalid global config",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config.json": {
+    "walkUpLimit": 1
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: broken directory rules",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/directory-rules.json": "{"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a broken project config",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "project/.agent-shim.json": "{"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: an unreadable project config",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "project/.agent-shim.json/x": ""
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a profile named on the command line",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": {
+    "entries": {
+     "skills": false,
+     "unknown.txt": true
+    }
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile=p"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a profile from the environment",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": {
+    "entries": {
+     "skills": false,
+     "unknown.txt": true
+    }
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CONFIG_PROFILE": "p"
+  }
+ },
+ {
+  "name": "codex: a profile the identity defaults to",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex",
+    "defaultConfigProfile": "p"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": {
+    "entries": {
+     "skills": false,
+     "unknown.txt": true
+    }
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a missing profile",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "gone"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "../x"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a missing profile from the identity",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex",
+    "defaultConfigProfile": "gone"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a missing profile from a rule",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "project/.agent-shim.json": {
+    "configProfile": "gone"
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a missing global default profile",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config.json": {
+    "defaultConfigProfile": "gone"
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a profile that is unparsable",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": "{"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p",
+    "--category",
+    "nonsense"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p",
+    "--share",
+    "auth.json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a profile that is invalid",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": {
+    "entries": 3
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p",
+    "--category",
+    "nonsense"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p",
+    "--share",
+    "auth.json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a profile that is blank",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": " \n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p",
+    "--category",
+    "nonsense"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p",
+    "--share",
+    "auth.json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a profile that is null",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": "null\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p",
+    "--category",
+    "nonsense"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p",
+    "--share",
+    "auth.json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a profile extending a missing one",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": {
+    "extends": "gone"
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a profile extending a broken one",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": {
+    "extends": "q"
+   },
+   "home/.agent-shim/config-profiles/q.json": "{"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a profile extending itself",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/config-profiles/p.json": {
+    "extends": "p"
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx",
+    "--config-profile",
+    "p"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a private file shared by configuration",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "project/.agent-shim.json": {
+    "entries": {
+     "auth.json": true
+    },
+    "categories": {
+     "secret": true
+    }
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a canonical home holding the identity home",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_HOME": "$ROOT/home"
+  }
+ },
+ {
+  "name": "codex: a canonical home equal to the identity home",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_HOME": "$ROOT/home/.agent-shim/identities/cx"
+  }
+ },
+ {
+  "name": "codex: a relative canonical home",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_HOME": "../home/.codex"
+  }
+ },
+ {
+  "name": "codex: a canonical home written with dots",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_HOME": "$ROOT/home/x/../.codex/"
+  }
+ },
+ {
+  "name": "codex: a relative state root inside the canonical home",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_HOME": "../home/.agent-shim",
+   "AGENT_SHIM_CODEX_HOME": "$ROOT/home"
+  }
+ },
+ {
+  "name": "codex: a missing canonical home",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_HOME": "$ROOT/none"
+  }
+ },
+ {
+  "name": "codex: the former variable names",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "CLAUDE_USE_CODEX_HOME": "$ROOT/home/.codex",
+   "CLAUDE_USE_CODEX_BIN": "$ROOT/bin/codex"
+  },
+  "clients": [
+   "bin/codex"
+  ]
+ },
+ {
+  "name": "codex: a home the identity already has files in",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/identities/cx/auth.json": {},
+   "home/.agent-shim/identities/cx/config.toml": "own\n",
+   "home/.agent-shim/identities/cx/history.jsonl": "own\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a launch made by the program just launched",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_LAUNCHER_PID": "$PARENT_PID"
+  }
+ },
+ {
+  "name": "codex: no codex on the path",
+  "tools": "no client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex"
+   ]
+  ]
+ },
+ {
+  "name": "codex: an explicit binary",
+  "tools": "no client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_BIN": "$ROOT/bin/codex"
+  },
+  "clients": [
+   "bin/codex"
+  ]
+ },
+ {
+  "name": "codex: a relative explicit binary",
+  "tools": "no client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_BIN": "../bin/codex"
+  },
+  "clients": [
+   "bin/codex"
+  ]
+ },
+ {
+  "name": "codex: a missing explicit binary",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_BIN": "$ROOT/bin/gone"
+  }
+ },
+ {
+  "name": "codex: an explicit binary that cannot be run",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "bin/codex": "#!/bin/sh\nexit 0\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_BIN": "$ROOT/bin/codex"
+  }
+ },
+ {
+  "name": "codex: an empty explicit binary",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_BIN": ""
+  }
+ },
+ {
+  "name": "codex: an explicit launcher script",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "bin/codex": "#!/bin/sh\nexec agent-shim run --agent codex \"$@\"\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_BIN": "$ROOT/bin/codex"
+  }
+ },
+ {
+  "name": "codex: the working directory is not searched",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "PATH": ":$ROOT/nowhere:"
+  },
+  "clients": [
+   "project/codex"
+  ]
+ },
+ {
+  "name": "codex: the recorded shim is not run as codex",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/claude-shim.json": {
+    "targetPath": "$ROOT/bin/codex",
+    "method": "copy",
+    "installedAtMs": 1
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_BIN": "$ROOT/bin/codex"
+  },
+  "clients": [
+   "bin/codex"
+  ]
+ },
+ {
+  "name": "codex: the recorded shim with a newer key",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/claude-shim.json": {
+    "targetPath": "$ROOT/bin/codex",
+    "method": "copy",
+    "installedAtMs": 1,
+    "later": 1
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "AGENT_SHIM_CODEX_BIN": "$ROOT/bin/codex"
+  },
+  "clients": [
+   "bin/codex"
+  ]
+ },
+ {
+  "name": "codex: a shim record that is unparsable",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/claude-shim.json": "{"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "-c",
+    "sqlite_home=1"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a shim record that is invalid",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/claude-shim.json": {
+    "targetPath": 1
+   }
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "-c",
+    "sqlite_home=1"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a shim record that is blank",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/claude-shim.json": ""
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "-c",
+    "sqlite_home=1"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a shim record that is null",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/claude-shim.json": "null\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ],
+   [
+    "run",
+    "--agent",
+    "codex",
+    "-c",
+    "sqlite_home=1"
+   ]
+  ]
+ },
+ {
+  "name": "codex: an unreadable shim record",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/claude-shim.json/x": ""
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ]
+ },
+ {
+  "name": "codex: the client's status is passed on",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "FAKE_CLIENT_EXIT": "7"
+  }
+ },
+ {
+  "name": "codex: the client's signal becomes a status",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "run",
+    "--agent",
+    "codex",
+    "@cx"
+   ]
+  ],
+  "env": {
+   "FAKE_CLIENT_SIGNAL": "SIGTERM"
+  }
+ },
+ {
+  "name": "codex: logout with no sign-in",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ]
+  ]
+ },
+ {
+  "name": "codex: logout with only a registration",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {
+    "registeredClientId": "c"
+   }
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ]
+  ]
+ },
+ {
+  "name": "codex: logout with an empty sign-in object",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {}
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is unparsable",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": "{"
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is blank",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": ""
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is null",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": "null\n"
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is a list",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": "[]\n"
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is given an unknown key",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {
+    "later": 1
+   }
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is an empty registration",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {
+    "registeredClientId": ""
+   }
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is a null grant",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {
+    "grant": null
+   }
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is a grant with an unknown key",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {
+    "grant": {
+     "clientId": "c",
+     "sub": "s",
+     "idToken": "i",
+     "accessToken": "made-up",
+     "refreshToken": "made-up",
+     "scopes": [],
+     "expiresAt": 1,
+     "later": 1
+    }
+   }
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is a grant with an empty field",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {
+    "grant": {
+     "clientId": "c",
+     "sub": "s",
+     "idToken": "i",
+     "accessToken": "",
+     "refreshToken": "made-up",
+     "scopes": [],
+     "expiresAt": 1
+    }
+   }
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is a grant with a mistyped email",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {
+    "grant": {
+     "clientId": "c",
+     "sub": "s",
+     "idToken": "i",
+     "accessToken": "made-up",
+     "refreshToken": "made-up",
+     "scopes": [],
+     "expiresAt": 1,
+     "email": 1
+    }
+   }
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is a grant with mistyped scopes",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {
+    "grant": {
+     "clientId": "c",
+     "sub": "s",
+     "idToken": "i",
+     "accessToken": "made-up",
+     "refreshToken": "made-up",
+     "scopes": [
+      1
+     ],
+     "expiresAt": 1
+    }
+   }
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is a grant with a mistyped expiry",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json": {
+    "grant": {
+     "clientId": "c",
+     "sub": "s",
+     "idToken": "i",
+     "accessToken": "made-up",
+     "refreshToken": "made-up",
+     "scopes": [],
+     "expiresAt": "1"
+    }
+   }
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ],
+   [
+    "codex",
+    "login",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "codex: a sign-in file that is a directory",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n",
+   "home/.agent-shim/codex/chatgpt-sign-in.json/x": ""
+  },
+  "steps": [
+   [
+    "codex",
+    "logout"
+   ],
+   [
+    "codex",
+    "logout",
+    "--json"
+   ],
+   [
+    "codex",
+    "status"
+   ],
+   [
+    "codex",
+    "login"
+   ]
+  ]
+ },
+ {
+  "name": "codex: sign-in words",
+  "tools": "client",
+  "files": {
+   "home/.agent-shim/identities/cx/identity.json": {
+    "name": "cx",
+    "agent": "codex"
+   },
+   "home/.codex/config.toml": "model = \"m\"\n",
+   "home/.codex/work.config.toml": "model = \"w\"\n",
+   "home/.codex/auth.json": {
+    "placeholder": "made-up"
+   },
+   "home/.codex/AGENTS.md": "agents\n",
+   "home/.codex/history.jsonl": "{}\n",
+   "home/.codex/sessions/2026/a.jsonl": "{}\n",
+   "home/.codex/state_5.sqlite": "db\n",
+   "home/.codex/log/codex.log": "log\n",
+   "home/.codex/skills/a/SKILL.md": "a\n",
+   "home/.codex/prompts/p.md": "p\n",
+   "home/.codex/cap_sid": "placeholder\n",
+   "home/.codex/unknown.txt": "private\n"
+  },
+  "steps": [
+   [
+    "codex",
+    "login",
+    "extra"
+   ],
+   [
+    "codex",
+    "logout",
+    "--no-open"
+   ],
+   [
+    "codex",
+    "login",
+    "--help"
+   ],
+   [
+    "codex",
+    "logout",
+    "--help"
+   ],
+   [
+    "codex",
+    "nothing"
+   ]
+  ]
+ }
+]
