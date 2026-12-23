@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::config_parse::{UrlParser, parse_provider};
+use crate::config_read::array_index;
 use crate::config_schema::TimeZoneCheck;
 use crate::config_store::{
     ConfigFs, ConfigStoreError, IgnoredKeys, config_fault_of, in_order_of, note_ignored_keys,
@@ -422,13 +423,19 @@ fn read_aliases_in_order(
     let Some(outcome) = read_json_file(fs, path, &provider_aliases_result)? else {
         return Ok(Vec::new());
     };
-    Ok(outcome
-        .value
+    Ok(ordered_aliases(&outcome.value))
+}
+
+/// The aliases of a parsed aliases file in the order `Object.entries` lists them: names that are array indexes first, ascending, then the rest as the file records them.
+pub(crate) fn ordered_aliases(document: &Value) -> Vec<(String, String)> {
+    let mut aliases: Vec<(String, String)> = document
         .as_object()
         .into_iter()
         .flatten()
         .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
-        .collect())
+        .collect();
+    aliases.sort_by_key(|(name, _)| array_index(name).map_or((true, 0), |index| (false, index)));
+    aliases
 }
 
 /// Writes `provider-aliases.json`, removing it when empty.
@@ -557,7 +564,7 @@ pub fn remove_provider_alias(
 /// Doctor findings for `provider-aliases.json` given currently defined providers.
 #[must_use]
 pub fn alias_findings(
-    aliases: &BTreeMap<String, String>,
+    aliases: &[(String, String)],
     provider_names: &BTreeSet<String>,
 ) -> Vec<AliasFinding> {
     aliases

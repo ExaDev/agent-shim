@@ -2885,5 +2885,66 @@
         "--json"
       ]
     ]
+  },
+  {
+    "name": "provider former names keep their recorded order",
+    "files": {
+      "home/.agent-shim/providers/p.json": {
+        "displayName": "P",
+        "baseUrl": "http://127.0.0.1:1",
+        "credential": {
+          "sources": [
+            {
+              "env": "P_TOKEN"
+            }
+          ]
+        }
+      },
+      "home/.agent-shim/provider-aliases.json": "{\n  \"zed\": \"p\",\n  \"abc\": \"p\",\n  \"10\": \"p\",\n  \"2\": \"gone\",\n  \"p\": \"p\"\n}\n"
+    },
+    "steps": [
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ],
+      [
+        "provider",
+        "list"
+      ],
+      [
+        "provider",
+        "list",
+        "--json"
+      ],
+      [
+        "provider",
+        "show",
+        "p"
+      ],
+      [
+        "provider",
+        "unalias",
+        "abc"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "provider",
+        "rename",
+        "p",
+        "q"
+      ],
+      [
+        "doctor"
+      ],
+      [
+        "doctor",
+        "--json"
+      ]
+    ]
   }
 ]

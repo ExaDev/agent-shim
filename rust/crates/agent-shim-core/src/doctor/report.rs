@@ -39,7 +39,7 @@ use crate::selectors::SelectorPorts;
 use crate::stores::identities::{
     UnreachableIdentityEntry, grant_scope_problem, identity_cache_key,
 };
-use crate::stores::providers::{alias_findings, describe_provider_endpoint};
+use crate::stores::providers::{alias_findings, describe_provider_endpoint, ordered_aliases};
 use crate::stores::route_overrides::{
     RouteOverrideScope, route_override_doctor_findings_with_ports,
 };
@@ -1047,7 +1047,7 @@ pub fn run_doctor(params: &RunDoctorParams<'_>) -> DoctorReport {
     }
     let valid_profile_names: BTreeSet<&str> = profile_sources.keys().map(String::as_str).collect();
 
-    let provider_aliases: BTreeMap<String, String> = match params.provider_aliases {
+    let provider_aliases: Vec<(String, String)> = match params.provider_aliases {
         Some(input) if !is_absent(input) => match validate(
             &mut push,
             &provider_aliases_result,
@@ -1059,22 +1059,15 @@ pub fn run_doctor(params: &RunDoctorParams<'_>) -> DoctorReport {
         ) {
             Err(msg) => {
                 push(DoctorSection::Provider, DoctorSeverity::Fail, msg, None);
-                BTreeMap::new()
+                Vec::new()
             }
-            Ok(data) => data
-                .as_object()
-                .map(|map| {
-                    map.iter()
-                        .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_owned())))
-                        .collect()
-                })
-                .unwrap_or_default(),
+            Ok(data) => ordered_aliases(&data),
         },
-        _ => BTreeMap::new(),
+        _ => Vec::new(),
     };
     let mut valid_provider_names: BTreeSet<&str> =
         params.providers.iter().map(|e| e.name.as_str()).collect();
-    for alias in provider_aliases.keys() {
+    for (alias, _) in &provider_aliases {
         valid_provider_names.insert(alias.as_str());
     }
 
