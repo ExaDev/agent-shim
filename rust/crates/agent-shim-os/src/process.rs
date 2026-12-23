@@ -263,7 +263,7 @@ pub fn is_pid_alive(pid: u32) -> bool {
     true
 }
 
-/// The shortest time between the starts of two process-table reads. Each `ps` scans the device directory, so reads that follow each other without a pause, which a steady stream of callers makes, cost a host more system time than the checks they serve: the zombie check is advisory, and a process that has exited but was not waited for counts as running only until the next read.
+/// The shortest pause between one process-table read ending and the next starting. Each `ps` scans the device directory, so reads that follow each other without a pause, which a steady stream of callers makes, cost a host more system time than the checks they serve: the zombie check is advisory, and a process that has exited but was not waited for counts as running only until the next read.
 #[cfg(unix)]
 pub const PROCESS_STATE_READ_MIN_INTERVAL: Duration = Duration::from_secs(5);
 
@@ -301,10 +301,10 @@ struct SharedBatch {
 struct SharedState {
     collecting: Option<Arc<SharedBatch>>,
     reading: bool,
-    started: Option<Instant>,
+    finished: Option<Instant>,
 }
 
-/// A read of the process table shared by every caller that is waiting when it starts: at most one runs at a time, two never start within `interval`, and a caller always gets one that began after it asked. A caller blocks until then, so an asynchronous one asks from a thread that may block.
+/// A read of the process table shared by every caller that is waiting when it starts: at most one runs at a time, the next never starts within `interval` of the last one ending (measured from the end because a caller preempted between being chosen to read and reading would start later than any time noted beforehand, bringing the following read too close), and a caller always gets one that began after it asked. A caller blocks until then, so an asynchronous one asks from a thread that may block.
 #[cfg(all(unix, any(test, not(target_os = "linux"))))]
 struct SharedRead {
     interval: Duration,
@@ -320,7 +320,7 @@ impl SharedRead {
             state: Mutex::new(SharedState {
                 collecting: None,
                 reading: false,
-                started: None,
+                finished: None,
             }),
             changed: Condvar::new(),
         }
@@ -345,7 +345,7 @@ impl SharedRead {
                     .unwrap_or_else(PoisonError::into_inner);
                 continue;
             }
-            let wait = state.started.map_or(Duration::ZERO, |at| {
+            let wait = state.finished.map_or(Duration::ZERO, |at| {
                 self.interval.saturating_sub(at.elapsed())
             });
             if wait.is_zero() {
@@ -360,7 +360,6 @@ impl SharedRead {
         // This caller's batch is the one collecting: a batch stops collecting only when one of its own callers starts its read.
         state.collecting = None;
         state.reading = true;
-        state.started = Some(Instant::now());
         drop(state);
         let asked: Vec<u32> = batch
             .pids
@@ -370,10 +369,10 @@ impl SharedRead {
             .copied()
             .collect();
         let answer = batch.answer.get_or_init(|| read(&asked)).clone();
-        self.state
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .reading = false;
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        state.reading = false;
+        state.finished = Some(Instant::now());
+        drop(state);
         self.changed.notify_all();
         answer
     }
@@ -382,7 +381,7 @@ impl SharedRead {
 /// Return the subset of `pids` that are currently live, deduplicated in input
 /// order and excluding zombie processes.
 ///
-/// Off Linux the zombie check reads the process table, so a call can block for up to [`PROCESS_STATE_READ_MIN_INTERVAL`] after the last read began.
+/// Off Linux the zombie check reads the process table, so a call can block for up to [`PROCESS_STATE_READ_MIN_INTERVAL`] after the last read ended.
 #[cfg(unix)]
 pub fn running_among(pids: &[u32]) -> Vec<u32> {
     let mut seen = HashSet::new();
@@ -837,6 +836,27 @@ mod tests {
         for pair in starts.windows(2) {
             assert!(pair[1].0.duration_since(pair[0].0) >= INTERVAL);
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_read_delayed_before_it_starts_still_leaves_the_interval() {
+        const INTERVAL: Duration = Duration::from_millis(40);
+        let shared = SharedRead::new(INTERVAL);
+        let starts: Mutex<Vec<Instant>> = Mutex::default();
+        let read = |_: &[u32]| {
+            let mut starts = starts.lock().expect("starts");
+            // The first caller is held up after being chosen to read, as a loaded host holds it.
+            if starts.is_empty() {
+                std::thread::sleep(INTERVAL / 2);
+            }
+            starts.push(Instant::now());
+            HashSet::new()
+        };
+        shared.read(&[1], &read);
+        shared.read(&[1], &read);
+        let starts = starts.into_inner().expect("starts");
+        assert!(starts[1].duration_since(starts[0]) >= INTERVAL);
     }
 
     #[test]
