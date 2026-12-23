@@ -349,8 +349,7 @@ fn provider_e2e_lifecycle_all_verbs() {
             "updatedAt": "2026-01-01T00:00:00.000Z",
             "providers": {
                 "z": {
-                    "lastRequestAt": "2026-01-01T00:00:00.000Z",
-                    "requestCount": 1
+                    "lastRequestAt": "2026-01-01T00:00:00.000Z"
                 }
             }
         })
@@ -400,6 +399,30 @@ fn provider_e2e_lifecycle_all_verbs() {
         assert_eq!(removed["action"], "removed");
     }
     assert_eq!(ws.run_json(&["provider", "list", "--json"]), json!([]));
+}
+
+#[test]
+fn a_rename_that_cannot_move_the_provider_state_fails() {
+    let ws = TempWorkspace::new("rename-state");
+    ws.run(&[
+        "provider",
+        "add",
+        "z",
+        "--display-name",
+        "Z",
+        "--base-url",
+        "https://z.example",
+        "--credential",
+        "env:Z_TOKEN",
+    ]);
+    let from = catalogue_cache_path(&ws.paths().catalogue_dir, "z", None);
+    fs::create_dir_all(Path::new(&from).parent().unwrap()).unwrap();
+    fs::write(&from, "{}").unwrap();
+    let to = catalogue_cache_path(&ws.paths().catalogue_dir, "y", None);
+    fs::create_dir_all(Path::new(&to).join("keep")).unwrap();
+
+    let renamed = ws.run_with(&["provider", "rename", "z", "y"], false, Vec::new());
+    assert!(renamed.is_err(), "the catalogue left behind is reported");
 }
 
 #[test]
