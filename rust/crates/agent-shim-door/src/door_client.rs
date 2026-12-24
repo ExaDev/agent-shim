@@ -294,34 +294,77 @@ fn parse_sse_frame(raw: &[u8]) -> Result<Option<DoorSseEvent>, FrontDoorClientEr
     }))
 }
 
+/// The longest text of an unreadable error response that is used as its message.
+const INFERRED_MESSAGE_MAX_CHARS: usize = 256;
+
+/// The error a refused call's response holds, as the oRPC client reads it: the door's error object when the body is one, else a message inferred from the body or the status, under no code.
 fn rpc_error_from_body(status: StatusCode, body: &[u8]) -> FrontDoorClientError {
-    if let Ok(val) = serde_json::from_slice::<Value>(body) {
-        let inner = val.get("json").unwrap_or(&val);
-        if let Some(msg) = inner.get("message").and_then(Value::as_str) {
-            let code = inner
-                .get("code")
-                .and_then(Value::as_str)
-                .unwrap_or("ERROR")
-                .to_owned();
-            let st = inner
-                .get("status")
-                .and_then(Value::as_u64)
-                .and_then(|n| u16::try_from(n).ok())
-                .unwrap_or_else(|| status.as_u16());
-            let data = inner.get("data").cloned();
-            return FrontDoorClientError::Rpc {
-                code,
-                status: st,
-                message: msg.to_owned(),
-                data,
-            };
-        }
+    let parsed = serde_json::from_slice::<Value>(body).ok();
+    let error = parsed
+        .as_ref()
+        .map(|value| value.get("json").unwrap_or(value))
+        .and_then(Value::as_object)
+        .filter(|object| {
+            object
+                .keys()
+                .all(|key| ["defined", "code", "message", "data"].contains(&key.as_str()))
+        });
+    if let Some(error) = error
+        && let Some(code) = error.get("code").and_then(Value::as_str)
+        && let Some(message) = error.get("message").and_then(Value::as_str)
+    {
+        return FrontDoorClientError::Rpc {
+            code: code.to_owned(),
+            status: status.as_u16(),
+            message: message.to_owned(),
+            data: error.get("data").cloned(),
+        };
     }
-    FrontDoorClientError::Protocol(format!(
-        "HTTP {}: {}",
-        status.as_u16(),
-        String::from_utf8_lossy(body)
-    ))
+    let candidate = match &parsed {
+        Some(value) => value
+            .get("message")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        None => Some(String::from_utf8_lossy(body).into_owned()),
+    };
+    FrontDoorClientError::Protocol(
+        candidate
+            .filter(|text| {
+                !text.is_empty() && text.encode_utf16().count() <= INFERRED_MESSAGE_MAX_CHARS
+            })
+            .unwrap_or_else(|| status_message(status)),
+    )
+}
+
+/// The name of the error code a status stands for, in words.
+fn status_message(status: StatusCode) -> String {
+    let words = match status.as_u16() {
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        402 => "Payment Required",
+        403 => "Forbidden",
+        404 => "Not Found",
+        405 => "Method Not Supported",
+        406 => "Not Acceptable",
+        408 => "Timeout",
+        409 => "Conflict",
+        410 => "Gone",
+        411 => "Length Required",
+        412 => "Precondition Failed",
+        413 => "Payload Too Large",
+        415 => "Unsupported Media Type",
+        422 => "Unprocessable Content",
+        428 => "Precondition Required",
+        429 => "Too Many Requests",
+        499 => "Client Closed Request",
+        500 => "Internal Server Error",
+        501 => "Not Implemented",
+        502 => "Bad Gateway",
+        503 => "Service Unavailable",
+        504 => "Gateway Timeout",
+        _ => "Malformed oRPC Response",
+    };
+    words.to_owned()
 }
 
 /// CA-pinned HTTPS client speaking the serving front door's oRPC/REST/OpenAPI/RC control APIs.
@@ -554,6 +597,37 @@ impl DoorClient {
         Ok((status, parsed))
     }
 
+    /// Calls a bespoke route under `/__agent-shim/rc` and returns its body as written, which a refusal quotes back. `body` is sent exactly as given.
+    ///
+    /// # Errors
+    ///
+    /// Returns transport errors when the HTTP request fails.
+    pub async fn call_rc_control_text(
+        &self,
+        method: Method,
+        sub_path: &str,
+        body: Option<String>,
+    ) -> Result<(StatusCode, String), FrontDoorClientError> {
+        let full_path = format!("{CONTROL_PATH_PREFIX}{sub_path}");
+        let resp = self
+            .send_request(
+                method,
+                &full_path,
+                body.map(Bytes::from),
+                &[],
+                DEFAULT_HEADERS_TIMEOUT_MS,
+            )
+            .await?;
+        let status = resp.status();
+        let raw = resp
+            .into_body()
+            .collect()
+            .await
+            .map_err(|err| FrontDoorClientError::Transport(err.to_string()))?
+            .to_bytes();
+        Ok((status, String::from_utf8_lossy(&raw).into_owned()))
+    }
+
     /// Calls a bespoke route under `/__agent-shim/rc` (e.g. `"/sessions"`, `"/inject"`).
     ///
     /// # Errors
@@ -736,8 +810,7 @@ mod tests {
 
     #[test]
     fn rpc_error_from_body_unwraps_rpc_and_rest_envelopes() {
-        let rpc_body =
-            br#"{"json":{"code":"BAD_REQUEST","status":400,"message":"nope","data":{"k":1}}}"#;
+        let rpc_body = br#"{"json":{"code":"BAD_REQUEST","message":"nope","data":{"k":1}}}"#;
         assert_eq!(
             rpc_error_from_body(StatusCode::BAD_REQUEST, rpc_body),
             FrontDoorClientError::Rpc {
@@ -748,8 +821,7 @@ mod tests {
             }
         );
 
-        let rest_body =
-            br#"{"code":"GONE","status":410,"message":"expired","data":{"head":"g.2"}}"#;
+        let rest_body = br#"{"code":"GONE","message":"expired","data":{"head":"g.2"}}"#;
         assert_eq!(
             rpc_error_from_body(StatusCode::GONE, rest_body),
             FrontDoorClientError::Rpc {
@@ -758,6 +830,15 @@ mod tests {
                 message: "expired".to_owned(),
                 data: Some(serde_json::json!({ "head": "g.2" })),
             }
+        );
+
+        // The client refuses an error object with a member it does not know and words the failure from the status.
+        assert_eq!(
+            rpc_error_from_body(
+                StatusCode::NOT_FOUND,
+                br#"{"json":{"code":"X","status":404,"message":"m"}}"#
+            ),
+            FrontDoorClientError::Protocol("Not Found".to_owned())
         );
     }
 }

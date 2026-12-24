@@ -400,13 +400,7 @@ pub fn mint_rc_self_host_credential(
         .clone_from(&deps.identities_dir);
     let records = identity_records(&cfg_fs as &dyn ConfigFs, &records_paths);
     let id = identity_id_in(&records, &deps.identity)
-        .map_err(|dup| {
-            format!(
-                "Multiple identities named \"{}\": {}.",
-                deps.identity,
-                dup.ids.join(", ")
-            )
-        })?
+        .map_err(|dup| dup.message())?
         .ok_or_else(|| format!("No identity named \"{}\".", deps.identity))?;
 
     let identity_dir = Path::new(&deps.identities_dir).join(&id);
