@@ -64,36 +64,22 @@ fn utf16_len(s: &str) -> usize {
     s.encode_utf16().count()
 }
 
-/// Truncates `text` to at most `max_chars` UTF-16 code units without breaking UTF-8 or leaving a
-/// dangling UTF-16 high surrogate.
+/// `text` kept to `max_chars` UTF-16 code units, as `rcExcerpt` keeps it: one that is longer is cut on a code point boundary and marked with `...`.
 #[must_use]
 pub fn rc_excerpt(text: &str, max_chars: usize) -> String {
-    let mut normalized = String::with_capacity(text.len().min(max_chars));
-    let mut prev_ws = false;
-    for ch in text.trim().chars() {
-        if ch.is_whitespace() {
-            if !prev_ws {
-                normalized.push(' ');
-                prev_ws = true;
-            }
-        } else {
-            normalized.push(ch);
-            prev_ws = false;
-        }
-    }
-    if utf16_len(&normalized) <= max_chars {
-        return normalized;
+    if utf16_len(text) <= max_chars {
+        return text.to_owned();
     }
     let mut out = String::new();
     let mut units = 0_usize;
-    for ch in normalized.chars() {
-        let ch_units = ch.len_utf16();
-        if units + ch_units > max_chars {
+    for ch in text.chars() {
+        units += ch.len_utf16();
+        if units > max_chars {
             break;
         }
         out.push(ch);
-        units += ch_units;
     }
+    out.push_str("...");
     out
 }
 
@@ -290,33 +276,33 @@ pub fn rc_rate_limit_info_of(event: &RcStreamEvent) -> Option<Value> {
         return None;
     }
     let info = payload.get("rate_limit_info")?.as_object()?;
-    let status = info
-        .get("status")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())?;
-    let _ = status;
-    // Validate optional numeric/bool fields when present so corrupted types are ignored safely.
-    for num_key in ["resetsAt", "utilization", "overageResetsAt"] {
-        if let Some(val) = info.get(num_key)
-            && !val.is_null()
-            && !val.as_f64().is_some_and(f64::is_finite)
-        {
-            return None;
-        }
-    }
-    for str_key in ["rateLimitType", "overageStatus"] {
-        if let Some(val) = info.get(str_key)
-            && !val.is_null()
-            && !val.is_string()
-        {
-            return None;
-        }
-    }
-    if let Some(val) = info.get("isUsingOverage")
-        && !val.is_null()
-        && !val.is_boolean()
+    info.get("status")?.as_str()?;
+    // A field the schema types must hold that type when present; the rest of the family rides through unread.
+    let typed = |object: &Map<String, Value>, keys: &[&str], holds: fn(&Value) -> bool| {
+        keys.iter().all(|key| object.get(*key).is_none_or(holds))
+    };
+    let numbers = ["resetsAt", "utilization", "overageResetsAt"];
+    let texts = ["rateLimitType", "overageStatus"];
+    if !typed(info, &numbers, Value::is_number)
+        || !typed(info, &texts, Value::is_string)
+        || !typed(info, &["isUsingOverage"], Value::is_boolean)
     {
         return None;
+    }
+    if let Some(windows) = info.get("unifiedWindows") {
+        let windows = windows.as_object()?;
+        for name in ["five_hour", "seven_day", "seven_day_overage_included"] {
+            let Some(window) = windows.get(name) else {
+                continue;
+            };
+            if !typed(
+                window.as_object()?,
+                &["utilization", "resetsAt"],
+                Value::is_number,
+            ) {
+                return None;
+            }
+        }
     }
     Some(Value::Object(info.clone()))
 }
@@ -2649,6 +2635,13 @@ pub async fn relay_rc_client_payload(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_excerpt_keeps_white_space_and_marks_only_what_it_cut() {
+        assert_eq!(super::rc_excerpt(" a  b ", 6), " a  b ");
+        assert_eq!(super::rc_excerpt("abcdef", 3), "abc...");
+        assert_eq!(super::rc_excerpt("ab\u{1F600}c", 3), "ab...");
+    }
+
     use super::*;
     use crate::events::rc_fanout_on_door_hub;
     use crate::rc_writes::RcDialAnswer;
