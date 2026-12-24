@@ -1,0 +1,879 @@
+[
+ {
+  "name": "mcp server",
+  "door": {
+   "answers": [
+    {
+     "match": "GET /__agent-shim/orpc/openapi.json",
+     "body": {
+      "openapi": "3.2.0",
+      "paths": {
+       "/status": {
+        "get": {
+         "operationId": "frontdoor.status",
+         "summary": "Summary of frontdoor.status",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "control-plane"
+         ],
+         "description": "More words",
+         "parameters": [
+          {
+           "in": "query",
+           "name": "session",
+           "required": true,
+           "schema": {
+            "type": "string"
+           },
+           "description": "Which"
+          },
+          {
+           "in": "header",
+           "name": "h"
+          }
+         ]
+        }
+       },
+       "/write": {
+        "post": {
+         "operationId": "config.write",
+         "summary": "Summary of config.write",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "control-plane"
+         ],
+         "requestBody": {
+          "content": {
+           "application/json": {
+            "schema": {
+             "type": "object",
+             "properties": {
+              "a": {
+               "type": "number"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "/rc": {
+        "post": {
+         "operationId": "rc.inject",
+         "summary": "Summary of rc.inject",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "remote-control"
+         ]
+        }
+       },
+       "/history": {
+        "get": {
+         "operationId": "agents.list",
+         "summary": "Summary of agents.list",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "session-history"
+         ]
+        }
+       },
+       "/stream": {
+        "get": {
+         "operationId": "events.subscribe",
+         "responses": {
+          "200": {
+           "content": {
+            "text/event-stream": {}
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/frontdoor/status",
+     "body": {
+      "json": {
+       "b": 1,
+       "a": [
+        1.5,
+        null,
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/config/write",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "no such thing"
+      }
+     },
+     "status": 400
+    }
+   ]
+  },
+  "stdin": [
+   {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocolVersion": "2025-06-18",
+     "capabilities": {},
+     "clientInfo": {
+      "name": "parity",
+      "version": "1"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "method": "notifications/initialized"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "ping"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/list"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/call",
+    "params": {
+     "name": "frontdoor_status",
+     "arguments": {
+      "session": "s"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "tools/call",
+    "params": {
+     "name": "config_write",
+     "arguments": {}
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "tools/call",
+    "params": {
+     "name": "nothing"
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": "seven",
+    "method": "resources/list"
+   }
+  ],
+  "steps": [
+   [
+    "mcp"
+   ],
+   [
+    "mcp",
+    "--allow-writes"
+   ],
+   [
+    "mcp",
+    "--allow-remote-control",
+    "--allow-history",
+    "--allow-remote-control-directives"
+   ]
+  ]
+ },
+ {
+  "name": "mcp server with stored permissions",
+  "files": {
+   "home/.agent-shim/mcp-permissions.json": {
+    "writes": true,
+    "remoteControl": true,
+    "history": true,
+    "directives": false
+   }
+  },
+  "door": {
+   "answers": [
+    {
+     "match": "GET /__agent-shim/orpc/openapi.json",
+     "body": {
+      "openapi": "3.2.0",
+      "paths": {
+       "/status": {
+        "get": {
+         "operationId": "frontdoor.status",
+         "summary": "Summary of frontdoor.status",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "control-plane"
+         ],
+         "description": "More words",
+         "parameters": [
+          {
+           "in": "query",
+           "name": "session",
+           "required": true,
+           "schema": {
+            "type": "string"
+           },
+           "description": "Which"
+          },
+          {
+           "in": "header",
+           "name": "h"
+          }
+         ]
+        }
+       },
+       "/write": {
+        "post": {
+         "operationId": "config.write",
+         "summary": "Summary of config.write",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "control-plane"
+         ],
+         "requestBody": {
+          "content": {
+           "application/json": {
+            "schema": {
+             "type": "object",
+             "properties": {
+              "a": {
+               "type": "number"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "/rc": {
+        "post": {
+         "operationId": "rc.inject",
+         "summary": "Summary of rc.inject",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "remote-control"
+         ]
+        }
+       },
+       "/history": {
+        "get": {
+         "operationId": "agents.list",
+         "summary": "Summary of agents.list",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "session-history"
+         ]
+        }
+       },
+       "/stream": {
+        "get": {
+         "operationId": "events.subscribe",
+         "responses": {
+          "200": {
+           "content": {
+            "text/event-stream": {}
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/frontdoor/status",
+     "body": {
+      "json": {
+       "b": 1,
+       "a": [
+        1.5,
+        null,
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/config/write",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "no such thing"
+      }
+     },
+     "status": 400
+    }
+   ]
+  },
+  "stdin": [
+   {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocolVersion": "2025-06-18",
+     "capabilities": {},
+     "clientInfo": {
+      "name": "parity",
+      "version": "1"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/list"
+   }
+  ],
+  "steps": [
+   [
+    "mcp"
+   ]
+  ]
+ },
+ {
+  "name": "mcp server with damaged permissions",
+  "files": {
+   "home/.agent-shim/mcp-permissions.json": "{nope"
+  },
+  "door": {
+   "answers": [
+    {
+     "match": "GET /__agent-shim/orpc/openapi.json",
+     "body": {
+      "openapi": "3.2.0",
+      "paths": {
+       "/status": {
+        "get": {
+         "operationId": "frontdoor.status",
+         "summary": "Summary of frontdoor.status",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "control-plane"
+         ],
+         "description": "More words",
+         "parameters": [
+          {
+           "in": "query",
+           "name": "session",
+           "required": true,
+           "schema": {
+            "type": "string"
+           },
+           "description": "Which"
+          },
+          {
+           "in": "header",
+           "name": "h"
+          }
+         ]
+        }
+       },
+       "/write": {
+        "post": {
+         "operationId": "config.write",
+         "summary": "Summary of config.write",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "control-plane"
+         ],
+         "requestBody": {
+          "content": {
+           "application/json": {
+            "schema": {
+             "type": "object",
+             "properties": {
+              "a": {
+               "type": "number"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "/rc": {
+        "post": {
+         "operationId": "rc.inject",
+         "summary": "Summary of rc.inject",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "remote-control"
+         ]
+        }
+       },
+       "/history": {
+        "get": {
+         "operationId": "agents.list",
+         "summary": "Summary of agents.list",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "session-history"
+         ]
+        }
+       },
+       "/stream": {
+        "get": {
+         "operationId": "events.subscribe",
+         "responses": {
+          "200": {
+           "content": {
+            "text/event-stream": {}
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/frontdoor/status",
+     "body": {
+      "json": {
+       "b": 1,
+       "a": [
+        1.5,
+        null,
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/config/write",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "no such thing"
+      }
+     },
+     "status": 400
+    }
+   ]
+  },
+  "stdin": [
+   {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocolVersion": "2025-06-18",
+     "capabilities": {},
+     "clientInfo": {
+      "name": "parity",
+      "version": "1"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/list"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/call",
+    "params": {
+     "name": "frontdoor_status"
+    }
+   }
+  ],
+  "steps": [
+   [
+    "mcp"
+   ]
+  ]
+ },
+ {
+  "name": "mcp server without a door",
+  "stdin": [
+   {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocolVersion": "2025-06-18",
+     "capabilities": {},
+     "clientInfo": {
+      "name": "parity",
+      "version": "1"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/list"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/call",
+    "params": {
+     "name": "frontdoor_status"
+    }
+   }
+  ],
+  "steps": [
+   [
+    "mcp"
+   ]
+  ]
+ },
+ {
+  "name": "mcp server to a door that is not listening",
+  "door": {
+   "closed": true
+  },
+  "stdin": [
+   {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocolVersion": "2025-06-18",
+     "capabilities": {},
+     "clientInfo": {
+      "name": "parity",
+      "version": "1"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/list"
+   }
+  ],
+  "steps": [
+   [
+    "mcp"
+   ]
+  ]
+ },
+ {
+  "name": "mcp server given odd input",
+  "door": {
+   "answers": [
+    {
+     "match": "GET /__agent-shim/orpc/openapi.json",
+     "body": {
+      "openapi": "3.2.0",
+      "paths": {
+       "/status": {
+        "get": {
+         "operationId": "frontdoor.status",
+         "summary": "Summary of frontdoor.status",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "control-plane"
+         ],
+         "description": "More words",
+         "parameters": [
+          {
+           "in": "query",
+           "name": "session",
+           "required": true,
+           "schema": {
+            "type": "string"
+           },
+           "description": "Which"
+          },
+          {
+           "in": "header",
+           "name": "h"
+          }
+         ]
+        }
+       },
+       "/write": {
+        "post": {
+         "operationId": "config.write",
+         "summary": "Summary of config.write",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "control-plane"
+         ],
+         "requestBody": {
+          "content": {
+           "application/json": {
+            "schema": {
+             "type": "object",
+             "properties": {
+              "a": {
+               "type": "number"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "/rc": {
+        "post": {
+         "operationId": "rc.inject",
+         "summary": "Summary of rc.inject",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "remote-control"
+         ]
+        }
+       },
+       "/history": {
+        "get": {
+         "operationId": "agents.list",
+         "summary": "Summary of agents.list",
+         "responses": {
+          "200": {
+           "content": {
+            "application/json": {}
+           }
+          }
+         },
+         "tags": [
+          "session-history"
+         ]
+        }
+       },
+       "/stream": {
+        "get": {
+         "operationId": "events.subscribe",
+         "responses": {
+          "200": {
+           "content": {
+            "text/event-stream": {}
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/frontdoor/status",
+     "body": {
+      "json": {
+       "b": 1,
+       "a": [
+        1.5,
+        null,
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/config/write",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "no such thing"
+      }
+     },
+     "status": 400
+    }
+   ]
+  },
+  "stdin": [
+   "not json",
+   "[1]",
+   "{}",
+   "",
+   {
+    "jsonrpc": "1.0",
+    "id": 2,
+    "method": "ping"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 3
+   },
+   {
+    "jsonrpc": "2.0",
+    "method": "nothing/at/all"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": null,
+    "method": "ping"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/call"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "tools/call",
+    "params": {
+     "name": 7
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "tools/call",
+    "params": {
+     "name": "x",
+     "arguments": [
+      1
+     ]
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "initialize"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "method": "initialize",
+    "params": {
+     "protocolVersion": "1999-01-01",
+     "capabilities": {},
+     "clientInfo": {
+      "name": "p",
+      "version": "1"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "method": "ping"
+   }
+  ],
+  "steps": [
+   [
+    "mcp"
+   ]
+  ]
+ },
+ {
+  "name": "mcp server with no input",
+  "steps": [
+   [
+    "mcp"
+   ]
+  ]
+ }
+]

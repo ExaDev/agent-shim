@@ -1,8 +1,10 @@
 //! `parity`: the commands the binary implements itself do what the TypeScript does.
 //!
-//! Each scenario of the files under `parity/` is a list of command lines run in order in a home directory of its own, once with the native commands on and once with every command handed to the TypeScript executable. After each step the exit status, both output streams and everything the commands left on disk (names, kinds, permissions, link targets and contents) are compared. The two runs use the same directory path one after the other, so a path in an answer needs no allowance; only values that differ between any two runs, the time and random identifiers, are reduced to a placeholder first.
+//! Each scenario of the files under `parity/` is a list of command lines run in order in a home directory of its own, once with the native commands on and once with every command handed to the TypeScript executable. After each step the exit status, both output streams and everything the commands left on disk (names, kinds, permissions, link targets and contents) are compared. The two runs use the same directory path one after the other, so a path in an answer needs no allowance; only values that differ between any two runs, the time, random identifiers and the process id a hook marker is named by, are reduced to a placeholder first.
 //!
 //! The binary must be able to answer natively: a command it hands over even with the native commands on would compare the TypeScript with itself, so the native side is given an executable that reports the hand-over and fails, and such a step is reported as not implemented and not as equal.
+//!
+//! A scenario with `stdin` writes those lines to each step, pausing between them so a server can answer before its input ends. A scenario with a `door` is run against a stand-in front door on a loopback port of this task's own, with a certificate made for this run: it answers as the scenario says and records every request beside the files, so what each side sends is compared too.
 //!
 //! A scenario that launches a client names the programs it may find in `tools`: `PATH` is then a directory of this task's own, holding a stand-in `claude` and `codex` that report how they were started, so no real client can be reached.
 //!
@@ -10,8 +12,10 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::io::{BufRead as _, BufReader, Write as _};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -25,6 +29,10 @@ const HANDED_OVER_STATUS: i32 = 97;
 
 /// Digits in a time in milliseconds since the epoch, for every date from 2001 to 2286.
 const EPOCH_MILLISECOND_DIGITS: usize = 13;
+
+/// Characters of a random token: 32 bytes written as base64url, alone or after the prefix of a minted OAuth access token.
+const TOKEN_CHARACTERS: usize = 43;
+const ACCESS_TOKEN_PREFIX: &str = "sk-ant-oat";
 
 /// The lengths of the groups of a UUID.
 const UUID_GROUPS: [usize; 5] = [8, 4, 4, 4, 12];
@@ -49,6 +57,21 @@ const TOOLS: [&str; 4] = ["node", "git", "sh", "ps"];
 /// The stand-in for either client, run by `node`, whose path is written ahead of it as its interpreter.
 const FAKE_CLIENT: &str = include_str!("parity_client.js");
 
+/// The stand-in front door, run by `node`.
+const FAKE_DOOR: &str = include_str!("parity_door.js");
+
+/// The ports a scenario with a `door` names as the serving door's, fixed so both runs write the same state.
+const DOOR_PORT: u16 = 47811;
+const DOOR_CONNECT_PORT: u16 = 47812;
+
+/// A process id no host hands out, recorded as the stand-in door's supervisor so that nothing can ever signal a real process.
+const ABSENT_PID: u32 = 2_000_000_000;
+
+/// The pauses that let a command reading `stdin` start, answer a line and finish answering before its input ends.
+const STDIN_START: Duration = Duration::from_millis(900);
+const STDIN_BETWEEN_LINES: Duration = Duration::from_millis(400);
+const STDIN_END: Duration = Duration::from_millis(900);
+
 /// Which programs a scenario's `PATH` holds.
 #[derive(Clone, Copy)]
 enum Tools {
@@ -69,6 +92,9 @@ struct Scenario {
     tools: Option<Tools>,
     /// Paths relative to the root where the stand-in client is also installed.
     clients: Vec<String>,
+    stdin: Vec<String>,
+    /// What the stand-in front door answers, when the scenario has one.
+    door: Option<Value>,
 }
 
 /// What one step answered and left behind.
@@ -108,6 +134,9 @@ pub fn run(binary: &Path, typescript: &Path, only: Option<&str>) -> Result<Vec<S
         &format!("#!/bin/sh\necho '{HANDED_OVER}' >&2\nexit {HANDED_OVER_STATUS}\n"),
     )?;
     install_tools(&base, binary)?;
+    if scenarios.iter().any(|scenario| scenario.door.is_some()) {
+        make_certificates(&base)?;
+    }
     let mut problems = Vec::new();
     let mut steps = 0;
     let mut equal = 0;
@@ -273,6 +302,21 @@ fn parse_scenarios(text: &str) -> Result<Vec<Scenario>, TaskError> {
                     })
                     .ok_or_else(|| malformed(&format!("{name}: clients is not a list of paths")))?,
             };
+            let stdin = match entry.get("stdin") {
+                None => Vec::new(),
+                Some(lines) => lines
+                    .as_array()
+                    .map(|lines| {
+                        lines
+                            .iter()
+                            .map(|line| match line {
+                                Value::String(text) => text.clone(),
+                                document => document.to_string(),
+                            })
+                            .collect()
+                    })
+                    .ok_or_else(|| malformed(&format!("{name}: stdin is not a list of lines")))?,
+            };
             Ok(Scenario {
                 name,
                 files,
@@ -280,6 +324,8 @@ fn parse_scenarios(text: &str) -> Result<Vec<Scenario>, TaskError> {
                 env,
                 tools,
                 clients,
+                stdin,
+                door: entry.get("door").cloned(),
             })
         })
         .collect()
@@ -304,12 +350,13 @@ fn observe(
         if let Some(parent) = target.parent() {
             create(parent)?;
         }
-        std::fs::write(&target, content.replace(ROOT_PLACEHOLDER, &root_text)).map_err(
-            |source| TaskError::Io {
-                path: target.clone(),
-                source,
-            },
-        )?;
+        let content = content
+            .replace(ROOT_PLACEHOLDER, &root_text)
+            .replace(PARENT_PLACEHOLDER, &std::process::id().to_string());
+        std::fs::write(&target, content).map_err(|source| TaskError::Io {
+            path: target.clone(),
+            source,
+        })?;
     }
     for path in &scenario.clients {
         let target = root.join(path);
@@ -318,6 +365,11 @@ fn observe(
         }
         write_executable(&target, &fake_client(&base.join("bare")))?;
     }
+    // Held until every step has run; dropping it stops the door.
+    let _door = match &scenario.door {
+        Some(answers) => Some(Door::start(base, &root, answers)?),
+        None => None,
+    };
     let path = match scenario.tools {
         None => std::env::var_os("PATH").unwrap_or_default(),
         Some(Tools::Client) => base.join("client").into_os_string(),
@@ -340,7 +392,7 @@ fn observe(
                 std::os::unix::process::CommandExt::arg0(&mut command, CLIENT_NAME);
                 words = rest;
             }
-            let output = command
+            command
                 .args(words)
                 .current_dir(&project)
                 .env_clear()
@@ -355,12 +407,13 @@ fn observe(
                     let value = value.replace(ROOT_PLACEHOLDER, &root_text);
                     (name, value.replace(PARENT_PLACEHOLDER, &parent))
                 }))
-                .stdin(Stdio::null())
-                .output()
-                .map_err(|source| TaskError::Io {
+                .stdin(Stdio::null());
+            let output = run_step(&mut command, &scenario.stdin, &root_text).map_err(|source| {
+                TaskError::Io {
                     path: binary.to_path_buf(),
                     source,
-                })?;
+                }
+            })?;
             let mut tree = BTreeMap::new();
             snapshot(&root, &root, &mut tree)?;
             Ok(Observed {
@@ -371,6 +424,201 @@ fn observe(
             })
         })
         .collect()
+}
+
+/// Runs one step to its end, writing `lines` to it when there are any.
+fn run_step(command: &mut Command, lines: &[String], root: &str) -> std::io::Result<Output> {
+    if lines.is_empty() {
+        return command.output();
+    }
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    if let Some(mut input) = child.stdin.take() {
+        // One line is a command's whole input, written and closed at once: a hook reads to the end of it and does not wait.
+        let paced = lines.len() > 1;
+        if paced {
+            std::thread::sleep(STDIN_START);
+        }
+        for line in lines {
+            // A command that has already exited has closed its input, which its own output reports.
+            if writeln!(input, "{}", line.replace(ROOT_PLACEHOLDER, root))
+                .and_then(|()| input.flush())
+                .is_err()
+            {
+                break;
+            }
+            if paced {
+                std::thread::sleep(STDIN_BETWEEN_LINES);
+            }
+        }
+        if paced {
+            std::thread::sleep(STDIN_END);
+        }
+    }
+    child.wait_with_output()
+}
+
+/// The certificates the stand-in door serves under: a CA of this run's own and a loopback leaf it signs.
+fn make_certificates(base: &Path) -> Result<(), TaskError> {
+    let extensions = base.join("leaf.ext");
+    std::fs::write(
+        &extensions,
+        "subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n",
+    )
+    .map_err(|source| TaskError::Io {
+        path: extensions.clone(),
+        source,
+    })?;
+    let curve = [
+        "-newkey",
+        "ec",
+        "-pkeyopt",
+        "ec_paramgen_curve:P-256",
+        "-nodes",
+    ];
+    let commands: [Vec<&str>; 3] = [
+        [
+            &["req", "-x509"][..],
+            &curve,
+            &[
+                "-keyout",
+                "ca.key",
+                "-out",
+                "ca.pem",
+                "-days",
+                "2",
+                "-subj",
+                "/CN=parity-ca",
+                "-addext",
+                "keyUsage=critical,keyCertSign",
+            ],
+        ]
+        .concat(),
+        [
+            &["req"][..],
+            &curve,
+            &[
+                "-keyout",
+                "leaf.key",
+                "-out",
+                "leaf.csr",
+                "-subj",
+                "/CN=parity-door",
+            ],
+        ]
+        .concat(),
+        vec![
+            "x509",
+            "-req",
+            "-in",
+            "leaf.csr",
+            "-CA",
+            "ca.pem",
+            "-CAkey",
+            "ca.key",
+            "-CAcreateserial",
+            "-days",
+            "2",
+            "-extfile",
+            "leaf.ext",
+            "-out",
+            "leaf.pem",
+        ],
+    ];
+    for arguments in commands {
+        let status = Command::new("openssl")
+            .args(&arguments)
+            .current_dir(base)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map_err(|source| TaskError::Io {
+                path: PathBuf::from("openssl"),
+                source,
+            })?;
+        if !status.success() {
+            return Err(TaskError::Build(format!(
+                "openssl {} failed",
+                arguments.first().copied().unwrap_or_default()
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// A running stand-in front door.
+struct Door(Child);
+
+impl Door {
+    /// Writes the files that name a serving door and starts one that answers as `answers` says. `{"closed": true}` writes the files and starts nothing.
+    fn start(base: &Path, root: &Path, answers: &Value) -> Result<Self, TaskError> {
+        let directory = root.join("home/.agent-shim/frontdoor");
+        create(&directory.join("ca"))?;
+        let write = |path: PathBuf, content: &[u8]| {
+            std::fs::write(&path, content).map_err(|source| TaskError::Io { path, source })
+        };
+        let ca = base.join("ca.pem");
+        let certificate =
+            std::fs::read(&ca).map_err(|source| TaskError::Io { path: ca, source })?;
+        write(directory.join("ca/ca.pem"), &certificate)?;
+        write(directory.join("control-token"), b"parity-control-token\n")?;
+        write(
+            directory.join("state.json"),
+            format!(
+                "{{\"supervisorPid\":{ABSENT_PID},\"port\":{DOOR_PORT},\"connectPort\":{DOOR_CONNECT_PORT}}}\n"
+            )
+            .as_bytes(),
+        )?;
+        let script = base.join("parity_door.js");
+        write(script.clone(), FAKE_DOOR.as_bytes())?;
+        if answers.get("closed") == Some(&Value::Bool(true)) {
+            let idle = Command::new("true")
+                .spawn()
+                .map_err(|source| TaskError::Io {
+                    path: PathBuf::from("true"),
+                    source,
+                })?;
+            return Ok(Self(idle));
+        }
+        let fault = |source| TaskError::Io {
+            path: script.clone(),
+            source,
+        };
+        let mut child = Command::new("node")
+            .arg(&script)
+            .arg(DOOR_PORT.to_string())
+            .arg(base.join("leaf.key"))
+            .arg(base.join("leaf.pem"))
+            .arg(root.join("door-requests.log"))
+            .arg(answers.to_string())
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .spawn()
+            .map_err(fault)?;
+        let mut ready = String::new();
+        if let Some(output) = child.stdout.take() {
+            BufReader::new(output)
+                .read_line(&mut ready)
+                .map_err(fault)?;
+        }
+        let door = Self(child);
+        if ready.trim() != "ready" {
+            return Err(TaskError::Build(format!(
+                "the stand-in door did not start on port {DOOR_PORT}"
+            )));
+        }
+        Ok(door)
+    }
+}
+
+impl Drop for Door {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
 }
 
 /// Records everything under `directory` by its path relative to `root`.
@@ -399,23 +647,35 @@ fn snapshot(
             format!("directory {}", mode_of(&metadata))
         } else {
             let bytes = std::fs::read(&path).map_err(|source| fault(&path, source))?;
-            format!(
-                "file {}\n{}",
-                mode_of(&metadata),
-                settle(&String::from_utf8_lossy(&bytes))
-            )
+            let text = String::from_utf8_lossy(&bytes).into_owned();
+            let text = match marker_pid(&path) {
+                Some(pid) => text.replace(pid, "<pid>"),
+                None => text,
+            };
+            format!("file {}\n{}", mode_of(&metadata), settle(&text))
         };
         let name = path
             .strip_prefix(root)
             .unwrap_or(&path)
             .to_string_lossy()
             .into_owned();
+        let name = match marker_pid(&path) {
+            Some(pid) => name.replace(&format!(".hook.{pid}."), ".hook.<pid>."),
+            None => name,
+        };
         tree.insert(settle(&name), described);
         if metadata.is_dir() {
             snapshot(root, &path, tree)?;
         }
     }
     Ok(())
+}
+
+/// The process id in the name of the marker a supervise hook leaves (`<session>.hook.<pid>.json`), which is also all the marker holds.
+fn marker_pid(path: &Path) -> Option<&str> {
+    let name = path.file_name()?.to_str()?;
+    let (_, pid) = name.strip_suffix(".json")?.rsplit_once(".hook.")?;
+    (!pid.is_empty() && pid.bytes().all(|byte| byte.is_ascii_digit())).then_some(pid)
 }
 
 #[cfg(unix)]
@@ -429,7 +689,7 @@ fn mode_of(_: &std::fs::Metadata) -> String {
     String::new()
 }
 
-/// `text` with every time and random identifier reduced to a placeholder: a time written as RFC 3339 in UTC, a run of exactly [`EPOCH_MILLISECOND_DIGITS`] digits, and a UUID.
+/// `text` with every time and random value reduced to a placeholder: a time written as RFC 3339 in UTC, a run of exactly [`EPOCH_MILLISECOND_DIGITS`] digits, a UUID and a minted token.
 fn settle(text: &str) -> String {
     let characters: Vec<char> = text.chars().collect();
     let mut settled = String::with_capacity(text.len());
@@ -443,6 +703,7 @@ fn settle(text: &str) -> String {
         let found = if bounded {
             uuid_length(rest)
                 .map(|length| (length, "<uuid>"))
+                .or_else(|| token_length(rest).map(|length| (length, "<token>")))
                 .or_else(|| time_length(rest).map(|length| (length, "<time>")))
                 .or_else(|| milliseconds_length(rest).map(|length| (length, "<milliseconds>")))
         } else {
@@ -481,6 +742,25 @@ fn uuid_length(characters: &[char]) -> Option<usize> {
         at += group;
     }
     ends_at(characters, at).then_some(at)
+}
+
+fn token_length(characters: &[char]) -> Option<usize> {
+    let length = characters
+        .iter()
+        .take_while(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'))
+        .count();
+    let prefixed = characters
+        .iter()
+        .zip(ACCESS_TOKEN_PREFIX.chars())
+        .filter(|(left, right)| **left == *right)
+        .count()
+        == ACCESS_TOKEN_PREFIX.len();
+    let expected = if prefixed {
+        ACCESS_TOKEN_PREFIX.len() + TOKEN_CHARACTERS
+    } else {
+        TOKEN_CHARACTERS
+    };
+    (length == expected).then_some(length)
 }
 
 fn milliseconds_length(characters: &[char]) -> Option<usize> {
@@ -636,6 +916,11 @@ mod tests {
             ),
             r#"{"at":"<time>","ms":<milliseconds>,"id":"<uuid>"}"#
         );
+        let token = "a".repeat(TOKEN_CHARACTERS);
+        assert_eq!(
+            settle(&format!("{ACCESS_TOKEN_PREFIX}{token} {token} a{token}")),
+            "<token> <token> a".to_owned() + &token
+        );
         for kept in [
             "2026-01-02",
             "123456789012",
@@ -676,6 +961,17 @@ mod tests {
         ] {
             let found = differences(&same(), &other);
             assert!(found.contains(expected), "{expected}: {found}");
+        }
+    }
+
+    #[test]
+    fn only_a_hook_marker_names_a_process() {
+        assert_eq!(
+            marker_pid(Path::new("state/a.hook.4242.json")),
+            Some("4242")
+        );
+        for other in ["state/a.json", "state/a.hook..json", "state/a.hook.x1.json"] {
+            assert_eq!(marker_pid(Path::new(other)), None, "{other}");
         }
     }
 

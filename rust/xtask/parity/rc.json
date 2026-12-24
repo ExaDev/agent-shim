@@ -1,0 +1,5143 @@
+[
+ {
+  "name": "rc without a door",
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "send",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "run the \"tests\"\nnow"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--deny"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--deny",
+    "--text",
+    "not today"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "2:lint",
+    "--choose",
+    "1:SQLite",
+    "--choose",
+    "2:003",
+    "--other",
+    "2:fmt: all"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "interrupt",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-model",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--model",
+    "claude-opus-5-5"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-permission-mode",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--mode",
+    "plan"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "end-session",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "end-session",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--reason",
+    "done for today"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--skip-behaviors"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--detail",
+    "summary"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "src/index.ts"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a.png",
+    "--encoding",
+    "base64",
+    "--max-bytes",
+    "65536"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "file-suggestions",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--query",
+    ""
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "file-suggestions",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--query",
+    "src/rc"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "keep-alive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-status",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-reconnect",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-authenticate",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github",
+    "--redirect-uri",
+    "https://example.com/cb"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-oauth-callback-url",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github",
+    "--callback-url",
+    "https://example.com/cb?code=x&y=z"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "teleport",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--marker",
+    "__MARK__"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "list"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "list",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending",
+    "cse a&b=c",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "rename",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--title",
+    "my \"session\""
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "archive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "unarchive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--force",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "set",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--condition",
+    "tests pass"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "clear",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "compact",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "compact",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--instructions",
+    "keep",
+    "--wait-ms",
+    "5000"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "turn",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "carry on"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "watch"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "watch",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events",
+    "--all",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--since",
+    "c.1"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve",
+    "--deny"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve",
+    "--choose",
+    "1:a"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve",
+    "--text",
+    "x"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "1:a",
+    "--text",
+    "x"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "a"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "0:a"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "1.5:a"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "1:"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--other",
+    ":x"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "3:a",
+    "--choose",
+    "1:b"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-permission-mode",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--mode",
+    "yolo"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--detail",
+    "some"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a",
+    "--max-bytes",
+    "0"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a",
+    "--max-bytes",
+    "1.5"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a",
+    "--encoding",
+    "latin1"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--all"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--wait-ms",
+    "0"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "compact",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--wait-ms",
+    "x"
+   ],
+   [
+    "frontdoor",
+    "rc"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "send"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "send",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "selfhost"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "bogus"
+   ]
+  ]
+ },
+ {
+  "name": "rc with no CA certificate",
+  "files": {
+   "home/.agent-shim/frontdoor/state.json": {
+    "supervisorPid": 2000000000,
+    "port": 47811,
+    "connectPort": 47812
+   }
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "list"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "send",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "t"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events"
+   ]
+  ]
+ },
+ {
+  "name": "rc with no control token",
+  "files": {
+   "home/.agent-shim/frontdoor/state.json": {
+    "supervisorPid": 2000000000,
+    "port": 47811,
+    "connectPort": 47812
+   },
+   "home/.agent-shim/frontdoor/ca/ca.pem": "not a certificate\n"
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "list"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--wait-ms",
+    "0"
+   ]
+  ]
+ },
+ {
+  "name": "rc with a damaged state file",
+  "files": {
+   "home/.agent-shim/frontdoor/state.json": "{nope"
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "list"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "watch"
+   ]
+  ]
+ },
+ {
+  "name": "rc to a door that is not listening",
+  "door": {
+   "closed": true
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "list"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "send",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "t"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "interrupt",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "watch"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--wait-ms",
+    "0"
+   ]
+  ]
+ },
+ {
+  "name": "rc reads",
+  "door": {
+   "answers": [
+    {
+     "match": "POST /__agent-shim/rc/mcp-oauth-callback-url",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-permission-mode",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rcSessions/events",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.1\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"session-appeared\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.2\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"worker-state\", \"state\": \"idle\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.3\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"worker-state\", \"state\": \"running\", \"previous\": \"idle\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.4\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-born\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"type\": \"can_use_tool\", \"summary\": \"Bash\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.5\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-born\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"type\": \"question\", \"summary\": \"\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.6\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-retired\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"reason\": \"answered\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.7\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"session-ended\", \"reason\": \"idle\"}}",
+      "event: close"
+     ]
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-context-usage",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/file-suggestions",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-authenticate",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/unarchive",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "before": {
+        "kind": "unknown",
+        "reason": "x"
+       },
+       "after": {
+        "kind": "read",
+        "status": "active",
+        "connectionStatus": "c"
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalClear",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "cleared": "tests pass"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/subscribe",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"control_request\", \"sequence_num\": 7, \"source\": \"worker\", \"payload\": {\"type\": \"control_request\", \"text\": \"x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y \"}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 8, \"source\": \"worker\"}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 9, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"allowed_warning\", \"rateLimitType\": \"five_hour\", \"utilization\": 0.855, \"resetsAt\": 1700003600, \"unifiedWindows\": {\"five_hour\": {\"utilization\": 0.005, \"resetsAt\": 1700003600}, \"seven_day\": {}}, \"overageStatus\": \"allowed\"}}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 10, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"rejected\", \"isUsingOverage\": true}}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 11, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"allowed\", \"utilization\": null}}}}}",
+      "event: close"
+     ]
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-reconnect",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/archive",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "before": {
+        "kind": "read",
+        "status": "active"
+       },
+       "after": {
+        "kind": "read",
+        "status": "archived"
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalGet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "goal": {
+        "condition": "tests pass",
+        "iterations": 2,
+        "lastCheck": "not yet"
+       },
+       "warnings": [
+        "w1",
+        "w2"
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalSet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "condition": "tests pass",
+       "superseded": "older"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/compact",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "trigger": "manual",
+       "route": "launched"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/end-session",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/status",
+     "body": {
+      "json": {
+       "statuses": [
+        {
+         "id": "cse_00000000-0000-4000-8000-000000000001",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000061001,
+         "name": "My \"chat\"",
+         "identity": "work",
+         "model": "claude-opus-5-5",
+         "pid": 4242,
+         "cwd": "/a b",
+         "workerState": {
+          "value": "running",
+          "observedAt": 1700000000000
+         },
+         "workerIdleSeconds": {
+          "value": 12.5,
+          "observedAt": 1700000000000
+         },
+         "pending": [
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "req_00000000-0000-4000-8000-000000000002",
+           "type": "can_use_tool",
+           "summary": "Bash {\"command\":\"ls  -l\"}",
+           "observedAt": 1700000000000
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r2",
+           "type": "x",
+           "summary": "",
+           "observedAt": 1700000000000,
+           "oversized": true
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r3",
+           "type": "x",
+           "summary": "s",
+           "observedAt": 1700000000000,
+           "unanswerable": "too many"
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r4",
+           "type": "question",
+           "summary": "q",
+           "observedAt": 1700000000000,
+           "questions": [
+            {
+             "question": "Which database?",
+             "header": "DB",
+             "multiSelect": false,
+             "options": [
+              {
+               "label": "SQLite",
+               "description": "file"
+              },
+              {
+               "label": "Postgres"
+              }
+             ]
+            },
+            {
+             "question": "Which checks?",
+             "multiSelect": true,
+             "options": []
+            }
+           ]
+          }
+         ],
+         "pendingDropped": 3,
+         "serverState": {
+          "kind": "read",
+          "status": "active",
+          "workerStatus": "busy",
+          "connectionStatus": "connected"
+         },
+         "route": {
+          "route": "supervised",
+          "warnings": [
+           "unverified version"
+          ]
+         }
+        },
+        {
+         "id": "cse_b",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000000000,
+         "pending": [],
+         "serverState": {
+          "kind": "unknown",
+          "reason": "refused"
+         },
+         "route": {
+          "route": null,
+          "refused": "no plugin"
+         }
+        },
+        {
+         "id": "cse_c",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000000000,
+         "pending": [],
+         "workerState": {
+          "value": "idle",
+          "observedAt": 1700000000000
+         },
+         "serverState": {
+          "kind": "read",
+          "status": "archived"
+         },
+         "route": {
+          "route": "launched"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/rename",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "title": "my \"session\""
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/keep-alive",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-status",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/interrupt",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-model",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-usage",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/read-file",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/turn",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "trigger": "manual",
+       "route": "supervised",
+       "preTokens": 1000,
+       "postTokens": 10
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/turn",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "uuid": "u-1",
+       "route": "self-hosted"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/teleport",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/sessions",
+     "body": {
+      "sessions": [
+       {
+        "id": "cse_00000000-0000-4000-8000-000000000001",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000061001
+       },
+       {
+        "id": "cse_b",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000000000,
+        "pending": [],
+        "extra": 1
+       }
+      ]
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/pending",
+     "body": {
+      "pending": [
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "req_00000000-0000-4000-8000-000000000002",
+        "type": "can_use_tool",
+        "summary": "Bash {\"command\":\"ls  -l\"}",
+        "observedAt": 1700000000000
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r2",
+        "type": "x",
+        "summary": "",
+        "observedAt": 1700000000000,
+        "oversized": true
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r3",
+        "type": "x",
+        "summary": "s",
+        "observedAt": 1700000000000,
+        "unanswerable": "too many"
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r4",
+        "type": "question",
+        "summary": "q",
+        "observedAt": 1700000000000,
+        "questions": [
+         {
+          "question": "Which database?",
+          "header": "DB",
+          "multiSelect": false,
+          "options": [
+           {
+            "label": "SQLite",
+            "description": "file"
+           },
+           {
+            "label": "Postgres"
+           }
+          ]
+         },
+         {
+          "question": "Which checks?",
+          "multiSelect": true,
+          "options": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/inject",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/answer",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/status",
+     "body": {
+      "statuses": [
+       {
+        "id": "cse_00000000-0000-4000-8000-000000000001",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000061001,
+        "name": "My \"chat\"",
+        "identity": "work",
+        "model": "claude-opus-5-5",
+        "pid": 4242,
+        "cwd": "/a b",
+        "workerState": {
+         "value": "running",
+         "observedAt": 1700000000000
+        },
+        "workerIdleSeconds": {
+         "value": 12.5,
+         "observedAt": 1700000000000
+        },
+        "pending": [
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "req_00000000-0000-4000-8000-000000000002",
+          "type": "can_use_tool",
+          "summary": "Bash {\"command\":\"ls  -l\"}",
+          "observedAt": 1700000000000
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r2",
+          "type": "x",
+          "summary": "",
+          "observedAt": 1700000000000,
+          "oversized": true
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r3",
+          "type": "x",
+          "summary": "s",
+          "observedAt": 1700000000000,
+          "unanswerable": "too many"
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r4",
+          "type": "question",
+          "summary": "q",
+          "observedAt": 1700000000000,
+          "questions": [
+           {
+            "question": "Which database?",
+            "header": "DB",
+            "multiSelect": false,
+            "options": [
+             {
+              "label": "SQLite",
+              "description": "file"
+             },
+             {
+              "label": "Postgres"
+             }
+            ]
+           },
+           {
+            "question": "Which checks?",
+            "multiSelect": true,
+            "options": []
+           }
+          ]
+         }
+        ],
+        "pendingDropped": 3
+       },
+       {
+        "id": "cse_b",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000000000,
+        "pending": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "list"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "list",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending",
+    "cse a&b=c",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "rename",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--title",
+    "my \"session\""
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "archive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "unarchive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--force",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "set",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--condition",
+    "tests pass"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "clear",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "compact",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "compact",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--instructions",
+    "keep",
+    "--wait-ms",
+    "5000"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "turn",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "carry on"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "watch"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "watch",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events",
+    "--all",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--since",
+    "c.1"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ]
+  ]
+ },
+ {
+  "name": "rc writes",
+  "door": {
+   "answers": [
+    {
+     "match": "POST /__agent-shim/rc/mcp-oauth-callback-url",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-permission-mode",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rcSessions/events",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.1\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"session-appeared\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.2\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"worker-state\", \"state\": \"idle\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.3\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"worker-state\", \"state\": \"running\", \"previous\": \"idle\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.4\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-born\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"type\": \"can_use_tool\", \"summary\": \"Bash\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.5\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-born\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"type\": \"question\", \"summary\": \"\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.6\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-retired\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"reason\": \"answered\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.7\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"session-ended\", \"reason\": \"idle\"}}",
+      "event: close"
+     ]
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-context-usage",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/file-suggestions",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-authenticate",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/unarchive",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "before": {
+        "kind": "unknown",
+        "reason": "x"
+       },
+       "after": {
+        "kind": "read",
+        "status": "active",
+        "connectionStatus": "c"
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalClear",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "cleared": "tests pass"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/subscribe",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"control_request\", \"sequence_num\": 7, \"source\": \"worker\", \"payload\": {\"type\": \"control_request\", \"text\": \"x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y \"}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 8, \"source\": \"worker\"}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 9, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"allowed_warning\", \"rateLimitType\": \"five_hour\", \"utilization\": 0.855, \"resetsAt\": 1700003600, \"unifiedWindows\": {\"five_hour\": {\"utilization\": 0.005, \"resetsAt\": 1700003600}, \"seven_day\": {}}, \"overageStatus\": \"allowed\"}}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 10, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"rejected\", \"isUsingOverage\": true}}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 11, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"allowed\", \"utilization\": null}}}}}",
+      "event: close"
+     ]
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-reconnect",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/archive",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "before": {
+        "kind": "read",
+        "status": "active"
+       },
+       "after": {
+        "kind": "read",
+        "status": "archived"
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalGet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "goal": {
+        "condition": "tests pass",
+        "iterations": 2,
+        "lastCheck": "not yet"
+       },
+       "warnings": [
+        "w1",
+        "w2"
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalSet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "condition": "tests pass",
+       "superseded": "older"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/compact",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "trigger": "manual",
+       "route": "launched"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/end-session",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/status",
+     "body": {
+      "json": {
+       "statuses": [
+        {
+         "id": "cse_00000000-0000-4000-8000-000000000001",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000061001,
+         "name": "My \"chat\"",
+         "identity": "work",
+         "model": "claude-opus-5-5",
+         "pid": 4242,
+         "cwd": "/a b",
+         "workerState": {
+          "value": "running",
+          "observedAt": 1700000000000
+         },
+         "workerIdleSeconds": {
+          "value": 12.5,
+          "observedAt": 1700000000000
+         },
+         "pending": [
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "req_00000000-0000-4000-8000-000000000002",
+           "type": "can_use_tool",
+           "summary": "Bash {\"command\":\"ls  -l\"}",
+           "observedAt": 1700000000000
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r2",
+           "type": "x",
+           "summary": "",
+           "observedAt": 1700000000000,
+           "oversized": true
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r3",
+           "type": "x",
+           "summary": "s",
+           "observedAt": 1700000000000,
+           "unanswerable": "too many"
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r4",
+           "type": "question",
+           "summary": "q",
+           "observedAt": 1700000000000,
+           "questions": [
+            {
+             "question": "Which database?",
+             "header": "DB",
+             "multiSelect": false,
+             "options": [
+              {
+               "label": "SQLite",
+               "description": "file"
+              },
+              {
+               "label": "Postgres"
+              }
+             ]
+            },
+            {
+             "question": "Which checks?",
+             "multiSelect": true,
+             "options": []
+            }
+           ]
+          }
+         ],
+         "pendingDropped": 3,
+         "serverState": {
+          "kind": "read",
+          "status": "active",
+          "workerStatus": "busy",
+          "connectionStatus": "connected"
+         },
+         "route": {
+          "route": "supervised",
+          "warnings": [
+           "unverified version"
+          ]
+         }
+        },
+        {
+         "id": "cse_b",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000000000,
+         "pending": [],
+         "serverState": {
+          "kind": "unknown",
+          "reason": "refused"
+         },
+         "route": {
+          "route": null,
+          "refused": "no plugin"
+         }
+        },
+        {
+         "id": "cse_c",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000000000,
+         "pending": [],
+         "workerState": {
+          "value": "idle",
+          "observedAt": 1700000000000
+         },
+         "serverState": {
+          "kind": "read",
+          "status": "archived"
+         },
+         "route": {
+          "route": "launched"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/rename",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "title": "my \"session\""
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/keep-alive",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-status",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/interrupt",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-model",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-usage",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/read-file",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/turn",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "trigger": "manual",
+       "route": "supervised",
+       "preTokens": 1000,
+       "postTokens": 10
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/turn",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "uuid": "u-1",
+       "route": "self-hosted"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/teleport",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/sessions",
+     "body": {
+      "sessions": [
+       {
+        "id": "cse_00000000-0000-4000-8000-000000000001",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000061001
+       },
+       {
+        "id": "cse_b",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000000000,
+        "pending": [],
+        "extra": 1
+       }
+      ]
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/pending",
+     "body": {
+      "pending": [
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "req_00000000-0000-4000-8000-000000000002",
+        "type": "can_use_tool",
+        "summary": "Bash {\"command\":\"ls  -l\"}",
+        "observedAt": 1700000000000
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r2",
+        "type": "x",
+        "summary": "",
+        "observedAt": 1700000000000,
+        "oversized": true
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r3",
+        "type": "x",
+        "summary": "s",
+        "observedAt": 1700000000000,
+        "unanswerable": "too many"
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r4",
+        "type": "question",
+        "summary": "q",
+        "observedAt": 1700000000000,
+        "questions": [
+         {
+          "question": "Which database?",
+          "header": "DB",
+          "multiSelect": false,
+          "options": [
+           {
+            "label": "SQLite",
+            "description": "file"
+           },
+           {
+            "label": "Postgres"
+           }
+          ]
+         },
+         {
+          "question": "Which checks?",
+          "multiSelect": true,
+          "options": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/inject",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/answer",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/status",
+     "body": {
+      "statuses": [
+       {
+        "id": "cse_00000000-0000-4000-8000-000000000001",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000061001,
+        "name": "My \"chat\"",
+        "identity": "work",
+        "model": "claude-opus-5-5",
+        "pid": 4242,
+        "cwd": "/a b",
+        "workerState": {
+         "value": "running",
+         "observedAt": 1700000000000
+        },
+        "workerIdleSeconds": {
+         "value": 12.5,
+         "observedAt": 1700000000000
+        },
+        "pending": [
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "req_00000000-0000-4000-8000-000000000002",
+          "type": "can_use_tool",
+          "summary": "Bash {\"command\":\"ls  -l\"}",
+          "observedAt": 1700000000000
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r2",
+          "type": "x",
+          "summary": "",
+          "observedAt": 1700000000000,
+          "oversized": true
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r3",
+          "type": "x",
+          "summary": "s",
+          "observedAt": 1700000000000,
+          "unanswerable": "too many"
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r4",
+          "type": "question",
+          "summary": "q",
+          "observedAt": 1700000000000,
+          "questions": [
+           {
+            "question": "Which database?",
+            "header": "DB",
+            "multiSelect": false,
+            "options": [
+             {
+              "label": "SQLite",
+              "description": "file"
+             },
+             {
+              "label": "Postgres"
+             }
+            ]
+           },
+           {
+            "question": "Which checks?",
+            "multiSelect": true,
+            "options": []
+           }
+          ]
+         }
+        ],
+        "pendingDropped": 3
+       },
+       {
+        "id": "cse_b",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000000000,
+        "pending": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "send",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "run the \"tests\"\nnow"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--deny"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--deny",
+    "--text",
+    "not today"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "2:lint",
+    "--choose",
+    "1:SQLite",
+    "--choose",
+    "2:003",
+    "--other",
+    "2:fmt: all"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "interrupt",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-model",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--model",
+    "claude-opus-5-5"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-permission-mode",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--mode",
+    "plan"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "end-session",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "end-session",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--reason",
+    "done for today"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--skip-behaviors"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--detail",
+    "summary"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "src/index.ts"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a.png",
+    "--encoding",
+    "base64",
+    "--max-bytes",
+    "65536"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "file-suggestions",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--query",
+    ""
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "file-suggestions",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--query",
+    "src/rc"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "keep-alive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-status",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-reconnect",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-authenticate",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github",
+    "--redirect-uri",
+    "https://example.com/cb"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-oauth-callback-url",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github",
+    "--callback-url",
+    "https://example.com/cb?code=x&y=z"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "teleport",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--marker",
+    "__MARK__"
+   ]
+  ]
+ },
+ {
+  "name": "rc writes as json",
+  "door": {
+   "answers": [
+    {
+     "match": "POST /__agent-shim/rc/mcp-oauth-callback-url",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-permission-mode",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rcSessions/events",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.1\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"session-appeared\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.2\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"worker-state\", \"state\": \"idle\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.3\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"worker-state\", \"state\": \"running\", \"previous\": \"idle\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.4\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-born\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"type\": \"can_use_tool\", \"summary\": \"Bash\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.5\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-born\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"type\": \"question\", \"summary\": \"\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.6\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-retired\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"reason\": \"answered\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.7\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"session-ended\", \"reason\": \"idle\"}}",
+      "event: close"
+     ]
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-context-usage",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/file-suggestions",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-authenticate",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/unarchive",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "before": {
+        "kind": "unknown",
+        "reason": "x"
+       },
+       "after": {
+        "kind": "read",
+        "status": "active",
+        "connectionStatus": "c"
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalClear",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "cleared": "tests pass"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/subscribe",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"control_request\", \"sequence_num\": 7, \"source\": \"worker\", \"payload\": {\"type\": \"control_request\", \"text\": \"x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y \"}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 8, \"source\": \"worker\"}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 9, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"allowed_warning\", \"rateLimitType\": \"five_hour\", \"utilization\": 0.855, \"resetsAt\": 1700003600, \"unifiedWindows\": {\"five_hour\": {\"utilization\": 0.005, \"resetsAt\": 1700003600}, \"seven_day\": {}}, \"overageStatus\": \"allowed\"}}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 10, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"rejected\", \"isUsingOverage\": true}}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 11, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"allowed\", \"utilization\": null}}}}}",
+      "event: close"
+     ]
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-reconnect",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/archive",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "before": {
+        "kind": "read",
+        "status": "active"
+       },
+       "after": {
+        "kind": "read",
+        "status": "archived"
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalGet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "goal": {
+        "condition": "tests pass",
+        "iterations": 2,
+        "lastCheck": "not yet"
+       },
+       "warnings": [
+        "w1",
+        "w2"
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalSet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "condition": "tests pass",
+       "superseded": "older"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/compact",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "trigger": "manual",
+       "route": "launched"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/end-session",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/status",
+     "body": {
+      "json": {
+       "statuses": [
+        {
+         "id": "cse_00000000-0000-4000-8000-000000000001",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000061001,
+         "name": "My \"chat\"",
+         "identity": "work",
+         "model": "claude-opus-5-5",
+         "pid": 4242,
+         "cwd": "/a b",
+         "workerState": {
+          "value": "running",
+          "observedAt": 1700000000000
+         },
+         "workerIdleSeconds": {
+          "value": 12.5,
+          "observedAt": 1700000000000
+         },
+         "pending": [
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "req_00000000-0000-4000-8000-000000000002",
+           "type": "can_use_tool",
+           "summary": "Bash {\"command\":\"ls  -l\"}",
+           "observedAt": 1700000000000
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r2",
+           "type": "x",
+           "summary": "",
+           "observedAt": 1700000000000,
+           "oversized": true
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r3",
+           "type": "x",
+           "summary": "s",
+           "observedAt": 1700000000000,
+           "unanswerable": "too many"
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r4",
+           "type": "question",
+           "summary": "q",
+           "observedAt": 1700000000000,
+           "questions": [
+            {
+             "question": "Which database?",
+             "header": "DB",
+             "multiSelect": false,
+             "options": [
+              {
+               "label": "SQLite",
+               "description": "file"
+              },
+              {
+               "label": "Postgres"
+              }
+             ]
+            },
+            {
+             "question": "Which checks?",
+             "multiSelect": true,
+             "options": []
+            }
+           ]
+          }
+         ],
+         "pendingDropped": 3,
+         "serverState": {
+          "kind": "read",
+          "status": "active",
+          "workerStatus": "busy",
+          "connectionStatus": "connected"
+         },
+         "route": {
+          "route": "supervised",
+          "warnings": [
+           "unverified version"
+          ]
+         }
+        },
+        {
+         "id": "cse_b",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000000000,
+         "pending": [],
+         "serverState": {
+          "kind": "unknown",
+          "reason": "refused"
+         },
+         "route": {
+          "route": null,
+          "refused": "no plugin"
+         }
+        },
+        {
+         "id": "cse_c",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000000000,
+         "pending": [],
+         "workerState": {
+          "value": "idle",
+          "observedAt": 1700000000000
+         },
+         "serverState": {
+          "kind": "read",
+          "status": "archived"
+         },
+         "route": {
+          "route": "launched"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/rename",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "title": "my \"session\""
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/keep-alive",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-status",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/interrupt",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-model",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-usage",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/read-file",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/turn",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "trigger": "manual",
+       "route": "supervised",
+       "preTokens": 1000,
+       "postTokens": 10
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/turn",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "uuid": "u-1",
+       "route": "self-hosted"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/teleport",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/sessions",
+     "body": {
+      "sessions": [
+       {
+        "id": "cse_00000000-0000-4000-8000-000000000001",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000061001
+       },
+       {
+        "id": "cse_b",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000000000,
+        "pending": [],
+        "extra": 1
+       }
+      ]
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/pending",
+     "body": {
+      "pending": [
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "req_00000000-0000-4000-8000-000000000002",
+        "type": "can_use_tool",
+        "summary": "Bash {\"command\":\"ls  -l\"}",
+        "observedAt": 1700000000000
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r2",
+        "type": "x",
+        "summary": "",
+        "observedAt": 1700000000000,
+        "oversized": true
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r3",
+        "type": "x",
+        "summary": "s",
+        "observedAt": 1700000000000,
+        "unanswerable": "too many"
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r4",
+        "type": "question",
+        "summary": "q",
+        "observedAt": 1700000000000,
+        "questions": [
+         {
+          "question": "Which database?",
+          "header": "DB",
+          "multiSelect": false,
+          "options": [
+           {
+            "label": "SQLite",
+            "description": "file"
+           },
+           {
+            "label": "Postgres"
+           }
+          ]
+         },
+         {
+          "question": "Which checks?",
+          "multiSelect": true,
+          "options": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/inject",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/answer",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/status",
+     "body": {
+      "statuses": [
+       {
+        "id": "cse_00000000-0000-4000-8000-000000000001",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000061001,
+        "name": "My \"chat\"",
+        "identity": "work",
+        "model": "claude-opus-5-5",
+        "pid": 4242,
+        "cwd": "/a b",
+        "workerState": {
+         "value": "running",
+         "observedAt": 1700000000000
+        },
+        "workerIdleSeconds": {
+         "value": 12.5,
+         "observedAt": 1700000000000
+        },
+        "pending": [
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "req_00000000-0000-4000-8000-000000000002",
+          "type": "can_use_tool",
+          "summary": "Bash {\"command\":\"ls  -l\"}",
+          "observedAt": 1700000000000
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r2",
+          "type": "x",
+          "summary": "",
+          "observedAt": 1700000000000,
+          "oversized": true
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r3",
+          "type": "x",
+          "summary": "s",
+          "observedAt": 1700000000000,
+          "unanswerable": "too many"
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r4",
+          "type": "question",
+          "summary": "q",
+          "observedAt": 1700000000000,
+          "questions": [
+           {
+            "question": "Which database?",
+            "header": "DB",
+            "multiSelect": false,
+            "options": [
+             {
+              "label": "SQLite",
+              "description": "file"
+             },
+             {
+              "label": "Postgres"
+             }
+            ]
+           },
+           {
+            "question": "Which checks?",
+            "multiSelect": true,
+            "options": []
+           }
+          ]
+         }
+        ],
+        "pendingDropped": 3
+       },
+       {
+        "id": "cse_b",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000000000,
+        "pending": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "send",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "run the \"tests\"\nnow",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--deny",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--deny",
+    "--text",
+    "not today",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "2:lint",
+    "--choose",
+    "1:SQLite",
+    "--choose",
+    "2:003",
+    "--other",
+    "2:fmt: all",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "interrupt",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-model",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--model",
+    "claude-opus-5-5",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-permission-mode",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--mode",
+    "plan",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "end-session",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "end-session",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--reason",
+    "done for today",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--skip-behaviors",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--detail",
+    "summary",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "src/index.ts",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a.png",
+    "--encoding",
+    "base64",
+    "--max-bytes",
+    "65536",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "file-suggestions",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--query",
+    "",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "file-suggestions",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--query",
+    "src/rc",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "keep-alive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-status",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-reconnect",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-authenticate",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github",
+    "--redirect-uri",
+    "https://example.com/cb",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-oauth-callback-url",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github",
+    "--callback-url",
+    "https://example.com/cb?code=x&y=z",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "teleport",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--marker",
+    "__MARK__",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "rc flag refusals with a door",
+  "door": {
+   "answers": [
+    {
+     "match": "POST /__agent-shim/rc/mcp-oauth-callback-url",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-permission-mode",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rcSessions/events",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.1\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"session-appeared\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.2\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"worker-state\", \"state\": \"idle\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.3\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"worker-state\", \"state\": \"running\", \"previous\": \"idle\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.4\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-born\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"type\": \"can_use_tool\", \"summary\": \"Bash\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.5\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-born\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"type\": \"question\", \"summary\": \"\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.6\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"pending-retired\", \"requestId\": \"req_00000000-0000-4000-8000-000000000002\", \"reason\": \"answered\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.7\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"session-ended\", \"reason\": \"idle\"}}",
+      "event: close"
+     ]
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-context-usage",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/file-suggestions",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-authenticate",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/unarchive",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "before": {
+        "kind": "unknown",
+        "reason": "x"
+       },
+       "after": {
+        "kind": "read",
+        "status": "active",
+        "connectionStatus": "c"
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalClear",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "cleared": "tests pass"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/subscribe",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"control_request\", \"sequence_num\": 7, \"source\": \"worker\", \"payload\": {\"type\": \"control_request\", \"text\": \"x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y \"}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 8, \"source\": \"worker\"}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 9, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"allowed_warning\", \"rateLimitType\": \"five_hour\", \"utilization\": 0.855, \"resetsAt\": 1700003600, \"unifiedWindows\": {\"five_hour\": {\"utilization\": 0.005, \"resetsAt\": 1700003600}, \"seven_day\": {}}, \"overageStatus\": \"allowed\"}}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 10, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"rejected\", \"isUsingOverage\": true}}}}}",
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"client_event\", \"sequence_num\": 11, \"source\": \"worker\", \"payload\": {\"type\": \"rate_limit_event\", \"rate_limit_info\": {\"status\": \"allowed\", \"utilization\": null}}}}}",
+      "event: close"
+     ]
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-reconnect",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/archive",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "before": {
+        "kind": "read",
+        "status": "active"
+       },
+       "after": {
+        "kind": "read",
+        "status": "archived"
+       }
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalGet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "goal": {
+        "condition": "tests pass",
+        "iterations": 2,
+        "lastCheck": "not yet"
+       },
+       "warnings": [
+        "w1",
+        "w2"
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalSet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "condition": "tests pass",
+       "superseded": "older"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/compact",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "trigger": "manual",
+       "route": "launched"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/end-session",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/status",
+     "body": {
+      "json": {
+       "statuses": [
+        {
+         "id": "cse_00000000-0000-4000-8000-000000000001",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000061001,
+         "name": "My \"chat\"",
+         "identity": "work",
+         "model": "claude-opus-5-5",
+         "pid": 4242,
+         "cwd": "/a b",
+         "workerState": {
+          "value": "running",
+          "observedAt": 1700000000000
+         },
+         "workerIdleSeconds": {
+          "value": 12.5,
+          "observedAt": 1700000000000
+         },
+         "pending": [
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "req_00000000-0000-4000-8000-000000000002",
+           "type": "can_use_tool",
+           "summary": "Bash {\"command\":\"ls  -l\"}",
+           "observedAt": 1700000000000
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r2",
+           "type": "x",
+           "summary": "",
+           "observedAt": 1700000000000,
+           "oversized": true
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r3",
+           "type": "x",
+           "summary": "s",
+           "observedAt": 1700000000000,
+           "unanswerable": "too many"
+          },
+          {
+           "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+           "requestId": "r4",
+           "type": "question",
+           "summary": "q",
+           "observedAt": 1700000000000,
+           "questions": [
+            {
+             "question": "Which database?",
+             "header": "DB",
+             "multiSelect": false,
+             "options": [
+              {
+               "label": "SQLite",
+               "description": "file"
+              },
+              {
+               "label": "Postgres"
+              }
+             ]
+            },
+            {
+             "question": "Which checks?",
+             "multiSelect": true,
+             "options": []
+            }
+           ]
+          }
+         ],
+         "pendingDropped": 3,
+         "serverState": {
+          "kind": "read",
+          "status": "active",
+          "workerStatus": "busy",
+          "connectionStatus": "connected"
+         },
+         "route": {
+          "route": "supervised",
+          "warnings": [
+           "unverified version"
+          ]
+         }
+        },
+        {
+         "id": "cse_b",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000000000,
+         "pending": [],
+         "serverState": {
+          "kind": "unknown",
+          "reason": "refused"
+         },
+         "route": {
+          "route": null,
+          "refused": "no plugin"
+         }
+        },
+        {
+         "id": "cse_c",
+         "createdAt": 1700000000000,
+         "lastSeenAt": 1700000000000,
+         "pending": [],
+         "workerState": {
+          "value": "idle",
+          "observedAt": 1700000000000
+         },
+         "serverState": {
+          "kind": "read",
+          "status": "archived"
+         },
+         "route": {
+          "route": "launched"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/rename",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "title": "my \"session\""
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/keep-alive",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-status",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/interrupt",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-model",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-usage",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/read-file",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/turn",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "trigger": "manual",
+       "route": "supervised",
+       "preTokens": 1000,
+       "postTokens": 10
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/turn",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "uuid": "u-1",
+       "route": "self-hosted"
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/teleport",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/sessions",
+     "body": {
+      "sessions": [
+       {
+        "id": "cse_00000000-0000-4000-8000-000000000001",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000061001
+       },
+       {
+        "id": "cse_b",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000000000,
+        "pending": [],
+        "extra": 1
+       }
+      ]
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/pending",
+     "body": {
+      "pending": [
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "req_00000000-0000-4000-8000-000000000002",
+        "type": "can_use_tool",
+        "summary": "Bash {\"command\":\"ls  -l\"}",
+        "observedAt": 1700000000000
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r2",
+        "type": "x",
+        "summary": "",
+        "observedAt": 1700000000000,
+        "oversized": true
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r3",
+        "type": "x",
+        "summary": "s",
+        "observedAt": 1700000000000,
+        "unanswerable": "too many"
+       },
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+        "requestId": "r4",
+        "type": "question",
+        "summary": "q",
+        "observedAt": 1700000000000,
+        "questions": [
+         {
+          "question": "Which database?",
+          "header": "DB",
+          "multiSelect": false,
+          "options": [
+           {
+            "label": "SQLite",
+            "description": "file"
+           },
+           {
+            "label": "Postgres"
+           }
+          ]
+         },
+         {
+          "question": "Which checks?",
+          "multiSelect": true,
+          "options": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/inject",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/answer",
+     "body": {
+      "sequenceNums": [
+       41,
+       42
+      ],
+      "request": "req_minted"
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/status",
+     "body": {
+      "statuses": [
+       {
+        "id": "cse_00000000-0000-4000-8000-000000000001",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000061001,
+        "name": "My \"chat\"",
+        "identity": "work",
+        "model": "claude-opus-5-5",
+        "pid": 4242,
+        "cwd": "/a b",
+        "workerState": {
+         "value": "running",
+         "observedAt": 1700000000000
+        },
+        "workerIdleSeconds": {
+         "value": 12.5,
+         "observedAt": 1700000000000
+        },
+        "pending": [
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "req_00000000-0000-4000-8000-000000000002",
+          "type": "can_use_tool",
+          "summary": "Bash {\"command\":\"ls  -l\"}",
+          "observedAt": 1700000000000
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r2",
+          "type": "x",
+          "summary": "",
+          "observedAt": 1700000000000,
+          "oversized": true
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r3",
+          "type": "x",
+          "summary": "s",
+          "observedAt": 1700000000000,
+          "unanswerable": "too many"
+         },
+         {
+          "sessionId": "cse_00000000-0000-4000-8000-000000000001",
+          "requestId": "r4",
+          "type": "question",
+          "summary": "q",
+          "observedAt": 1700000000000,
+          "questions": [
+           {
+            "question": "Which database?",
+            "header": "DB",
+            "multiSelect": false,
+            "options": [
+             {
+              "label": "SQLite",
+              "description": "file"
+             },
+             {
+              "label": "Postgres"
+             }
+            ]
+           },
+           {
+            "question": "Which checks?",
+            "multiSelect": true,
+            "options": []
+           }
+          ]
+         }
+        ],
+        "pendingDropped": 3
+       },
+       {
+        "id": "cse_b",
+        "createdAt": 1700000000000,
+        "lastSeenAt": 1700000000000,
+        "pending": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve",
+    "--deny"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve",
+    "--choose",
+    "1:a"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve",
+    "--text",
+    "x"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "1:a",
+    "--text",
+    "x"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "a"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "0:a"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "1.5:a"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "1:"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--other",
+    ":x"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "3:a",
+    "--choose",
+    "1:b"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-permission-mode",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--mode",
+    "yolo"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--detail",
+    "some"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a",
+    "--max-bytes",
+    "0"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a",
+    "--max-bytes",
+    "1.5"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a",
+    "--encoding",
+    "latin1"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--all"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--wait-ms",
+    "0"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "set",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--condition",
+    "c",
+    "--wait-ms",
+    "2147483648"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "compact",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--wait-ms",
+    "01"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "turn",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "t",
+    "--wait-ms",
+    "-1"
+   ]
+  ]
+ },
+ {
+  "name": "rc with nothing observed",
+  "door": {
+   "answers": [
+    {
+     "match": "GET /__agent-shim/rc/sessions",
+     "body": {
+      "sessions": []
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/pending",
+     "body": {
+      "pending": []
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/status",
+     "body": {
+      "statuses": []
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/status",
+     "body": {
+      "json": {
+       "statuses": []
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalGet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "goal": null
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalSet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "condition": "c",
+       "superseded": null
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalClear",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "cleared": null
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/subscribe",
+     "sse": [
+      "event: close"
+     ]
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rcSessions/events",
+     "sse": [
+      "event: close"
+     ]
+    }
+   ]
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "list"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "list",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "set",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--condition",
+    "c"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "clear",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "clear",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "watch"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events",
+    "--since",
+    "c.3"
+   ]
+  ]
+ },
+ {
+  "name": "rc goal not yet evaluated",
+  "door": {
+   "answers": [
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalGet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "goal": {
+        "condition": "c",
+        "iterations": 0
+       }
+      }
+     }
+    }
+   ]
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "rc goal evaluated once",
+  "door": {
+   "answers": [
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalGet",
+     "body": {
+      "json": {
+       "session": "cse_00000000-0000-4000-8000-000000000001",
+       "goal": {
+        "condition": "c",
+        "iterations": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ]
+  ]
+ },
+ {
+  "name": "rc refused by the door",
+  "door": {
+   "answers": [
+    {
+     "match": "GET /__agent-shim/rc/sessions",
+     "body": {
+      "error": "no sessions today"
+     },
+     "status": 500
+    },
+    {
+     "match": "GET /__agent-shim/rc/pending",
+     "body": "plain words",
+     "status": 404
+    },
+    {
+     "match": "GET /__agent-shim/rc/status",
+     "body": {
+      "error": 7
+     },
+     "status": 403
+    },
+    {
+     "match": "POST /__agent-shim/rc/inject",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/answer",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/interrupt",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-model",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-permission-mode",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/end-session",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-usage",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-context-usage",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/read-file",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/file-suggestions",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/keep-alive",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-status",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-reconnect",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-authenticate",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-oauth-callback-url",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/rc/teleport",
+     "body": {
+      "error": "that session is not observed"
+     },
+     "status": 404
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/status",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/status refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/rename",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/rename refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/archive",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/archive refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/unarchive",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/unarchive refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalGet",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/goalGet refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalSet",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/goalSet refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/goalClear",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/goalClear refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/compact",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/compact refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/turn",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/turn refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/subscribe",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "rc/subscribe refused: no"
+      }
+     },
+     "status": 400
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rcSessions/events",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "GONE",
+       "message": "the cursor is gone",
+       "data": {
+        "head": "h.9"
+       }
+      }
+     },
+     "status": 410
+    }
+   ]
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "list"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "rename",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--title",
+    "t"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "archive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "unarchive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "get",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "set",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--condition",
+    "c"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "goal",
+    "clear",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "compact",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "turn",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "t"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "watch"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "send",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "run the \"tests\"\nnow"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--approve"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--deny"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--deny",
+    "--text",
+    "not today"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "answer",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--request",
+    "req_00000000-0000-4000-8000-000000000002",
+    "--choose",
+    "2:lint",
+    "--choose",
+    "1:SQLite",
+    "--choose",
+    "2:003",
+    "--other",
+    "2:fmt: all"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "interrupt",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-model",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--model",
+    "claude-opus-5-5"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "set-permission-mode",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--mode",
+    "plan"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "end-session",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "end-session",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--reason",
+    "done for today"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--skip-behaviors"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "get-context-usage",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--detail",
+    "summary"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "src/index.ts"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "read-file",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--path",
+    "a.png",
+    "--encoding",
+    "base64",
+    "--max-bytes",
+    "65536"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "file-suggestions",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--query",
+    ""
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "file-suggestions",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--query",
+    "src/rc"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "keep-alive",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-status",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-reconnect",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-authenticate",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github",
+    "--redirect-uri",
+    "https://example.com/cb"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "mcp-oauth-callback-url",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--server",
+    "github",
+    "--callback-url",
+    "https://example.com/cb?code=x&y=z"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "teleport",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--marker",
+    "__MARK__"
+   ]
+  ]
+ },
+ {
+  "name": "rc answers the door should not give",
+  "door": {
+   "answers": [
+    {
+     "match": "GET /__agent-shim/rc/sessions",
+     "body": "not json {"
+    },
+    {
+     "match": "GET /__agent-shim/rc/pending",
+     "body": {
+      "pending": [
+       {
+        "sessionId": "cse_00000000-0000-4000-8000-000000000001"
+       }
+      ]
+     }
+    },
+    {
+     "match": "GET /__agent-shim/rc/status",
+     "body": {
+      "sessions": []
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/inject",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/answer",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/interrupt",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-model",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/set-permission-mode",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/end-session",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-usage",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/get-context-usage",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/read-file",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/file-suggestions",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/keep-alive",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-status",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-reconnect",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-authenticate",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/mcp-oauth-callback-url",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/rc/teleport",
+     "body": {
+      "sequenceNums": [
+       "1"
+      ]
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rc/subscribe",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"envelope\": {\"event_type\": \"control_request\", \"sequence_num\": 7, \"source\": \"worker\", \"payload\": {\"type\": \"control_request\", \"text\": \"x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y x  y \"}}}}"
+     ],
+     "broken": true
+    },
+    {
+     "match": "POST /__agent-shim/orpc/rcSessions/events",
+     "sse": [
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.1\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"session-appeared\"}}",
+      "event: message\ndata: {\"json\": {\"cursor\": \"c.2\", \"at\": 1700000000000, \"session\": \"cse_00000000-0000-4000-8000-000000000001\", \"kind\": \"worker-state\", \"state\": \"idle\"}}"
+     ],
+     "broken": true
+    }
+   ]
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "list"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "status"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "pending"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "send",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001",
+    "--text",
+    "t"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "interrupt",
+    "--session",
+    "cse_00000000-0000-4000-8000-000000000001"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "watch"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "events",
+    "--since",
+    "c.0"
+   ]
+  ]
+ },
+ {
+  "name": "rc selfhost mint",
+  "files": {
+   "home/.agent-shim/identities/rig/identity.json": {
+    "name": "rig"
+   }
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "rig"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "rig",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "rig",
+    "--force"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "nobody"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "../x"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    ""
+   ]
+  ]
+ },
+ {
+  "name": "rc selfhost mint over a real login",
+  "files": {
+   "home/.agent-shim/identities/a1/identity.json": {
+    "name": "work"
+   },
+   "home/.agent-shim/identities/a1/.credentials.json": {
+    "claudeAiOauth": {
+     "accessToken": "made-up-login",
+     "scopes": []
+    },
+    "other": 1
+   },
+   "home/.agent-shim/identities/a1/.claude.json": {
+    "theme": "dark",
+    "oauthAccount": {
+     "keep": 2,
+     "accountUuid": "old"
+    },
+    "cachedGrowthBookFeatures": {
+     "x": false
+    }
+   }
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "work"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "work",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "work",
+    "--force",
+    "--json"
+   ],
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "work"
+   ]
+  ]
+ },
+ {
+  "name": "rc selfhost mint over odd files",
+  "files": {
+   "home/.agent-shim/identities/a1/identity.json": {
+    "name": "work"
+   },
+   "home/.agent-shim/identities/a1/.credentials.json": "{nope",
+   "home/.agent-shim/identities/a1/.claude.json": "[1]"
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "work"
+   ]
+  ]
+ },
+ {
+  "name": "rc selfhost mint of a shared name",
+  "files": {
+   "home/.agent-shim/identities/a1/identity.json": {
+    "name": "work"
+   },
+   "home/.agent-shim/identities/a2/identity.json": {
+    "name": "work"
+   }
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "rc",
+    "selfhost",
+    "mint",
+    "work"
+   ]
+  ]
+ }
+]

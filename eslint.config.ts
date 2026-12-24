@@ -16,7 +16,7 @@ export default defineConfig([
   ...exadev,
   {
     // The conformance runner is plain JavaScript on purpose, so any JavaScript host loads it without a build step; the parity stand-in client is written out as an extensionless executable that Node runs as it is; the width table generator is plain JavaScript too, because it reads Node's own Unicode data and packages pnpm keeps below `node_modules/.pnpm`, which no types describe. Its types are JSDoc, which the TypeScript project reads through allowJs and `src/conformance.repo.test.ts` uses, so it is linted without type information (the base and stylistic rules stay on) and its size is held by that test.
-    files: ["conformance/runner/*.mjs", "scripts/width-tables.mjs", "rust/xtask/src/parity_client.js"],
+    files: ["conformance/runner/*.mjs", "scripts/width-tables.mjs", "rust/xtask/src/parity_client.js", "rust/xtask/src/parity_door.js"],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { parserOptions: { projectService: false } },
     // The config's own rules that read types, which have nothing to read here; its others (the barrel policy, `Object.assign`) stay on.

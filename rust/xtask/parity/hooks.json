@@ -1,0 +1,303 @@
+[
+ {
+  "name": "supervise mark session start",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   {
+    "session_id": "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "transcript_path": "$ROOT/project/t.jsonl",
+    "hook_event_name": "SessionStart"
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark prompt",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   {
+    "session_id": "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "transcript_path": "$ROOT/project/t.jsonl",
+    "hook_event_name": "UserPromptSubmit",
+    "prompt_id": "11111111-2222-4333-8444-555555555555"
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark prompt without id",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   {
+    "session_id": "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "transcript_path": "$ROOT/project/t.jsonl",
+    "hook_event_name": "UserPromptSubmit"
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark stop",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n",
+   "home/.agent-shim/supervise/pool/0f0e0d0c-0b0a-4908-8706-050403020100.json": {
+    "mark": "busy",
+    "promptId": "11111111-2222-4333-8444-555555555555",
+    "at": "2026-01-01T00:00:00.000Z"
+   }
+  },
+  "stdin": [
+   {
+    "session_id": "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "transcript_path": "$ROOT/project/t.jsonl",
+    "hook_event_name": "Stop",
+    "prompt_id": "11111111-2222-4333-8444-555555555555",
+    "background_tasks": [],
+    "session_crons": []
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "idle"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark stop with tasks",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n",
+   "home/.agent-shim/supervise/pool/0f0e0d0c-0b0a-4908-8706-050403020100.json": {
+    "mark": "busy",
+    "promptId": "11111111-2222-4333-8444-555555555555",
+    "at": "2026-01-01T00:00:00.000Z"
+   }
+  },
+  "stdin": [
+   {
+    "session_id": "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "transcript_path": "$ROOT/project/t.jsonl",
+    "hook_event_name": "Stop",
+    "prompt_id": "11111111-2222-4333-8444-555555555555",
+    "background_tasks": [
+     1
+    ],
+    "session_crons": []
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "idle"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark stop failure without prompt",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   {
+    "session_id": "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "transcript_path": "$ROOT/project/t.jsonl",
+    "hook_event_name": "StopFailure"
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "idle"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark wrong hook",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   {
+    "session_id": "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "transcript_path": "$ROOT/project/t.jsonl",
+    "hook_event_name": "Stop"
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark not a mark",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   {
+    "session_id": "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "transcript_path": "$ROOT/project/t.jsonl",
+    "hook_event_name": "Stop"
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "sleeping"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark empty object",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   {}
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark an array",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   []
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark every field wrong",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   {
+    "session_id": "x",
+    "transcript_path": "rel",
+    "prompt_id": 5,
+    "hook_event_name": "Nope",
+    "background_tasks": {},
+    "session_crons": null
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark wrong types",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   {
+    "session_id": 1,
+    "transcript_path": null,
+    "prompt_id": null,
+    "hook_event_name": 2,
+    "background_tasks": "a",
+    "session_crons": true
+   }
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark cut off",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [
+   "{\"session_id\":"
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark no input",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n"
+  },
+  "stdin": [],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ }
+]
