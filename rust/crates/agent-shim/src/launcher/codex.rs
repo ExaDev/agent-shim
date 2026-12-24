@@ -33,13 +33,13 @@ use agent_shim_host::is_time_zone;
 use agent_shim_net::http_server::random_uuid_v4;
 use serde_json::Value;
 
-use super::LaunchError;
 use super::claude::{decide_from_disk, load_cascade, unread_file_message};
 use super::real_ports::{
     RealConfigFs, RealFarmFs, RealRunPort, child_exit_code, current_ppid, mark_launched_child,
     next_token, now_epoch_ms, refuse_launch_loop, resolve_git_branch, resolve_home_dir,
     resolve_real_codex_binary, sleep_sync_u64, with_identity_names_lock,
 };
+use super::{LaunchError, spawn_failure};
 
 #[cfg(unix)]
 const PRIVATE_DIRECTORY_MODE: u32 = 0o700;
@@ -465,15 +465,6 @@ fn store_failure(error: &ConfigStoreError) -> LaunchError {
     LaunchError::Store(unread_file_message(error))
 }
 
-/// Why `bin` could not be started, as Node's `spawn` words it.
-fn spawn_failure(bin: &str, error: &std::io::Error) -> String {
-    match error.kind() {
-        std::io::ErrorKind::NotFound => format!("spawn {bin} ENOENT"),
-        std::io::ErrorKind::PermissionDenied => format!("spawn {bin} EACCES"),
-        _ => format!("spawn {bin}: {error}"),
-    }
-}
-
 /// Refuses a launch when the record of the installed shim is there but cannot be used, since which `codex` on `PATH` is this tool can then not be told.
 fn check_shim_record(fs: &dyn ConfigFs, paths: &LayoutPaths) -> Result<(), LaunchError> {
     let file = PathBuf::from(&paths.claude_shim_file);
@@ -519,7 +510,7 @@ pub async fn run_codex_child(plan: &CodexLaunchPlan) -> Result<i32, LaunchError>
     }
     let mut child = cmd
         .spawn()
-        .map_err(|err| LaunchError::Io(spawn_failure(&plan.bin, &err)))?;
+        .map_err(|err| LaunchError::Io(spawn_failure("spawn", &plan.bin, &err)))?;
 
     #[cfg(unix)]
     {

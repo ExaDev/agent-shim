@@ -275,8 +275,28 @@ impl LogPort for RecordingLogPort {
     }
 }
 
+/// Why `bin` could not be started, as Node words the failure of its `call` (`spawn` or `spawnSync`): the error code where it has one.
+pub(crate) fn spawn_failure(call: &str, bin: &str, error: &std::io::Error) -> String {
+    let code = match error.kind() {
+        std::io::ErrorKind::NotFound => "ENOENT",
+        std::io::ErrorKind::PermissionDenied => "EACCES",
+        std::io::ErrorKind::NotADirectory => "ENOTDIR",
+        _ => return format!("{call} {bin}: {error}"),
+    };
+    format!("{call} {bin} {code}")
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_client_that_cannot_be_started_is_reported_as_node_reports_it() {
+        let missing = std::io::Error::from(std::io::ErrorKind::NotFound);
+        assert_eq!(
+            super::spawn_failure("spawnSync", "/bin/claude", &missing),
+            "spawnSync /bin/claude ENOENT"
+        );
+    }
+
     use super::*;
 
     #[test]

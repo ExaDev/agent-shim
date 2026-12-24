@@ -113,7 +113,7 @@ use super::wizards::{
     KeychainLoginCheck, ProfileWizardMode, RealKeychainLoginCheck, ready_terminal_identity,
     run_identity_wizard, run_profile_wizard,
 };
-use super::{LaunchError, LogPort, RecordingLogPort, StdioLogPort};
+use super::{LaunchError, LogPort, RecordingLogPort, StdioLogPort, spawn_failure};
 
 /// Function callback releasing a launch registration or temporary control artifact idempotently.
 pub type ReleaseFn = Box<dyn FnOnce() + Send>;
@@ -270,7 +270,7 @@ impl SpawnChildPort for RealSpawnChildPort {
         configure_command_env(&mut cmd, &marked);
         let status = cmd
             .status()
-            .map_err(|err| LaunchError::Io(format!("failed to start {bin}: {err}")))?;
+            .map_err(|err| LaunchError::Io(spawn_failure("spawnSync", bin, &err)))?;
         Ok(child_exit_code(&status))
     }
 }

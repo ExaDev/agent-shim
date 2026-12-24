@@ -253,13 +253,9 @@ fn append_private_real(path: &Path, text: &str) -> io::Result<()> {
 }
 
 fn write_exclusive_real(path: &Path, text: &str) -> io::Result<bool> {
+    // The default mode, as the TypeScript creates these lock and marker files.
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.mode(OWNER_ONLY_FILE_MODE);
-    }
     match opts.open(path) {
         Ok(mut file) => {
             file.write_all(text.as_bytes())?;
