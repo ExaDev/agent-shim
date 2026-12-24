@@ -515,10 +515,7 @@ impl DoorApiError {
         let mut obj = Map::new();
         obj.insert("defined".to_owned(), Value::Bool(false));
         obj.insert("code".to_owned(), Value::String(self.code.clone()));
-        obj.insert(
-            "status".to_owned(),
-            Value::Number(serde_json::Number::from(self.status.as_u16())),
-        );
+        // The status travels as the response's own: the client refuses an error object with a member it does not know.
         obj.insert("message".to_owned(), Value::String(self.message.clone()));
         if let Some(ref data) = self.data {
             obj.insert("data".to_owned(), data.as_ref().clone());
@@ -4478,13 +4475,37 @@ enum SseWireMode {
     Rpc,
 }
 
+const SSE_COMMENT: &[u8] = b": \n\n";
+const SSE_KEEP_ALIVE: std::time::Duration = std::time::Duration::from_secs(15);
+
 fn sse_response(
     mode: SseWireMode,
     mut rx: mpsc::Receiver<Result<SseFrame, DoorApiError>>,
 ) -> Response<BoxBody> {
     let (body_tx, body_rx) = mpsc::channel::<Result<Bytes, std::io::Error>>(32);
     tokio::spawn(async move {
-        while let Some(item) = rx.recv().await {
+        // A comment opens the stream and one keeps it alive while nothing happens, so no client's idle limit ends it.
+        let _ = body_tx.send(Ok(Bytes::from_static(SSE_COMMENT))).await;
+        let mut keep_alive = tokio::time::interval(SSE_KEEP_ALIVE);
+        keep_alive.tick().await;
+        loop {
+            let item = tokio::select! {
+                item = rx.recv() => item,
+                _ = keep_alive.tick() => {
+                    if body_tx.send(Ok(Bytes::from_static(SSE_COMMENT))).await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                () = body_tx.closed() => break,
+            };
+            let Some(item) = item else {
+                // Without this the client reports a stream that ended before complete.
+                let _ = body_tx
+                    .send(Ok(Bytes::from_static(b"event: close\n\n")))
+                    .await;
+                break;
+            };
             let text = match (mode, item) {
                 (SseWireMode::Rest, Ok(frame)) => {
                     let mut buf = String::new();
