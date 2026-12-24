@@ -16,8 +16,8 @@ use agent_shim_core::launcher_core::farm::FarmFs;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_host::{DEFAULT_POLL_INTERVAL, DirectoryWatcher};
 
-use crate::launcher::LogPort;
 use crate::launcher::real_ports::{RealFarmFs, mark_launched_child};
+use crate::launcher::{LogPort, spawn_failure};
 
 use super::hook_guard::is_session_state_file;
 use super::registry::{read_session_state, session_state_path, state_dir_of};
@@ -170,7 +170,7 @@ impl SupervisedSpawnPort for RealSupervisedSpawnPort {
 
         match cmd.spawn() {
             Err(err) => {
-                let message = format!("failed to start {bin}: {err}");
+                let message = spawn_failure("spawn", bin, &err);
                 SpawnedChildHandle {
                     pid: None,
                     exit: Box::pin(async move {
