@@ -58,7 +58,8 @@ case "$check" in
       cargo metadata --locked --no-deps --format-version 1
     fi
     ;;
-  xtask) cargo run --locked --quiet --package xtask -- "$@" ;;
+  # Replaces this shell, so a task started by git sees git as its parent, which the clean filter watches.
+  xtask) exec cargo run --locked --quiet --package xtask -- "$@" ;;
   install-wasm-bindgen)
     version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)
     [ -n "$version" ] || { echo "Cargo.lock does not pin wasm-bindgen" >&2; exit 1; }
