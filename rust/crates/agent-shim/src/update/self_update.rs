@@ -377,12 +377,10 @@ pub fn detect_channel(
     UpdateChannel::SelfManaged
 }
 
+/// The pid a lock file holds, read as `Number` reads it: a whole number above zero.
 fn lock_holder(contents: Option<&str>) -> Option<u32> {
-    let trimmed = contents?.trim();
-    if trimmed.is_empty() || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    trimmed.parse::<u32>().ok().filter(|&p| p > 0)
+    let pid = agent_shim_core::numbers::js_number(contents?.trim())?;
+    (pid.fract() == 0.0 && pid > 0.0 && pid <= f64::from(u32::MAX)).then_some(pid as u32)
 }
 
 /// Exclusive `update.lock` guard releasing the lock file idempotently on release or drop.
