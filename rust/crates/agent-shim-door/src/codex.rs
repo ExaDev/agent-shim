@@ -47,7 +47,6 @@ use agent_shim_net::x509::{decode_base64url, random_bytes, verify_rs256_jwk};
 
 use crate::request_scan::{CappedBody, read_capped_body};
 use crate::route::{FrontDoorRoute, RoutedRequest, RoutedResponse, parse_provider_path};
-use crate::state::DoorFs;
 
 /// ChatGPT's Codex Responses endpoint.
 pub const CODEX_RESPONSES_URL: &str = "https://chatgpt.com/backend-api/codex/responses";
@@ -477,48 +476,6 @@ pub trait CodexAuthFs: Send + Sync {
     ///
     /// Returns an error string on failure.
     fn rename(&self, from: &Path, to: &Path) -> Result<(), String>;
-}
-
-/// Production [`CodexAuthFs`] backed by [`DoorFs`].
-#[derive(Clone)]
-pub struct DoorCodexAuthFs(pub Arc<dyn DoorFs>);
-
-impl fmt::Debug for DoorCodexAuthFs {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("DoorCodexAuthFs").finish_non_exhaustive()
-    }
-}
-
-impl CodexAuthFs for DoorCodexAuthFs {
-    fn read(&self, file_path: &Path) -> Result<Option<String>, String> {
-        self.0.read_file_utf8(file_path).map_err(|error| {
-            let syscall = if error.kind() == std::io::ErrorKind::IsADirectory {
-                "read"
-            } else {
-                "open"
-            };
-            node_fs_message(&error, syscall, file_path)
-        })
-    }
-
-    fn write_private(&self, file_path: &Path, contents: &str) -> Result<(), String> {
-        self.0
-            .write_file_private(file_path, contents)
-            .map_err(|e| e.to_string())
-    }
-
-    fn rename(&self, from: &Path, to: &Path) -> Result<(), String> {
-        let raw = self
-            .0
-            .read_file_utf8(from)
-            .map_err(|e| e.to_string())?
-            .ok_or_else(|| format!("missing temporary auth file {}", from.display()))?;
-        self.0
-            .write_file_private(to, &raw)
-            .map_err(|e| e.to_string())?;
-        let _ = self.0.remove_recursive(from);
-        Ok(())
-    }
 }
 
 /// The failure of a file operation in the words Node's `fs` reports it, which is what a refused sign-in file is reported as.

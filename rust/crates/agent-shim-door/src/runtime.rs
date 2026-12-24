@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use agent_shim_claude_print::abort::AbortHandle;
 use agent_shim_claude_print::operations::{open_window, probe_usage, run_job};
@@ -79,8 +79,8 @@ use agent_shim_host::anchor::parse_anchor;
 use agent_shim_host::{is_time_zone, parse_url};
 use agent_shim_net::connect::{
     CONNECT_INTERCEPT_HOST, CONNECT_INTERCEPT_HOSTS, CONNECT_TAP_HOSTS, ConnectLimits,
-    ConnectLocalSurface, ConnectServerConfig, LocalSurfaceOutcome, RewriteForwardedFn,
-    ServeRoutedFn, start_connect_server,
+    ConnectLocalSurface, ConnectServerConfig, ConnectServerHandle, LocalSurfaceOutcome,
+    RewriteForwardedFn, ServeRoutedFn, start_connect_server,
 };
 use agent_shim_net::dial::{DoorDialer, SourcePortRange};
 use agent_shim_net::dns::{DnsConfig, DoorLookup};
@@ -95,7 +95,7 @@ use crate::antigravity::CachedAntigravityQuotaSource;
 use crate::capture::{append_door_log, capture_from_env, declare_this_process_the_front_door};
 use crate::codex::{
     CodexAuthFs, CodexCliAuthPorts, CodexCliAuthStore, CodexProviderLookup, CodexRoutePorts,
-    CodexUpstreamPorts, DoorCodexAuthFs, PooledUpstreamFetch, SiwcPorts, SiwcStore, UpstreamFetch,
+    CodexUpstreamPorts, PooledUpstreamFetch, RealCodexAuthFs, SiwcPorts, SiwcStore, UpstreamFetch,
     run_siwc_logout,
 };
 use crate::control_api::{
@@ -103,7 +103,7 @@ use crate::control_api::{
     UpdateCheckError, create_door_api_surface, create_rc_control_surface,
 };
 use crate::custody::CredentialCustody;
-use crate::ensure::{FRONTDOOR_START_TIMEOUT_MS, SpawnSupervisorFn};
+use crate::ensure::FRONTDOOR_START_TIMEOUT_MS;
 use crate::events::{
     DoorEventHub, DoorEventPublisher, DoorHealthPublisher, DoorListenerKind, IdentityNameLookup,
     LaunchEventPublisher, QuotaExpiringPublisher, RcEventFanout, RcSessionEventLog,
@@ -158,20 +158,28 @@ use crate::rc_stream::{
 };
 use crate::rc_writes::{LateRcEventDial, RcDialTarget, RcEventDial, RealRcEventDial};
 use crate::real_port::{
-    RealDoorKeychainPort, default_spawn_supervisor, read_front_door_listeners,
-    real_front_door_listener_probes, real_is_process_running, real_running_among,
+    RealDoorKeychainPort, own_executable, read_front_door_listeners,
+    real_front_door_listener_probes, real_is_process_running, real_running_among, send_kill_signal,
+    start_replacement_door,
+};
+#[cfg(unix)]
+use crate::replacement::{
+    DoorExitFacts, already_handing_over_line, already_retiring_line, exit_now_line, handover_line,
+    retire_line,
 };
 use crate::state::{
-    DoorFs, FrontDoorLaunch, FsMainLoopRouteStore, RealDoorFs, read_front_door_state,
+    DoorFs, FRONT_DOOR_PROTOCOL, FrontDoorLaunch, FsMainLoopRouteStore, RealDoorFs,
+    list_front_door_sessions, read_front_door_state,
 };
 use crate::supervisor::{
     DoorHealthSink, FrontDoorSupervisorPorts, HandoverHooks, OwnExecutableStat, RespawnChain,
     RunFrontDoorSupervisorOptions, StartListenerFn, run_front_door_supervisor,
+    watched_install_entry,
 };
 use crate::usage_middleware::{UsageMiddlewareDeps, create_usage_middleware};
 use crate::watchdog::{
     DOOR_AWAIT_PID_ENV, DOOR_RESPAWN_DELAY_ENV, DOOR_RESPAWN_GENERATION_ENV, DoorWatchdog,
-    WatchdogConfig, respawn_delay_ms,
+    MachineLoadReading, WatchdogConfig,
 };
 
 /// Maximum historical usage records held in memory for pool target selection (`src/selection/targetStore.ts`).
@@ -266,8 +274,10 @@ fn real_home_dir() -> PathBuf {
 }
 
 fn stat_own_executable() -> Option<OwnExecutableStat> {
-    let exe = std::env::current_exe().ok()?;
-    let meta = std::fs::metadata(exe).ok()?;
+    let entry = watched_install_entry(&own_executable().ok()?, Path::exists);
+    let meta = std::fs::metadata(entry)
+        .ok()
+        .filter(std::fs::Metadata::is_file)?;
     let size = meta.len();
     let mtime_ms = meta
         .modified()
@@ -1029,7 +1039,7 @@ impl DoorHealthSink for DoorHealthSinkAdapter {
 // Codex ports & control status/logout helpers
 // ---------------------------------------------------------------------------
 
-/// Constructs production [`CodexRoutePorts`] backed by [`PooledHttpClient`], [`DoorCodexAuthFs`],
+/// Constructs production [`CodexRoutePorts`] backed by [`PooledHttpClient`], [`RealCodexAuthFs`],
 /// and [`SiwcStore`].
 #[must_use]
 #[allow(clippy::too_many_arguments)]
@@ -1043,7 +1053,7 @@ pub fn build_codex_route_ports(
     now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
 ) -> Arc<CodexRoutePorts> {
-    let codex_auth_fs: Arc<dyn CodexAuthFs> = Arc::new(DoorCodexAuthFs(Arc::clone(&fs)));
+    let codex_auth_fs: Arc<dyn CodexAuthFs> = Arc::new(RealCodexAuthFs);
     let upstream_fetch: Arc<dyn UpstreamFetch> =
         Arc::new(PooledUpstreamFetch::new(Arc::clone(&client)));
     let codex_home = env
@@ -1121,7 +1131,7 @@ pub fn collect_codex_status(
     now_ms: &Arc<dyn Fn() -> f64 + Send + Sync>,
 ) -> Value {
     let cfg_fs = DoorConfigFs(Arc::clone(fs));
-    let codex_auth_fs: Arc<dyn CodexAuthFs> = Arc::new(DoorCodexAuthFs(Arc::clone(fs)));
+    let codex_auth_fs: Arc<dyn CodexAuthFs> = Arc::new(RealCodexAuthFs);
     let siwc_store = SiwcStore::new(
         PathBuf::from(&paths.chatgpt_sign_in_file),
         codex_auth_fs,
@@ -1155,12 +1165,8 @@ pub fn collect_codex_status(
 }
 
 /// Revokes and clears stored Sign in with ChatGPT tokens for `codex/logout`.
-pub async fn run_codex_logout(
-    fs: Arc<dyn DoorFs>,
-    paths: LayoutPaths,
-    client: Arc<PooledHttpClient>,
-) -> Value {
-    let codex_auth_fs: Arc<dyn CodexAuthFs> = Arc::new(DoorCodexAuthFs(fs));
+pub async fn run_codex_logout(paths: LayoutPaths, client: Arc<PooledHttpClient>) -> Value {
+    let codex_auth_fs: Arc<dyn CodexAuthFs> = Arc::new(RealCodexAuthFs);
     let siwc = Arc::new(SiwcPorts::with_pooled_http(client));
     let store = SiwcStore::new(
         PathBuf::from(&paths.chatgpt_sign_in_file),
@@ -1633,7 +1639,7 @@ pub fn collect_door_doctor_report(
 
     let versions = read_versions_dir_entries(&claude_home.join("versions"));
     let installed_list = installed_versions(&versions);
-    let own_exec = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("agent-shim"));
+    let own_exec = own_executable().unwrap_or_else(|_| PathBuf::from("agent-shim"));
     let path_dirs = split_path_env(env);
     let shim_state = read_claude_shim_state(&StdCorePorts, Path::new(&paths.claude_shim_file));
     let recorded_target = shim_state.as_ref().map(|s| PathBuf::from(&s.target_path));
@@ -1908,7 +1914,6 @@ pub struct FrontDoorRuntimeHooks {
     pub probe_anthropic_usage: Option<AnthropicUsageProbeFn>,
     pub open_window: Option<WindowOpenerFn>,
     pub run_job: Option<JobRunnerFn>,
-    pub spawn_supervisor: Option<SpawnSupervisorFn>,
     pub dns_lookup: Option<Arc<DoorLookup>>,
     pub upstream_for: Option<UpstreamForFn>,
     pub retire: Option<watch::Receiver<bool>>,
@@ -1976,6 +1981,8 @@ pub struct AssembledFrontDoor {
     pub provider_port: Arc<Mutex<u16>>,
     pub idle_shutdown_minutes: u64,
     pub tick_limit: Option<u64>,
+    /// The CONNECT surface once it is up, whose open tunnels a signalled door reports.
+    pub connect_server: Arc<OnceLock<Arc<ConnectServerHandle>>>,
     catalogue_keeper: Arc<CatalogueKeeper>,
     quota_expiring: Arc<QuotaExpiringPublisher>,
     window_ports: Arc<WindowKeeperPorts>,
@@ -2007,7 +2014,7 @@ fn resolve_default_claude_bin(home_dir: &Path, env: &BTreeMap<String, String>) -
     let versions_dir = home_dir.join(".claude").join("versions");
     let entries = read_versions_dir_entries(&versions_dir);
     let path_dirs = split_path_env(env);
-    let own_exec = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("agent-shim"));
+    let own_exec = own_executable().unwrap_or_else(|_| PathBuf::from("agent-shim"));
     discover_claude_binary(
         &versions_dir,
         &entries,
@@ -2194,8 +2201,10 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let now_f64: Arc<dyn Fn() -> f64 + Send + Sync> = Arc::new(now_epoch_ms_f64);
     let now_u64: Arc<dyn Fn() -> u64 + Send + Sync> = Arc::new(now_epoch_ms_u64);
     let log_paths = paths.clone();
-    let log: Arc<dyn Fn(&str) + Send + Sync> =
-        Arc::new(move |line| append_door_log(&log_paths, line));
+    // Every line the door writes about itself names it.
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |line| {
+        append_door_log(&log_paths, &format!("frontdoor {pid}: {line}"));
+    });
 
     let registry = Arc::new(crate::registry::LiveSessionRegistry::new(
         Arc::clone(&fs),
@@ -2513,7 +2522,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                 Arc::new(CodexCliAuthStore::new(
                     PathBuf::from(&codex_home).join("auth.json"),
                     CodexCliAuthPorts {
-                        fs: Arc::new(DoorCodexAuthFs(Arc::clone(&fs))),
+                        fs: Arc::new(RealCodexAuthFs),
                         fetch: Arc::clone(&upstream_fetch),
                         now_ms: Arc::clone(&now_f64),
                         temp_suffix: format!("cat-{pid}"),
@@ -2934,14 +2943,12 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             Arc::new(move || collect_codex_status(&f, &p, &hc, &n))
         },
         codex_logout: {
-            let f = Arc::clone(&fs);
             let p = paths.clone();
             let hc = Arc::clone(&http_client);
             Arc::new(move || {
-                let f = Arc::clone(&f);
                 let p = p.clone();
                 let hc = Arc::clone(&hc);
-                Box::pin(async move { run_codex_logout(f, p, hc).await })
+                Box::pin(async move { run_codex_logout(p, hc).await })
             })
         },
         resolve_launch: hooks.resolve_launch.unwrap_or_else(|| {
@@ -3091,7 +3098,9 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         }
     });
 
+    let connect_server: Arc<OnceLock<Arc<ConnectServerHandle>>> = Arc::new(OnceLock::new());
     let start_connect_listener: StartListenerFn = Arc::new({
+        let serving = Arc::clone(&connect_server);
         let leaf_cache = leaf_cache;
         let dialer = dialer;
         let http_client = http_client;
@@ -3134,11 +3143,15 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                 limits: ConnectLimits::production(),
                 log: Some(Arc::clone(&log)),
             };
+            let serving = Arc::clone(&serving);
             Box::pin(async move {
-                let handle = start_connect_server(cfg, effective_source)
-                    .await
-                    .map_err(|e| e.to_string())?;
-                Ok(Arc::new(handle) as Arc<dyn FrontDoorListenerHandle>)
+                let handle = Arc::new(
+                    start_connect_server(cfg, effective_source)
+                        .await
+                        .map_err(|e| e.to_string())?,
+                );
+                let _ = serving.set(Arc::clone(&handle));
+                Ok(handle as Arc<dyn FrontDoorListenerHandle>)
             })
         }
     });
@@ -3317,25 +3330,22 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         }))
     });
 
-    let spawn_sup = hooks
-        .spawn_supervisor
-        .unwrap_or_else(default_spawn_supervisor);
     let generation_num = parse_u32_env(&config.env, DOOR_RESPAWN_GENERATION_ENV).unwrap_or(0);
     let respawn_paths = paths.clone();
     let respawn_log = Arc::clone(&log);
+    let respawn: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+        start_replacement_door(&respawn_paths, pid, generation_num, &|line| {
+            respawn_log(line)
+        });
+    });
     let respawn_chain = Some(RespawnChain {
         generation: generation_num,
-        start_next: Arc::new(move || {
-            let sp = Arc::clone(&spawn_sup);
-            let p = respawn_paths.clone();
-            let l = Arc::clone(&respawn_log);
-            Box::pin(async move {
-                if let Err(err) = sp(&p) {
-                    l(&format!(
-                        "frontdoor watchdog: failed spawning replacement supervisor: {err}"
-                    ));
-                }
-            })
+        start_next: Arc::new({
+            let respawn = Arc::clone(&respawn);
+            move || {
+                let respawn = Arc::clone(&respawn);
+                Box::pin(async move { respawn() })
+            }
         }),
     });
 
@@ -3362,8 +3372,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                             reason: "could not duplicate direct listening fd".to_owned(),
                         };
                     };
-                    let exe =
-                        std::env::current_exe().unwrap_or_else(|_| PathBuf::from("agent-shim"));
+                    let exe = own_executable().unwrap_or_else(|_| PathBuf::from("agent-shim"));
                     let fds = HandoverFds {
                         provider: Some(provider_fd),
                         connect: Some(connect_fd),
@@ -3392,20 +3401,28 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let predecessor = predecessor_from_env()?;
 
     let watchdog_log = Arc::clone(&log);
-    let watchdog_health = Arc::clone(&door_health);
+    let watchdog_state = PathBuf::from(&paths.frontdoor_state_file);
     let start_watchdog: Option<Arc<dyn Fn() -> DoorWatchdog + Send + Sync>> = Some(Arc::new(
         move || {
-            let l = Arc::clone(&watchdog_log);
-            let _h = Arc::clone(&watchdog_health);
+            let log = Arc::clone(&watchdog_log);
+            let record = Arc::clone(&log);
+            let state = watchdog_state.clone();
+            let respawn = Arc::clone(&respawn);
             DoorWatchdog::start(WatchdogConfig {
-                stall_bound: Duration::from_secs(30),
+                log,
                 on_stall: Arc::new(move |report| {
-                    l(&format!(
-                        "frontdoor watchdog: event-loop tick stalled for {}ms (wall {}ms, load share {:.2})",
-                        report.scheduled_silence_ms,
-                        report.wall_silence_ms,
-                        crate::watchdog::processor_share(report.load)
+                    let message = format!(
+                        "the front door's event loop did not run for {}ms, {}ms of it with a processor to run on; its watchdog ended the process so the next launch starts a fresh door on the same ports",
+                        report.wall_silence_ms, report.scheduled_silence_ms
+                    );
+                    record_stall(&state, pid, &message);
+                    record(&message);
+                    record(&format!(
+                        "machine load at the stall: {}",
+                        load_averages(report.load)
                     ));
+                    respawn();
+                    send_kill_signal(pid);
                 }),
                 ..WatchdogConfig::default()
             })
@@ -3484,6 +3501,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             .idle_shutdown_minutes
             .unwrap_or(DEFAULT_IDLE_SHUTDOWN_MINUTES),
         tick_limit: hooks.tick_limit,
+        connect_server,
         catalogue_keeper,
         quota_expiring,
         window_ports,
@@ -3607,6 +3625,149 @@ fn spawn_keeper_loops(assembled: &AssembledFrontDoor) -> Vec<tokio::task::JoinHa
     handles
 }
 
+/// How often a door waiting for the one it replaces looks for it.
+const AWAIT_PID_POLL_MS: u64 = 50;
+
+/// The signals a door answers, registered as soon as it starts.
+struct DoorSignals {
+    #[cfg(unix)]
+    term: tokio::signal::unix::Signal,
+    #[cfg(unix)]
+    interrupt: tokio::signal::unix::Signal,
+    #[cfg(unix)]
+    handover: tokio::signal::unix::Signal,
+}
+
+impl DoorSignals {
+    #[cfg(unix)]
+    fn register() -> Result<Self, String> {
+        use tokio::signal::unix::{SignalKind, signal};
+        let listen =
+            |kind| signal(kind).map_err(|error| format!("cannot listen for signals: {error}"));
+        Ok(Self {
+            term: listen(SignalKind::terminate())?,
+            interrupt: listen(SignalKind::interrupt())?,
+            handover: listen(SignalKind::user_defined2())?,
+        })
+    }
+
+    #[cfg(not(unix))]
+    fn register() -> Result<Self, String> {
+        Ok(Self {})
+    }
+}
+
+/// Retires the door on its first `SIGTERM` or `SIGINT`, ignores a repeated `SIGTERM`, exits at once on a repeated `SIGINT` and hands the listeners over on `SIGUSR2`, logging every one first (`retireOnSignals`, `handOverOnSignal`).
+#[cfg(unix)]
+fn listen_for_signals(assembled: &AssembledFrontDoor, started: Instant, signals: DoorSignals) {
+    let pid = assembled.pid;
+    let paths = assembled.handover_paths.clone();
+    let sessions_dir = PathBuf::from(&paths.frontdoor_sessions_dir);
+    let fs = Arc::clone(&assembled.handover_door_fs);
+    let tunnels = Arc::clone(&assembled.connect_server);
+    let retire = assembled.retire_tx.clone();
+    let handover = assembled.handover_tx.clone();
+    let DoorSignals {
+        mut term,
+        mut interrupt,
+        handover: mut usr2,
+    } = signals;
+    tokio::spawn(async move {
+        let mut retiring = false;
+        let mut handing_over = false;
+        loop {
+            let signal = tokio::select! {
+                _ = term.recv() => "SIGTERM",
+                _ = interrupt.recv() => "SIGINT",
+                _ = usr2.recv() => "SIGUSR2",
+            };
+            let open = match tunnels.get() {
+                Some(server) => server.open_tunnels().await,
+                None => 0,
+            };
+            let facts = DoorExitFacts {
+                tunnels: open,
+                live_sessions: list_front_door_sessions(fs.as_ref(), &sessions_dir)
+                    .into_iter()
+                    .filter(|session| session.pid != pid && real_is_process_running(session.pid))
+                    .count(),
+                protocol: FRONT_DOOR_PROTOCOL,
+                uptime_seconds: started.elapsed().as_secs_f64().round() as u64,
+            };
+            let log = |line: String| append_door_log(&paths, &line);
+            match signal {
+                "SIGUSR2" if handing_over => log(already_handing_over_line(pid)),
+                "SIGUSR2" => {
+                    handing_over = true;
+                    log(handover_line(pid, facts));
+                    let _ = handover.send(true);
+                }
+                "SIGTERM" if retiring => log(already_retiring_line(pid)),
+                _ if retiring => {
+                    log(exit_now_line(pid, facts));
+                    log(format!("frontdoor {pid}: exiting with code 0"));
+                    std::process::exit(0);
+                }
+                _ => {
+                    retiring = true;
+                    log(retire_line(pid, signal, facts));
+                    let _ = retire.send(true);
+                }
+            }
+        }
+    });
+}
+
+#[cfg(not(unix))]
+fn listen_for_signals(assembled: &AssembledFrontDoor, _started: Instant, _signals: DoorSignals) {
+    let retire = assembled.retire_tx.clone();
+    tokio::spawn(async move {
+        let _ = tokio::signal::ctrl_c().await;
+        let _ = retire.send(true);
+    });
+}
+
+/// Records a stall in the state file's `lastError`, which whoever looks next reads; the process ends whether or not this can be written.
+fn record_stall(state: &Path, pid: u32, message: &str) {
+    let existing = std::fs::read_to_string(state).ok().and_then(|text| {
+        serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&text).ok()
+    });
+    let Some(mut next) = existing else {
+        return;
+    };
+    next.insert("lastError".to_owned(), message.into());
+    let temporary = format!("{}.{pid}.watchdog", state.display());
+    let text = format!(
+        "{}\n",
+        agent_shim_core::config_store::json_pretty(&serde_json::Value::Object(next))
+    );
+    if RealDoorFs
+        .write_file_private(Path::new(&temporary), &text)
+        .is_ok()
+    {
+        let _ = std::fs::rename(&temporary, state);
+    }
+}
+
+/// The machine's load as the stall's log line states it.
+fn load_averages(reading: MachineLoadReading) -> String {
+    let all = std::fs::read_to_string("/proc/loadavg")
+        .ok()
+        .and_then(|raw| {
+            let mut words = raw.split_whitespace().map(str::parse::<f64>);
+            Some([
+                words.next()?.ok()?,
+                words.next()?.ok()?,
+                words.next()?.ok()?,
+            ])
+        });
+    let [one, five, fifteen] = all.unwrap_or([reading.load_average; 3]);
+    format!(
+        "{one:.1} (1m), {five:.1} (5m), {fifteen:.1} (15m) across {} cpus",
+        reading.cpus
+    )
+}
+
 /// Executes the full front-door supervisor process lifecycle: awaits any predecessor PID, applies
 /// watchdog respawn delay, installs async OS signals (`SIGTERM`/`SIGINT`, and `SIGUSR2` on Unix),
 /// launches background keeper tasks, and runs [`run_front_door_supervisor`] to completion.
@@ -3615,53 +3776,40 @@ fn spawn_keeper_loops(assembled: &AssembledFrontDoor) -> Vec<tokio::task::JoinHa
 ///
 /// Propagates assembly failures or handover/listener startup failures.
 pub async fn run_front_door_daemon(config: FrontDoorRuntimeConfig) -> Result<i32, String> {
-    if let Some(await_pid) = parse_u32_env(&config.env, DOOR_AWAIT_PID_ENV) {
+    let started = Instant::now();
+    // Captured before anything can replace the binary on disk.
+    own_executable()?;
+    // Registered before any wait, so a signal that arrives during one is acted on rather than ending the process unrecorded.
+    let signals = DoorSignals::register()?;
+    let own_pid = std::process::id();
+    let paths = config.paths.clone();
+    let log = |line: &str| append_door_log(&paths, &format!("frontdoor {own_pid}: {line}"));
+    if let Some(await_pid) = parse_u32_env(&config.env, DOOR_AWAIT_PID_ENV)
+        && await_pid > 0
+    {
+        let waited = Instant::now();
         while real_is_process_running(await_pid) {
-            tokio::time::sleep(Duration::from_millis(50)).await;
+            tokio::time::sleep(Duration::from_millis(AWAIT_PID_POLL_MS)).await;
         }
+        log(&format!(
+            "stalled door {await_pid} released the sticky ports after {}ms",
+            waited.elapsed().as_millis()
+        ));
     }
     if let Some(delay) = parse_u64_env(&config.env, DOOR_RESPAWN_DELAY_ENV)
         && delay > 0
     {
+        log(&format!(
+            "waiting {delay}ms before binding, since the stall has recurred through every immediate replacement"
+        ));
         tokio::time::sleep(Duration::from_millis(delay)).await;
-    } else if let Some(generation) = parse_u32_env(&config.env, DOOR_RESPAWN_GENERATION_ENV) {
-        let computed = respawn_delay_ms(generation);
-        if computed > 0 {
-            tokio::time::sleep(Duration::from_millis(computed)).await;
-        }
     }
 
     declare_this_process_the_front_door();
     let assembled = assemble_front_door(config)?;
+    listen_for_signals(&assembled, started, signals);
 
-    let retire_sig = assembled.retire_tx.clone();
-    tokio::spawn(async move {
-        let _ = tokio::signal::ctrl_c().await;
-        let _ = retire_sig.send(true);
-    });
-
-    #[cfg(unix)]
-    {
-        let retire_term = assembled.retire_tx.clone();
-        if let Ok(mut term) =
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-        {
-            tokio::spawn(async move {
-                let _ = term.recv().await;
-                let _ = retire_term.send(true);
-            });
-        }
-        let handover_usr2 = assembled.handover_tx.clone();
-        if let Ok(mut usr2) =
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::user_defined2())
-        {
-            tokio::spawn(async move {
-                let _ = usr2.recv().await;
-                let _ = handover_usr2.send(true);
-            });
-        }
-    }
-
+    let exit_paths = assembled.handover_paths.clone();
     let keeper_tasks = spawn_keeper_loops(&assembled);
     let _keep_sh = &assembled.rc_self_host;
     let _keep_fs = (&assembled.handover_door_fs, &assembled.handover_paths);
@@ -3685,5 +3833,10 @@ pub async fn run_front_door_daemon(config: FrontDoorRuntimeConfig) -> Result<i32
     }
     assembled.rc_tap_mirror.stop_all().await;
 
+    // Written before the process ends for any reason, because the log is the only record that outlives it.
+    append_door_log(
+        &exit_paths,
+        &format!("frontdoor {own_pid}: exiting with code {exit_code}"),
+    );
     Ok(exit_code)
 }

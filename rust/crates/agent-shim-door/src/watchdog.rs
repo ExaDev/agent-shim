@@ -81,6 +81,8 @@ pub struct WatchdogConfig {
     pub beat_enabled: bool,
     pub read_load: Arc<dyn Fn() -> MachineLoadReading + Send + Sync>,
     pub on_stall: Arc<dyn Fn(StallReport) + Send + Sync>,
+    /// Where the waits a starved machine causes, and their end, are recorded.
+    pub log: Arc<dyn Fn(&str) + Send + Sync>,
 }
 
 impl std::fmt::Debug for WatchdogConfig {
@@ -101,6 +103,7 @@ impl Default for WatchdogConfig {
             beat_enabled: true,
             read_load: Arc::new(read_machine_load),
             on_stall: Arc::new(|_| {}),
+            log: Arc::new(|_| {}),
         }
     }
 }
@@ -150,6 +153,7 @@ impl DoorWatchdog {
         let stall_bound = config.stall_bound;
         let read_load = Arc::clone(&config.read_load);
         let on_stall = Arc::clone(&config.on_stall);
+        let log = Arc::clone(&config.log);
 
         let handle = std::thread::Builder::new()
             .name("frontdoor-watchdog".to_owned())
@@ -159,6 +163,8 @@ impl DoorWatchdog {
                 let mut last_check_at = Instant::now();
                 let mut last_change_at = last_check_at;
                 let mut scheduled_ms = 0.0_f64;
+                // Set once a silence has outlasted the bound in wall time while the counted time has not, so the wait is logged once and so is its end.
+                let mut waiting_out_starvation = false;
                 let bound_ms = stall_bound.as_secs_f64() * 1000.0;
 
                 while !stopped_thread.load(Ordering::Relaxed) {
@@ -170,17 +176,16 @@ impl DoorWatchdog {
                     let since_last_check = now.duration_since(last_check_at);
                     last_check_at = now;
 
-                    // If the watchdog thread itself was descheduled/suspended past pause_threshold,
-                    // reset clocks instead of attributing system sleep to an event-loop stall.
-                    if since_last_check > pause_threshold {
-                        last_beat = beat_thread.load(Ordering::Relaxed);
-                        last_change_at = now;
-                        scheduled_ms = 0.0;
-                        continue;
-                    }
-
+                    // A moved counter ends a wait. A check that came late restarts the clock too, since system sleep is not an event-loop stall, but leaves the wait pending.
                     let current_beat = beat_thread.load(Ordering::Relaxed);
-                    if current_beat != last_beat {
+                    if current_beat != last_beat || since_last_check > pause_threshold {
+                        if current_beat != last_beat && waiting_out_starvation {
+                            log(&format!(
+                                "the front door's event loop ran again after {}ms; the machine's load had starved it, so the watchdog kept the door",
+                                now.duration_since(last_change_at).as_millis()
+                            ));
+                            waiting_out_starvation = false;
+                        }
                         last_beat = current_beat;
                         last_change_at = now;
                         scheduled_ms = 0.0;
@@ -190,14 +195,24 @@ impl DoorWatchdog {
                     let load = read_load();
                     let share = processor_share(load);
                     scheduled_ms += since_last_check.as_secs_f64() * 1000.0 * share;
-                    if scheduled_ms >= bound_ms {
+                    let silent = now.duration_since(last_change_at);
+                    if scheduled_ms < bound_ms {
+                        if silent >= stall_bound && !waiting_out_starvation {
+                            waiting_out_starvation = true;
+                            log(&format!(
+                                "the front door's event loop has not run for {}ms, but the machine's load ({:.1} across {} cpus) left it only {}ms of processor time, so the watchdog waits until it has had {}ms rather than replacing a door the machine did not schedule",
+                                silent.as_millis(),
+                                load.load_average,
+                                load.cpus,
+                                scheduled_ms.round(),
+                                stall_bound.as_millis()
+                            ));
+                        }
+                    } else {
                         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
                         let report = StallReport {
                             scheduled_silence_ms: scheduled_ms.round() as u64,
-                            wall_silence_ms: u64::try_from(
-                                now.duration_since(last_change_at).as_millis(),
-                            )
-                            .unwrap_or(u64::MAX),
+                            wall_silence_ms: u64::try_from(silent.as_millis()).unwrap_or(u64::MAX),
                             load,
                         };
                         on_stall(report);
@@ -281,6 +296,7 @@ mod tests {
             on_stall: Arc::new(move |_| {
                 fired_clone.store(true, Ordering::SeqCst);
             }),
+            log: Arc::new(|_| {}),
         });
         tokio::time::sleep(Duration::from_millis(90)).await;
         healthy.stop();
@@ -301,6 +317,7 @@ mod tests {
                 assert!(report.scheduled_silence_ms >= 45);
                 stalled_clone.store(true, Ordering::SeqCst);
             }),
+            log: Arc::new(|_| {}),
         });
         for _ in 0..20 {
             if stalled.load(Ordering::SeqCst) {

@@ -3907,7 +3907,7 @@ mod tests {
             Arc::new(crate::codex::CodexCliAuthStore::new(
                 tmp.join("codex-auth.json"),
                 crate::codex::CodexCliAuthPorts {
-                    fs: Arc::new(crate::codex::DoorCodexAuthFs(fs.clone())),
+                    fs: Arc::new(crate::codex::RealCodexAuthFs),
                     fetch: upstream_fetch.clone(),
                     now_ms: Arc::new(|| 1_000.0),
                     temp_suffix: "t".to_owned(),
