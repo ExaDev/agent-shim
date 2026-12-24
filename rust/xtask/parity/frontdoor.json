@@ -1,0 +1,65 @@
+[
+ {
+  "name": "frontdoor restart with no door",
+  "steps": [
+   [
+    "frontdoor",
+    "restart"
+   ],
+   [
+    "frontdoor",
+    "restart",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "frontdoor restart over a door that is gone",
+  "files": {
+   "home/.agent-shim/frontdoor/state.json": {
+    "supervisorPid": 2000000000,
+    "port": 47811
+   }
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "restart"
+   ],
+   [
+    "frontdoor",
+    "restart",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "name": "frontdoor restart over a damaged state",
+  "files": {
+   "home/.agent-shim/frontdoor/state.json": "{nope"
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "restart"
+   ]
+  ]
+ },
+ {
+  "name": "frontdoor start with a door already running",
+  "files": {
+   "home/.agent-shim/frontdoor/state.json": "{\"supervisorPid\":$PARENT_PID,\"port\":47811}\n"
+  },
+  "steps": [
+   [
+    "frontdoor",
+    "start"
+   ],
+   [
+    "frontdoor",
+    "start",
+    "--json"
+   ]
+  ]
+ }
+]
