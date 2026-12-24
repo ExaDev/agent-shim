@@ -141,8 +141,16 @@ pub fn chmod_0700(path: &Path) -> io::Result<()> {
 /// Ensure directory `dir` exists and has `0o700` permissions.
 #[cfg(unix)]
 pub fn ensure_private_dir(dir: &Path) -> io::Result<()> {
-    std::fs::create_dir_all(dir)?;
+    create_private_dirs(dir)?;
     chmod_0700(dir)
+}
+
+/// Creates `dir` and every missing parent owner-only. A directory already there keeps its permissions.
+#[cfg(unix)]
+fn create_private_dirs(dir: &Path) -> io::Result<()> {
+    std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700)
+        .recursive(true)
+        .create(dir)
 }
 
 /// Atomically write `content` to `path` via a sibling temp file with mode `0o600`.
@@ -151,7 +159,8 @@ pub fn write_private_file(path: &Path, content: &[u8]) -> io::Result<()> {
     let parent = path
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path has no parent"))?;
-    ensure_private_dir(parent)?;
+    // A parent that exists is someone else's to have set: the file alone is made owner-only.
+    create_private_dirs(parent)?;
     let pid = std::process::id();
     let seq = TEMP_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = parent.join(format!(
