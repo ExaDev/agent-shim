@@ -136,7 +136,7 @@ fn uuid_n(tag: u8) -> String {
     let p8 = h.repeat(4);
     let p4 = h.repeat(2);
     let p12 = h.repeat(6);
-    format!("{p8}-{p4}-4{}-{p4}-{p12}", &p4[..3])
+    format!("{p8}-{p4}-4{}-8{}-{p12}", &p4[..3], &p4[..3])
 }
 
 fn make_rate_limit(obs_ms: f64, util: f64, status: &str, resets_ms: f64) -> RateLimitState {
@@ -600,6 +600,10 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
             }),
         )
         .is_err()
+    );
+    assert_eq!(
+        mark_from_hook(TurnMark::Busy, &json!([])),
+        Err("[\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [],\n    \"message\": \"Invalid input: expected object, received array\"\n  }\n]".to_owned())
     );
 
     // 2. mark_hooks_settings

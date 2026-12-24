@@ -5,7 +5,8 @@ use std::io::{self, Read as _, Write as _};
 use std::pin::Pin;
 use std::sync::Arc;
 
-use serde_json::{Map, Value, json};
+use agent_shim_core::config_store::json_pretty;
+use serde_json::{Value, json};
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::sync::mpsc;
 use tokio::task::JoinSet;
@@ -28,10 +29,7 @@ pub const MCP_SUPPORTED_PROTOCOL_VERSIONS: [&str; 5] = [
 pub const STDIO_MAX_LINE_BYTES: usize = 10 * 1024 * 1024;
 
 const JSONRPC_VERSION: &str = "2.0";
-const ERR_PARSE: i64 = -32_700;
-const ERR_INVALID_REQUEST: i64 = -32_600;
 const ERR_METHOD_NOT_FOUND: i64 = -32_601;
-const ERR_INVALID_PARAMS: i64 = -32_602;
 const ERR_INTERNAL: i64 = -32_603;
 
 /// Boxed `Send` future returned by [`McpServerPorts`].
@@ -69,11 +67,12 @@ pub struct ServeMcpOptions {
     pub while_connected: Option<WhileConnectedFn>,
 }
 
+// The members of each message are written in the order the SDK writes them.
 fn jsonrpc_result(id: Value, result: Value) -> String {
     json!({
+        "result": result,
         "jsonrpc": JSONRPC_VERSION,
         "id": id,
-        "result": result,
     })
     .to_string()
 }
@@ -92,10 +91,149 @@ fn jsonrpc_error(id: Value, code: i64, message: impl Into<String>) -> String {
 
 fn list_changed_notification() -> String {
     json!({
-        "jsonrpc": JSONRPC_VERSION,
         "method": "notifications/tools/list_changed",
+        "jsonrpc": JSONRPC_VERSION,
     })
     .to_string()
+}
+
+/// A message that asks for a reply.
+struct Request {
+    id: Value,
+    method: String,
+    params: Option<Value>,
+}
+
+/// The request `line` holds. Anything else, a notification, a response or what is not a JSON-RPC message at all, gets no reply: the SDK's transport drops what its message schemas refuse.
+fn request_of(line: &str) -> Option<Request> {
+    let Value::Object(mut message) = serde_json::from_str(line).ok()? else {
+        return None;
+    };
+    let known = ["jsonrpc", "id", "method", "params"];
+    if !message.keys().all(|key| known.contains(&key.as_str()))
+        || message.get("jsonrpc").and_then(Value::as_str) != Some(JSONRPC_VERSION)
+    {
+        return None;
+    }
+    let id = message.remove("id").filter(|id| match id {
+        Value::String(_) => true,
+        Value::Number(number) => number.as_f64().is_some_and(|number| number.fract() == 0.0),
+        _ => false,
+    })?;
+    let method = message.get("method")?.as_str()?.to_owned();
+    let params = message.remove("params");
+    if params.as_ref().is_some_and(|params| !params.is_object()) {
+        return None;
+    }
+    Some(Request { id, method, params })
+}
+
+/// The refusals of a request's parameters, in the words and order the SDK's request schemas report them.
+#[derive(Default)]
+struct Issues(Vec<Value>);
+
+impl Issues {
+    /// Notes `value` at `path` unless it is of the kind `holds` accepts.
+    fn expect(
+        &mut self,
+        path: &[&str],
+        kind: &str,
+        value: Option<&Value>,
+        holds: fn(&Value) -> bool,
+    ) {
+        if value.is_some_and(holds) {
+            return;
+        }
+        let received = match value {
+            None => "undefined",
+            Some(Value::Null) => "null",
+            Some(Value::Bool(_)) => "boolean",
+            Some(Value::Number(_)) => "number",
+            Some(Value::String(_)) => "string",
+            Some(Value::Array(_)) => "array",
+            Some(Value::Object(_)) => "object",
+        };
+        self.0.push(json!({
+            "expected": kind,
+            "code": "invalid_type",
+            "path": path,
+            "message": format!("Invalid input: expected {kind}, received {received}"),
+        }));
+    }
+}
+
+/// Every refusal of the parameters `method` takes.
+fn param_issues(method: &str, params: Option<&Value>) -> Vec<Value> {
+    let mut issues = Issues::default();
+    let required = matches!(method, "initialize" | "tools/call");
+    if required {
+        issues.expect(&["params"], "object", params, Value::is_object);
+    }
+    let Some(params) = params else {
+        return issues.0;
+    };
+    let member = |name: &str| params.get(name);
+    match method {
+        "initialize" => {
+            issues.expect(
+                &["params", "protocolVersion"],
+                "string",
+                member("protocolVersion"),
+                Value::is_string,
+            );
+            issues.expect(
+                &["params", "capabilities"],
+                "object",
+                member("capabilities"),
+                Value::is_object,
+            );
+            let client = member("clientInfo");
+            issues.expect(
+                &["params", "clientInfo"],
+                "object",
+                client,
+                Value::is_object,
+            );
+            if let Some(client) = client.filter(|client| client.is_object()) {
+                for name in ["name", "version"] {
+                    issues.expect(
+                        &["params", "clientInfo", name],
+                        "string",
+                        client.get(name),
+                        Value::is_string,
+                    );
+                }
+            }
+        }
+        "tools/list" => {
+            if let Some(cursor) = member("cursor") {
+                issues.expect(
+                    &["params", "cursor"],
+                    "string",
+                    Some(cursor),
+                    Value::is_string,
+                );
+            }
+        }
+        "tools/call" => {
+            issues.expect(
+                &["params", "name"],
+                "string",
+                member("name"),
+                Value::is_string,
+            );
+            if let Some(arguments) = member("arguments") {
+                issues.expect(
+                    &["params", "arguments"],
+                    "record",
+                    Some(arguments),
+                    Value::is_object,
+                );
+            }
+        }
+        _ => {}
+    }
+    issues.0
 }
 
 async fn read_line_bounded<R: AsyncBufRead + Unpin>(
@@ -141,17 +279,24 @@ async fn read_line_bounded<R: AsyncBufRead + Unpin>(
 async fn handle_request(
     identity: &McpServerIdentity,
     ports: &dyn McpServerPorts,
-    id: Value,
-    method: &str,
-    params: Value,
+    request: Request,
 ) -> String {
-    match method {
+    let Request { id, method, params } = request;
+    if !matches!(
+        method.as_str(),
+        "initialize" | "ping" | "tools/list" | "tools/call"
+    ) {
+        return jsonrpc_error(id, ERR_METHOD_NOT_FOUND, "Method not found");
+    }
+    let issues = param_issues(&method, params.as_ref());
+    if !issues.is_empty() {
+        return jsonrpc_error(id, ERR_INTERNAL, json_pretty(&Value::Array(issues)));
+    }
+    let param = |name: &str| params.as_ref().and_then(|params| params.get(name));
+    match method.as_str() {
         "initialize" => {
-            let requested = params
-                .as_object()
-                .and_then(|o| o.get("protocolVersion"))
-                .and_then(Value::as_str);
-            let negotiated = requested
+            let negotiated = param("protocolVersion")
+                .and_then(Value::as_str)
                 .filter(|v| MCP_SUPPORTED_PROTOCOL_VERSIONS.contains(v))
                 .unwrap_or(MCP_LATEST_PROTOCOL_VERSION);
             jsonrpc_result(
@@ -191,53 +336,25 @@ async fn handle_request(
             }
             Err(err) => jsonrpc_error(id, ERR_INTERNAL, err),
         },
-        "tools/call" => {
-            let Some(params_obj) = params.as_object() else {
-                return jsonrpc_error(
-                    id,
-                    ERR_INVALID_PARAMS,
-                    "tools/call params must be an object",
-                );
-            };
-            let Some(tool_name) = params_obj.get("name").and_then(Value::as_str) else {
-                return jsonrpc_error(
-                    id,
-                    ERR_INVALID_PARAMS,
-                    "tools/call params missing string `name`",
-                );
-            };
-            let args: Map<String, Value> = match params_obj.get("arguments") {
-                None | Some(Value::Null) => Map::new(),
-                Some(Value::Object(map)) => map.clone(),
-                Some(_) => {
-                    return jsonrpc_error(
-                        id,
-                        ERR_INVALID_PARAMS,
-                        "tools/call params.arguments must be a JSON object",
-                    );
-                }
-            };
-
+        _ => {
+            let tool_name = param("name").and_then(Value::as_str).unwrap_or_default();
+            let args = param("arguments").cloned().unwrap_or_else(|| json!({}));
             let tools = match ports.list_tools().await {
                 Ok(t) => t,
                 Err(err) => return jsonrpc_error(id, ERR_INTERNAL, err),
             };
-            let Some(tool) = tools.into_iter().find(|t| t.name == tool_name) else {
-                return jsonrpc_result(
-                    id,
-                    json!({
-                        "isError": true,
-                        "content": [{
-                            "type": "text",
-                            "text": format!("no tool named {tool_name} is exposed by this server"),
-                        }],
-                    }),
-                );
+            let failed = |text: String| {
+                // The members in the order the SDK's result schema writes them.
+                json!({
+                    "content": [{ "type": "text", "text": text }],
+                    "isError": true,
+                })
             };
-            match ports
-                .call_procedure(tool.procedure, Value::Object(args))
-                .await
-            {
+            let Some(tool) = tools.into_iter().find(|t| t.name == tool_name) else {
+                let text = format!("no tool named {tool_name} is exposed by this server");
+                return jsonrpc_result(id, failed(text));
+            };
+            match ports.call_procedure(tool.procedure, args).await {
                 Ok(output) => jsonrpc_result(
                     id,
                     json!({
@@ -247,23 +364,9 @@ async fn handle_request(
                         }],
                     }),
                 ),
-                Err(err) => jsonrpc_result(
-                    id,
-                    json!({
-                        "isError": true,
-                        "content": [{
-                            "type": "text",
-                            "text": err,
-                        }],
-                    }),
-                ),
+                Err(err) => jsonrpc_result(id, failed(err)),
             }
         }
-        other => jsonrpc_error(
-            id,
-            ERR_METHOD_NOT_FOUND,
-            format!("Method not found: {other}"),
-        ),
     }
 }
 
@@ -316,72 +419,14 @@ where
                 match read_res? {
                     None => break,
                     Some(raw_line) => {
-                        if raw_line.trim().is_empty() {
-                            continue;
-                        }
-                        let parsed: Value = match serde_json::from_str(&raw_line) {
-                            Ok(v) => v,
-                            Err(err) => {
-                                let _ = out_tx.send(jsonrpc_error(
-                                    Value::Null,
-                                    ERR_PARSE,
-                                    format!("Parse error: {err}"),
-                                ));
-                                continue;
-                            }
-                        };
-                        let Some(obj) = parsed.as_object() else {
-                            let _ = out_tx.send(jsonrpc_error(
-                                Value::Null,
-                                ERR_INVALID_REQUEST,
-                                "Invalid Request: expected JSON object",
-                            ));
+                        let Some(request) = request_of(&raw_line) else {
                             continue;
                         };
-                        let id_opt = obj.get("id").cloned();
-                        let valid_id = match id_opt {
-                            Some(Value::String(_)) | Some(Value::Number(_)) => id_opt,
-                            Some(Value::Null) | None => None,
-                            Some(_) => {
-                                let _ = out_tx.send(jsonrpc_error(
-                                    Value::Null,
-                                    ERR_INVALID_REQUEST,
-                                    "Invalid Request: id must be string or number",
-                                ));
-                                continue;
-                            }
-                        };
-                        if obj.get("jsonrpc").and_then(Value::as_str) != Some(JSONRPC_VERSION) {
-                            if let Some(id) = valid_id {
-                                let _ = out_tx.send(jsonrpc_error(
-                                    id,
-                                    ERR_INVALID_REQUEST,
-                                    "Invalid Request: expected jsonrpc \"2.0\"",
-                                ));
-                            }
-                            continue;
-                        }
-                        let Some(method) = obj.get("method").and_then(Value::as_str) else {
-                            if let Some(id) = valid_id {
-                                let _ = out_tx.send(jsonrpc_error(
-                                    id,
-                                    ERR_INVALID_REQUEST,
-                                    "Invalid Request: missing string method",
-                                ));
-                            }
-                            continue;
-                        };
-                        let Some(id) = valid_id else {
-                            // Notifications (`notifications/initialized`, `notifications/cancelled`, ...) emit no response.
-                            continue;
-                        };
-                        let method = method.to_owned();
-                        let params = obj.get("params").cloned().unwrap_or(Value::Null);
                         let id_shared = Arc::clone(&identity);
                         let ports_shared = Arc::clone(&ports);
                         let tx = out_tx.clone();
                         in_flight.spawn(async move {
-                            let reply = handle_request(&id_shared, &*ports_shared, id, &method, params).await;
+                            let reply = handle_request(&id_shared, &*ports_shared, request).await;
                             let _ = tx.send(reply);
                         });
                     }

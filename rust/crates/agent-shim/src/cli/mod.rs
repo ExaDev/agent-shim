@@ -18,6 +18,7 @@ pub mod parsers;
 pub mod pool;
 pub mod profile;
 pub mod provider;
+pub mod rc;
 pub mod route;
 pub mod rule;
 pub mod session;
@@ -27,6 +28,7 @@ pub mod update;
 pub mod usage;
 
 use crate::parse::Parsed;
+use crate::supervise::marks::run_supervise_mark_command;
 
 use self::error::CliError;
 use self::format::CliContext;
@@ -79,6 +81,14 @@ pub fn dispatch_config_command(
             credential::handle_credential(parsed, ctx)?;
             Ok(true)
         }
+        Some("__frontdoor-supervisor") => {
+            frontdoor::serve_front_door(ctx)?;
+            Ok(true)
+        }
+        Some("__headroom-supervisor") => {
+            headroom::supervise_headroom(ctx)?;
+            Ok(true)
+        }
         Some("__open-window") => {
             job::handle_open_window(parsed, ctx)?;
             Ok(true)
@@ -123,12 +133,34 @@ pub fn dispatch_config_command(
             configure::handle_configure(parsed, ctx)?;
             Ok(true)
         }
+        Some("__supervise-mark") => {
+            supervise_mark(parsed, ctx)?;
+            Ok(true)
+        }
         Some("statusline") => statusline::handle_statusline(parsed, ctx),
         Some("headroom") => headroom::handle_headroom(parsed, ctx),
         Some("codex") => codex::handle_codex(parsed, ctx),
         Some("mcp") => mcp::handle_mcp(parsed, ctx),
         Some("update") => update::handle_update(parsed, ctx),
-        Some("frontdoor") => frontdoor::handle_frontdoor(parsed, ctx),
+        Some("frontdoor") => {
+            frontdoor::handle_frontdoor(parsed, ctx)?;
+            Ok(true)
+        }
         _ => Ok(false),
     }
+}
+
+/// Runs `__supervise-mark`, which a supervised session's hooks run with their input on standard input.
+fn supervise_mark(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
+    let word = |index: usize| parsed.args.get(index).map_or("", String::as_str);
+    run_supervise_mark_command(
+        &ctx.paths,
+        ctx.env.get("CLAUDE_CONFIG_DIR").map(String::as_str),
+        &ctx.cwd.to_string_lossy(),
+        word(0),
+        word(1),
+        word(2),
+        &mut std::io::stdin().lock(),
+    )
+    .map_err(|error| CliError::Failure(format!("could not record the turn mark: {error}")))
 }

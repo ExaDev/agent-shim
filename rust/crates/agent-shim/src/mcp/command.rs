@@ -4,7 +4,9 @@
 use std::sync::{Arc, Mutex};
 
 use agent_shim_core::paths::LayoutPaths;
-use agent_shim_door::door_client::{DoorClient, read_front_door_control_material};
+use agent_shim_door::door_client::{
+    DoorClient, FrontDoorClientError, read_front_door_control_material,
+};
 use agent_shim_door::state::RealDoorFs;
 use serde_json::Value;
 
@@ -123,7 +125,7 @@ impl McpServerPorts for DoorMcpPorts {
         Box::pin(async move {
             let client = self.current_client()?;
             let permissions = (self.permissions)()?;
-            let doc = client.fetch_openapi().await.map_err(|e| e.to_string())?;
+            let doc = client.fetch_openapi().await.map_err(|e| failure_text(&e))?;
             tools_from_openapi_document(&doc, permissions)
         })
     }
@@ -139,8 +141,16 @@ impl McpServerPorts for DoorMcpPorts {
             client
                 .call_rpc(&rpc_path, Some(&input))
                 .await
-                .map_err(|e| e.to_string())
+                .map_err(|e| failure_text(&e))
         })
+    }
+}
+
+/// A failed call in the words the TypeScript's client raises it: one that got no answer is `fetch failed`.
+fn failure_text(error: &FrontDoorClientError) -> String {
+    match error {
+        FrontDoorClientError::Transport(_) => "fetch failed".to_owned(),
+        other => other.to_string(),
     }
 }
 

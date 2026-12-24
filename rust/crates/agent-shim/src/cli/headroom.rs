@@ -2,12 +2,24 @@
 
 use crate::headroom::commands::{
     HeadroomRoutingError, HeadroomRoutingOptions, format_headroom_status,
-    run_headroom_routing_command, run_headroom_status_command,
+    run_headroom_routing_command, run_headroom_status_command, run_headroom_supervisor_command,
 };
 use crate::parse::Parsed;
 
 use super::error::CliError;
 use super::format::{CliContext, print_json};
+
+/// Runs `__headroom-supervisor` until the daemon it supervises is no longer wanted.
+///
+/// # Errors
+///
+/// Returns [`CliError::Failure`] when the global configuration cannot be read and the supervisor's own status when it ends on one.
+pub fn supervise_headroom(ctx: &CliContext<'_>) -> Result<(), CliError> {
+    match run_headroom_supervisor_command(&ctx.paths)? {
+        0 => Ok(()),
+        code => Err(CliError::SilentExit(u8::try_from(code).unwrap_or(1))),
+    }
+}
 
 /// Runs a `headroom` command this build answers. Returns `Ok(false)` for any other.
 ///
