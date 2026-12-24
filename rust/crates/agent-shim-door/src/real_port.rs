@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::future::Future;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -49,7 +49,10 @@ use crate::state::{
     read_front_door_state, remove_front_door_session,
 };
 use crate::supervisor::{FRONT_DOOR_SUPERVISOR_ARGUMENT, PsRun, front_door_liveness_of};
-use crate::watchdog::{DOOR_AWAIT_PID_ENV, DOOR_RESPAWN_DELAY_ENV, DOOR_RESPAWN_GENERATION_ENV};
+use crate::watchdog::{
+    DOOR_AWAIT_PID_ENV, DOOR_RESPAWN_DELAY_ENV, DOOR_RESPAWN_GENERATION_ENV,
+    DOOR_RESPAWN_MAX_GENERATIONS, respawn_delay_ms,
+};
 
 // ---------------------------------------------------------------------------
 // Safe sync-to-async bridge (works cleanly inside or outside Tokio runtimes)
@@ -489,7 +492,20 @@ fn detached_child_env(paths: &LayoutPaths) -> Vec<(OsString, OsString)> {
     env
 }
 
-/// Spawns `std::env::current_exe()` detached from this terminal session with `AGENT_SHIM_HOME`
+/// The path this process's executable was at when first asked, which stays the installed path after an update renames a new binary over it, where asking again would name a deleted file.
+///
+/// # Errors
+///
+/// Returns why the executable cannot be named.
+pub fn own_executable() -> Result<PathBuf, String> {
+    static OWN: OnceLock<Result<PathBuf, String>> = OnceLock::new();
+    OWN.get_or_init(|| {
+        std::env::current_exe().map_err(|err| format!("could not resolve own executable: {err}"))
+    })
+    .clone()
+}
+
+/// Spawns [`own_executable`] detached from this terminal session with `AGENT_SHIM_HOME`
 /// pinned to `paths.root`, internal respawn/handover env vars cleared, and stdio redirected to
 /// `log_path`. Returns the spawned child PID.
 ///
@@ -502,11 +518,25 @@ pub fn spawn_detached_self(
     args: &[&str],
     log_path: &Path,
 ) -> Result<u32, String> {
-    let exe = std::env::current_exe()
-        .map_err(|err| format!("could not resolve own executable: {err}"))?;
+    spawn_detached_door(paths, args, log_path, &[])
+}
+
+/// [`spawn_detached_self`] with `extra` variables set on the child.
+fn spawn_detached_door(
+    paths: &LayoutPaths,
+    args: &[&str],
+    log_path: &Path,
+    extra: &[(&str, String)],
+) -> Result<u32, String> {
+    let exe = own_executable()?;
     let _ = std::fs::create_dir_all(&paths.frontdoor_dir);
     let (stdout, stderr) = open_append_log(log_path)?;
-    let envs = detached_child_env(paths);
+    let mut envs = detached_child_env(paths);
+    envs.extend(
+        extra
+            .iter()
+            .map(|(name, value)| (OsString::from(name), OsString::from(value))),
+    );
     let arg_os: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
 
     #[cfg(unix)]
@@ -542,6 +572,84 @@ pub fn spawn_detached_self(
     };
 
     Ok(child.id())
+}
+
+/// The pid holding the start lock when that holder is alive, which means a door is already being started. A dead holder's lock is litter and is cleared, as the launcher's ensure clears it.
+fn live_lock_holder(lock: &Path) -> Option<u32> {
+    let text = std::fs::read_to_string(lock).ok()?;
+    let holder = serde_json::from_str::<Value>(&text)
+        .ok()?
+        .get("pid")?
+        .as_u64();
+    let holder = holder.and_then(|pid| u32::try_from(pid).ok());
+    if let Some(pid) = holder
+        && real_is_process_running(pid)
+    {
+        return holder;
+    }
+    let _ = std::fs::remove_file(lock);
+    None
+}
+
+/// Starts the door that replaces this one in the watchdog's respawn chain (`spawnReplacement`): it waits for `own_pid` to be gone before it binds, is of the generation after `generation`, and takes the start lock so a launch that finds this door's pid dead waits for it. Every outcome goes to `log`.
+pub fn start_replacement_door(
+    paths: &LayoutPaths,
+    own_pid: u32,
+    generation: u32,
+    log: &dyn Fn(&str),
+) {
+    let next = generation.saturating_add(1);
+    let cooldown = respawn_delay_ms(next);
+    let lock = Path::new(&paths.frontdoor_lock_file);
+    if let Some(holder) = live_lock_holder(lock) {
+        log(&format!(
+            "not starting a replacement: process {holder} holds the start lock, so a door is already being started and a second one would race it for the sticky ports"
+        ));
+        return;
+    }
+    let spawned = spawn_detached_door(
+        paths,
+        &[FRONT_DOOR_SUPERVISOR_ARGUMENT],
+        Path::new(&paths.frontdoor_log_path),
+        &[
+            (DOOR_AWAIT_PID_ENV, own_pid.to_string()),
+            (DOOR_RESPAWN_GENERATION_ENV, next.to_string()),
+            (DOOR_RESPAWN_DELAY_ENV, cooldown.to_string()),
+        ],
+    );
+    let child = match spawned {
+        Ok(child) => child,
+        Err(error) => {
+            log(&format!("could not start a replacement door: {error}"));
+            return;
+        }
+    };
+    let claim = format!(
+        "{}\n",
+        serde_json::json!({ "pid": child, "at": epoch_ms_u64() })
+    );
+    match RealDoorFs.write_file_exclusive(lock, &claim) {
+        Ok(true) => {
+            let waits = if cooldown > 0 {
+                format!(
+                    " and a {cooldown}ms cooldown has passed, since the chain has gone through {DOOR_RESPAWN_MAX_GENERATIONS} consecutive replacements"
+                )
+            } else {
+                String::new()
+            };
+            log(&format!(
+                "started replacement door {child} of generation {next}, which binds once this process is gone{waits}"
+            ));
+        }
+        Ok(false) => {
+            // A launcher took the lock between the check and the spawn, so its door is the one that is starting.
+            send_kill_signal(child);
+            log(&format!(
+                "withdrew replacement door {child}: a launcher took the start lock first and its door is the one starting"
+            ));
+        }
+        Err(error) => log(&format!("could not start a replacement door: {error}")),
+    }
 }
 
 /// Default [`SpawnSupervisorFn`] spawning `__frontdoor-supervisor` via [`spawn_detached_self`].

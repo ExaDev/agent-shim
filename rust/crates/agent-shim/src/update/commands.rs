@@ -12,7 +12,7 @@ use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::stores::{patch_global_config, read_global_config};
 use agent_shim_door::ensure::RestartFrontDoorResult;
 use agent_shim_door::real_port::{
-    default_spawn_supervisor, real_is_process_running, real_restart_front_door,
+    default_spawn_supervisor, own_executable, real_is_process_running, real_restart_front_door,
 };
 use agent_shim_door::replacement::RequestedReplacementReason;
 use agent_shim_host::is_time_zone;
@@ -513,5 +513,7 @@ pub async fn run_real_update_command(
         is_process_alive: &real_is_process_running,
     };
     let self_opts = default_self_update_options(paths, current_version, options.check);
+    // Captured before the install renames a new binary over this one, for the door restart that follows it.
+    own_executable().map_err(UpdateError::Io)?;
     run_update_command(paths, options, &self_opts, &ports, None).await
 }
