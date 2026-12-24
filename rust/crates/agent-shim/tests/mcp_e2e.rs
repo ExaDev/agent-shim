@@ -1214,7 +1214,11 @@ async fn live_stdio_mcp_server_talks_to_https_door_respects_dynamic_permissions_
             "jsonrpc": "2.0",
             "id": 2,
             "method": "initialize",
-            "params": { "protocolVersion": "2099-01-01" }
+            "params": {
+                "protocolVersion": "2099-01-01",
+                "capabilities": {},
+                "clientInfo": { "name": "test-client", "version": "1.0.0" }
+            }
         }),
     )
     .await;

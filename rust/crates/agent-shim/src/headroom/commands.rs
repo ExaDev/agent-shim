@@ -979,15 +979,14 @@ pub fn real_supervisor_ports(
     }
 }
 
-/// Runs the `__headroom-supervisor` daemon loop until completion or termination signal, killing owned
-/// children before exiting so no orphan headroom proxy lingers.
-#[must_use]
-pub fn run_headroom_supervisor_command(paths: &LayoutPaths) -> i32 {
+/// Runs the `__headroom-supervisor` daemon loop until completion or termination signal, killing owned children before exiting so no orphan headroom proxy lingers. Returns the status to exit with.
+///
+/// # Errors
+///
+/// Returns [`ConfigStoreError`] when the global configuration cannot be read.
+pub fn run_headroom_supervisor_command(paths: &LayoutPaths) -> Result<i32, ConfigStoreError> {
     let fs = DoorConfigFs(Arc::new(RealDoorFs));
-    let global = read_global_config(&fs, paths, &is_time_zone)
-        .ok()
-        .flatten()
-        .map(|o| o.value);
+    let global = read_global_config(&fs, paths, &is_time_zone)?.map(|o| o.value);
     let config =
         resolve_supervisor_config(&HeadroomGlobalConfig::from_global_config(global.as_ref()));
     let paths_owned = paths.clone();
@@ -1028,7 +1027,7 @@ pub fn run_headroom_supervisor_command(paths: &LayoutPaths) -> i32 {
     });
 
     tracker_cleanup.kill_all();
-    code
+    Ok(code)
 }
 
 /// Ensures the real headroom supervisor/daemon is serving on `paths`, registering `launcher_pid`.

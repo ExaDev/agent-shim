@@ -1,9 +1,9 @@
 //! Supervised turn marks, hook settings generation, state recording, and the hidden
 //! `__supervise-mark` command matching `src/supervise/marks.ts` and `src/supervise/commands.ts`.
 
-use std::io::Read as _;
 use std::path::Path;
 
+use agent_shim_core::config_store::json_pretty;
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::launcher_core::claude_session::{
     context_tokens_of_transcript, resumed_context_tokens,
@@ -55,44 +55,121 @@ pub struct ParsedHookMark {
     pub mark: TurnMark,
 }
 
+/// The kinds Claude Code's hooks report, in the order a refusal lists them.
+const HOOK_EVENTS: [&str; 4] = ["SessionStart", "UserPromptSubmit", "Stop", "StopFailure"];
+
+const UUID_PATTERN: &str = "/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/";
+
+/// What Zod calls the kind of a parsed JSON value, or of an absent one.
+fn zod_kind(value: Option<&Value>) -> &'static str {
+    match value {
+        None => "undefined",
+        Some(Value::Null) => "null",
+        Some(Value::Bool(_)) => "boolean",
+        Some(Value::Number(_)) => "number",
+        Some(Value::String(_)) => "string",
+        Some(Value::Array(_)) => "array",
+        Some(Value::Object(_)) => "object",
+    }
+}
+
+fn wrong_kind(expected: &str, value: Option<&Value>, path: &[&str]) -> Value {
+    json!({
+        "expected": expected,
+        "code": "invalid_type",
+        "path": path,
+        "message": format!("Invalid input: expected {expected}, received {}", zod_kind(value)),
+    })
+}
+
+/// Every refusal of the hook input's shape, in the order and words the schema reports them.
+fn hook_input_issues(payload: &Value) -> Vec<Value> {
+    let Some(object) = payload.as_object() else {
+        return vec![wrong_kind("object", Some(payload), &[])];
+    };
+    let mut issues = Vec::new();
+    let uuid = |key: &str, value: &str| {
+        (!is_hook_uuid(value)).then(|| {
+            json!({
+                "origin": "string",
+                "code": "invalid_format",
+                "format": "uuid",
+                "pattern": UUID_PATTERN,
+                "path": [key],
+                "message": "Invalid UUID",
+            })
+        })
+    };
+    match object.get("session_id").and_then(Value::as_str) {
+        Some(id) => issues.extend(uuid("session_id", id)),
+        None => issues.push(wrong_kind(
+            "string",
+            object.get("session_id"),
+            &["session_id"],
+        )),
+    }
+    match object.get("transcript_path").and_then(Value::as_str) {
+        Some(path) if Path::new(path).is_absolute() => {}
+        Some(_) => issues.push(json!({
+            "code": "custom",
+            "path": ["transcript_path"],
+            "message": "Invalid input",
+        })),
+        None => issues.push(wrong_kind(
+            "string",
+            object.get("transcript_path"),
+            &["transcript_path"],
+        )),
+    }
+    if let Some(prompt) = object.get("prompt_id") {
+        match prompt.as_str() {
+            Some(id) => issues.extend(uuid("prompt_id", id)),
+            None => issues.push(wrong_kind("string", Some(prompt), &["prompt_id"])),
+        }
+    }
+    let event = object.get("hook_event_name").and_then(Value::as_str);
+    if !event.is_some_and(|event| HOOK_EVENTS.contains(&event)) {
+        let expected = HOOK_EVENTS.map(|event| format!("\"{event}\"")).join("|");
+        issues.push(json!({
+            "code": "invalid_value",
+            "values": HOOK_EVENTS,
+            "path": ["hook_event_name"],
+            "message": format!("Invalid option: expected one of {expected}"),
+        }));
+    }
+    for key in ["background_tasks", "session_crons"] {
+        if let Some(value) = object.get(key).filter(|value| !value.is_array()) {
+            issues.push(wrong_kind("array", Some(value), &[key]));
+        }
+    }
+    issues
+}
+
+/// The UUIDs the schema accepts: a version from 1 to 8 with the RFC's variant, or all zeros or all ones.
+fn is_hook_uuid(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    is_uuid_str(text)
+        && (matches!(bytes.get(14), Some(b'1'..=b'8'))
+            && matches!(bytes.get(19), Some(b'8' | b'9' | b'a' | b'b' | b'A' | b'B'))
+            || text == "00000000-0000-0000-0000-000000000000"
+            || text == "ffffffff-ffff-ffff-ffff-ffffffffffff")
+}
+
 /// Validates and interprets Claude Code's hook payload (`markFromHook`).
 ///
 /// # Errors
 ///
-/// Returns an explanatory error string when `payload` is invalid or mismatches `requested`.
+/// Returns the schema's list of refusals as JSON when `payload` is not a hook input, and a sentence when it is one for the other mark.
 pub fn mark_from_hook(requested: TurnMark, payload: &Value) -> Result<ParsedHookMark, String> {
-    let obj = payload
-        .as_object()
-        .ok_or_else(|| "hook input must be a JSON object".to_owned())?;
-    let session_id = obj
-        .get("session_id")
-        .and_then(Value::as_str)
-        .filter(|s| is_uuid_str(s))
-        .ok_or_else(|| "hook input session_id must be a UUID".to_owned())?;
-    let transcript_path = obj
-        .get("transcript_path")
-        .and_then(Value::as_str)
-        .filter(|p| Path::new(p).is_absolute())
-        .ok_or_else(|| "hook input transcript_path must be an absolute path".to_owned())?;
-    let prompt_id = match obj.get("prompt_id") {
-        None => None,
-        Some(v) => Some(
-            v.as_str()
-                .filter(|s| is_uuid_str(s))
-                .ok_or_else(|| "hook input prompt_id must be a UUID".to_owned())?
-                .to_owned(),
-        ),
-    };
-    let hook_event_name = obj
-        .get("hook_event_name")
-        .and_then(Value::as_str)
-        .ok_or_else(|| "hook input missing hook_event_name".to_owned())?;
-    if !matches!(
-        hook_event_name,
-        "SessionStart" | "UserPromptSubmit" | "Stop" | "StopFailure"
-    ) {
-        return Err(format!("unsupported hook_event_name \"{hook_event_name}\""));
+    let issues = hook_input_issues(payload);
+    if !issues.is_empty() {
+        return Err(json_pretty(&Value::Array(issues)));
     }
+    let text = |key: &str| payload.get(key).and_then(Value::as_str);
+    let session_id = text("session_id").unwrap_or_default();
+    let transcript_path = text("transcript_path").unwrap_or_default();
+    let prompt_id = text("prompt_id").map(str::to_owned);
+    let hook_event_name = text("hook_event_name").unwrap_or_default();
 
     let starts = matches!(hook_event_name, "SessionStart" | "UserPromptSubmit");
     if (requested == TurnMark::Busy) != starts {
@@ -105,21 +182,16 @@ pub fn mark_from_hook(requested: TurnMark, payload: &Value) -> Result<ParsedHook
         return Err("UserPromptSubmit did not identify its prompt".to_owned());
     }
 
-    let background_tasks_empty = match obj.get("background_tasks") {
-        Some(Value::Array(arr)) => arr.is_empty(),
-        None => false,
-        Some(_) => return Err("hook input background_tasks must be an array".to_owned()),
+    let empty = |key: &str| {
+        payload
+            .get(key)
+            .and_then(Value::as_array)
+            .is_some_and(Vec::is_empty)
     };
-    let session_crons_empty = match obj.get("session_crons") {
-        Some(Value::Array(arr)) => arr.is_empty(),
-        None => false,
-        Some(_) => return Err("hook input session_crons must be an array".to_owned()),
-    };
-
     let idle = hook_event_name == "Stop"
         && prompt_id.is_some()
-        && background_tasks_empty
-        && session_crons_empty;
+        && empty("background_tasks")
+        && empty("session_crons");
 
     Ok(ParsedHookMark {
         conversation_id: session_id.to_owned(),
@@ -317,28 +389,38 @@ pub fn record_mark(
     Ok(())
 }
 
-/// Runs the hidden `__supervise-mark <pool> <session> <mark>` command (`src/supervise/commands.ts`).
+/// What `JSON.parse` says of a hook input that is not JSON, for the two ways Claude Code could cut one off; other malformed text keeps the parser's own words.
+fn parse_hook_input(raw: &str) -> Result<Value, String> {
+    serde_json::from_str(raw).map_err(|error| {
+        if error.is_eof() {
+            "Unexpected end of JSON input".to_owned()
+        } else {
+            error.to_string()
+        }
+    })
+}
+
+/// Runs the hidden `__supervise-mark <pool> <session> <mark>` command (`src/supervise/commands.ts`), reading the hook input from `input`.
 ///
-/// Always exits `0` on success and `1` (NEVER `2`) on any error so Claude Code hooks do not block
-/// user prompts if state marking fails.
-#[must_use]
+/// # Errors
+///
+/// Returns why the turn mark could not be recorded. The caller exits 1 and never 2, which would block the prompt the hook ran for.
 pub fn run_supervise_mark_command(
     paths: &LayoutPaths,
+    config_dir: Option<&str>,
+    cwd: &str,
     pool: &str,
     session: &str,
     mark_arg: &str,
-) -> i32 {
+    input: &mut dyn std::io::Read,
+) -> Result<(), String> {
     let farm_fs = RealFarmFs::new();
-    let config_dir = std::env::var("CLAUDE_CONFIG_DIR").ok();
-    let cwd = std::env::current_dir()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| ".".to_owned());
     let context = MarkContext {
         fs: &farm_fs,
         paths,
         now: &now_epoch_ms,
-        config_dir: config_dir.as_deref(),
-        cwd: &cwd,
+        config_dir,
+        cwd,
     };
 
     let pid = std::process::id();
@@ -359,24 +441,15 @@ pub fn run_supervise_mark_command(
     );
 
     let mut raw = String::new();
-    if let Err(err) = std::io::stdin().read_to_string(&mut raw) {
-        eprintln!("agent-shim: could not record the turn mark: {err}");
-        return 1;
-    }
-
-    let guard = match announcement.acquire() {
-        Ok(g) => g,
-        Err(err) => {
-            eprintln!("agent-shim: could not record the turn mark: {err}");
-            return 1;
-        }
-    };
+    input
+        .read_to_string(&mut raw)
+        .map_err(|error| error.to_string())?;
+    let guard = announcement.acquire().map_err(|error| error.to_string())?;
 
     let res = (|| -> Result<bool, String> {
         let requested = TurnMark::parse(mark_arg)
             .ok_or_else(|| format!("\"{mark_arg}\" is not a turn mark: use busy or idle"))?;
-        let payload: Value = serde_json::from_str(&raw).map_err(|err| err.to_string())?;
-        let actual = mark_from_hook(requested, &payload)?;
+        let actual = mark_from_hook(requested, &parse_hook_input(&raw)?)?;
         record_mark(
             &context,
             pool,
@@ -396,13 +469,12 @@ pub fn run_supervise_mark_command(
     match res {
         Ok(new_turn) => {
             guard.finish(true, new_turn);
-            0
+            Ok(())
         }
-        Err(err) => {
+        Err(error) => {
             record_unknown(&context, pool, session);
             guard.finish(false, false);
-            eprintln!("agent-shim: could not record the turn mark: {err}");
-            1
+            Err(error)
         }
     }
 }
