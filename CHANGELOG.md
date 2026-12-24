@@ -1,3 +1,9 @@
+## [18.3.1](https://github.com/ExaDev/agent-shim/compare/v18.3.0...v18.3.1) (2026-12-24)
+
+### Build System
+
+* **deps:** move hono and minimatch off releases with advisories ([7e5d849](https://github.com/ExaDev/agent-shim/commit/7e5d84998f49925f6e87d69739996707aa022575))
+
 ## [18.3.0](https://github.com/ExaDev/agent-shim/compare/v18.2.3...v18.3.0) (2026-12-23)
 
 ### Features
