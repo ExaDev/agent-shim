@@ -2160,7 +2160,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let hooks = config.hooks;
 
     let fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
-    fs.mkdir_private(Path::new(&paths.frontdoor_dir))
+    // The directory holds only files that are owner-only themselves, and keeps the default mode.
+    fs.mkdirp(Path::new(&paths.frontdoor_dir))
         .map_err(|e| format!("failed to prepare frontdoor dir: {e}"))?;
     fs.mkdir_private(Path::new(&paths.frontdoor_sessions_dir))
         .map_err(|e| format!("failed to prepare sessions dir: {e}"))?;
@@ -2201,9 +2202,13 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let now_f64: Arc<dyn Fn() -> f64 + Send + Sync> = Arc::new(now_epoch_ms_f64);
     let now_u64: Arc<dyn Fn() -> u64 + Send + Sync> = Arc::new(now_epoch_ms_u64);
     let log_paths = paths.clone();
-    // Every line the door writes about itself names it.
+    // What the door's parts write names the door; the supervisor's own lines say which door they are about themselves.
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |line| {
         append_door_log(&log_paths, &format!("frontdoor {pid}: {line}"));
+    });
+    let supervisor_log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new({
+        let paths = paths.clone();
+        move |line| append_door_log(&paths, line)
     });
 
     let registry = Arc::new(crate::registry::LiveSessionRegistry::new(
@@ -3477,7 +3482,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             let qe = Arc::clone(&quota_expiring);
             move || qe.check()
         }),
-        log,
+        log: supervisor_log,
     };
 
     Ok(AssembledFrontDoor {

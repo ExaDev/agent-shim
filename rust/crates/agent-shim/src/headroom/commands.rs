@@ -40,6 +40,7 @@ use http::{Request, StatusCode};
 use serde_json::{Value, json};
 
 use crate::launcher::real_ports::{RealConfigFs, next_token};
+use crate::launcher::spawn_failure;
 
 use super::ensure::{
     EnsureHeadroomParams, EnsureHeadroomPorts, EnsuredHeadroom, HeadroomStartError,
@@ -916,7 +917,10 @@ pub fn real_supervisor_ports(
             ) {
                 CommandSyncOutcome::SpawnError(err) => InstallResult {
                     ok: false,
-                    error: Some(format!("uv is not installed or not on PATH ({err})")),
+                    error: Some(format!(
+                        "uv is not installed or not on PATH ({})",
+                        spawn_failure("spawnSync", "uv", &err)
+                    )),
                 },
                 CommandSyncOutcome::TimedOut { stdout, stderr } => {
                     if !stdout.is_empty() {

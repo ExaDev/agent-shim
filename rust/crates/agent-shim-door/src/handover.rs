@@ -435,7 +435,7 @@ pub async fn real_hand_over_listeners(
     fds: HandoverFds,
     budget: Duration,
 ) -> HandoverOutcome {
-    if let Err(err) = agent_shim_os::fs::ensure_private_dir(frontdoor_dir) {
+    if let Err(err) = std::fs::create_dir_all(frontdoor_dir) {
         return HandoverOutcome::Failed {
             reason: format!("cannot prepare handover dir: {err}"),
         };
