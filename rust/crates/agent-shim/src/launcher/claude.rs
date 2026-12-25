@@ -84,7 +84,7 @@ use agent_shim_door::state::{FrontDoorSessionDetails, RealDoorFs, read_front_doo
 use agent_shim_host::is_time_zone;
 use agent_shim_host::tty_prompts::{PromptOption, PromptsPort, SelectParams, TtyPrompts};
 use agent_shim_net::http_server::random_uuid_v4;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::headroom::commands::real_ensure_headroom;
 
@@ -2608,6 +2608,205 @@ pub async fn run_claude(
         session_id_override: None,
     })?;
     run_launch_plan(plan, &RealSpawnChildPort)
+}
+
+/// What a launch from `cwd` with `argv` and `env` would resolve to, and the warnings resolving it raised, changing nothing (`resolveClaudeLaunch` in `src/launchWiring.ts`). `host_env` is the environment of the process asking, which says where the home and Claude directories are.
+///
+/// # Errors
+///
+/// Returns [`LaunchError::Refused`] with the launcher's own words when the launch would be refused, and any other [`LaunchError`] for a fault.
+pub fn resolve_launch_at(
+    paths: &LayoutPaths,
+    host_env: &BTreeMap<String, String>,
+    cwd: &str,
+    env: &BTreeMap<String, String>,
+    argv: &[String],
+) -> Result<(LaunchResolution, Vec<String>), LaunchError> {
+    let home = resolve_home_dir(host_env);
+    let fs = RealConfigFs;
+    let farm_fs = RealFarmFs::new();
+    let run = RealRunPort;
+    let log = RecordingLogPort::new();
+    let (class_defaults, class_overlay) = load_classification(&fs, paths)?;
+    let loaded = load_cascade(&fs, paths, &home, cwd, None, None)?;
+    let selections = read_directory_selections(&loaded.levels);
+    let global = |key: &str| loaded.global_config.as_ref().and_then(|g| g.get(key));
+    let global_default_profile = global("defaultConfigProfile")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let pools = parse_pool_definitions(global("pools"));
+    let update_mode = global("update")
+        .and_then(|update| update.get("mode"))
+        .and_then(Value::as_str)
+        .unwrap_or("off")
+        .to_owned();
+    let git = resolve_git_branch(&run, cwd);
+    let farm = FarmRuntime {
+        fs: &farm_fs,
+        claude_home: resolve_claude_home(host_env, &home),
+        home: home.clone(),
+        cwd: cwd.to_owned(),
+        branch: git.branch,
+        branch_detached: git.detached,
+        classification_defaults: class_defaults,
+        classification_overlay: class_overlay,
+        now_ms: &now_epoch_ms,
+        unique_suffix: format!("{}.{}", std::process::id(), random_uuid_v4()),
+        pid: std::process::id(),
+        is_running: &real_is_process_running,
+        sleep_u64: &sleep_sync_u64,
+        sleep_f64: &sleep_sync,
+        stale_after_ms: None,
+        retry_delay_ms: None,
+        max_attempts: None,
+    };
+    let lock_tok = next_token();
+    let names_lock = real_identity_names_lock_ports(&farm_fs, &lock_tok);
+    let creds = RealCredentialPort::with_cache(paths.clone(), &home);
+    let fd_port = RealFrontDoorLaunchPort;
+    let hr_port = RealHeadroomLaunchPort;
+    let is_alive = real_is_process_running;
+    let resolve_bin = |pinned: Option<&str>| {
+        resolve_real_claude_binary(paths, host_env, None, pinned)
+            .map_err(|e| LaunchError::refused(e.to_string()))
+    };
+    let resolved = resolve_launch(&PrepareLaunchParams {
+        paths,
+        fs: &fs,
+        env,
+        argv,
+        is_pid_alive: &is_alive,
+        log: &log,
+        resolve_claude_binary: &resolve_bin,
+        picked_identity: None,
+        directory_pinned_identity: selections.identity.as_deref(),
+        directory_rule_config_profile: selections.config_profile.as_deref(),
+        cli_flag_config_profile: None,
+        global_default_config_profile: global_default_profile.as_deref(),
+        pools: (!pools.is_empty()).then_some(&pools),
+        farm: Some(&farm),
+        names_lock: Some(&names_lock),
+        frontdoor: Some(&fd_port),
+        headroom: Some(&hr_port),
+        credentials: Some(&creds),
+        probe_reachability: true,
+        allow_missing_config_profile: false,
+        update_mode: Some(&update_mode),
+        update_hook: None,
+        supervised: None,
+        hold: None,
+        has_stored_login: Some(&|fid| {
+            let farm_root = join_path(&paths.identities_dir, fid);
+            identity_sign_in(&farm_fs, &run, &farm_root, false, None).state
+                != agent_shim_core::check_report::SignInState::SignedOut
+        }),
+        has_usable_login: Some(&|fid, claude_bin| {
+            let config_dir = join_path(&paths.identities_dir, fid);
+            stored_login_usable(&run, claude_bin, &config_dir, env)
+        }),
+        stage_control_plugin: None,
+        provider_targets: None,
+        session_id_override: None,
+    });
+    match resolved {
+        Ok(resolution) => Ok((resolution, log.warnings())),
+        Err(LaunchError::Reported { exit_code }) => {
+            let said = log.errors().join("\n");
+            Err(LaunchError::Refused {
+                message: if said.is_empty() {
+                    format!("the launch was refused (exit {exit_code})")
+                } else {
+                    said
+                },
+                exit_code,
+            })
+        }
+        Err(other) => Err(other),
+    }
+}
+
+impl LaunchResolution {
+    /// The resolution and its warnings as the typed API answers them, members in the order of its output schema.
+    #[must_use]
+    pub fn to_json(&self, warnings: &[String]) -> Value {
+        fn put(object: &mut Map<String, Value>, key: &str, value: Option<Value>) {
+            if let Some(value) = value {
+                object.insert(key.to_owned(), value);
+            }
+        }
+        let text = |value: &Option<String>| value.clone().map(Value::String);
+        let decision = &self.decision;
+        let mut decided = Map::new();
+        put(&mut decided, "identity", text(&decision.identity));
+        put(&mut decided, "identityId", text(&decision.identity_id));
+        decided.insert("identitySource".to_owned(), json!(decision.identity_source));
+        let pool = decision.pool.as_ref().map(|pool| {
+            let mut picked = Map::new();
+            picked.insert("name".to_owned(), json!(pool.name));
+            picked.insert("reasons".to_owned(), json!(pool.reasons));
+            put(&mut picked, "provider", text(&pool.provider));
+            let moved = pool
+                .moved_off
+                .as_ref()
+                .map(|moved| json!({ "identity": moved.identity, "reason": moved.reason }));
+            put(&mut picked, "movedOff", moved);
+            Value::Object(picked)
+        });
+        put(&mut decided, "pool", pool);
+        decided.insert(
+            "configDirEscapeHatch".to_owned(),
+            json!(decision.config_dir_escape_hatch),
+        );
+        put(&mut decided, "configDir", text(&decision.config_dir));
+        put(
+            &mut decided,
+            "configProfile",
+            text(&decision.config_profile),
+        );
+        decided.insert(
+            "configProfileSource".to_owned(),
+            json!(decision.config_profile_source),
+        );
+        put(&mut decided, "provider", text(&decision.provider));
+
+        let flags = &self.flags;
+        let mut chosen = Map::new();
+        for (key, value) in [
+            ("skipPermissions", json!(flags.skip_permissions)),
+            ("remoteControl", json!(flags.remote_control)),
+            ("headroom", json!(flags.headroom)),
+            ("trackUsage", json!(flags.track_usage)),
+            ("pause", json!(flags.pause)),
+            ("explain", json!(flags.explain)),
+            ("delayMs", json!(flags.delay_ms)),
+            ("proxyBypass", json!(flags.proxy_bypass)),
+        ] {
+            chosen.insert(key.to_owned(), value);
+        }
+        put(&mut chosen, "statusline", flags.statusline.clone());
+
+        let mut answer = Map::new();
+        answer.insert("decision".to_owned(), Value::Object(decided));
+        answer.insert("flags".to_owned(), Value::Object(chosen));
+        let version = self
+            .claude_version
+            .as_ref()
+            .map(|pinned| json!({ "version": pinned.version, "source": pinned.source.as_str() }));
+        put(&mut answer, "claudeVersion", version);
+        answer.insert("bin".to_owned(), json!(self.bin));
+        answer.insert("args".to_owned(), json!(self.args));
+        let credential = self.credential_subject.as_ref().map(|(subject, name, summary)| {
+            json!({ "subject": subject, "name": name, "summary": summary.to_json() })
+        });
+        put(&mut answer, "credential", credential);
+        answer.insert(
+            "routing".to_owned(),
+            json!({ "frontDoor": self.routing_front_door, "headroom": self.routing_headroom }),
+        );
+        answer.insert("environment".to_owned(), json!(self.environment));
+        answer.insert("warnings".to_owned(), json!(warnings));
+        Value::Object(answer)
+    }
 }
 
 #[allow(clippy::too_many_arguments)]

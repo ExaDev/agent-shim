@@ -1,8 +1,17 @@
 //! CLI handler for `agent-shim frontdoor status|restart|start` matching `src/frontdoor/commands.ts`, `frontdoorStartCommand.ts` and `status.ts`; `rc` is in [`super::rc`].
 
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
 use agent_shim_core::doctor::checks::FrontDoorListenerKind;
+use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::stores::identities::identity_id_of;
+use agent_shim_core::stores::pools::read_pools;
 use agent_shim_core::stores::read_global_config;
-use agent_shim_door::control_api::UpdateCheckError;
+use agent_shim_core::usage::pool_pick::load_pool_members;
+use agent_shim_door::capture::append_door_log;
+use agent_shim_door::control_api::{BoxFuture, DoorApiError, UpdateCheckError};
 use agent_shim_door::control_api::{
     FrontDoorListenerReading, FrontDoorStatus, collect_front_door_status,
     format_front_door_listeners, format_front_door_status,
@@ -17,23 +26,29 @@ use agent_shim_door::real_port::{
 };
 use agent_shim_door::replacement::RequestedReplacementReason;
 use agent_shim_door::runtime::{
-    FrontDoorRuntimeConfig, FrontDoorRuntimeHooks, run_front_door_daemon,
+    CheckReportFn, DoctorReportFn, FrontDoorRuntimeConfig, FrontDoorRuntimeHooks,
+    RefreshPoolUsageFn, ResolveLaunchFn, run_front_door_daemon,
 };
 use agent_shim_door::state::RealDoorFs;
+use agent_shim_host::is_time_zone;
+use agent_shim_host::tty_prompts::TtyPrompts;
 use serde_json::{Map, Value, json};
 
 use crate::headroom::HEADROOM_SUPERVISOR_ARGUMENT;
+use crate::launcher::LaunchError;
+use crate::launcher::claude::resolve_launch_at;
+use crate::launcher::pool::{real_anthropic_usage_refresher, refresh_stale_pool_members};
+use crate::launcher::real_ports::{RealConfigFs, now_epoch_ms};
 use crate::parse::Parsed;
 use crate::supervise::control::{door_launched_rc_lookup, door_supervised_rc_lookup};
 use crate::update::commands::check_for_update;
 use crate::update::self_update::UpdateError;
 
+use super::check::{CheckRequest, collect_check_report, live_check_ports};
+use super::doctor::{collect_doctor_report, live_doctor_ports};
 use super::error::CliError;
-use super::format::{CliContext, print_json};
+use super::format::{CliContext, CliIo, print_json};
 use super::rc::handle_rc;
-use agent_shim_host::is_time_zone;
-use std::path::Path;
-use std::sync::Arc;
 
 /// The status as `--json` prints it: the collected read-only status, then the listeners the command probed itself.
 fn status_json(status: &FrontDoorStatus, listeners: &[FrontDoorListenerReading]) -> Value {
@@ -128,8 +143,153 @@ fn door_hooks(ctx: &CliContext<'_>, idle_shutdown_minutes: Option<u64>) -> Front
                 })
             })
         })),
+        resolve_launch: Some(resolve_launch_hook(ctx)),
+        check_report: Some(check_report_hook(ctx)),
+        doctor_report: Some(doctor_report_hook(ctx)),
+        refresh_pool_usage: Some(refresh_pool_usage_hook(ctx)),
         ..FrontDoorRuntimeHooks::default()
     }
+}
+
+/// A pool member that has made no request lately has no current quota for a launch to rank on, so the door asks about stale members itself.
+fn refresh_pool_usage_hook(ctx: &CliContext<'_>) -> RefreshPoolUsageFn {
+    let paths = ctx.paths.clone();
+    let log_paths = ctx.paths.clone();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |line| {
+        append_door_log(
+            &log_paths,
+            &format!("frontdoor {}: {line}", std::process::id()),
+        );
+    });
+    // One refresher for the door's life: it remembers which identities it failed to ask about.
+    let refresher = Arc::new(real_anthropic_usage_refresher(
+        ctx.paths.clone(),
+        ctx.cwd.to_string_lossy().into_owned(),
+        ctx.env.clone(),
+        ctx.home.to_string_lossy().into_owned(),
+        Arc::clone(&log),
+    ));
+    Arc::new(move || {
+        let paths = paths.clone();
+        let log = Arc::clone(&log);
+        let refresher = Arc::clone(&refresher);
+        Box::pin(async move {
+            // A configuration this door cannot read is logged each time and never ends the process.
+            let pools = match read_pools(&RealConfigFs, &paths, &is_time_zone) {
+                Ok(pools) => pools,
+                Err(error) => {
+                    log(&format!("pool usage refresh failed: {error}"));
+                    return;
+                }
+            };
+            let names: Vec<String> = pools.keys().cloned().collect();
+            let id_of = |name: &str| identity_id_of(&RealConfigFs, &paths, name).ok().flatten();
+            let members = |identities: &[String]| {
+                load_pool_members(
+                    &RealConfigFs,
+                    &paths,
+                    identities,
+                    now_epoch_ms(),
+                    &id_of,
+                    None,
+                )
+            };
+            let refresh = refresh_stale_pool_members(&names, &pools, &members, &refresher);
+            refresh.await;
+        })
+    })
+}
+
+/// What a command collects its report from, taken out of the command that started the door so a request can build the same context.
+#[derive(Clone)]
+struct DoorCommandContext {
+    paths: LayoutPaths,
+    env: BTreeMap<String, String>,
+    cwd: PathBuf,
+    home: PathBuf,
+    version: String,
+}
+
+impl DoorCommandContext {
+    fn of(ctx: &CliContext<'_>) -> Self {
+        Self {
+            paths: ctx.paths.clone(),
+            env: ctx.env.clone(),
+            cwd: ctx.cwd.clone(),
+            home: ctx.home.clone(),
+            version: ctx.version.clone(),
+        }
+    }
+
+    /// Runs `collect` with that context off the door's loop, since it reads files, spawns commands and probes listeners.
+    fn collect<T: Send + 'static>(
+        &self,
+        collect: impl FnOnce(&CliContext<'_>) -> Result<T, CliError> + Send + 'static,
+    ) -> BoxFuture<'static, Result<T, String>> {
+        let this = self.clone();
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || {
+                let mut prompts = TtyPrompts;
+                let ctx = CliContext {
+                    paths: this.paths,
+                    env: this.env,
+                    cwd: this.cwd,
+                    home: this.home,
+                    version: this.version,
+                    is_interactive: false,
+                    prompts: &mut prompts,
+                    io: CliIo::stdio(),
+                };
+                collect(&ctx).map_err(|error| error.to_string())
+            })
+            .await
+            .map_err(|_| "Internal server error".to_owned())?
+        })
+    }
+}
+
+fn check_report_hook(ctx: &CliContext<'_>) -> CheckReportFn {
+    let context = DoorCommandContext::of(ctx);
+    Arc::new(move |path, identity| {
+        context.collect(move |ctx| {
+            let request = CheckRequest {
+                agent: None,
+                identity: identity.as_deref(),
+                path: Some(&path),
+            };
+            collect_check_report(ctx, &request, &live_check_ports())
+        })
+    })
+}
+
+fn doctor_report_hook(ctx: &CliContext<'_>) -> DoctorReportFn {
+    let context = DoorCommandContext::of(ctx);
+    Arc::new(move || context.collect(|ctx| collect_doctor_report(ctx, &live_doctor_ports())))
+}
+
+/// The door's `launch.resolve`: the launcher's own decision for the caller's directory, arguments and environment. A refusal is the caller's described launch being impossible, answered with the launcher's message.
+fn resolve_launch_hook(ctx: &CliContext<'_>) -> ResolveLaunchFn {
+    let paths = ctx.paths.clone();
+    let host_env = ctx.env.clone();
+    Arc::new(move |cwd, argv, env| {
+        let paths = paths.clone();
+        let host_env = host_env.clone();
+        Box::pin(async move {
+            // It reads files and may run `git` and a Keychain probe, which must not hold the door's loop.
+            let resolved = tokio::task::spawn_blocking(move || {
+                resolve_launch_at(&paths, &host_env, &cwd, &env, &argv)
+            })
+            .await
+            .map_err(|_| DoorApiError::internal_error("Internal server error"))?;
+            match resolved {
+                Ok((resolution, warnings)) => Ok(resolution.to_json(&warnings)),
+                Err(LaunchError::Io(_)) => {
+                    Err(DoorApiError::internal_error("Internal server error"))
+                }
+                Err(error) => Err(DoorApiError::bad_request(error.to_string())),
+            }
+        })
+    })
 }
 
 /// Runs `__frontdoor-supervisor`: serves the routing listeners until the door retires.

@@ -2166,18 +2166,6 @@ impl fmt::Display for CheckReportError {
     }
 }
 
-/// Computes which `descend` policy `run_check` uses alongside [`descend_policy`].
-#[must_use]
-pub fn default_classification_defaults() -> Value {
-    json!({
-        ".credentials.json": "secret",
-        "projects": "history",
-        "skills": "knowledge",
-        "settings.json": "settings",
-        "settings.local.json": "settings"
-    })
-}
-
 /// Redacts credentials and query parameters from `url` inside `text`.
 #[must_use]
 pub fn redact_url_in(text: &str, url: &str, _parse_url: Option<UrlParser<'_>>) -> String {
@@ -2333,7 +2321,7 @@ mod tests {
         };
         let load_none = |_: &str| None;
         let cascade = empty_cascade_input(&load_none);
-        let defaults = default_classification_defaults();
+        let defaults = crate::classify::shipped_map();
         let mut env = BTreeMap::new();
         env.insert("ANTHROPIC_API_KEY".to_owned(), "sk-secret-raw".to_owned());
 
