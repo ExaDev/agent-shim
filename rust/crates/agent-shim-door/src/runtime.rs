@@ -168,9 +168,10 @@ use crate::replacement::{
     retire_line,
 };
 use crate::state::{
-    DoorFs, FRONT_DOOR_PROTOCOL, FrontDoorLaunch, FsMainLoopRouteStore, RealDoorFs,
-    list_front_door_sessions, read_front_door_state,
+    DoorFs, FrontDoorLaunch, FsMainLoopRouteStore, RealDoorFs, read_front_door_state,
 };
+#[cfg(unix)]
+use crate::state::{FRONT_DOOR_PROTOCOL, list_front_door_sessions};
 use crate::supervisor::{
     DoorHealthSink, FrontDoorSupervisorPorts, HandoverHooks, OwnExecutableStat, RespawnChain,
     RunFrontDoorSupervisorOptions, StartListenerFn, run_front_door_supervisor,
