@@ -4688,10 +4688,15 @@ pub fn create_door_api_surface(deps: Arc<DoorApiDeps>) -> PrePipelineSurface {
             if let Some(in_shape) = spec.input_shape
                 && let Err(issues) = validate_door_api_input(in_shape, &normalized_input)
             {
-                return Some(json_error_response(
-                    &DoorApiError::bad_request(issues.join("; ")),
-                    !is_rest,
-                ));
+                // The words the typed API's own validation answers with; what failed travels as data.
+                let mut refusal = DoorApiError::bad_request("Input validation failed");
+                refusal.data = Some(Box::new(json!({
+                    "issues": issues
+                        .into_iter()
+                        .map(|message| json!({ "message": message }))
+                        .collect::<Vec<_>>()
+                })));
+                return Some(json_error_response(&refusal, !is_rest));
             }
 
             let mut after_response = Vec::new();
