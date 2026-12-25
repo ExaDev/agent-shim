@@ -17,10 +17,11 @@ use agent_shim_core::doctor::{
     AllowlistFileProblem, DanglingFarmLink, DisplacedIdentityRecord, DoctorBinaryDiscovery,
     DoctorClaudeShimInput, DoctorConfigProfileInput, DoctorFarmLinksInput, DoctorFileInput,
     DoctorFrontDoorInput, DoctorHeadroomAllowlist, DoctorHeadroomInput, DoctorIdentityInput,
-    DoctorIdentityRecordsInput, DoctorPathResolution, DoctorProviderInput, EarlierReleaseDaemon,
-    FrontDoorListenerReading, FrontDoorSessionSummary, FrontDoorSupervisorListing,
-    RcSelfHostMintFacts, RunDoctorParams, UndeterminedFrontDoor, diagnose_allowlist_drift,
-    doctor_report_to_json, format_doctor_report, run_doctor, unreadable_message,
+    DoctorIdentityRecordsInput, DoctorPathResolution, DoctorProviderInput, DoctorReport,
+    EarlierReleaseDaemon, FrontDoorListenerReading, FrontDoorSessionSummary,
+    FrontDoorSupervisorListing, RcSelfHostMintFacts, RunDoctorParams, UndeterminedFrontDoor,
+    diagnose_allowlist_drift, doctor_report_to_json, format_doctor_report, run_doctor,
+    unreadable_message,
 };
 use agent_shim_core::identity_records::IDENTITY_FILE;
 use agent_shim_core::identity_rename::journal::{
@@ -389,13 +390,10 @@ fn live_own_executable_path(ctx: &CliContext<'_>) -> String {
     resolve_own_executable_path(argv0.as_deref(), &exec_path, &ctx.cwd, &ctx.env, &find_exec)
 }
 
-/// Executes `agent-shim doctor` against live OS/process/network ports.
-///
-/// # Errors
-///
-/// Returns [`CliError`] on unexpected store failure or [`CliError::SilentExit`] (`1`) when checks fail.
-pub fn handle_doctor(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
-    let ports = DoctorCommandPorts {
+/// The ports `doctor` reads the machine through.
+#[must_use]
+pub fn live_doctor_ports() -> DoctorCommandPorts<'static> {
+    DoctorCommandPorts {
         command_run: &RealRunPort,
         probe_base_urls: Some(&real_probe_base_urls),
         is_running: &real_is_process_running,
@@ -407,8 +405,16 @@ pub fn handle_doctor(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), Cl
         own_executable_path: None,
         platform: current_node_platform(),
         uid: current_posix_uid(),
-    };
-    handle_doctor_with_ports(parsed, ctx, &ports)
+    }
+}
+
+/// Executes `agent-shim doctor` against live OS/process/network ports.
+///
+/// # Errors
+///
+/// Returns [`CliError`] on unexpected store failure or [`CliError::SilentExit`] (`1`) when checks fail.
+pub fn handle_doctor(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
+    handle_doctor_with_ports(parsed, ctx, &live_doctor_ports())
 }
 
 /// Executes `agent-shim doctor` using injected test or live ports.
@@ -416,13 +422,36 @@ pub fn handle_doctor(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), Cl
 /// # Errors
 ///
 /// Returns [`CliError`] on unexpected filesystem error or [`CliError::SilentExit`] (`1`) when `report.ok` is `false`.
-#[allow(clippy::too_many_lines)]
 pub fn handle_doctor_with_ports(
     parsed: &Parsed,
     ctx: &mut CliContext<'_>,
     ports: &DoctorCommandPorts<'_>,
 ) -> Result<(), CliError> {
-    let json_out = parsed.flag("json");
+    let report = collect_doctor_report(ctx, ports)?;
+    if parsed.flag("json") {
+        print_json(&mut ctx.io, &doctor_report_to_json(&report));
+    } else {
+        for line in format_doctor_report(&report) {
+            ctx.io.out_line(&line);
+        }
+    }
+
+    if !report.ok {
+        return Err(CliError::SilentExit(EXIT_FAILURE));
+    }
+    Ok(())
+}
+
+/// The report `doctor` prints, which the front door answers `doctor.run` with too.
+///
+/// # Errors
+///
+/// Returns [`CliError`] on unexpected filesystem error.
+#[allow(clippy::too_many_lines)]
+pub fn collect_doctor_report(
+    ctx: &CliContext<'_>,
+    ports: &DoctorCommandPorts<'_>,
+) -> Result<DoctorReport, CliError> {
     let home = resolve_home_dir(&ctx.env);
 
     let dir_listing = list_identity_directories(&RealConfigFs, &ctx.paths)?;
@@ -807,7 +836,7 @@ pub fn handle_doctor_with_ports(
         ))
     };
 
-    let report = run_doctor(&RunDoctorParams {
+    Ok(run_doctor(&RunDoctorParams {
         env: &ctx.env,
         is_time_zone: &is_time_zone,
         parse_url: &parse_url,
@@ -841,18 +870,5 @@ pub fn handle_doctor_with_ports(
         platform: ports.platform,
         headroom,
         front_door,
-    });
-
-    if json_out {
-        print_json(&mut ctx.io, &doctor_report_to_json(&report));
-    } else {
-        for line in format_doctor_report(&report) {
-            ctx.io.out_line(&line);
-        }
-    }
-
-    if !report.ok {
-        return Err(CliError::SilentExit(EXIT_FAILURE));
-    }
-    Ok(())
+    }))
 }

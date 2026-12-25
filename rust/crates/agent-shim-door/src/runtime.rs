@@ -9,6 +9,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use agent_shim_claude_print::ANTHROPIC_USAGE_FRESHNESS_MS;
 use agent_shim_claude_print::abort::AbortHandle;
 use agent_shim_claude_print::operations::{open_window, probe_usage, run_job};
 use agent_shim_claude_print::session::ClaudePrintLaunch;
@@ -16,48 +17,23 @@ use agent_shim_core::agents::read::{AgentDirEntry, AgentFs, SessionSummary};
 use agent_shim_core::agents::sessions::{
     IdentityStoreInput, SessionView, collect_session_list, show_session,
 };
-use agent_shim_core::check_report::{
-    BaseUrlProbe, CheckBorrowedLogin, CheckCredentialCacheEnv, CheckProviderInput, CheckReport,
-    CommandRunPort, CommandRunResult, PoolPickReport, RunCheckParams,
-    default_classification_defaults, run_check,
-};
-use agent_shim_core::claude_shim::{
-    ShimFs, ShimLinkError, find_path_shadow, is_own_binary, read_claude_shim_state,
-};
-use agent_shim_core::config_store::ConfigFs;
-use agent_shim_core::credentials::cache::FileCredentialCache;
+use agent_shim_core::check_report::{CheckReport, PoolPickReport};
+use agent_shim_core::claude_shim::{ShimFs, ShimLinkError, is_own_binary};
 use agent_shim_core::credentials::lending::{ConnectorOwnersMemo, LenderLoginPort};
-use agent_shim_core::doctor::checks::{
-    DoctorFarmLinksInput, FrontDoorListenerReading as DoctorFrontDoorListenerReading,
-    FrontDoorSessionSummary as DoctorFrontDoorSessionSummary, FrontDoorSupervisorListing,
-};
-use agent_shim_core::doctor::report::{
-    DoctorBinaryDiscovery, DoctorClaudeShimInput, DoctorConfigProfileInput, DoctorFileInput,
-    DoctorFrontDoorInput, DoctorHeadroomInput, DoctorIdentityInput, DoctorIdentityRecordsInput,
-    DoctorPathResolution, DoctorProviderInput, DoctorReport, RunDoctorParams, run_doctor,
-};
+use agent_shim_core::doctor::report::DoctorReport;
 use agent_shim_core::identity_records::{
     NameRead, RecordsPort, identity_id_in, read_identity_records,
 };
-use agent_shim_core::identity_rename::journal::{list_rename_journals, read_name_rename_records};
 use agent_shim_core::paths::LayoutPaths;
-use agent_shim_core::resolve::decide::{EntryFact, EntryFacts};
-use agent_shim_core::resolve::extends::ProfileSource;
-use agent_shim_core::resolve::walk::{CascadeInput, ConfigSource, DirectoryLevel};
 use agent_shim_core::selection::{Observation, ObservedRecord, observation_of};
 use agent_shim_core::selectors::Lookup;
-use agent_shim_core::stores::directory_rules::list_directory_rules;
-use agent_shim_core::stores::identities::{
-    grants_from_value, list_identities, list_identity_directories, read_active_identity,
-    read_identity, read_identity_by_id,
-};
+use agent_shim_core::stores::identities::{grants_from_value, list_identities, read_identity};
 use agent_shim_core::stores::jobs::list_jobs;
 use agent_shim_core::stores::pools::read_pools;
-use agent_shim_core::stores::profiles::{list_profiles, read_profile};
+use agent_shim_core::stores::profiles::read_profile;
 use agent_shim_core::stores::providers::{
     canonical_provider_name, list_providers, read_provider, read_provider_aliases,
 };
-use agent_shim_core::stores::read_global_config;
 use agent_shim_core::stores::route_overrides::{
     RouteOverridesRead, read_canonical_route_overrides,
 };
@@ -72,9 +48,8 @@ use agent_shim_core::usage::store::{
 use agent_shim_core::usage::windows::{
     AccountMetadata, ProviderQuota, RateLimitState, RequestOutcome, UsageRecord, UsageSnapshot,
 };
-use agent_shim_core::version_discovery::{
-    VersionsDirEntry, discover_claude_binary, installed_versions,
-};
+use agent_shim_core::version_discovery::{VersionsDirEntry, discover_claude_binary};
+use agent_shim_host::anchor::machine_time_zone;
 use agent_shim_host::anchor::parse_anchor;
 use agent_shim_host::{is_time_zone, parse_url};
 use agent_shim_net::connect::{
@@ -103,6 +78,7 @@ use crate::control_api::{
     UpdateCheckError, create_door_api_surface, create_rc_control_surface,
 };
 use crate::custody::CredentialCustody;
+use crate::door_client::COMPACT_TIMEOUT_MS;
 use crate::ensure::FRONTDOOR_START_TIMEOUT_MS;
 use crate::events::{
     DoorEventHub, DoorEventPublisher, DoorHealthPublisher, DoorListenerKind, IdentityNameLookup,
@@ -158,18 +134,15 @@ use crate::rc_stream::{
 };
 use crate::rc_writes::{LateRcEventDial, RcDialTarget, RcEventDial, RealRcEventDial};
 use crate::real_port::{
-    RealDoorKeychainPort, own_executable, read_front_door_listeners,
-    real_front_door_listener_probes, real_is_process_running, real_running_among, send_kill_signal,
-    start_replacement_door,
+    RealDoorKeychainPort, own_executable, real_is_process_running, real_running_among,
+    send_kill_signal, start_replacement_door,
 };
 #[cfg(unix)]
 use crate::replacement::{
     DoorExitFacts, already_handing_over_line, already_retiring_line, exit_now_line, handover_line,
     retire_line,
 };
-use crate::state::{
-    DoorFs, FrontDoorLaunch, FsMainLoopRouteStore, RealDoorFs, read_front_door_state,
-};
+use crate::state::{DoorFs, FrontDoorLaunch, FsMainLoopRouteStore, RealDoorFs};
 #[cfg(unix)]
 use crate::state::{FRONT_DOOR_PROTOCOL, list_front_door_sessions};
 use crate::supervisor::{
@@ -195,19 +168,21 @@ const QUOTA_EXPIRY_INTERVAL: Duration = Duration::from_secs(60);
 const DEFAULT_IDLE_SHUTDOWN_MINUTES: u64 = 15;
 const CODEX_HOME_NAME: &str = "codex-home";
 
-const fn door_host_platform() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "darwin"
-    } else if cfg!(windows) {
-        "win32"
-    } else {
-        "linux"
-    }
-}
-
 /// Injectable `checkForUpdate` callback type for [`FrontDoorRuntimeHooks`].
 pub type CheckForUpdateFn =
     Arc<dyn Fn() -> BoxFuture<'static, Result<Value, UpdateCheckError>> + Send + Sync>;
+
+/// Collects the `check` report for a directory, as an identity when one is named: the command's own collector.
+pub type CheckReportFn = Arc<
+    dyn Fn(String, Option<String>) -> BoxFuture<'static, Result<CheckReport, String>> + Send + Sync,
+>;
+
+/// Collects the `doctor` report: the command's own collector.
+pub type DoctorReportFn =
+    Arc<dyn Fn() -> BoxFuture<'static, Result<DoctorReport, String>> + Send + Sync>;
+
+/// Refreshes the usage of stale pool members, called on the cadence at which a fresh answer could differ from the recorded one.
+pub type RefreshPoolUsageFn = Arc<dyn Fn() -> BoxFuture<'static, ()> + Send + Sync>;
 
 /// Injectable `resolveLaunch` callback type for [`FrontDoorRuntimeHooks`].
 pub type ResolveLaunchFn = Arc<
@@ -272,6 +247,11 @@ fn real_home_dir() -> PathBuf {
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// The zone anchors are read in: the machine's own, or UTC where it has no name, as `Intl` answers.
+fn local_time_zone() -> String {
+    machine_time_zone().unwrap_or_else(|| "UTC".to_owned())
 }
 
 fn stat_own_executable() -> Option<OwnExecutableStat> {
@@ -1192,26 +1172,6 @@ pub async fn run_codex_logout(paths: LayoutPaths, client: Arc<PooledHttpClient>)
 // Blocking report, pool-pick, and session tree builders for DoorApiDeps
 // ---------------------------------------------------------------------------
 
-fn read_doctor_file(path_str: &str) -> DoctorFileInput {
-    match std::fs::read_to_string(path_str) {
-        Ok(raw) => DoctorFileInput {
-            path: path_str.to_owned(),
-            raw: Some(raw),
-            unreadable: None,
-        },
-        Err(err) if err.kind() == io::ErrorKind::NotFound => DoctorFileInput {
-            path: path_str.to_owned(),
-            raw: None,
-            unreadable: None,
-        },
-        Err(err) => DoctorFileInput {
-            path: path_str.to_owned(),
-            raw: None,
-            unreadable: Some(err.to_string()),
-        },
-    }
-}
-
 fn read_versions_dir_entries(versions_dir: &Path) -> Vec<VersionsDirEntry> {
     let Ok(rd) = std::fs::read_dir(versions_dir) else {
         return Vec::new();
@@ -1277,24 +1237,6 @@ fn split_path_env(env: &BTreeMap<String, String>) -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
-struct RealCommandRunPort;
-impl CommandRunPort for RealCommandRunPort {
-    fn run(&self, program: &str, args: &[&str]) -> CommandRunResult {
-        match std::process::Command::new(program).args(args).output() {
-            Ok(out) => CommandRunResult {
-                status: out.status.code(),
-                stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
-                stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
-            },
-            Err(err) => CommandRunResult {
-                status: None,
-                stdout: String::new(),
-                stderr: err.to_string(),
-            },
-        }
-    }
-}
-
 fn door_identity_store_inputs(
     fs: &Arc<dyn DoorFs>,
     paths: &LayoutPaths,
@@ -1308,504 +1250,6 @@ fn door_identity_store_inputs(
         });
     }
     out
-}
-
-/// Runs `check` inside the front door over a target directory and optional provider filter.
-///
-/// # Errors
-///
-/// Propagates configuration, validation, or rule evaluation failures cleanly.
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
-pub fn collect_door_check_report(
-    fs: &Arc<dyn DoorFs>,
-    paths: &LayoutPaths,
-    env: &BTreeMap<String, String>,
-    home_dir: &Path,
-    accounts: &CachedAccountReader,
-    target_dir: &str,
-    provider_arg: Option<&str>,
-    probe_url: Option<BaseUrlProbe<'_>>,
-) -> Result<CheckReport, String> {
-    let cfg_fs = DoorConfigFs(Arc::clone(fs));
-    let claude_home = home_dir.join(".claude");
-    let target_abs = PathBuf::from(target_dir);
-    let target_canon = std::fs::canonicalize(&target_abs).unwrap_or(target_abs);
-    let home_str = home_dir.to_string_lossy().into_owned();
-    let claude_home_str = claude_home.to_string_lossy().into_owned();
-    let target_str = target_canon.to_string_lossy().into_owned();
-
-    let records = read_identity_records(&StdCorePorts, &paths.identities_dir);
-    let all_rules = list_directory_rules(&cfg_fs, paths).map_err(|e| e.to_string())?;
-    let matching_rule = all_rules
-        .iter()
-        .find(|r| r.get("path").and_then(Value::as_str) == Some(&target_str));
-
-    let (identity_name, identity_source) = if let Some(raw_env) = env
-        .get("AGENT_SHIM_IDENTITY")
-        .or_else(|| env.get("CLAUDE_USE_IDENTITY"))
-    {
-        (Some(raw_env.clone()), "env")
-    } else if let Some(pinned) =
-        matching_rule.and_then(|r| r.get("identity").and_then(Value::as_str).map(str::to_owned))
-    {
-        (Some(pinned), "directory-pin")
-    } else if let Some(active) = read_active_identity(&cfg_fs, paths).map_err(|e| e.to_string())? {
-        (Some(active), "active-identity-file")
-    } else {
-        (None, "none")
-    };
-
-    let identity_id = identity_name
-        .as_deref()
-        .and_then(|name| identity_id_in(&records, name).ok().flatten());
-    let identity_config = match identity_id.as_deref() {
-        Some(id) => {
-            read_identity_by_id(&cfg_fs, paths, id, &is_time_zone).map_err(|e| e.to_string())?
-        }
-        None => None,
-    };
-
-    let profiles = list_profiles(&cfg_fs, paths, &mut |_, _| {}).unwrap_or_default();
-    let global_raw = read_global_config(&cfg_fs, paths, &is_time_zone)
-        .ok()
-        .flatten()
-        .map(|o| o.value);
-    let mut profile_sources: BTreeMap<String, ProfileSource> = BTreeMap::new();
-    for entry in profiles {
-        let name = entry.name;
-        profile_sources.insert(
-            name.clone(),
-            ProfileSource {
-                profile: entry.profile,
-                entry_order: None,
-                filepath: Some(name),
-            },
-        );
-    }
-
-    let (config_profile_name, config_profile_source) =
-        if let Some(env_prof) = env.get("AGENT_SHIM_PROFILE") {
-            (Some(env_prof.clone()), "env")
-        } else if let Some(rule_prof) = matching_rule.and_then(|r| {
-            r.get("configProfile")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        }) {
-            (Some(rule_prof), "directory-rule")
-        } else if let Some(ref ic) = identity_config
-            && let Some(def_prof) = ic
-                .get("defaultConfigProfile")
-                .or_else(|| ic.get("defaultProfile"))
-                .and_then(Value::as_str)
-        {
-            (Some(def_prof.to_owned()), "identity-default")
-        } else {
-            let gprof = global_raw
-                .as_ref()
-                .and_then(|g| g.get("defaultConfigProfile"))
-                .and_then(Value::as_str)
-                .map(str::to_owned);
-            if gprof.is_some() {
-                (gprof, "global-default")
-            } else {
-                (None, "none")
-            }
-        };
-
-    let farm_root_opt = identity_id.as_deref().map(|id| {
-        PathBuf::from(&paths.identities_dir)
-            .join(id)
-            .to_string_lossy()
-            .into_owned()
-    });
-    let mut settings_files = BTreeMap::new();
-    for fname in ["settings.json", "settings.local.json"] {
-        let shared_p = claude_home.join(fname);
-        if let Ok(raw) = std::fs::read_to_string(&shared_p) {
-            settings_files.insert(shared_p.to_string_lossy().into_owned(), raw);
-        }
-        if let Some(ref fr) = farm_root_opt {
-            let p = Path::new(fr).join(fname);
-            if let Ok(raw) = std::fs::read_to_string(&p) {
-                settings_files.insert(p.to_string_lossy().into_owned(), raw);
-            }
-        }
-    }
-
-    let mut entries: Vec<(String, EntryFact)> = Vec::new();
-    if let Ok(rd) = std::fs::read_dir(&claude_home) {
-        let mut names = Vec::new();
-        for e in rd.flatten() {
-            names.push(e.file_name().to_string_lossy().into_owned());
-        }
-        names.sort();
-        for name in names {
-            entries.push((name, EntryFact::default()));
-        }
-    }
-    let facts = EntryFacts {
-        now_ms: now_epoch_ms_f64(),
-        home: home_str.clone(),
-        branch: None,
-        branch_detached: None,
-        env: env.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-        entries,
-    };
-
-    let defaults_json = default_classification_defaults();
-    let overlay_json = read_doctor_file(&paths.categories_local_file)
-        .raw
-        .and_then(|s| serde_json::from_str::<Value>(&s).ok());
-    let route_overrides_res =
-        read_canonical_route_overrides(&cfg_fs, paths).map_err(|e| e.to_string());
-
-    let selected_provider: Option<CheckProviderInput> = if let Some(pname) = provider_arg {
-        let aliases = read_provider_aliases(&cfg_fs, paths).unwrap_or_default();
-        let resolved_name = aliases
-            .get(pname)
-            .cloned()
-            .unwrap_or_else(|| pname.to_owned());
-        match read_provider(&cfg_fs, paths, &resolved_name, &parse_url) {
-            Ok(Some(def)) => Some(CheckProviderInput::Valid {
-                name: resolved_name,
-                definition: def,
-            }),
-            Ok(None) => Some(CheckProviderInput::Problem {
-                name: resolved_name,
-                problem: format!("Provider \"{pname}\" not found."),
-            }),
-            Err(err) => Some(CheckProviderInput::Problem {
-                name: resolved_name,
-                problem: err.to_string(),
-            }),
-        }
-    } else {
-        None
-    };
-
-    let versions = read_versions_dir_entries(&claude_home.join("versions"));
-    let installed_list = installed_versions(&versions);
-    let cache_port =
-        FileCredentialCache::new(&cfg_fs, paths, std::process::id(), &real_is_process_running);
-    let cred_cache_env = CheckCredentialCacheEnv {
-        port: &cache_port,
-        is_macos: cfg!(target_os = "macos"),
-        now_ms: now_epoch_ms_u64(),
-    };
-    let _ = accounts;
-
-    let mut rule_sources = Vec::new();
-    if let Some(r) = matching_rule {
-        rule_sources.push(ConfigSource {
-            config: r.clone(),
-            entry_order: None,
-            filepath: paths.directory_rules_file.clone(),
-        });
-    }
-    let levels = vec![DirectoryLevel {
-        dir: target_str,
-        portable: None,
-        rules: rule_sources,
-        portable_local: None,
-    }];
-    let cascade = CascadeInput {
-        global_config: global_raw.map(|cfg| ConfigSource {
-            config: cfg,
-            entry_order: None,
-            filepath: paths.global_config_file.clone(),
-        }),
-        base_config_profile: config_profile_name.clone(),
-        load_profile: &|name| {
-            profile_sources.get(name).map(|s| ProfileSource {
-                profile: s.profile.clone(),
-                entry_order: s.entry_order.clone(),
-                filepath: s.filepath.clone(),
-            })
-        },
-        levels,
-        cli_override: None,
-    };
-
-    run_check(&RunCheckParams {
-        is_codex: false,
-        home: &home_str,
-        claude_home: &claude_home_str,
-        env,
-        config_dir_escape_hatch: env.contains_key("CLAUDE_CONFIG_DIR"),
-        facts: &facts,
-        cascade: &cascade,
-        classification_defaults: &defaults_json,
-        classification_overlay: overlay_json.as_ref(),
-        identity_name: identity_name.as_deref(),
-        identity_id: identity_id.as_deref(),
-        identity_source,
-        borrowed_logins: Vec::<CheckBorrowedLogin>::new(),
-        pool_pick: None::<PoolPickReport>,
-        config_profile_name: config_profile_name.as_deref(),
-        config_profile_source,
-        identity_config: identity_config.as_ref(),
-        settings_files: &settings_files,
-        command_run: Some(&RealCommandRunPort),
-        farm_root: farm_root_opt.as_deref(),
-        is_darwin: cfg!(target_os = "macos"),
-        provider: selected_provider.as_ref(),
-        installed_claude_versions: Some(&installed_list),
-        credential_cache: Some(&cred_cache_env),
-        probe_base_url: probe_url,
-        route_overrides: Some(match route_overrides_res {
-            Ok(ref v) => Ok(v),
-            Err(ref s) => Err(s.as_str()),
-        }),
-    })
-}
-
-/// Runs `doctor` over the on-disk state root inside the front door.
-#[must_use]
-#[allow(clippy::too_many_lines)]
-pub fn collect_door_doctor_report(
-    fs: &Arc<dyn DoorFs>,
-    paths: &LayoutPaths,
-    env: &BTreeMap<String, String>,
-    home_dir: &Path,
-    accounts: &CachedAccountReader,
-    own_pid: u32,
-) -> DoctorReport {
-    let cfg_fs = DoorConfigFs(Arc::clone(fs));
-    let claude_home = home_dir.join(".claude");
-    let records = read_identity_records(&StdCorePorts, &paths.identities_dir);
-    let listing = list_identity_directories(&cfg_fs, paths).unwrap_or_default();
-    let mut doctor_identities = Vec::new();
-
-    for id_dir in listing.names {
-        let dir_path = PathBuf::from(&paths.identities_dir).join(&id_dir);
-        let id_file = dir_path.join("identity.json");
-        let df = read_doctor_file(&id_file.to_string_lossy());
-        let name = df
-            .raw
-            .as_deref()
-            .and_then(|s| serde_json::from_str::<Value>(s).ok())
-            .and_then(|v| v.get("name").and_then(Value::as_str).map(str::to_owned))
-            .unwrap_or_else(|| id_dir.clone());
-        let account = accounts.read(&id_dir).ok().flatten();
-        doctor_identities.push(DoctorIdentityInput {
-            name,
-            id: id_dir.clone(),
-            path: df.path,
-            raw: df.raw,
-            unreadable: df.unreadable,
-            farm_root: dir_path.to_string_lossy().into_owned(),
-            credentials_file_present: dir_path.join(".credentials.json").exists(),
-            account,
-        });
-    }
-
-    let mut doctor_profiles = Vec::new();
-    if let Ok(Some(names)) = cfg_fs.list_dir(Path::new(&paths.config_profiles_dir)) {
-        for fname in names {
-            if let Some(name) = fname.strip_suffix(".json") {
-                let fpath = PathBuf::from(&paths.config_profiles_dir).join(&fname);
-                let df = read_doctor_file(&fpath.to_string_lossy());
-                doctor_profiles.push(DoctorConfigProfileInput {
-                    name: name.to_owned(),
-                    path: df.path,
-                    raw: df.raw,
-                    unreadable: df.unreadable,
-                });
-            }
-        }
-    }
-
-    let mut doctor_providers = Vec::new();
-    if let Ok(Some(names)) = cfg_fs.list_dir(Path::new(&paths.providers_dir)) {
-        for fname in names {
-            if let Some(name) = fname.strip_suffix(".json") {
-                let fpath = PathBuf::from(&paths.providers_dir).join(&fname);
-                let df = read_doctor_file(&fpath.to_string_lossy());
-                doctor_providers.push(DoctorProviderInput {
-                    name: name.to_owned(),
-                    path: df.path,
-                    raw: df.raw,
-                    unreadable: df.unreadable,
-                });
-            }
-        }
-    }
-
-    let snapshots: BTreeMap<String, UsageSnapshot> =
-        list_usage_snapshots(&cfg_fs, Path::new(&paths.usage_snapshots_dir))
-            .unwrap_or_default()
-            .into_iter()
-            .map(|s| (s.identity.clone(), s))
-            .collect();
-
-    let versions = read_versions_dir_entries(&claude_home.join("versions"));
-    let installed_list = installed_versions(&versions);
-    let own_exec = own_executable().unwrap_or_else(|_| PathBuf::from("agent-shim"));
-    let path_dirs = split_path_env(env);
-    let shim_state = read_claude_shim_state(&StdCorePorts, Path::new(&paths.claude_shim_file));
-    let recorded_target = shim_state.as_ref().map(|s| PathBuf::from(&s.target_path));
-    let binary_discovery = match discover_claude_binary(
-        &claude_home.join("versions"),
-        &versions,
-        &path_dirs,
-        &find_executable_in_dir,
-        None,
-        &|p| is_own_binary(&StdCorePorts, p, &own_exec, recorded_target.as_deref()),
-    ) {
-        Ok(b) => DoctorBinaryDiscovery::Ok(b),
-        Err(e) => DoctorBinaryDiscovery::Err(e.to_string()),
-    };
-
-    let target_exists = shim_state
-        .as_ref()
-        .is_some_and(|s| Path::new(&s.target_path).exists());
-
-    let own_exec_str = own_exec.to_string_lossy().into_owned();
-    let own_dir = own_exec.parent().unwrap_or_else(|| Path::new("."));
-    let agent_shadow = find_path_shadow(&path_dirs, own_dir, "agent-shim", &find_executable_in_dir);
-
-    let fd_state = read_doctor_file(&paths.frontdoor_state_file);
-    let parsed_fd =
-        read_front_door_state(fs.as_ref(), Path::new(&paths.frontdoor_state_file), false)
-            .ok()
-            .flatten();
-    #[cfg(unix)]
-    let supervisors = match std::process::Command::new("ps")
-        .args(["-eo", "pid=,command="])
-        .output()
-    {
-        Ok(out) if out.status.success() => {
-            let stdout = String::from_utf8_lossy(&out.stdout);
-            FrontDoorSupervisorListing::Ok {
-                pids: agent_shim_core::doctor::checks::parse_front_door_supervisor_pids(&stdout),
-            }
-        }
-        Ok(out) => {
-            FrontDoorSupervisorListing::Err(String::from_utf8_lossy(&out.stderr).trim().to_owned())
-        }
-        Err(err) => FrontDoorSupervisorListing::Err(err.to_string()),
-    };
-    #[cfg(not(unix))]
-    let supervisors = {
-        let fd_pids: Vec<u32> = parsed_fd
-            .as_ref()
-            .and_then(|s| s.supervisor_pid)
-            .into_iter()
-            .collect();
-        let liveness =
-            crate::supervisor::front_door_liveness_of(&fd_pids, crate::real_port::real_run_ps);
-        FrontDoorSupervisorListing::Ok {
-            pids: liveness.doors.into_iter().collect(),
-        }
-    };
-    let registry = crate::registry::LiveSessionRegistry::new(
-        Arc::clone(fs),
-        PathBuf::from(&paths.frontdoor_sessions_dir),
-    );
-    let live_sessions: Vec<DoctorFrontDoorSessionSummary> = registry
-        .rescan()
-        .unwrap_or_default()
-        .into_iter()
-        .map(|s| DoctorFrontDoorSessionSummary {
-            pid: s.pid,
-            started_at: s.started_at,
-            supervisor_pid: s.supervisor_pid,
-        })
-        .collect();
-    let listeners: Option<Vec<DoctorFrontDoorListenerReading>> = parsed_fd.as_ref().map(|st| {
-        let alive = st.supervisor_pid == Some(own_pid)
-            || st.supervisor_pid.is_some_and(real_is_process_running);
-        read_front_door_listeners(st, alive, &real_front_door_listener_probes(paths.clone()))
-            .into_iter()
-            .map(|r| DoctorFrontDoorListenerReading {
-                listener: r.listener,
-                port: r.port,
-                ok: r.ok,
-                reason: r.reason,
-                elapsed_ms: r.elapsed_ms,
-            })
-            .collect()
-    });
-
-    let journal_list = list_rename_journals(&cfg_fs, &paths.identity_renames_dir);
-    let name_renames = read_name_rename_records(&cfg_fs, paths)
-        .into_iter()
-        .map(|r| (r.id, r.from))
-        .collect();
-
-    let global_df = read_doctor_file(&paths.global_config_file);
-    let global_val = global_df
-        .raw
-        .as_deref()
-        .and_then(|s| serde_json::from_str::<Value>(s).ok());
-    let models_val = global_val.as_ref().and_then(|v| v.get("models").cloned());
-    let chatgpt_df = read_doctor_file(&paths.chatgpt_sign_in_file);
-    let aliases_df = read_doctor_file(&paths.provider_aliases_file);
-    let rules_df = read_doctor_file(&paths.directory_rules_file);
-    let overrides_df = read_doctor_file(&paths.route_overrides_file);
-    let cats_df = read_doctor_file(&paths.categories_local_file);
-    let active_df = read_doctor_file(&paths.active_identity_file);
-    let headroom_df = read_doctor_file(&paths.headroom_state_file);
-
-    run_doctor(&RunDoctorParams {
-        env,
-        is_time_zone: &is_time_zone,
-        parse_url: &parse_url,
-        installed_claude_versions: Some(&installed_list),
-        credential_cache: None,
-        chatgpt_sign_in: Some(&chatgpt_df),
-        identities: &doctor_identities,
-        farm_links: None::<&[DoctorFarmLinksInput]>,
-        usage_snapshots: Some(&snapshots),
-        config_profiles: &doctor_profiles,
-        providers: &doctor_providers,
-        provider_aliases: Some(&aliases_df),
-        probe_base_urls: None,
-        catalogue_redirects: None,
-        rename_journals: Some(&journal_list),
-        unreachable_identities: Some(&listing.unreachable),
-        identity_records: Some(&DoctorIdentityRecordsInput {
-            all: records,
-            displaced: Vec::new(),
-            name_renames,
-            stray_name_rename_files: Vec::new(),
-        }),
-        directory_rules: &rules_df,
-        global_config: &global_df,
-        models: models_val.as_ref(),
-        model_targets: None,
-        route_overrides: Some(&overrides_df),
-        route_override_target_ports: None,
-        categories_local: &cats_df,
-        active_identity: &active_df,
-        binary_discovery: &binary_discovery,
-        claude_shim: &DoctorClaudeShimInput {
-            state: shim_state,
-            target_exists,
-            problem: None,
-        },
-        path_resolution: &DoctorPathResolution {
-            own_executable_path: own_exec_str,
-            agent_shim: agent_shadow,
-            claude: None,
-        },
-        root_path: &paths.root,
-        run: Some(&RealCommandRunPort),
-        platform: door_host_platform(),
-        headroom: DoctorHeadroomInput {
-            state: headroom_df,
-            is_running: &real_is_process_running,
-            allowlist: None,
-        },
-        front_door: Some(DoctorFrontDoorInput {
-            state: fd_state,
-            supervisors,
-            live_sessions,
-            draining: Vec::new(),
-            listeners,
-            rc_self_host_mint: None,
-        }),
-    })
 }
 
 /// Evaluates `usage/poolPick` for `pool_name` inside the front door.
@@ -1909,6 +1353,9 @@ pub struct FrontDoorRuntimeHooks {
     pub version: Option<String>,
     pub check_for_update: Option<CheckForUpdateFn>,
     pub resolve_launch: Option<ResolveLaunchFn>,
+    pub check_report: Option<CheckReportFn>,
+    pub doctor_report: Option<DoctorReportFn>,
+    pub refresh_pool_usage: Option<RefreshPoolUsageFn>,
     pub supervised_rc_lookup: Option<RcLocalLookupFn>,
     pub launched_rc_lookup: Option<RcLocalLookupFn>,
     pub spawn_headroom_supervisor: Option<SpawnHeadroomSupervisorFn>,
@@ -1982,6 +1429,7 @@ pub struct AssembledFrontDoor {
     pub provider_port: Arc<Mutex<u16>>,
     pub idle_shutdown_minutes: u64,
     pub tick_limit: Option<u64>,
+    refresh_pool_usage: Option<RefreshPoolUsageFn>,
     /// The CONNECT surface once it is up, whose open tunnels a signalled door reports.
     pub connect_server: Arc<OnceLock<Arc<ConnectServerHandle>>>,
     catalogue_keeper: Arc<CatalogueKeeper>,
@@ -2423,7 +1871,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             fanout: fanout.clone(),
             state: Arc::clone(&rc_tracker) as Arc<dyn crate::rc_writes::RcWriteStatePort>,
             dial: Arc::clone(&late_dial),
-            default_wait_ms: 15_000,
+            default_wait_ms: COMPACT_TIMEOUT_MS,
         },
     });
     let rc_runtime: Arc<dyn RcRuntimePort> = Arc::new(LiveRcRuntime {
@@ -2890,57 +2338,20 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                 })
             })
         }),
-        check_report: {
-            let f = Arc::clone(&fs);
-            let p = paths.clone();
-            let e = clean_env.clone();
-            let hd = home_dir.clone();
-            let acc = Arc::clone(&accounts);
-            Arc::new(move |dir, prov| {
-                let f = Arc::clone(&f);
-                let p = p.clone();
-                let e = e.clone();
-                let hd = hd.clone();
-                let acc = Arc::clone(&acc);
-                Box::pin(async move {
-                    tokio::task::spawn_blocking(move || {
-                        collect_door_check_report(
-                            &f,
-                            &p,
-                            &e,
-                            &hd,
-                            &acc,
-                            &dir,
-                            prov.as_deref(),
-                            None,
-                        )
-                    })
-                    .await
-                    .map_err(|err| err.to_string())?
+        check_report: hooks.check_report.unwrap_or_else(|| {
+            Arc::new(|_dir, _identity| {
+                Box::pin(async {
+                    Err("the check report is unavailable in standalone door assembly".to_owned())
                 })
             })
-        },
-        doctor_report: {
-            let f = Arc::clone(&fs);
-            let p = paths.clone();
-            let e = clean_env.clone();
-            let hd = home_dir.clone();
-            let acc = Arc::clone(&accounts);
-            Arc::new(move || {
-                let f = Arc::clone(&f);
-                let p = p.clone();
-                let e = e.clone();
-                let hd = hd.clone();
-                let acc = Arc::clone(&acc);
-                Box::pin(async move {
-                    tokio::task::spawn_blocking(move || {
-                        Ok(collect_door_doctor_report(&f, &p, &e, &hd, &acc, pid))
-                    })
-                    .await
-                    .map_err(|err| err.to_string())?
+        }),
+        doctor_report: hooks.doctor_report.unwrap_or_else(|| {
+            Arc::new(|| {
+                Box::pin(async {
+                    Err("the doctor report is unavailable in standalone door assembly".to_owned())
                 })
             })
-        },
+        }),
         codex_status: {
             let f = Arc::clone(&fs);
             let p = paths.clone();
@@ -3207,13 +2618,15 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         fs: Arc::clone(&fs),
         stamps_file: PathBuf::from(&paths.usage_anchors_file),
         now_ms: Arc::clone(&now_f64),
-        time_zone: "UTC".to_owned(),
+        time_zone: local_time_zone(),
         anchored: Arc::new({
             let f = Arc::clone(&fs);
             let p = paths.clone();
+            let log = Arc::clone(&log);
             move || {
                 let cfg_fs = DoorConfigFs(Arc::clone(&f));
                 list_identities(&cfg_fs, &p, &is_time_zone)
+                    .inspect_err(|error| log(&format!("window keeper failed: {error}")))
                     .unwrap_or_default()
                     .into_iter()
                     .filter_map(|e| {
@@ -3260,13 +2673,15 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         fs: Arc::clone(&fs),
         stamps_file: PathBuf::from(&paths.usage_jobs_file),
         now_ms: Arc::clone(&now_f64),
-        time_zone: "UTC".to_owned(),
+        time_zone: local_time_zone(),
         jobs: Arc::new({
             let f = Arc::clone(&fs);
             let p = paths.clone();
+            let log = Arc::clone(&log);
             move || {
                 let cfg_fs = DoorConfigFs(Arc::clone(&f));
                 list_jobs(&cfg_fs, &p, &is_time_zone)
+                    .inspect_err(|error| log(&format!("job keeper failed: {error}")))
                     .unwrap_or_default()
                     .into_iter()
                     .filter_map(|e| {
@@ -3507,6 +2922,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             .idle_shutdown_minutes
             .unwrap_or(DEFAULT_IDLE_SHUTDOWN_MINUTES),
         tick_limit: hooks.tick_limit,
+        refresh_pool_usage: hooks.refresh_pool_usage,
         connect_server,
         catalogue_keeper,
         quota_expiring,
@@ -3599,6 +3015,27 @@ fn spawn_keeper_loops(assembled: &AssembledFrontDoor) -> Vec<tokio::task::JoinHa
                     }
                     _ = async {
                         if let Some(ref mut rx) = stop_hr {
+                            let _ = rx.changed().await;
+                        } else {
+                            std::future::pending::<()>().await;
+                        }
+                    } => break,
+                }
+            }
+        }));
+    }
+
+    if let Some(refresh) = assembled.refresh_pool_usage.clone() {
+        let mut stop = assembled.ports.retire.clone();
+        handles.push(tokio::spawn(async move {
+            let mut interval =
+                tokio::time::interval(Duration::from_millis(ANTHROPIC_USAGE_FRESHNESS_MS));
+            interval.tick().await;
+            loop {
+                tokio::select! {
+                    _ = interval.tick() => refresh().await,
+                    _ = async {
+                        if let Some(ref mut rx) = stop {
                             let _ = rx.changed().await;
                         } else {
                             std::future::pending::<()>().await;

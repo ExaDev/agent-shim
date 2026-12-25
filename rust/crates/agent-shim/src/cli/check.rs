@@ -6,7 +6,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use agent_shim_core::check_report::{
-    CheckBorrowedLogin, CheckCredentialCacheEnv, CheckProviderInput, CommandRunPort,
+    CheckBorrowedLogin, CheckCredentialCacheEnv, CheckProviderInput, CheckReport, CommandRunPort,
     ListenerVerdict, PoolPickReport, RunCheckParams, check_descend_policy,
     check_report_has_warnings, check_report_to_json, format_check_report, run_check,
 };
@@ -179,6 +179,27 @@ fn probe_live_base_url(url: &str, timeout_ms: u64) -> ListenerVerdict {
     }
 }
 
+/// The ports `check` reads the machine through.
+#[must_use]
+pub fn live_check_ports() -> CheckCommandPorts<'static> {
+    CheckCommandPorts {
+        command_run: &RealRunPort,
+        probe_base_url: &probe_live_base_url,
+        is_darwin: cfg!(target_os = "macos"),
+    }
+}
+
+/// What one check is asked about.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CheckRequest<'a> {
+    /// The agent whose rules apply, when one was named.
+    pub agent: Option<&'a str>,
+    /// The identity to check as, in place of the one the directory selects.
+    pub identity: Option<&'a str>,
+    /// The directory to check; the working directory when absent.
+    pub path: Option<&'a str>,
+}
+
 /// Executes `agent-shim check [path]` using live OS/network ports.
 ///
 /// # Errors
@@ -186,12 +207,7 @@ fn probe_live_base_url(url: &str, timeout_ms: u64) -> ListenerVerdict {
 /// Returns [`CliError`] on invalid options, broken configuration files, unreachable pool/profile/identity,
 /// or exits silently with status `1` when `--strict` is set and warnings are present.
 pub fn handle_check(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
-    let ports = CheckCommandPorts {
-        command_run: &RealRunPort,
-        probe_base_url: &probe_live_base_url,
-        is_darwin: cfg!(target_os = "macos"),
-    };
-    handle_check_with_ports(parsed, ctx, &ports)
+    handle_check_with_ports(parsed, ctx, &live_check_ports())
 }
 
 /// Executes `agent-shim check [path]` against explicit injected OS/network ports.
@@ -200,13 +216,43 @@ pub fn handle_check(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), Cli
 ///
 /// Returns [`CliError`] on invalid options, broken configuration files, unreachable pool/profile/identity,
 /// or exits silently with status `1` when `--strict` is set and warnings are present.
-#[allow(clippy::too_many_lines)]
 pub fn handle_check_with_ports(
     parsed: &Parsed,
     ctx: &mut CliContext<'_>,
     ports: &CheckCommandPorts<'_>,
 ) -> Result<(), CliError> {
-    let agent_opt = parsed.str_opt("agent");
+    let request = CheckRequest {
+        agent: parsed.str_opt("agent"),
+        identity: parsed.str_opt("identity"),
+        path: parsed.args.first().map(String::as_str),
+    };
+    let report = collect_check_report(ctx, &request, ports)?;
+    if parsed.flag("json") {
+        print_json(&mut ctx.io, &check_report_to_json(&report));
+    } else {
+        for line in format_check_report(&report) {
+            ctx.io.out_line(&line);
+        }
+    }
+
+    if parsed.flag("strict") && check_report_has_warnings(&report) {
+        return Err(CliError::SilentExit(EXIT_FAILURE));
+    }
+    Ok(())
+}
+
+/// The report `check` prints, which the front door answers `check.run` with too.
+///
+/// # Errors
+///
+/// Returns [`CliError`] on an unknown agent, broken configuration files and an unreachable pool, profile or identity.
+#[allow(clippy::too_many_lines)]
+pub fn collect_check_report(
+    ctx: &CliContext<'_>,
+    request: &CheckRequest<'_>,
+    ports: &CheckCommandPorts<'_>,
+) -> Result<CheckReport, CliError> {
+    let agent_opt = request.agent;
     if let Some(agent) = agent_opt
         && agent != "claude"
         && agent != "codex"
@@ -215,10 +261,8 @@ pub fn handle_check_with_ports(
             "Invalid --agent \"{agent}\": expected claude or codex."
         )));
     }
-    let identity_flag = parsed.str_opt("identity");
-    let json_out = parsed.flag("json");
-    let strict = parsed.flag("strict");
-    let target_dir = resolve_against_cwd(&ctx.cwd, parsed.args.first().map(String::as_str));
+    let identity_flag = request.identity;
+    let target_dir = resolve_against_cwd(&ctx.cwd, request.path);
 
     let home = resolve_home_dir(&ctx.env);
     // The walk reads every ancestor of the directory asked about, whether or not it exists, so a configuration file above a missing directory is still validated.
@@ -487,7 +531,7 @@ pub fn handle_check_with_ports(
     let route_overrides_res = read_canonical_route_overrides(&RealConfigFs, &ctx.paths)
         .map_err(|e| route_overrides_fault(&e));
 
-    let report = run_check(&RunCheckParams {
+    run_check(&RunCheckParams {
         is_codex,
         home: &home,
         claude_home: &target_home,
@@ -515,18 +559,5 @@ pub fn handle_check_with_ports(
         probe_base_url: Some(&|url, timeout_ms| (ports.probe_base_url)(url, timeout_ms)),
         route_overrides: Some(route_overrides_res.as_ref().map_err(String::as_str)),
     })
-    .map_err(CliError::Failure)?;
-
-    if json_out {
-        print_json(&mut ctx.io, &check_report_to_json(&report));
-    } else {
-        for line in format_check_report(&report) {
-            ctx.io.out_line(&line);
-        }
-    }
-
-    if strict && check_report_has_warnings(&report) {
-        return Err(CliError::SilentExit(EXIT_FAILURE));
-    }
-    Ok(())
+    .map_err(CliError::Failure)
 }
