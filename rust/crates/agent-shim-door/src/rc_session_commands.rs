@@ -36,7 +36,6 @@ use tokio::sync::{Mutex as AsyncMutex, Notify};
 use crate::control_api::{
     CONTROL_BODY_CAP_BYTES, RcAnswerDecision, RcCommandResult, RcFailure, RcLifecycleResult,
     RcReadFileOptions, RcRuntimePort, RcTitleResult, RcWriteResult,
-    rc_session_not_observed_message,
 };
 use crate::events::{RcEventFanout, RcStreamEvent};
 use crate::rc_sessions::{
@@ -993,8 +992,9 @@ impl RcSessionCommands {
                 .map(|warnings| ResolvedRoute::SelfHosted { warnings })
                 .map_err(RcFailure::session_state)
             } else {
-                Err(RcFailure::not_observed(rc_session_not_observed_message(
-                    &session_id,
+                // These verbs refuse in fewer words than the reads and writes do.
+                Err(RcFailure::not_observed(format!(
+                    "the front door has not observed Remote Control session {session_id}"
                 )))
             };
             routes.insert(session_id, resolved);
@@ -1847,6 +1847,24 @@ mod tests {
             *mock_dial.seen_platform.lock().unwrap(),
             vec![Some("web_claude_ai".to_owned())]
         );
+
+        // A session nobody routes is refused without the longer account the reads give.
+        let unobserved = RcSessionCommands::new(RcSessionCommandDeps {
+            supervised_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
+            launched_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
+            self_host_version_of: Arc::new(|_| None),
+            is_observed: Arc::new(|_| false),
+            self_host: RcSelfHostCommandDeps {
+                fanout: RcEventFanout::new(),
+                state: Arc::clone(&tracker) as Arc<dyn RcWriteStatePort>,
+                dial: Arc::clone(&mock_dial) as Arc<dyn RcEventDial>,
+                default_wait_ms: 1,
+            },
+        });
+        assert!(matches!(
+            unobserved.goal_get("cse_absent", None).await,
+            RcCommandResult::Err(e) if e.message == "the front door has not observed Remote Control session cse_absent"
+        ));
 
         // Clear-keyword refusal + turn leading slash refusal.
         assert!(matches!(

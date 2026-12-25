@@ -419,7 +419,9 @@ pub fn format_front_door_listeners(readings: &[FrontDoorListenerReading]) -> Vec
 /// Formats the canonical refusal for an unobserved Remote Control session.
 #[must_use]
 pub fn rc_session_not_observed_message(session_id: &str) -> String {
-    format!("the front door has not observed Remote Control session {session_id}")
+    format!(
+        "the front door has not observed Remote Control session {session_id}: it may never have passed through this door, or it ended or expired (an entry lives only a bounded idle period past its last observed traffic)"
+    )
 }
 
 /// Unified JSON error returned across RPC, REST, and OpenAPI routes (`ORPCError.toJSON()`).

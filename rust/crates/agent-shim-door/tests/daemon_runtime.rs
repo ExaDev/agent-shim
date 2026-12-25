@@ -176,6 +176,8 @@ async fn daemon_runtime_end_to_end() {
     std::fs::write(id_dir.join("identity.json"), r#"{"name":"alice"}"#).expect("write identity");
 
     let session_token = "sess-cap-token-e2e";
+    // Made before the session record, whose own directory would otherwise make it owner-only.
+    std::fs::create_dir_all(&paths.frontdoor_dir).expect("mkdir frontdoor");
     write_front_door_session(
         &RealDoorFs,
         Path::new(&paths.frontdoor_sessions_dir),
@@ -515,6 +517,29 @@ async fn daemon_runtime_end_to_end() {
         .expect("supervisor shutdown timeout")
         .expect("supervisor join");
     assert_eq!(exit_code, 0, "expected clean supervisor shutdown");
+
+    // The supervisor's lines name the door once, and the door leaves the mode of a directory that was there.
+    let log = std::fs::read_to_string(&paths.frontdoor_log_path).expect("door log");
+    assert!(
+        log.lines().any(|line| line
+            .split_once(' ')
+            .is_some_and(|(_, rest)| rest.starts_with("agent-shim frontdoor supervisor "))),
+        "no unprefixed supervisor line: {log}"
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode = |dir: &Path| {
+            std::fs::metadata(dir)
+                .expect("directory")
+                .permissions()
+                .mode()
+                & 0o777
+        };
+        let plain = tmp.path().join("plain");
+        std::fs::create_dir(&plain).expect("plain directory");
+        assert_eq!(mode(Path::new(&paths.frontdoor_dir)), mode(&plain));
+    }
 
     upstream.close().await;
 }
