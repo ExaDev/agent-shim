@@ -359,12 +359,13 @@ async fn live_rc_runtime_wires_end_to_end_over_loopback_tls_orpc() {
         launched_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
         self_host_version_of: Arc::new(move |_| Some(verified_ver.clone())),
         is_observed: Arc::new(move |s| tracker_for_obs.has_session(s)),
-        self_host: RcSelfHostCommandDeps {
+        self_host: Some(Arc::new(RcSelfHostCommandDeps {
+            unavailable: Arc::new(|| None),
             fanout: fanout.clone(),
             state: Arc::clone(&tracker) as Arc<dyn RcWriteStatePort>,
             dial: loopback_dial,
             default_wait_ms: 1_000,
-        },
+        })),
     });
 
     let runtime: Arc<dyn agent_shim_door::control_api::RcRuntimePort> = Arc::new(LiveRcRuntime {
