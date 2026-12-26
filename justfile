@@ -48,10 +48,12 @@ install-hooks:
     git config filter.secrets.smudge cat
     git config filter.secrets.required true
 
-# Runs the Remote Control self-host lab.
+# Runs the Remote Control self-host lab against the agent-shim built here.
 lab *args:
-    node scripts/rc-self-host-lab.mts {{args}}
+    sh scripts/rust.sh build -p agent-shim -p agent-shim-dev
+    rust/target/release/agent-shim-dev rc-self-host-lab {{args}}
 
 # Verifies the Claude Code versions the Remote Control verbs are recorded against.
 verify-claude-code *args:
-    node scripts/verify-claude-code.mts {{args}}
+    sh scripts/rust.sh build -p agent-shim-dev
+    rust/target/release/agent-shim-dev verify-claude-code {{args}}
