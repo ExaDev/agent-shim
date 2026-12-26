@@ -4,7 +4,7 @@
 # Usage: rust.sh <check> [arguments]. Checks:
 #   fmt                         formatting
 #   clippy                      lints, warnings denied
-#   test                        the tests
+#   test [arguments]            the tests, narrowed by the arguments (a package, a filter)
 #   build [arguments]           a release build with the lockfile as it is, of the packages named in the arguments
 #   deny                        cargo-deny's bans, licences and sources, which change only with the change under review
 #   deny-boundaries             cargo-deny's per-crate confinement (rust/deny-boundaries.toml)
@@ -44,7 +44,7 @@ check=${1:-}
 case "$check" in
   fmt) cargo fmt --check ;;
   clippy) cargo clippy --locked --all-targets --all-features -- -D warnings ;;
-  test) cargo test --locked --all-targets --all-features ;;
+  test) cargo test --locked --all-targets --all-features "$@" ;;
   build) cargo build --locked --release "$@" ;;
   deny) cargo deny --locked check bans licenses sources ;;
   deny-boundaries) cargo deny --locked --config deny-boundaries.toml check bans ;;
