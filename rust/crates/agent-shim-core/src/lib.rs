@@ -39,6 +39,7 @@ pub mod identity_rename;
 pub mod identity_sessions;
 pub mod identity_store;
 pub mod iso_time;
+pub mod json_fault;
 pub(crate) mod json_read;
 pub mod keys;
 pub mod launcher_core;

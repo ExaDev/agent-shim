@@ -1,0 +1,394 @@
+[
+	[
+		"",
+		"Unexpected end of JSON input"
+	],
+	[
+		" ",
+		"Unexpected end of JSON input"
+	],
+	[
+		"\n",
+		"Unexpected end of JSON input"
+	],
+	[
+		"{",
+		"Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"{\n",
+		"Expected property name or '}' in JSON at position 2 (line 2 column 1)"
+	],
+	[
+		"{bad",
+		"Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"{bad}",
+		"Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"{env:3}",
+		"Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"{env:3}\n",
+		"Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"[",
+		"Unexpected end of JSON input"
+	],
+	[
+		"[1",
+		"Expected ',' or ']' after array element in JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"[1,",
+		"Unexpected end of JSON input"
+	],
+	[
+		"[1,]",
+		"Unexpected token ']', \"[1,]\" is not valid JSON"
+	],
+	[
+		"[1 2]",
+		"Expected ',' or ']' after array element in JSON at position 3 (line 1 column 4)"
+	],
+	[
+		"[,]",
+		"Unexpected token ',', \"[,]\" is not valid JSON"
+	],
+	[
+		"}",
+		"Unexpected token '}', \"}\" is not valid JSON"
+	],
+	[
+		"]",
+		"Unexpected token ']', \"]\" is not valid JSON"
+	],
+	[
+		",",
+		"Unexpected token ',', \",\" is not valid JSON"
+	],
+	[
+		":",
+		"Unexpected token ':', \":\" is not valid JSON"
+	],
+	[
+		"{\"a\"",
+		"Expected ':' after property name in JSON at position 4 (line 1 column 5)"
+	],
+	[
+		"{\"a\" 1}",
+		"Expected ':' after property name in JSON at position 5 (line 1 column 6)"
+	],
+	[
+		"{\"a\":",
+		"Unexpected end of JSON input"
+	],
+	[
+		"{\"a\":1",
+		"Expected ',' or '}' after property value in JSON at position 6 (line 1 column 7)"
+	],
+	[
+		"{\"a\":1,",
+		"Expected double-quoted property name in JSON at position 7 (line 1 column 8)"
+	],
+	[
+		"{\"a\":1,}",
+		"Expected double-quoted property name in JSON at position 7 (line 1 column 8)"
+	],
+	[
+		"{\"a\":1 \"b\":2}",
+		"Expected ',' or '}' after property value in JSON at position 7 (line 1 column 8)"
+	],
+	[
+		"{\"a\":}",
+		"Unexpected token '}', \"{\"a\":}\" is not valid JSON"
+	],
+	[
+		"{,}",
+		"Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"{1:2}",
+		"Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"\"abc",
+		"Unterminated string in JSON at position 4 (line 1 column 5)"
+	],
+	[
+		"\"abc\n",
+		"Bad control character in string literal in JSON at position 4 (line 1 column 5)"
+	],
+	[
+		"\"a\\x\"",
+		"Bad escaped character in JSON at position 3 (line 1 column 4)"
+	],
+	[
+		"\"a\\",
+		"Unexpected end of JSON input"
+	],
+	[
+		"\"a\\u12",
+		"Bad Unicode escape in JSON at position 6 (line 1 column 7)"
+	],
+	[
+		"\"a\\u12g4\"",
+		"Bad Unicode escape in JSON at position 6 (line 1 column 7)"
+	],
+	[
+		"\"a\tb\"",
+		"Bad control character in string literal in JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"\"a\nb\"",
+		"Bad control character in string literal in JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"\"a\\é\"",
+		"Bad escaped character in JSON at position 3 (line 1 column 4)"
+	],
+	[
+		"\"a\\€\"",
+		"Unexpected token '€', \"\"a\\€\"\" is not valid JSON"
+	],
+	[
+		"-",
+		"No number after minus sign in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"-a",
+		"No number after minus sign in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"01",
+		"Unexpected number in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"-01",
+		"Unexpected number in JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"00",
+		"Unexpected number in JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"1.",
+		"Unterminated fractional number in JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"1.e3",
+		"Unterminated fractional number in JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"1e",
+		"Exponent part is missing a number in JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"1e+",
+		"Exponent part is missing a number in JSON at position 3 (line 1 column 4)"
+	],
+	[
+		".5",
+		"Unexpected token '.', \".5\" is not valid JSON"
+	],
+	[
+		"+1",
+		"Unexpected token '+', \"+1\" is not valid JSON"
+	],
+	[
+		"0x1",
+		"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)"
+	],
+	[
+		"1 2",
+		"Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"1 true",
+		"Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"{} x",
+		"Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)"
+	],
+	[
+		"{}{}",
+		"Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"null x",
+		"Unexpected non-whitespace character after JSON at position 5 (line 1 column 6)"
+	],
+	[
+		"truex",
+		"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)"
+	],
+	[
+		"tru",
+		"Unexpected end of JSON input"
+	],
+	[
+		"t",
+		"Unexpected end of JSON input"
+	],
+	[
+		"trux",
+		"Unexpected token 'x', \"trux\" is not valid JSON"
+	],
+	[
+		"tr e",
+		"Unexpected token ' ', \"tr e\" is not valid JSON"
+	],
+	[
+		"tr\"",
+		"Unexpected string in JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"tr1",
+		"Unexpected number in JSON at position 2 (line 1 column 3)"
+	],
+	[
+		"f",
+		"Unexpected end of JSON input"
+	],
+	[
+		"fals",
+		"Unexpected end of JSON input"
+	],
+	[
+		"n",
+		"Unexpected end of JSON input"
+	],
+	[
+		"nul!",
+		"Unexpected token '!', \"nul!\" is not valid JSON"
+	],
+	[
+		"[tru]",
+		"Unexpected token ']', \"[tru]\" is not valid JSON"
+	],
+	[
+		"nul",
+		"Unexpected end of JSON input"
+	],
+	[
+		"undefined",
+		"\"undefined\" is not valid JSON"
+	],
+	[
+		"NaN",
+		"\"NaN\" is not valid JSON"
+	],
+	[
+		"Infinity",
+		"\"Infinity\" is not valid JSON"
+	],
+	[
+		"[object Object]",
+		"\"[object Object]\" is not valid JSON"
+	],
+	[
+		"undefine",
+		"Unexpected token 'u', \"undefine\" is not valid JSON"
+	],
+	[
+		"'a'",
+		"Unexpected token ''', \"'a'\" is not valid JSON"
+	],
+	[
+		"x",
+		"Unexpected token 'x', \"x\" is not valid JSON"
+	],
+	[
+		"abcdefghijklmnopqrstu",
+		"Unexpected token 'a', \"abcdefghij\"... is not valid JSON"
+	],
+	[
+		"abcdefghijklmnopqrst",
+		"Unexpected token 'a', \"abcdefghijklmnopqrst\" is not valid JSON"
+	],
+	[
+		"[1,2,3,4,5,6,7,8,9,10,11,x]",
+		"Unexpected token 'x', ...\"8,9,10,11,x]\" is not valid JSON"
+	],
+	[
+		"[x,1,2,3,4,5,6,7,8,9,10,11]",
+		"Unexpected token 'x', \"[x,1,2,3,4,\"... is not valid JSON"
+	],
+	[
+		"{\"key\":\"value value value\",x:1,\"tail\":\"some more text here\"}",
+		"Expected double-quoted property name in JSON at position 27 (line 1 column 28)"
+	],
+	[
+		"[\"aaaaaaaaaaaaaaaaaaaa\",tru]",
+		"Unexpected token ']', ...\"aaaaa\",tru]\" is not valid JSON"
+	],
+	[
+		"{\n  \"a\": 1,\n  b: 2\n}",
+		"Expected double-quoted property name in JSON at position 14 (line 3 column 3)"
+	],
+	[
+		"{\r\n\"a\":1\r\nx",
+		"Expected ',' or '}' after property value in JSON at position 10 (line 3 column 1)"
+	],
+	[
+		"[\r1,\r\n\r2 3]",
+		"Expected ',' or ']' after array element in JSON at position 9 (line 4 column 3)"
+	],
+	[
+		"{\"é€\":1,x}",
+		"Expected double-quoted property name in JSON at position 8 (line 1 column 9)"
+	],
+	[
+		"[\"😀\",x]",
+		"Unexpected token 'x', \"[\"😀\",x]\" is not valid JSON"
+	],
+	[
+		"[\"😀😀😀😀😀😀\",x,\"😀😀😀😀😀😀\"]",
+		"Unexpected token 'x', ...\"😀😀😀😀\",x,\"😀😀😀�\"... is not valid JSON"
+	],
+	[
+		"﻿{}",
+		"Unexpected token '﻿', \"﻿{}\" is not valid JSON"
+	],
+	[
+		" {}",
+		null
+	],
+	[
+		"{\"0\":1,\"12\":2",
+		"Expected ',' or '}' after property value in JSON at position 13 (line 1 column 14)"
+	],
+	[
+		"{\"1\\u0032\":1 x}",
+		"Expected ',' or '}' after property value in JSON at position 13 (line 1 column 14)"
+	],
+	[
+		"{\"session_id\":\"a\",\"hook_event_name\":\"Stop\"",
+		"Expected ',' or '}' after property value in JSON at position 42 (line 1 column 43)"
+	],
+	[
+		"{\"a\":[{\"b\":[1,{\"c\":2}]}]",
+		"Expected ',' or '}' after property value in JSON at position 24 (line 1 column 25)"
+	],
+	[
+		"[[[[",
+		"Unexpected end of JSON input"
+	],
+	[
+		"[{}",
+		"Expected ',' or ']' after array element in JSON at position 3 (line 1 column 4)"
+	],
+	[
+		"[{},]",
+		"Unexpected token ']', \"[{},]\" is not valid JSON"
+	],
+	[
+		"[[],x]",
+		"Unexpected token 'x', \"[[],x]\" is not valid JSON"
+	]
+]

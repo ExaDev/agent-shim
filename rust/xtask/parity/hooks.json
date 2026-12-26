@@ -299,5 +299,137 @@
     "busy"
    ]
   ]
+ },
+ {
+  "name": "supervise mark unquoted name",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n",
+   "home/.agent-shim/supervise/pool/0f0e0d0c-0b0a-4908-8706-050403020100.json": {
+    "mark": "busy",
+    "promptId": "11111111-2222-4333-8444-555555555555",
+    "at": "2026-01-01T00:00:00.000Z"
+   }
+  },
+  "stdin": [
+   "{session_id:1}"
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark trailing comma",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n",
+   "home/.agent-shim/supervise/pool/0f0e0d0c-0b0a-4908-8706-050403020100.json": {
+    "mark": "busy",
+    "promptId": "11111111-2222-4333-8444-555555555555",
+    "at": "2026-01-01T00:00:00.000Z"
+   }
+  },
+  "stdin": [
+   "{\"session_id\":\"a\",}"
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark second value",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n",
+   "home/.agent-shim/supervise/pool/0f0e0d0c-0b0a-4908-8706-050403020100.json": {
+    "mark": "busy",
+    "promptId": "11111111-2222-4333-8444-555555555555",
+    "at": "2026-01-01T00:00:00.000Z"
+   }
+  },
+  "stdin": [
+   "{} {}"
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark long bad token",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n",
+   "home/.agent-shim/supervise/pool/0f0e0d0c-0b0a-4908-8706-050403020100.json": {
+    "mark": "busy",
+    "promptId": "11111111-2222-4333-8444-555555555555",
+    "at": "2026-01-01T00:00:00.000Z"
+   }
+  },
+  "stdin": [
+   "{\"session_id\":\"0f0e0d0c-0b0a-4908-8706-050403020100\",\"hook_event_name\":undefined}"
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark bad escape",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n",
+   "home/.agent-shim/supervise/pool/0f0e0d0c-0b0a-4908-8706-050403020100.json": {
+    "mark": "busy",
+    "promptId": "11111111-2222-4333-8444-555555555555",
+    "at": "2026-01-01T00:00:00.000Z"
+   }
+  },
+  "stdin": [
+   "{\"session_id\":\"\\x\"}"
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "busy"
+   ]
+  ]
+ },
+ {
+  "name": "supervise mark lone surrogate",
+  "files": {
+   "project/t.jsonl": "{\"type\": \"assistant\", \"message\": {\"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 5, \"cache_creation_input_tokens\": 2, \"output_tokens\": 3}}}\n",
+   "home/.agent-shim/supervise/pool/0f0e0d0c-0b0a-4908-8706-050403020100.json": {
+    "mark": "busy",
+    "promptId": "11111111-2222-4333-8444-555555555555",
+    "at": "2026-01-01T00:00:00.000Z"
+   }
+  },
+  "stdin": [
+   "{\"session_id\":\"0f0e0d0c-0b0a-4908-8706-050403020100\",\"transcript_path\":\"$ROOT/project/t.jsonl\",\"hook_event_name\":\"Stop\",\"last_assistant_message\":\"cut \\ud83d\"}"
+  ],
+  "steps": [
+   [
+    "__supervise-mark",
+    "pool",
+    "0f0e0d0c-0b0a-4908-8706-050403020100",
+    "idle"
+   ]
+  ]
  }
 ]

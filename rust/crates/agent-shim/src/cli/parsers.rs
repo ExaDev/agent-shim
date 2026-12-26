@@ -8,6 +8,7 @@ use agent_shim_core::credentials::cache::{
     CacheMergeOutcome, CredentialCacheConfig, CredentialCacheRequest, CredentialCacheStore,
     merge_credential_cache,
 };
+use agent_shim_core::json_fault::parse_as_javascript;
 use agent_shim_core::resolve::conditions::parse_duration;
 pub use agent_shim_core::stores::identities::{GRANT_FEATURES, TOOL_SURFACES};
 use agent_shim_host::anchor::{Anchor, parse_anchor, zone_offset_ms};
@@ -373,13 +374,7 @@ pub fn parse_duration_option(raw: &str) -> Result<f64, CliError> {
 /// Returns [`CliError::Usage`] if `spec` is malformed JSON, has an unknown scheme, or fails schema validation.
 pub fn parse_credential_source(spec: &str) -> Result<Value, CliError> {
     let candidate = if spec.starts_with('{') {
-        serde_json::from_str::<Value>(spec).map_err(|err| {
-            // V8's wording for a document that ends early; any other fault keeps the parser's own.
-            let detail = if err.is_eof() {
-                "Unexpected end of JSON input".to_owned()
-            } else {
-                err.to_string()
-            };
+        parse_as_javascript(spec).map_err(|detail| {
             CliError::Usage(format!(
                 "a JSON credential source is not valid JSON: {detail}"
             ))
