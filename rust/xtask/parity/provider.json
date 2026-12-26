@@ -144,6 +144,51 @@
         "--display-name",
         "Z",
         "--credential",
+        "{\"env\":\"A\",}"
+      ],
+      [
+        "provider",
+        "add",
+        "z",
+        "--display-name",
+        "Z",
+        "--credential",
+        "{\"env\" \"A\"}"
+      ],
+      [
+        "provider",
+        "add",
+        "z",
+        "--display-name",
+        "Z",
+        "--credential",
+        "{\"env\":01}"
+      ],
+      [
+        "provider",
+        "add",
+        "z",
+        "--display-name",
+        "Z",
+        "--credential",
+        "{\"env\":\"A\"} x"
+      ],
+      [
+        "provider",
+        "add",
+        "z",
+        "--display-name",
+        "Z",
+        "--credential",
+        "{\"env\":tru}"
+      ],
+      [
+        "provider",
+        "add",
+        "z",
+        "--display-name",
+        "Z",
+        "--credential",
         "env:"
       ],
       [

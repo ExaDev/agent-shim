@@ -5,6 +5,7 @@ use std::path::Path;
 
 use agent_shim_core::config_store::json_pretty;
 use agent_shim_core::iso_time::iso_of;
+use agent_shim_core::json_fault::parse_as_javascript;
 use agent_shim_core::launcher_core::claude_session::{
     context_tokens_of_transcript, resumed_context_tokens,
 };
@@ -389,17 +390,6 @@ pub fn record_mark(
     Ok(())
 }
 
-/// What `JSON.parse` says of a hook input that is not JSON, for the two ways Claude Code could cut one off; other malformed text keeps the parser's own words.
-fn parse_hook_input(raw: &str) -> Result<Value, String> {
-    serde_json::from_str(raw).map_err(|error| {
-        if error.is_eof() {
-            "Unexpected end of JSON input".to_owned()
-        } else {
-            error.to_string()
-        }
-    })
-}
-
 /// Runs the hidden `__supervise-mark <pool> <session> <mark>` command (`src/supervise/commands.ts`), reading the hook input from `input`.
 ///
 /// # Errors
@@ -440,16 +430,18 @@ pub fn run_supervise_mark_command(
         session,
     );
 
-    let mut raw = String::new();
+    let mut bytes = Vec::new();
     input
-        .read_to_string(&mut raw)
+        .read_to_end(&mut bytes)
         .map_err(|error| error.to_string())?;
+    // Read as Node reads it: a byte that is not UTF-8 is replaced, not refused.
+    let raw = String::from_utf8_lossy(&bytes);
     let guard = announcement.acquire().map_err(|error| error.to_string())?;
 
     let res = (|| -> Result<bool, String> {
         let requested = TurnMark::parse(mark_arg)
             .ok_or_else(|| format!("\"{mark_arg}\" is not a turn mark: use busy or idle"))?;
-        let actual = mark_from_hook(requested, &parse_hook_input(&raw)?)?;
+        let actual = mark_from_hook(requested, &parse_as_javascript(&raw)?)?;
         record_mark(
             &context,
             pool,
