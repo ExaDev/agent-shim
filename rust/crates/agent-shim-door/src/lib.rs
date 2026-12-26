@@ -33,6 +33,7 @@ pub mod real_port;
 pub mod registry;
 pub mod replacement;
 pub mod request_scan;
+mod rest_query;
 pub mod route;
 pub mod runtime;
 pub mod splice;

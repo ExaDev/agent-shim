@@ -11,12 +11,14 @@ use trilean_json_shape::{
     json_schema,
 };
 
+use crate::config_schema::TimeZoneCheck;
 use crate::config_shapes::{
     Agent, Anchor, CategoryMap, CodexConfig, CredentialCache, CredentialEnv, CredentialFile,
     CredentialKeychain, CredentialLiteral, CredentialOp, DirectoryRule, EntryValue, IdentityGrant,
     IdentityLabel, IdentityTarget, Launch, ModelsLayer, Pool, PoolPreference, ProviderTarget,
     StoredName, ToolLogins,
 };
+use crate::door_api_issues::Checker;
 use crate::resolve::conditions::shape_value;
 use crate::runtime_shapes::{
     AgentTask, AgentTreeProblem, AgentWorkflowRun, CheckClaudeVersionSource,
@@ -37,7 +39,7 @@ pub const RC_SESSION_COMMAND_MAX_WAIT_MS: u64 = 2_147_483_647;
 /// Maximum retained events per page / subscriber buffer.
 pub const DOOR_EVENT_BUFFER_EVENTS: usize = 100;
 /// Statusline extra group name refused on control-plane profile writes.
-const STATUSLINE_EXTRA_GROUP: &str = "extra";
+pub(crate) const STATUSLINE_EXTRA_GROUP: &str = "extra";
 
 // ===========================================================================
 // Reusable small helpers & primitive wrappers
@@ -86,16 +88,16 @@ pub enum StringListOrFalse {
 #[derive(Shape)]
 #[serde(untagged)]
 pub enum AnchorsOrFalse {
-    Anchors(#[shape(min_items = 1)] Vec<Anchor>),
     Clear(#[shape(constant = false)] bool),
+    Anchors(#[shape(min_items = 1)] Vec<Anchor>),
 }
 
 /// `cache: CredentialCache | false`.
 #[derive(Shape)]
 #[serde(untagged)]
 pub enum CacheOrFalse {
-    Cache(CredentialCache),
     Clear(#[shape(constant = false)] bool),
+    Cache(CredentialCache),
 }
 
 /// `preference: PoolPreference | false`.
@@ -2454,19 +2456,6 @@ pub fn door_api_schema_json(id: DoorApiShapeId) -> Value {
 // Validation & Zod Refinements
 // ===========================================================================
 
-/// Platform-independent absolute path check aligned with POSIX and Windows paths.
-#[must_use]
-pub fn is_absolute_path(path: &str) -> bool {
-    if path.starts_with('/') || path.starts_with("\\\\") {
-        return true;
-    }
-    let bytes = path.as_bytes();
-    bytes.len() >= 3
-        && bytes[0].is_ascii_alphabetic()
-        && bytes[1] == b':'
-        && (bytes[2] == b'/' || bytes[2] == b'\\')
-}
-
 fn validate_structural(id: DoorApiShapeId, value: &Value) -> Result<(), Vec<String>> {
     let spec = compiled(id);
     let _ = spec.root_name;
@@ -2481,130 +2470,27 @@ fn validate_structural(id: DoorApiShapeId, value: &Value) -> Result<(), Vec<Stri
     }
 }
 
-fn check_rc_answer_refinements(value: &Value, errors: &mut Vec<String>) {
-    let Some(obj) = value.as_object() else {
-        return;
-    };
-    let approve = obj.get("approve").and_then(Value::as_bool);
-    let text = obj.get("text").and_then(Value::as_str);
-    let has_choices = obj.contains_key("choices");
-
-    if approve == Some(true) && text.is_some_and(|t| !t.is_empty()) {
-        errors.push(
-            "an approval carries no text (the protocol's allow result has no message field); text is the denial message"
-                .to_owned(),
-        );
-    }
-    if approve == Some(false) && has_choices {
-        errors.push(
-            "choices answer a question, so they come with approve: true; a denial dismisses the question"
-                .to_owned(),
-        );
-    }
-    if let Some(choices) = obj.get("choices").and_then(Value::as_array) {
-        for question_choices in choices {
-            let Some(list) = question_choices.as_array() else {
-                continue;
-            };
-            for sel in list {
-                if let Some(sel_obj) = sel.as_object()
-                    && let Some(free) = sel_obj.get("text").and_then(Value::as_str)
-                    && free.trim().is_empty()
-                {
-                    errors.push("free text must not be blank".to_owned());
-                }
-            }
-        }
-    }
-}
-
-fn check_config_profile_set_refinements(value: &Value, errors: &mut Vec<String>) {
-    let Some(obj) = value.as_object() else {
-        return;
-    };
-    if let Some(set_map) = obj
-        .get("launch")
-        .and_then(Value::as_object)
-        .and_then(|l| l.get("statusline"))
-        .and_then(Value::as_object)
-        .and_then(|s| s.get("set"))
-        .and_then(Value::as_object)
-    {
-        for key in set_map.keys() {
-            if key == STATUSLINE_EXTRA_GROUP || key.starts_with("extra.") {
-                errors.push(format!(
-                    "a config write through the API cannot set \"{key}\": the extra segment's command runs a program, so only your own configuration (the global config, a profile you edit yourself, a directory rule or a command-line assignment) may set it"
-                ));
-            }
-        }
-    }
-}
-
-fn validate_refinements(id: DoorApiShapeId, value: &Value) -> Result<(), Vec<String>> {
-    let mut errors = Vec::new();
-    match id {
-        DoorApiShapeId::CheckRunInput
-        | DoorApiShapeId::PoolPickInput
-        | DoorApiShapeId::LaunchResolveInput
-        | DoorApiShapeId::ConfigRuleAddInput
-        | DoorApiShapeId::ConfigRuleSetInput
-        | DoorApiShapeId::ConfigRuleRemoveInput => {
-            if let Some(path) = value.get("path").and_then(Value::as_str)
-                && !is_absolute_path(path)
-            {
-                errors.push(
-                    "path must be absolute: the door cannot resolve a relative path against the caller's working directory"
-                        .to_owned(),
-                );
-            }
-        }
-        DoorApiShapeId::RcAnswerInput => check_rc_answer_refinements(value, &mut errors),
-        DoorApiShapeId::RcGoalSetInput => {
-            if let Some(cond) = value.get("condition").and_then(Value::as_str) {
-                let trimmed = cond.trim();
-                if trimmed.is_empty() {
-                    errors.push("a goal set needs a non-empty condition".to_owned());
-                } else if trimmed.contains('\r') || trimmed.contains('\n') {
-                    errors.push("a goal condition is one line".to_owned());
-                } else if trimmed.encode_utf16().count() > RC_GOAL_CONDITION_MAX_CHARS {
-                    errors.push(format!(
-                        "a goal condition is limited to {RC_GOAL_CONDITION_MAX_CHARS} characters"
-                    ));
-                }
-            }
-        }
-        DoorApiShapeId::RcCompactWithInstructionsInput => {
-            if let Some(instr) = value.get("instructions").and_then(Value::as_str) {
-                let trimmed = instr.trim();
-                if trimmed.is_empty() {
-                    errors.push("compaction instructions must not be blank".to_owned());
-                } else if trimmed.encode_utf16().count() > RC_COMPACT_INSTRUCTIONS_MAX_CHARS {
-                    errors.push(format!(
-                        "compaction instructions are limited to {RC_COMPACT_INSTRUCTIONS_MAX_CHARS} UTF-16 code units"
-                    ));
-                }
-            }
-        }
-        DoorApiShapeId::ConfigProfileSetInput => {
-            check_config_profile_set_refinements(value, &mut errors);
-        }
-        _ => {}
-    }
-    if errors.is_empty() {
-        Ok(())
-    } else {
-        Err(errors)
-    }
-}
-
-/// Validates a control-plane procedure input against its structural shape and Zod refinements.
+/// Validates a control-plane procedure input, `None` standing for a request that carried none.
 ///
 /// # Errors
 ///
-/// Returns human-readable validation issues when invalid.
-pub fn validate_door_api_input(id: DoorApiShapeId, value: &Value) -> Result<(), Vec<String>> {
-    validate_structural(id, value)?;
-    validate_refinements(id, value)
+/// Returns the issues as the TypeScript's typed API sends them in `data.issues`.
+pub fn validate_door_api_input(
+    id: DoorApiShapeId,
+    value: Option<&Value>,
+    is_time_zone: TimeZoneCheck<'_>,
+) -> Result<(), Vec<Value>> {
+    let spec = compiled(id);
+    let issues = Checker {
+        definitions: &spec.definitions,
+        is_time_zone,
+    }
+    .input(spec.root_name, &spec.root, value);
+    if issues.is_empty() {
+        Ok(())
+    } else {
+        Err(issues)
+    }
 }
 
 /// Validates a control-plane procedure output against its closed shape.
@@ -2781,109 +2667,40 @@ mod tests {
         );
     }
 
+    /// Each row is an input of a procedure and the issues Zod reported for it under the TypeScript's schema, no issues meaning it was accepted.
+    const INPUT_CASES: &str = include_str!("../tests/fixtures/door_input_issues.json");
+
     #[test]
-    fn input_refinements_enforce_absolute_paths_and_security_boundaries() {
+    fn inputs_are_refused_with_the_issues_the_typescript_reports() {
+        let rows: Vec<Value> = serde_json::from_str(INPUT_CASES).expect("the table parses");
+        assert!(!rows.is_empty());
+        let mut wrong = Vec::new();
+        for row in &rows {
+            let name = row["shape"].as_str().expect("a shape");
+            let id = *ALL_SHAPE_IDS
+                .iter()
+                .find(|&&id| compiled(id).root_name == name)
+                .expect("a known shape");
+            let found =
+                validate_door_api_input(id, row.get("input"), &|zone| zone == "Europe/London")
+                    .err()
+                    .unwrap_or_default();
+            // Compared as text, so the order of members counts.
+            let found = Value::Array(found).to_string();
+            let expected = row["issues"].to_string();
+            if found != expected {
+                wrong.push(format!(
+                    "{name} {:?}\n  native     {found}\n  TypeScript {expected}",
+                    row.get("input")
+                ));
+            }
+        }
         assert!(
-            validate_door_api_input(
-                DoorApiShapeId::CheckRunInput,
-                &json!({ "path": "/home/user/repo" })
-            )
-            .is_ok()
-        );
-        let rel = validate_door_api_input(
-            DoorApiShapeId::CheckRunInput,
-            &json!({ "path": "work/acme" }),
-        )
-        .expect_err("relative path refused");
-        assert!(rel.join("; ").contains("path must be absolute"));
-
-        assert!(
-            validate_door_api_input(
-                DoorApiShapeId::RcAnswerInput,
-                &json!({
-                    "session": "cse_1",
-                    "request": "req_1",
-                    "approve": true,
-                    "text": "nope"
-                })
-            )
-            .is_err()
-        );
-
-        assert!(
-            validate_door_api_input(
-                DoorApiShapeId::RcAnswerInput,
-                &json!({
-                    "session": "cse_1",
-                    "request": "req_1",
-                    "approve": false,
-                    "choices": [["Postgres"]]
-                })
-            )
-            .is_err()
-        );
-
-        assert!(
-            validate_door_api_input(
-                DoorApiShapeId::ConfigIdentitySetInput,
-                &json!({
-                    "name": "work",
-                    "credential": { "sources": [{ "command": ["sh", "-c", "echo x"] }] }
-                })
-            )
-            .is_err()
-        );
-
-        assert!(
-            validate_door_api_input(
-                DoorApiShapeId::ConfigProfileSetInput,
-                &json!({
-                    "name": "client",
-                    "launch": { "statusline": { "set": { "extra.command": ["git"] } } }
-                })
-            )
-            .is_err()
-        );
-        assert!(
-            validate_door_api_input(
-                DoorApiShapeId::ConfigProfileSetInput,
-                &json!({
-                    "name": "client",
-                    "launch": { "statusline": { "unset": ["extra.command"] } }
-                })
-            )
-            .is_ok()
-        );
-
-        assert!(
-            validate_door_api_input(
-                DoorApiShapeId::RcGoalSetInput,
-                &json!({ "session": "cse_1", "condition": "   " })
-            )
-            .is_err()
-        );
-        assert!(
-            validate_door_api_input(
-                DoorApiShapeId::RcGoalSetInput,
-                &json!({ "session": "cse_1", "condition": "line1\nline2" })
-            )
-            .is_err()
-        );
-        let padded_4000 = format!("  {}  ", "a".repeat(RC_GOAL_CONDITION_MAX_CHARS));
-        assert!(
-            validate_door_api_input(
-                DoorApiShapeId::RcGoalSetInput,
-                &json!({ "session": "cse_1", "condition": padded_4000 })
-            )
-            .is_ok()
-        );
-
-        assert!(
-            validate_door_api_input(
-                DoorApiShapeId::DoorEventSourceQuery,
-                &json!({ "sources": [] })
-            )
-            .is_err()
+            wrong.is_empty(),
+            "{} of {} inputs differ:\n{}",
+            wrong.len(),
+            rows.len(),
+            wrong.join("\n")
         );
     }
 }

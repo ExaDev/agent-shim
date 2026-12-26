@@ -101,6 +101,7 @@ use crate::keepers::read_headroom_state;
 use crate::listeners::{PrePipelineHandler, PrePipelineSurface};
 use crate::provider_route::DoorConfigFs;
 use crate::rc_self_host::DoorFarmFs;
+use crate::rest_query;
 use crate::state::{
     DoorFs, FrontDoorState, list_draining_front_doors, list_front_door_sessions,
     read_front_door_state,
@@ -448,6 +449,14 @@ impl DoorApiError {
     #[must_use]
     pub fn bad_request(message: impl Into<String>) -> Self {
         Self::new("BAD_REQUEST", StatusCode::BAD_REQUEST, message)
+    }
+
+    /// The refusal of a body that is not the JSON the request says it is.
+    #[must_use]
+    pub fn malformed() -> Self {
+        Self::bad_request(
+            "Malformed request. Ensure the request body is properly formatted and the 'Content-Type' header is set correctly.",
+        )
     }
 
     #[must_use]
@@ -4395,6 +4404,20 @@ fn percent_decode(raw: &str) -> String {
     String::from_utf8(out).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
 }
 
+/// The input of a REST GET of the typed API.
+fn query_input(query: Option<&str>) -> Value {
+    rest_query::input_of(
+        query
+            .unwrap_or_default()
+            .split('&')
+            .filter(|pair| !pair.is_empty())
+            .map(|pair| {
+                let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+                (percent_decode(name), percent_decode(value))
+            }),
+    )
+}
+
 fn decode_query_object(query: Option<&str>) -> Value {
     let mut obj = Map::new();
     let Some(q) = query.filter(|s| !s.is_empty()) else {
@@ -4436,12 +4459,12 @@ async fn read_capped_json_body(body: BoxBody) -> Result<Option<Value>, DoorApiEr
             "request body exceeds the 10 MiB control body cap",
         ));
     };
-    if bytes.iter().all(u8::is_ascii_whitespace) {
+    if bytes.is_empty() {
         return Ok(None);
     }
-    let parsed: Value = serde_json::from_slice(&bytes)
-        .map_err(|err| DoorApiError::bad_request(format!("invalid JSON body: {err}")))?;
-    Ok(Some(parsed))
+    serde_json::from_slice(&bytes)
+        .map(Some)
+        .map_err(|_| DoorApiError::malformed())
 }
 
 fn json_error_response(err: &DoorApiError, wrap_rpc_json: bool) -> Response<BoxBody> {
@@ -4657,53 +4680,40 @@ pub fn create_door_api_surface(deps: Arc<DoorApiDeps>) -> PrePipelineSurface {
                 .and_then(|v| v.to_str().ok())
                 .map(str::to_owned);
 
-            // Decode input from query string (GET) or JSON body (POST).
-            let raw_input = if !is_rest {
-                match read_capped_json_body(req.into_body()).await {
-                    Ok(None) => json!({}),
-                    Ok(Some(Value::Object(mut obj))) => match obj.shift_remove("json") {
-                        Some(Value::Null) | None if obj.is_empty() => json!({}),
-                        Some(inner) => inner,
-                        None => Value::Object(obj),
-                    },
-                    Ok(Some(Value::Null)) => json!({}),
-                    Ok(Some(other)) => other,
-                    Err(err) => return Some(json_error_response(&err, true)),
-                }
-            } else if spec.rest_method == RestMethod::Get {
-                decode_query_object(req.uri().query())
+            // The input as the typed API reads it: none when the request carries none.
+            let input = if spec.rest_method == RestMethod::Get && is_rest {
+                Some(query_input(req.uri().query()))
             } else {
                 match read_capped_json_body(req.into_body()).await {
-                    Ok(None) | Ok(Some(Value::Null)) => json!({}),
-                    Ok(Some(v)) => v,
-                    Err(err) => return Some(json_error_response(&err, false)),
+                    // The RPC envelope holds the input under `json`; a `null` in its place is no envelope.
+                    Ok(Some(Value::Null)) if !is_rest => {
+                        return Some(json_error_response(&DoorApiError::malformed(), true));
+                    }
+                    Ok(Some(Value::Object(mut envelope))) if !is_rest => {
+                        envelope.shift_remove("json")
+                    }
+                    Ok(_) if !is_rest => None,
+                    Ok(body) => body,
+                    Err(err) => return Some(json_error_response(&err, !is_rest)),
                 }
-            };
-
-            let normalized_input = if raw_input.is_null() {
-                json!({})
-            } else {
-                raw_input
             };
             if let Some(in_shape) = spec.input_shape
-                && let Err(issues) = validate_door_api_input(in_shape, &normalized_input)
+                && let Err(issues) =
+                    validate_door_api_input(in_shape, input.as_ref(), &is_time_zone)
             {
                 // The words the typed API's own validation answers with; what failed travels as data.
                 let mut refusal = DoorApiError::bad_request("Input validation failed");
-                refusal.data = Some(Box::new(json!({
-                    "issues": issues
-                        .into_iter()
-                        .map(|message| json!({ "message": message }))
-                        .collect::<Vec<_>>()
-                })));
+                refusal.data = Some(Box::new(json!({ "issues": issues })));
                 return Some(json_error_response(&refusal, !is_rest));
             }
+            // A procedure without an input takes none, and one with a shape was given an object.
+            let input = input.unwrap_or_else(|| json!({}));
 
             let mut after_response = Vec::new();
             match dispatch_procedure(
                 &deps,
                 spec,
-                normalized_input,
+                input,
                 last_event_id.as_deref(),
                 &mut after_response,
                 cancel_rx,

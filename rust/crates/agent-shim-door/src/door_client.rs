@@ -471,8 +471,9 @@ impl DoorClient {
         input: Option<&Value>,
     ) -> Result<Value, FrontDoorClientError> {
         let url_path = format!("{RC_ORPC_PATH_PREFIX}/{procedure_path}");
-        let wire_body =
-            Bytes::from(json!({ "json": input.cloned().unwrap_or(Value::Null) }).to_string());
+        // No input leaves `json` out, which the door reads as `undefined`; a `null` there is an input.
+        let envelope = input.map_or_else(|| json!({}), |input| json!({ "json": input }));
+        let wire_body = Bytes::from(envelope.to_string());
         let timeout_ms = headers_timeout_of(&url_path, Some(&wire_body));
         let resp = self
             .send_request(Method::POST, &url_path, Some(wire_body), &[], timeout_ms)
@@ -505,8 +506,9 @@ impl DoorClient {
         last_event_id: Option<&str>,
     ) -> Result<DoorSseStream, FrontDoorClientError> {
         let url_path = format!("{RC_ORPC_PATH_PREFIX}/{procedure_path}");
-        let wire_body =
-            Bytes::from(json!({ "json": input.cloned().unwrap_or(Value::Null) }).to_string());
+        // No input leaves `json` out, which the door reads as `undefined`; a `null` there is an input.
+        let envelope = input.map_or_else(|| json!({}), |input| json!({ "json": input }));
+        let wire_body = Bytes::from(envelope.to_string());
         let extra: Vec<(&str, &str)> = last_event_id
             .map(|id| vec![("last-event-id", id)])
             .unwrap_or_default();
