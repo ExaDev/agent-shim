@@ -543,3 +543,87 @@ async fn daemon_runtime_end_to_end() {
 
     upstream.close().await;
 }
+
+/// The door binds the port `AGENT_SHIM_TRANSPARENT_SURFACE` names, terminates a redirected connection as the host it names under a session of its own, and forgets that session when it drains.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_transparent_surface_serves_on_the_port_the_environment_names() {
+    let upstream_handler: HttpServerHandler = Arc::new(|_: Request<BoxBody>, _, _| {
+        Box::pin(async {
+            Response::builder()
+                .status(StatusCode::OK)
+                .body(full_body("pong"))
+                .expect("response")
+        })
+    });
+    let upstream = start_http_server(ListenSource::PreferredPort(None), None, upstream_handler)
+        .await
+        .expect("start mock upstream server");
+    let mock_port = upstream.port();
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .and_then(|listener| listener.local_addr())
+        .expect("a free port")
+        .port();
+
+    let tmp = TempDir::new("daemon-transparent");
+    let paths = LayoutPaths::build(&tmp.path().to_string_lossy());
+    let (retire_tx, retire_rx) = watch::channel(false);
+    let assembled = assemble_front_door(FrontDoorRuntimeConfig {
+        paths: paths.clone(),
+        home_dir: tmp.path().to_path_buf(),
+        env: BTreeMap::from([(
+            "AGENT_SHIM_TRANSPARENT_SURFACE".to_owned(),
+            port.to_string(),
+        )]),
+        hooks: FrontDoorRuntimeHooks {
+            upstream_for: Some(Arc::new(move |_| HttpTarget::http("127.0.0.1", mock_port))),
+            retire: Some(retire_rx),
+            enable_keepers: false,
+            ..FrontDoorRuntimeHooks::default()
+        },
+    })
+    .expect("assemble front door");
+    let connect = Arc::clone(&assembled.connect_server);
+    let supervisor_task = tokio::spawn(run_front_door_supervisor(
+        15,
+        assembled.ports,
+        RunFrontDoorSupervisorOptions::default(),
+    ));
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while connect.get().is_none() || !Path::new(&paths.frontdoor_ca_cert_file).exists() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("front door readiness timeout");
+    assert_eq!(
+        connect.get().and_then(|server| server.transparent_port()),
+        Some(port)
+    );
+    let record =
+        Path::new(&paths.frontdoor_sessions_dir).join(format!("{}.json", std::process::id()));
+    assert!(record.exists(), "the surface's session is recorded");
+
+    let mut target = HttpTarget::https("127.0.0.1", port);
+    target.servername = Some("api.anthropic.com".to_owned());
+    target.ca_only = true;
+    target.extra_ca_pems =
+        vec![std::fs::read_to_string(&paths.frontdoor_ca_cert_file).expect("read ca.pem")];
+    let (status, _, body) = test_http_client()
+        .send_bytes(
+            &target,
+            Method::GET,
+            "/ping",
+            HeaderMap::new(),
+            Bytes::new(),
+        )
+        .await
+        .expect("redirected request");
+    assert_eq!((status, body.as_ref()), (StatusCode::OK, &b"pong"[..]));
+
+    retire_tx.send(true).expect("retire");
+    tokio::time::timeout(Duration::from_secs(20), supervisor_task)
+        .await
+        .expect("supervisor retired")
+        .expect("join");
+    assert!(!record.exists(), "a drained door forgets the session");
+}

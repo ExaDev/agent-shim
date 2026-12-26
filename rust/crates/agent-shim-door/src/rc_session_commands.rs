@@ -27,6 +27,7 @@ use agent_shim_core::door_api_shapes::{
     RC_COMPACT_INSTRUCTIONS_MAX_CHARS, RC_GOAL_CONDITION_MAX_CHARS, RC_SESSION_COMMAND_MAX_WAIT_MS,
     RC_TURN_TEXT_MAX_CHARS,
 };
+use agent_shim_core::numbers::{js_number, js_number_string};
 use agent_shim_core::version_discovery::{
     ClaudeCodeVersionGate, claude_code_version_gate, claude_code_versions_gated,
 };
@@ -232,21 +233,20 @@ pub fn plugin_turns_after_line(mut current: PluginTurns, raw_line: &str) -> Plug
 // 2. Version Resolver & Self-Host Loopback Guard (rcSelfHostCommands.ts)
 // ===========================================================================
 
-/// Explains why the self-hosted surface is not ready yet (`selfHostSurfaceUnboundReason`).
+/// Why the door's own self-hosted surface is not bound, from the one input that decides whether it ever will be: `AGENT_SHIM_TRANSPARENT_SURFACE` as the door started with it. Unset or not a port, it never binds; set to a port, the listener has not bound it yet or could not (`selfHostSurfaceUnboundReason`).
 #[must_use]
-pub fn self_host_surface_unbound_reason(env_val: Option<&str>) -> String {
-    match env_val {
-        None => "the door's self-hosted surface is not bound (environment variable is not set)"
-            .to_owned(),
-        Some(raw) => {
-            if let Ok(port) = raw.trim().parse::<u16>()
-                && port >= 1
-            {
-                format!("the door's self-hosted surface on port {port} is not bound yet")
-            } else {
-                format!("the self-hosted surface port setting is {raw:?}, which is not a port")
-            }
-        }
+pub fn self_host_surface_unbound_reason(transparent_surface: Option<&str>) -> String {
+    let Some(named) = transparent_surface else {
+        return "AGENT_SHIM_TRANSPARENT_SURFACE is not set, so the door has no surface of its own to write to".to_owned();
+    };
+    match js_number(named) {
+        Some(port) if port.is_finite() && port.fract() == 0.0 && port > 0.0 => format!(
+            "the door's transparent surface on port {} is not bound: its listener has not started yet or could not bind the port (the door's log says which)",
+            js_number_string(port)
+        ),
+        _ => format!(
+            "AGENT_SHIM_TRANSPARENT_SURFACE is \"{named}\", which is not a port, so the door has no surface of its own to write to"
+        ),
     }
 }
 
@@ -288,7 +288,7 @@ impl RcSelfHostEventDial {
         };
         if !is_literal_loopback_host(&target.host) {
             return Err(format!(
-                "refusing to stamp anthropic-client-platform: \"web_claude_ai\" toward {} (which is not this machine; literal 127.0.0.1 or ::1 required)",
+                "the door's self-hosted surface resolved to {}, which is not this machine, so a command written as a person's app is not sent there",
                 target.host
             ));
         }
@@ -521,6 +521,8 @@ pub enum SelfHostedSlashCommand<'a> {
 
 /// Dependencies for [`run_self_hosted_slash_command`] and [`run_self_hosted_turn`].
 pub struct RcSelfHostCommandDeps {
+    /// Why the surface cannot take a command right now, when it cannot.
+    pub unavailable: Arc<dyn Fn() -> Option<String> + Send + Sync>,
     pub fanout: RcEventFanout,
     pub state: Arc<dyn RcWriteStatePort>,
     pub dial: Arc<dyn RcEventDial>,
@@ -903,7 +905,8 @@ pub struct RcSessionCommandDeps {
     pub launched_of: RcLocalLookupFn,
     pub self_host_version_of: RcSessionStringResolver,
     pub is_observed: ObservedCheckFn,
-    pub self_host: RcSelfHostCommandDeps,
+    /// The door's own surface, absent while the self-hosted mode is off.
+    pub self_host: Option<Arc<RcSelfHostCommandDeps>>,
 }
 
 enum ResolvedRoute {
@@ -914,19 +917,47 @@ enum ResolvedRoute {
     },
     SelfHosted {
         warnings: Option<Vec<String>>,
+        surface: Arc<RcSelfHostCommandDeps>,
     },
 }
 
-fn gate_warnings(route_desc: &str, version: Option<&str>) -> Result<Option<Vec<String>>, String> {
+/// What a session's version lets the verbs do; `source` says why none has been reported, for a session that has reported none.
+fn gate_warnings(
+    session_id: &str,
+    version: Option<&str>,
+    source: &str,
+) -> Result<Option<Vec<String>>, String> {
     match claude_code_version_gate(version) {
         ClaudeCodeVersionGate::Verified => Ok(None),
         ClaudeCodeVersionGate::UnverifiedPatch { warning } => Ok(Some(vec![warning])),
-        ClaudeCodeVersionGate::Refused => Err(format!(
-            "{route_desc} is running Claude Code {} which is not supported for goal, compaction and turn control (supported: {})",
-            version.unwrap_or("unknown"),
-            claude_code_versions_gated()
-        )),
+        ClaudeCodeVersionGate::Refused => {
+            let gated = claude_code_versions_gated();
+            Err(version.map_or_else(
+                || format!(
+                    "session {session_id} has not reported its Claude Code version ({source}), and goal, compaction and turn control runs only on {gated}"
+                ),
+                |version| format!(
+                    "session {session_id} runs Claude Code {version}, and goal, compaction and turn control runs only on {gated}: the door will not act on a version of a minor it has not verified. Start the session on one of those versions"
+                ),
+            ))
+        }
     }
+}
+
+/// Why no in-process control plugin reaches a session: the start of both refusals that name it.
+fn no_plugin_reason(session_id: &str) -> String {
+    format!(
+        "no agent-shim launch's in-process control plugin records session {session_id}: it was started outside the launcher (with claude's own command, or agent-shim run --native), with --bare, on a Claude Code version the gate refuses, or its plugin has not yet recorded its transcript, which it does from the session's first hook event"
+    )
+}
+
+/// The refusal for a session no route reaches.
+fn unsupported_message(session_id: &str) -> String {
+    format!(
+        "{}, so the door has no in-process channel into it, and it is not on the door's own self-hosted surface. Over the real Remote Control service, Claude Code takes a message as a person's (running it when it is a slash command) only when a person's app wrote it and treats any other writer as a peer, whose message the model reads as another session's, and the door does not claim to be a person's app on a service it does not run. Start the session through agent-shim run on {} without --bare, or run it against the door's self-hosted surface.",
+        no_plugin_reason(session_id),
+        claude_code_versions_gated()
+    )
 }
 
 /// Per-session serialized command router (`createRcSessionCommands` in `src/frontdoor/rcSessionCommands.ts`).
@@ -959,9 +990,17 @@ impl RcSessionCommands {
     ) -> HashMap<String, Result<ResolvedRoute, RcFailure>> {
         let mut routes = HashMap::new();
         let mut unclaimed: Vec<String> = session_ids.to_vec();
-        for (route_name, description, lookup) in [
-            ("supervised", "supervised session", &self.deps.supervised_of),
-            ("launched", "launched session", &self.deps.launched_of),
+        for (route_name, unreported, lookup) in [
+            (
+                "supervised",
+                "its supervisor's control plugin has not loaded",
+                &self.deps.supervised_of,
+            ),
+            (
+                "launched",
+                "its launch's control plugin has not loaded",
+                &self.deps.launched_of,
+            ),
         ] {
             if unclaimed.is_empty() {
                 break;
@@ -969,7 +1008,7 @@ impl RcSessionCommands {
             for (session_id, found) in lookup(unclaimed.clone()).await {
                 let resolved = match found {
                     LocalTargetLookup::Found(target) => {
-                        gate_warnings(description, target.version())
+                        gate_warnings(&session_id, target.version(), unreported)
                             .map(|warnings| ResolvedRoute::Local {
                                 route_name,
                                 target,
@@ -984,22 +1023,39 @@ impl RcSessionCommands {
             unclaimed.retain(|session_id| !routes.contains_key(session_id));
         }
         for session_id in unclaimed {
-            let resolved = if (self.deps.is_observed)(&session_id) {
-                gate_warnings(
-                    "self-hosted session",
-                    (self.deps.self_host_version_of)(&session_id).as_deref(),
-                )
-                .map(|warnings| ResolvedRoute::SelfHosted { warnings })
-                .map_err(RcFailure::session_state)
-            } else {
-                // These verbs refuse in fewer words than the reads and writes do.
-                Err(RcFailure::not_observed(format!(
-                    "the front door has not observed Remote Control session {session_id}"
-                )))
-            };
+            let resolved = self.resolve_unclaimed(&session_id);
             routes.insert(session_id, resolved);
         }
         routes
+    }
+
+    /// The route of a session no launch's control plugin holds: the door's own surface, when it is on, bound and the session's version passes the gate.
+    fn resolve_unclaimed(&self, session_id: &str) -> Result<ResolvedRoute, RcFailure> {
+        if !(self.deps.is_observed)(session_id) {
+            // These verbs refuse in fewer words than the reads and writes do.
+            return Err(RcFailure::not_observed(format!(
+                "the front door has not observed Remote Control session {session_id}"
+            )));
+        }
+        let Some(surface) = &self.deps.self_host else {
+            return Err(RcFailure::session_state(unsupported_message(session_id)));
+        };
+        if let Some(why) = (surface.unavailable)() {
+            return Err(RcFailure::session_state(format!(
+                "{}, and the door's self-hosted surface cannot take a command: {why}",
+                no_plugin_reason(session_id)
+            )));
+        }
+        gate_warnings(
+            session_id,
+            (self.deps.self_host_version_of)(session_id).as_deref(),
+            "its launch recorded none and no system/init from its worker has been observed on its stream; send it a prompt so it reports one",
+        )
+        .map(|warnings| ResolvedRoute::SelfHosted {
+            warnings,
+            surface: Arc::clone(surface),
+        })
+        .map_err(RcFailure::session_state)
     }
 
     async fn resolve_route(&self, session_id: &str) -> Result<ResolvedRoute, RcFailure> {
@@ -1032,7 +1088,7 @@ impl RcSessionCommands {
                         warnings,
                         ..
                     }) => described(route_name, warnings),
-                    Ok(ResolvedRoute::SelfHosted { warnings }) => {
+                    Ok(ResolvedRoute::SelfHosted { warnings, .. }) => {
                         described("self-hosted", warnings)
                     }
                     Err(failure) => json!({ "route": Value::Null, "refused": failure.message }),
@@ -1079,9 +1135,9 @@ impl RcSessionCommands {
                 }
                 Err(err) => RcCommandResult::Err(RcFailure::session_state(err)),
             },
-            Ok(ResolvedRoute::SelfHosted { warnings }) => {
+            Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
                 match run_self_hosted_slash_command(
-                    &self.deps.self_host,
+                    &surface,
                     session_id,
                     SelfHostedSlashCommand::GoalGet,
                     wait_ms,
@@ -1149,9 +1205,9 @@ impl RcSessionCommands {
                     json!({ "condition": trimmed, "superseded": before }),
                 )
             }
-            Ok(ResolvedRoute::SelfHosted { warnings }) => {
+            Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
                 match run_self_hosted_slash_command(
-                    &self.deps.self_host,
+                    &surface,
                     session_id,
                     SelfHostedSlashCommand::GoalSet(trimmed),
                     wait_ms,
@@ -1194,9 +1250,9 @@ impl RcSessionCommands {
                     json!({ "cleared": cleared }),
                 )
             }
-            Ok(ResolvedRoute::SelfHosted { warnings }) => {
+            Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
                 match run_self_hosted_slash_command(
-                    &self.deps.self_host,
+                    &surface,
                     session_id,
                     SelfHostedSlashCommand::GoalClear,
                     wait_ms,
@@ -1258,9 +1314,9 @@ impl RcSessionCommands {
                 }
                 Err(err) => RcCommandResult::Err(RcFailure::upstream(err)),
             },
-            Ok(ResolvedRoute::SelfHosted { warnings }) => {
+            Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
                 match run_self_hosted_slash_command(
-                    &self.deps.self_host,
+                    &surface,
                     session_id,
                     SelfHostedSlashCommand::Compact {
                         instructions: normalized_instr,
@@ -1312,16 +1368,8 @@ impl RcSessionCommands {
                 }
                 Err(err) => RcCommandResult::Err(RcFailure::upstream(err)),
             },
-            Ok(ResolvedRoute::SelfHosted { warnings }) => {
-                match run_self_hosted_turn(
-                    &self.deps.self_host,
-                    session_id,
-                    text,
-                    wait_ms,
-                    &mut cancel,
-                )
-                .await
-                {
+            Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
+                match run_self_hosted_turn(&surface, session_id, text, wait_ms, &mut cancel).await {
                     Ok(report) => Self::decorate_ok(session_id, "self-hosted", warnings, report),
                     Err(err) => RcCommandResult::Err(err),
                 }
@@ -1714,12 +1762,13 @@ mod tests {
             launched_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
             self_host_version_of: Arc::new(move |_| Some(verified.clone())),
             is_observed: Arc::new(|_| true),
-            self_host: RcSelfHostCommandDeps {
+            self_host: Some(Arc::new(RcSelfHostCommandDeps {
+                unavailable: Arc::new(|| None),
                 fanout: fanout.clone(),
                 state: Arc::clone(&tracker) as Arc<dyn RcWriteStatePort>,
                 dial: Arc::new(non_loopback),
                 default_wait_ms: 200,
-            },
+            })),
         });
         let err = match bad_cmds.goal_clear(sid, None).await {
             RcCommandResult::Err(e) => e,
@@ -1825,12 +1874,13 @@ mod tests {
             launched_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
             self_host_version_of: Arc::new(move |_| Some(verified2.clone())),
             is_observed: Arc::new(|_| true),
-            self_host: RcSelfHostCommandDeps {
+            self_host: Some(Arc::new(RcSelfHostCommandDeps {
+                unavailable: Arc::new(|| None),
                 fanout,
                 state: Arc::clone(&tracker) as Arc<dyn RcWriteStatePort>,
                 dial: loopback_dial,
                 default_wait_ms: 500,
-            },
+            })),
         });
 
         let ok = cmds.goal_set(sid, "tests pass", None).await;
@@ -1854,17 +1904,59 @@ mod tests {
             launched_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
             self_host_version_of: Arc::new(|_| None),
             is_observed: Arc::new(|_| false),
-            self_host: RcSelfHostCommandDeps {
+            self_host: Some(Arc::new(RcSelfHostCommandDeps {
+                unavailable: Arc::new(|| None),
                 fanout: RcEventFanout::new(),
                 state: Arc::clone(&tracker) as Arc<dyn RcWriteStatePort>,
                 dial: Arc::clone(&mock_dial) as Arc<dyn RcEventDial>,
                 default_wait_ms: 1,
-            },
+            })),
         });
         assert!(matches!(
             unobserved.goal_get("cse_absent", None).await,
             RcCommandResult::Err(e) if e.message == "the front door has not observed Remote Control session cse_absent"
         ));
+
+        // An observed session with the self-hosted mode off, or with its surface unbound, is refused and nothing is written.
+        let observed = |self_host| {
+            RcSessionCommands::new(RcSessionCommandDeps {
+                supervised_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
+                launched_of: Arc::new(|_| Box::pin(async { HashMap::new() })),
+                self_host_version_of: Arc::new(|_| None),
+                is_observed: Arc::new(|_| true),
+                self_host,
+            })
+        };
+        let off = match observed(None).goal_get(sid, None).await {
+            RcCommandResult::Err(e) => e.message,
+            RcCommandResult::Ok(report) => panic!("routed with the mode off: {report}"),
+        };
+        assert_eq!(off, unsupported_message(sid));
+        assert!(off.starts_with(&format!(
+            "no agent-shim launch's in-process control plugin records session {sid}: "
+        )));
+        let unbound = observed(Some(Arc::new(RcSelfHostCommandDeps {
+            unavailable: Arc::new(|| Some(self_host_surface_unbound_reason(Some("47472")))),
+            fanout: RcEventFanout::new(),
+            state: Arc::clone(&tracker) as Arc<dyn RcWriteStatePort>,
+            dial: Arc::clone(&mock_dial) as Arc<dyn RcEventDial>,
+            default_wait_ms: 1,
+        })));
+        assert!(matches!(
+            unbound.goal_get(sid, None).await,
+            RcCommandResult::Err(e) if e.message == format!(
+                "{}, and the door's self-hosted surface cannot take a command: the door's transparent surface on port 47472 is not bound: its listener has not started yet or could not bind the port (the door's log says which)",
+                no_plugin_reason(sid)
+            )
+        ));
+        assert_eq!(
+            self_host_surface_unbound_reason(None),
+            "AGENT_SHIM_TRANSPARENT_SURFACE is not set, so the door has no surface of its own to write to"
+        );
+        assert_eq!(
+            self_host_surface_unbound_reason(Some("x")),
+            "AGENT_SHIM_TRANSPARENT_SURFACE is \"x\", which is not a port, so the door has no surface of its own to write to"
+        );
 
         // Clear-keyword refusal + turn leading slash refusal.
         assert!(matches!(

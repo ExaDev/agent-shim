@@ -4,6 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::future::Future;
 use std::io;
+#[cfg(unix)]
+use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -24,6 +26,7 @@ use agent_shim_core::doctor::report::DoctorReport;
 use agent_shim_core::identity_records::{
     NameRead, RecordsPort, identity_id_in, read_identity_records,
 };
+use agent_shim_core::numbers::js_number;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::selection::{Observation, ObservedRecord, observation_of};
 use agent_shim_core::selectors::Lookup;
@@ -123,8 +126,9 @@ use crate::rc_mirror::{
 };
 use crate::rc_self_host::{LocalServeOutcome, RcSelfHostSurface, rc_self_host_from_env};
 use crate::rc_session_commands::{
-    LiveRcRuntime, RcLocalLookupFn, RcSelfHostCommandDeps, RcSessionCommandDeps, RcSessionCommands,
-    RcSessionStringResolver,
+    LiveRcRuntime, RcLocalLookupFn, RcSelfHostCommandDeps, RcSelfHostEventDial,
+    RcSessionCommandDeps, RcSessionCommands, RcSessionStringResolver,
+    self_host_surface_unbound_reason,
 };
 use crate::rc_sessions::{
     FsRcCredentialStore, RcCredentialStore, RcLiveUsage, RcSessionRegistryReader, RcSessionTracker,
@@ -139,12 +143,16 @@ use crate::real_port::{
     RealDoorKeychainPort, own_executable, real_is_process_running, real_running_among,
     send_kill_signal, start_replacement_door,
 };
+use crate::registry::LiveSessionRegistry;
 #[cfg(unix)]
 use crate::replacement::{
     DoorExitFacts, already_handing_over_line, already_retiring_line, exit_now_line, handover_line,
     retire_line,
 };
-use crate::state::{DoorFs, FrontDoorLaunch, FsMainLoopRouteStore, RealDoorFs};
+use crate::state::{
+    DoorFs, FrontDoorLaunch, FrontDoorSession, FsMainLoopRouteStore, RealDoorFs,
+    remove_front_door_session, write_front_door_session,
+};
 #[cfg(unix)]
 use crate::state::{FRONT_DOOR_PROTOCOL, list_front_door_sessions};
 use crate::supervisor::{
@@ -162,7 +170,8 @@ use crate::watchdog::{
 /// Maximum historical usage records held in memory for pool target selection (`src/selection/targetStore.ts`).
 pub const TARGET_OBSERVATION_LOOKBACK: usize = 500;
 const ANTHROPIC_ORIGIN: &str = "https://api.anthropic.com";
-const FRONTDOOR_TRANSPARENT_ENV: &str = "AGENT_SHIM_FRONTDOOR_TRANSPARENT";
+/// The environment variable naming the port of the transparent surface, which an operating-system redirect sends the API host's traffic to.
+const TRANSPARENT_SURFACE_ENV: &str = "AGENT_SHIM_TRANSPARENT_SURFACE";
 const CATALOGUE_TICK_INTERVAL: Duration = Duration::from_secs(60);
 const WINDOW_KEEPER_INTERVAL: Duration = Duration::from_secs(60);
 const JOB_KEEPER_INTERVAL: Duration = Duration::from_secs(60);
@@ -1575,6 +1584,77 @@ fn default_claude_print_job_runner(
     })
 }
 
+/// The port of the transparent surface the environment asks for, when its value reads as a number at all: nothing to ask of the system for a number that is no port, which then takes any free one.
+fn wanted_transparent_port(env: &BTreeMap<String, String>) -> Option<Option<u16>> {
+    let number = js_number(env.get(TRANSPARENT_SURFACE_ENV)?)?;
+    Some((1..=u16::MAX).find(|&port| (f64::from(port) - number).abs() < f64::EPSILON))
+}
+
+/// The registry entry that admits the transparent surface's redirected traffic.
+struct TransparentSession {
+    fs: Arc<dyn DoorFs>,
+    sessions_dir: PathBuf,
+    registry: Arc<LiveSessionRegistry>,
+    pid: u32,
+    token: String,
+}
+
+impl TransparentSession {
+    fn record(&self) -> Result<(), String> {
+        write_front_door_session(
+            self.fs.as_ref(),
+            &self.sessions_dir,
+            &FrontDoorSession {
+                pid: self.pid,
+                started_at: now_epoch_ms_u64(),
+                token: self.token.clone(),
+                supervisor_pid: None,
+                session_id: None,
+                identity: None,
+                models: None,
+                config_dir: None,
+                claude_version: None,
+            },
+        )
+        .map_err(|e| format!("failed to record the transparent surface's session: {e}"))
+    }
+
+    fn forget(&self) {
+        remove_front_door_session(self.fs.as_ref(), &self.sessions_dir, self.pid);
+        self.registry.forget(&[self.pid]);
+    }
+}
+
+/// The connect surface as the supervisor holds it. Draining it also forgets the transparent surface's session, since the successor records its own and this one would hold the idle clock open.
+struct ConnectListener {
+    server: Arc<ConnectServerHandle>,
+    session: Option<TransparentSession>,
+}
+
+impl FrontDoorListenerHandle for ConnectListener {
+    fn port(&self) -> u16 {
+        self.server.port()
+    }
+
+    #[cfg(unix)]
+    fn clone_listening_fd(
+        &self,
+    ) -> Pin<Box<dyn Future<Output = std::io::Result<OwnedFd>> + Send + '_>> {
+        FrontDoorListenerHandle::clone_listening_fd(self.server.as_ref())
+    }
+
+    fn drain(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        if let Some(session) = &self.session {
+            session.forget();
+        }
+        FrontDoorListenerHandle::drain(self.server.as_ref())
+    }
+
+    fn close(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        FrontDoorListenerHandle::close(self.server.as_ref())
+    }
+}
+
 /// Assembles all frontdoor subsystems, surfaces, keepers, and supervisor ports without yet starting
 /// the supervisor accept loop.
 ///
@@ -1604,6 +1684,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     };
     let ca = ensure_ca(&ca_store, || generate_ca(now_unix_secs()))
         .map_err(|e| format!("failed to prepare frontdoor CA: {e}"))?;
+    let ca_cert_pem = ca.cert_pem.clone();
     let leaf_cache = Arc::new(LeafCache::new(ca));
 
     let lookup = match hooks.dns_lookup {
@@ -1769,16 +1850,19 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     tracker_cfg = tap_mirror.tapping(tracker_cfg);
     let rc_tracker = RcSessionTracker::new(tracker_cfg);
 
+    // Where the door's own client half dials in the self-hosted mode: its transparent surface once that has bound, presenting the API host's name so the traffic terminates as the CLI's does.
+    let connect_server: Arc<OnceLock<Arc<ConnectServerHandle>>> = Arc::new(OnceLock::new());
     let dial_factory_target = Arc::new({
-        let p_cell = Arc::clone(&provider_port_cell);
+        let serving = Arc::clone(&connect_server);
         let self_host_on = rc_self_host.is_some();
         move || {
-            if self_host_on {
-                let p = *p_cell.lock().unwrap();
-                (p > 0).then(|| RcDialTarget::new("127.0.0.1", p, true))
-            } else {
-                None
-            }
+            let port = self_host_on
+                .then(|| serving.get()?.transparent_port())
+                .flatten()?;
+            let mut target = RcDialTarget::new("127.0.0.1", port, true);
+            target.servername = Some(CONNECT_INTERCEPT_HOST.to_owned());
+            target.ca = vec![ca_cert_pem.clone()];
+            Some(target)
         }
     });
     let late_dial: Arc<dyn RcEventDial> = Arc::new(LateRcEventDial::new(
@@ -1795,7 +1879,10 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         }),
     ));
     let late_stream_dial: Arc<dyn RcStreamDial> = Arc::new(LateRcStreamDial::new(
-        Arc::new(move || dial_factory_target()),
+        {
+            let target_fn = Arc::clone(&dial_factory_target);
+            Arc::new(move || target_fn())
+        },
         Arc::new({
             let client = Arc::clone(&http_client);
             move |target| {
@@ -1849,12 +1936,30 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             .unwrap_or_else(|| Arc::new(|_| Box::pin(async { HashMap::new() }))),
         self_host_version_of: self_host_version_fn,
         is_observed,
-        self_host: RcSelfHostCommandDeps {
-            fanout: fanout.clone(),
-            state: Arc::clone(&rc_tracker) as Arc<dyn crate::rc_writes::RcWriteStatePort>,
-            dial: Arc::clone(&late_dial),
-            default_wait_ms: COMPACT_TIMEOUT_MS,
-        },
+        self_host: self_host_handle_ref.as_ref().map(|_| {
+            let target_fn = Arc::clone(&dial_factory_target);
+            let client = Arc::clone(&http_client);
+            let asked = clean_env.get(TRANSPARENT_SURFACE_ENV).cloned();
+            let unbound: Arc<dyn Fn() -> String + Send + Sync> =
+                Arc::new(move || self_host_surface_unbound_reason(asked.as_deref()));
+            let bound = Arc::clone(&dial_factory_target);
+            let why = Arc::clone(&unbound);
+            Arc::new(RcSelfHostCommandDeps {
+                unavailable: Arc::new(move || bound().is_none().then(|| why())),
+                fanout: fanout.clone(),
+                state: Arc::clone(&rc_tracker) as Arc<dyn crate::rc_writes::RcWriteStatePort>,
+                // A command written as a person's app never leaves this machine.
+                dial: Arc::new(RcSelfHostEventDial::new(
+                    Arc::new(move || target_fn()),
+                    Arc::new(move |target| {
+                        Arc::new(RealRcEventDial::new(target, Arc::clone(&client), 15_000))
+                            as Arc<dyn RcEventDial>
+                    }),
+                    Some(unbound),
+                )),
+                default_wait_ms: COMPACT_TIMEOUT_MS,
+            })
+        }),
     });
     let rc_runtime: Arc<dyn RcRuntimePort> = Arc::new(LiveRcRuntime {
         tracker: Arc::clone(&rc_tracker),
@@ -2439,9 +2544,18 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let upstream_for: UpstreamForFn = hooks
         .upstream_for
         .unwrap_or_else(|| Arc::new(|host| HttpTarget::https(host, 443)));
-    let transparent_on = clean_env
-        .get(FRONTDOOR_TRANSPARENT_ENV)
-        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+    // The surface's connections name no launch, so the door gives them a session of its own, keyed by its pid: it lives as long as the door does.
+    let transparent = wanted_transparent_port(&clean_env).map(|port| (port, random_uuid_v4()));
+    if rc_self_host.is_some() {
+        log(
+            "self-hosted Remote Control surface on: the door serves the CCR session family itself, and its own client-half dials its own transparent surface",
+        );
+        if transparent.is_none() {
+            log(
+                "self-hosted Remote Control surface: AGENT_SHIM_TRANSPARENT_SURFACE is not set, so nothing redirects the CLI's Remote Control traffic to this door and the door's own client half has no surface to dial; set it to the interception port the mode is deployed with",
+            );
+        }
+    }
     let local_surface: Arc<dyn ConnectLocalSurface> =
         Arc::new(RealConnectLocalSurface(self_host_handle_ref));
 
@@ -2497,7 +2611,6 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         }
     });
 
-    let connect_server: Arc<OnceLock<Arc<ConnectServerHandle>>> = Arc::new(OnceLock::new());
     let start_connect_listener: StartListenerFn = Arc::new({
         let serving = Arc::clone(&connect_server);
         let leaf_cache = leaf_cache;
@@ -2511,6 +2624,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         let capture = capture;
         let log = Arc::clone(&log);
         let pref = hooks.preferred_connect_port;
+        let session_fs = Arc::clone(&fs);
+        let sessions_dir = PathBuf::from(&paths.frontdoor_sessions_dir);
         move |source| {
             let effective_source = match (source, pref) {
                 (ListenSource::PreferredPort(None), Some(p)) if p > 0 => {
@@ -2537,20 +2652,33 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                 rewrite_forwarded_authorization: Some(Arc::clone(&rewrite_forwarded)),
                 local_surface: Some(Arc::clone(&local_surface)),
                 capture: capture.clone(),
-                transparent_source: transparent_on.then_some(ListenSource::PreferredPort(None)),
-                transparent_capability: Some(random_uuid_v4()),
+                transparent_source: transparent
+                    .as_ref()
+                    .map(|(port, _)| ListenSource::PreferredPort(*port)),
+                transparent_capability: transparent.as_ref().map(|(_, token)| token.clone()),
                 limits: ConnectLimits::production(),
                 log: Some(Arc::clone(&log)),
             };
             let serving = Arc::clone(&serving);
+            let session = transparent.as_ref().map(|(_, token)| TransparentSession {
+                fs: Arc::clone(&session_fs),
+                sessions_dir: sessions_dir.clone(),
+                registry: Arc::clone(&reg),
+                pid,
+                token: token.clone(),
+            });
             Box::pin(async move {
-                let handle = Arc::new(
+                if let Some(session) = &session {
+                    session.record()?;
+                }
+                let server = Arc::new(
                     start_connect_server(cfg, effective_source)
                         .await
                         .map_err(|e| e.to_string())?,
                 );
-                let _ = serving.set(Arc::clone(&handle));
-                Ok(handle as Arc<dyn FrontDoorListenerHandle>)
+                let _ = serving.set(Arc::clone(&server));
+                Ok(Arc::new(ConnectListener { server, session })
+                    as Arc<dyn FrontDoorListenerHandle>)
             })
         }
     });
@@ -3260,4 +3388,27 @@ pub async fn run_front_door_daemon(config: FrontDoorRuntimeConfig) -> Result<i32
         &format!("frontdoor {own_pid}: exiting with code {exit_code}"),
     );
     Ok(exit_code)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::{TRANSPARENT_SURFACE_ENV, wanted_transparent_port};
+
+    #[test]
+    fn the_transparent_surface_is_asked_for_by_a_number() {
+        let wanted = |value: &str| {
+            wanted_transparent_port(&BTreeMap::from([(
+                TRANSPARENT_SURFACE_ENV.to_owned(),
+                value.to_owned(),
+            )]))
+        };
+        assert_eq!(wanted_transparent_port(&BTreeMap::new()), None);
+        assert_eq!(wanted("47472"), Some(Some(47_472)));
+        assert_eq!(wanted("true"), None);
+        for no_port in ["0", "", "70000", "1.5", "-1"] {
+            assert_eq!(wanted(no_port), Some(None), "{no_port}");
+        }
+    }
 }
