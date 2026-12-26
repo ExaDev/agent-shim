@@ -9,7 +9,7 @@ import { HTTP_STATUS } from "../codex/http";
 import { readGlobalConfig } from "../configProfilesStore";
 import { FRONTDOOR_DEFAULT_IDLE_SHUTDOWN_MINUTES } from "../config/schema";
 import { parseDuration } from "../resolve/conditions";
-import { codexHome, collectCodexStatus, createCodexRoutePorts, runCodexLogout } from "../codex/commands";
+import { codexHome, createCodexRoutePorts, runCodexLogout } from "../codex/commands";
 import type { LayoutPaths } from "../paths";
 import { realSessionFs } from "../agents/realFs";
 import { collectSessionList, showSession } from "../agents/sessions";
@@ -95,6 +95,7 @@ import { createFrontDoorServer, listenFrontDoor } from "./server";
 import { DOOR_AWAIT_PID_ENV, DOOR_RESPAWN_COOLDOWN_CAP_MS, DOOR_RESPAWN_DELAY_ENV, DOOR_RESPAWN_GENERATION_ENV, DOOR_RESPAWN_MAX_GENERATIONS, DOOR_STALL_BOUND_MS, DOOR_WATCHDOG_CHECK_MS, startNextRespawnGeneration, startThreadWatchdog, type RespawnChainParams } from "./watchdog";
 import { PROBE_TIMEOUT_MS } from "./probe";
 import { readFrontDoorListeners, realFrontDoorListenerProbes } from "./listenerReadings";
+import { createDoorStatusReads } from "./doorStatusReads";
 import { collectFrontDoorStatus, formatFrontDoorListeners, formatFrontDoorStatus, headroomSocketTarget } from "./status";
 import { FRONT_DOOR_PROTOCOL, listFrontDoorSessions, launchRouteStore, writeFrontDoorSession } from "./state";
 import { connectListenerHandle } from "./connectListenerHandle";
@@ -591,7 +592,7 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
           return snapshot === undefined ? undefined : { ...snapshot, identity };
         },
         now: () => Date.now(),
-        frontDoorStatus: () => collectFrontDoorStatus(realFarmFs, realHeadroomSocketTrust, paths, realIsProcessRunning),
+        ...createDoorStatusReads(paths),
         ...doorReportPorts(doorWorkers, paths.root),
         // The pool table is read per call, not captured here, so a pool created or removed after the door started is ranked or refused by its live name the same moment the CLI would see it. The door's own environment is never a substitute for a caller's, so each member's provider is resolved from the directory's configuration and the member's own declaration alone.
         poolPick: (pool: string, directory: string) => {
@@ -615,7 +616,6 @@ function realFrontDoorSupervisorPorts(paths: LayoutPaths, respawnGeneration: num
         },
         checkForUpdate: async () => await checkForUpdate(paths),
         refreshCatalogues: catalogueKeeper.tick,
-        codexStatus: () => collectCodexStatus(realFarmFs, paths, realIsProcessRunning),
         codexLogout: async () => await runCodexLogout(paths),
       };
       // Written before the listener binds, so a listener that answers control requests is always one whose token exists; removed when this listener closes, so an idle-shut door leaves no token behind that a squatter on the port could be probed with.

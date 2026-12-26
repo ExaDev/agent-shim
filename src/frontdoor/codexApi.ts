@@ -17,7 +17,7 @@ export interface CodexApiDeps {
   /** This generation's control token: the same value every other router on the mount checks. */
   readonly expectedToken: string;
   /** The codex translation's read-only status, as `collectCodexStatus` collects it. */
-  readonly codexStatus: () => CodexStatus;
+  readonly codexStatus: () => CodexStatus | Promise<CodexStatus>;
   /** Signs out as `agent-shim codex logout` does: revokes the refresh token at the issuer and removes the grant. */
   readonly codexLogout: () => Promise<SiwcLogoutResult>;
 }
@@ -32,8 +32,8 @@ export function createCodexApiRouter(deps: CodexApiDeps) {
       status: authed
         .meta(openapi({ method: "GET", path: "/rest/codex/status", summary: "Read the Codex sign-in and the codex providers", tags: [CODEX_API_TAG] }))
         .output(CodexStatusOutputSchema)
-        .handler(() => {
-          const status = deps.codexStatus();
+        .handler(async () => {
+          const status = await deps.codexStatus();
           return { signIn: status.signIn, codexProviders: status.codexProviders };
         }),
       logout: authed
