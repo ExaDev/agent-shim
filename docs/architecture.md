@@ -34,6 +34,7 @@ src/
     extraFlags.ts         # splitExtraFlags for $CLAUDE_EXTRA_FLAGS
     cascade.ts            # loads and assembles the CascadeInput a real launch needs (profiles, directory rules, .agent-shim.json)
     lock.ts               # per-identity resync lock
+    refusal.ts            # carries a refused launch's exit code out as an exception, so what the launch holds is released before `proc.exit` is called
     farm.ts               # farm resync: plan -> build scratch -> reconcile/carry-over -> atomic swap -> crash recovery
      launchRecords.ts      # the record a launch keeps from before its farm resync until its child has exited, so `identity rename --move` can see a launch that has not spawned yet (a rename of the name alone moves nothing a launch uses, so it does not look)
     pool.ts               # resolves a `pool:<name>` selector to one member at launch (skips members that are not identities, refuses or waits when every member is refused, records the pick)
