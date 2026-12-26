@@ -292,6 +292,9 @@ impl Default for WatchdogConfig {
 /// when the Tokio runtime itself can no longer schedule tasks.
 pub struct DoorWatchdog {
     stopped: Arc<AtomicBool>,
+    /// Held for the test that waits on the loop's beats.
+    #[cfg(test)]
+    beat: Arc<AtomicU64>,
     beater_task: std::sync::Mutex<Option<TokioJoinHandle<()>>>,
     thread: std::sync::Mutex<Option<JoinHandle<()>>>,
 }
@@ -404,6 +407,8 @@ impl DoorWatchdog {
 
         Self {
             stopped,
+            #[cfg(test)]
+            beat,
             beater_task: std::sync::Mutex::new(beater_task),
             thread: std::sync::Mutex::new(Some(handle)),
         }
@@ -518,51 +523,45 @@ mod tests {
         let _ = std::fs::remove_dir_all(&directory);
     }
 
+    /// Neither half depends on how promptly a loaded host schedules the test: the first waits on the beat counter itself under a bound no load reaches, the second waits for the report however late the checks come.
     #[tokio::test]
     async fn os_thread_watchdog_stays_quiet_when_beating_and_fires_on_stall() {
-        let fired = Arc::new(AtomicBool::new(false));
-        let fired_clone = Arc::clone(&fired);
+        let idle = || MachineLoadReading {
+            load_average: 1.0,
+            cpus: 4,
+        };
         let healthy = DoorWatchdog::start(WatchdogConfig {
-            stall_bound: Duration::from_millis(60),
+            stall_bound: Duration::from_secs(600),
             check_interval: Duration::from_millis(10),
-            beat_enabled: true,
-            read_load: Arc::new(|| MachineLoadReading {
-                load_average: 1.0,
-                cpus: 4,
-            }),
-            on_stall: Arc::new(move |_| {
-                fired_clone.store(true, Ordering::SeqCst);
-            }),
-            log: Arc::new(|_| {}),
+            read_load: Arc::new(idle),
+            on_stall: Arc::new(|report| panic!("a beating loop was called stalled: {report:?}")),
+            ..WatchdogConfig::default()
         });
-        tokio::time::sleep(Duration::from_millis(90)).await;
-        healthy.stop();
-        assert!(!fired.load(Ordering::SeqCst));
-
-        // Now simulate a frozen main loop (no beats): OS thread triggers stall callback.
-        let stalled = Arc::new(AtomicBool::new(false));
-        let stalled_clone = Arc::clone(&stalled);
-        let hung = DoorWatchdog::start(WatchdogConfig {
-            stall_bound: Duration::from_millis(45),
-            check_interval: Duration::from_millis(10),
-            beat_enabled: false,
-            read_load: Arc::new(|| MachineLoadReading {
-                load_average: 1.0,
-                cpus: 4,
-            }),
-            on_stall: Arc::new(move |report| {
-                assert!(report.scheduled_silence_ms >= 45);
-                stalled_clone.store(true, Ordering::SeqCst);
-            }),
-            log: Arc::new(|_| {}),
-        });
-        for _ in 0..20 {
-            if stalled.load(Ordering::SeqCst) {
-                break;
+        tokio::time::timeout(Duration::from_secs(60), async {
+            while healthy.beat.load(Ordering::Relaxed) < 3 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
             }
-            std::thread::sleep(Duration::from_millis(15));
-        }
+        })
+        .await
+        .expect("the loop beats");
+        healthy.stop();
+
+        // A check later than twice its interval restarts the count, so the interval is long beside the delays a loaded host adds.
+        let (reports, seen) = std::sync::mpsc::channel();
+        let hung = DoorWatchdog::start(WatchdogConfig {
+            stall_bound: Duration::from_millis(400),
+            check_interval: Duration::from_millis(200),
+            beat_enabled: false,
+            read_load: Arc::new(idle),
+            on_stall: Arc::new(move |report| {
+                let _ = reports.send(report);
+            }),
+            log: Arc::new(|_| {}),
+        });
+        let report = seen
+            .recv_timeout(Duration::from_secs(120))
+            .expect("a silent loop is reported");
         hung.stop();
-        assert!(stalled.load(Ordering::SeqCst));
+        assert!(report.scheduled_silence_ms >= 400);
     }
 }

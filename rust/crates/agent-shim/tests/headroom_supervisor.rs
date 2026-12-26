@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -44,10 +44,15 @@ struct TempRoot {
 
 impl TempRoot {
     fn new(tag: &str) -> Self {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos());
-        let dir = std::env::temp_dir().join(format!("as-hr-{tag}-{}-{nanos}", std::process::id()));
+        static MADE: AtomicU64 = AtomicU64::new(0);
+        // Under `/tmp` by its real name, not the default temp directory: macOS puts that so deep that the socket path under it is longer than a unix socket path can be.
+        let base = std::fs::canonicalize("/tmp").expect("resolve /tmp");
+        let dir = base.join(format!(
+            "as-hr-{tag}-{}-{}",
+            std::process::id(),
+            MADE.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("create temp root");
         let paths = LayoutPaths::build(&dir.to_string_lossy());
         Self { dir, paths }
@@ -155,10 +160,8 @@ fn real_socket_trust_refuses_tmp_rooted_allowlist_as_unrepairable() {
         Path::new(&temp.paths.headroom_allowlist_file),
         &RealHeadroomSocketTrust,
     );
-    if std::env::temp_dir().to_string_lossy().starts_with("/tmp") {
-        let p = problem.expect("shared /tmp should make allowlist unrepairable");
-        assert!(!p.repairable);
-    }
+    let p = problem.expect("shared /tmp should make allowlist unrepairable");
+    assert!(!p.repairable);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
