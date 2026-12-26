@@ -21,6 +21,7 @@ import { splitExtraFlags } from "./launcher/extraFlags";
 import { hasSettingsArgument, mergeSettings, withLauncherSettings, withSupervision, type SupervisedLaunch } from "./launcher/claudeSession";
 import { isClaudeSubcommand } from "./launcher/claudeSubcommand";
 import { diagnosticLines, printDiagnosticLines, reportDiagnostics, type DiagnosticLine } from "./launcher/diagnostics";
+import { exitAfterUnwinding } from "./launcher/refusal";
 import { holdBeforeLaunch, LAUNCH_CANCELLED_EXIT, type HoldOutcome, type HoldPort } from "./launcher/hold";
 import type { Candidate } from "./usage/pick";
 import { decisionRows, farmRow, noteRow, pinnedVersionRow, routingRows, type BillingFacts, type LastRanAs } from "./launcher/launchReport";
@@ -715,17 +716,19 @@ function decideLaunch(params: PrepareLaunchParams, readOnly: boolean, onRecorded
  * When the launch resyncs an identity's farm it records itself first (see `registerLaunch`), and the record stays until the returned plan is released. A launch that fails after recording removes the record before the failure propagates, so a library host that outlives the failure does not leave an identity that can never be renamed.
  */
 export function prepareLaunch(params: PrepareLaunchParams): LaunchPlan {
-  const removers: (() => void)[] = [];
-  try {
-    return prepareRegisteredLaunch(params, (remove) => {
-      removers.push(remove);
-    });
-  } catch (error) {
-    for (const remove of removers) {
-      remove();
+  return exitAfterUnwinding(params.proc, (proc) => {
+    const removers: (() => void)[] = [];
+    try {
+      return prepareRegisteredLaunch({ ...params, proc }, (remove) => {
+        removers.push(remove);
+      });
+    } catch (error) {
+      for (const remove of removers) {
+        remove();
+      }
+      throw error;
     }
-    throw error;
-  }
+  });
 }
 
 /** Runs `bringUp` and returns its result; when it throws (a refusal in a library host, a daemon that would not start), the provider reachability probe it overlaps is cancelled first, so no worker thread outlives a launch that never reads it. */
