@@ -1758,7 +1758,7 @@ async fn control_api_reads_mutations_errors_and_after_response_restart() {
 
     let live = h
         .client
-        .call_rpc("usage/live", None)
+        .call_rpc("usage/live", Some(&json!({})))
         .await
         .expect("usage.live");
     assert_eq!(
