@@ -90,7 +90,7 @@ export interface ControlApiDeps {
   /** The clock the window semantics read a recorded window at. */
   readonly now: () => number;
   /** The door's read-only status, as `collectFrontDoorStatus` collects it. */
-  readonly frontDoorStatus: () => FrontDoorStatus;
+  readonly frontDoorStatus: () => FrontDoorStatus | Promise<FrontDoorStatus>;
   /** The check report for one directory as `check --json` prints it, collected off the door's event loop; `signal` aborts when the caller goes away (absent when the transport offers none). */
   readonly checkReport: (path: string, identity: string | undefined, signal: AbortSignal | undefined) => Promise<CheckReportJson>;
   /** The doctor report, collected off the door's event loop; `signal` aborts when the caller goes away. */
@@ -164,11 +164,11 @@ export function createControlApiRouter(deps: ControlApiDeps) {
       status: authed
         .meta(openapi({ method: "GET", path: "/rest/frontdoor/status", summary: "Read the front door's status", tags: [FRONTDOOR_API_TAG] }))
         .output(FrontDoorStatusOutputSchema)
-        .handler(() => deps.frontDoorStatus()),
+        .handler(async () => await deps.frontDoorStatus()),
       sessions: authed
         .meta(openapi({ method: "GET", path: "/rest/frontdoor/sessions", summary: "Read the front door's session registry", tags: [FRONTDOOR_API_TAG] }))
         .output(FrontDoorSessionsOutputSchema)
-        .handler(() => ({ sessions: deps.frontDoorStatus().sessions })),
+        .handler(async () => ({ sessions: (await deps.frontDoorStatus()).sessions })),
     },
     check: {
       // The report's own JSON shape is the contract (the same one `check --json` prints and `checkReportSchema.ts` defines), so the procedure returns exactly that conversion.
