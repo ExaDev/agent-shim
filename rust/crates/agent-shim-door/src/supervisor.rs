@@ -97,12 +97,20 @@ pub fn stat_executable_identity(path: &Path) -> Option<OwnExecutableStat> {
     }
     #[cfg(windows)]
     {
-        let id = agent_shim_win::fs::FileIdentity::file_identity(path).ok()?;
+        let id = agent_shim_win::fs::file_identity(path).ok()?;
+        let meta = std::fs::metadata(path).ok()?;
+        let mtime_ms = meta
+            .modified()
+            .ok()
+            .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |since| {
+                i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+            });
         Some(OwnExecutableStat {
-            dev: u64::from(id.volume_serial_number),
+            dev: u64::from(id.volume_serial),
             ino: id.file_index,
-            size: id.file_size,
-            mtime_ms: i64::try_from(id.last_write_time).unwrap_or(0),
+            size: meta.len(),
+            mtime_ms,
         })
     }
 }

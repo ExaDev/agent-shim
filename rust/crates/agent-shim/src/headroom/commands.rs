@@ -34,7 +34,9 @@ use agent_shim_door::real_port::{
 use agent_shim_door::state::{DoorFs, RealDoorFs, read_front_door_state};
 use agent_shim_door::supervisor::{FrontDoorLiveness, front_door_liveness_of};
 use agent_shim_host::is_time_zone;
-use agent_shim_net::http_client::{empty_body, send_uds};
+use agent_shim_net::http_client::empty_body;
+#[cfg(unix)]
+use agent_shim_net::http_client::send_uds;
 use agent_shim_net::trust::{RealTrustBundleFs, TrustBundle, TrustBundleFs, resolve_trust_bundle};
 use http::{Request, StatusCode};
 use serde_json::{Value, json};

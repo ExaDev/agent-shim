@@ -85,7 +85,9 @@ use crate::events::{
     LaunchEventPublisher, QuotaExpiringPublisher, RcEventFanout, RcSessionEventLog,
     USAGE_EVENT_SOURCE, rc_fanout_on_door_hub, usage_change_event_of,
 };
-use crate::handover::{HANDOVER_SOCKET_ENV, HandoverFds, predecessor_from_env};
+#[cfg(unix)]
+use crate::handover::HandoverFds;
+use crate::handover::{HANDOVER_SOCKET_ENV, predecessor_from_env};
 use crate::headroom_routing::{
     HeadroomDecision, RealHeadroomSocketTrust, RoutingSettingReader, empty_routing_setting,
     verify_headroom_socket,
@@ -148,7 +150,7 @@ use crate::state::{FRONT_DOOR_PROTOCOL, list_front_door_sessions};
 use crate::supervisor::{
     DoorHealthSink, FrontDoorSupervisorPorts, HandoverHooks, OwnExecutableStat, RespawnChain,
     RunFrontDoorSupervisorOptions, StartListenerFn, run_front_door_supervisor,
-    watched_install_entry,
+    stat_executable_identity, watched_install_entry,
 };
 use crate::usage_middleware::{UsageMiddlewareDeps, create_usage_middleware};
 use crate::watchdog::{
@@ -257,28 +259,7 @@ fn local_time_zone() -> String {
 
 fn stat_own_executable() -> Option<OwnExecutableStat> {
     let entry = watched_install_entry(&own_executable().ok()?, Path::exists);
-    let meta = std::fs::metadata(entry)
-        .ok()
-        .filter(std::fs::Metadata::is_file)?;
-    let size = meta.len();
-    let mtime_ms = meta
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
-    #[cfg(unix)]
-    let (dev, ino) = {
-        use std::os::unix::fs::MetadataExt;
-        (meta.dev(), meta.ino())
-    };
-    #[cfg(not(unix))]
-    let (dev, ino) = (0_u64, 0_u64);
-    Some(OwnExecutableStat {
-        dev,
-        ino,
-        size,
-        mtime_ms,
-    })
+    stat_executable_identity(&entry).filter(|_| entry.is_file())
 }
 
 // ---------------------------------------------------------------------------
