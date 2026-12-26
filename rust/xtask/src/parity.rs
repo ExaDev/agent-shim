@@ -4,7 +4,7 @@
 //!
 //! The binary must be able to answer natively: a command it hands over even with the native commands on would compare the TypeScript with itself, so the native side is given an executable that reports the hand-over and fails, and such a step is reported as not implemented and not as equal.
 //!
-//! A scenario with `stdin` writes those lines to each step, pausing between them so a server can answer before its input ends. A scenario with a `door` is run against a stand-in front door on a loopback port of this task's own, with a certificate made for this run: it answers as the scenario says and records every request beside the files, so what each side sends is compared too.
+//! A scenario with `stdin` writes those lines to each step, waiting for the output to fall silent between them so a server has answered before its input ends. A scenario with a `door` is run against a stand-in front door on a loopback port of this task's own, with a certificate made for this run: it answers as the scenario says and records every request beside the files, so what each side sends is compared too.
 //!
 //! A scenario that launches a client names the programs it may find in `tools`: `PATH` is then a directory of this task's own, holding a stand-in `claude` and `codex` that report how they were started, so no real client can be reached.
 //!
@@ -12,10 +12,11 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::io::{BufRead as _, BufReader, Write as _};
+use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
@@ -67,10 +68,12 @@ const DOOR_CONNECT_PORT: u16 = 47812;
 /// A process id no host hands out, recorded as the stand-in door's supervisor so that nothing can ever signal a real process.
 const ABSENT_PID: u32 = 2_000_000_000;
 
-/// The pauses that let a command reading `stdin` start, answer a line and finish answering before its input ends.
-const STDIN_START: Duration = Duration::from_millis(900);
-const STDIN_BETWEEN_LINES: Duration = Duration::from_millis(400);
-const STDIN_END: Duration = Duration::from_millis(900);
+/// How long a command reading several lines must stay silent before the next one, and before its input ends: a reply depends on the command having answered the line before it, however busy the host is.
+const STDIN_BETWEEN_LINES: Duration = Duration::from_secs(1);
+const STDIN_END: Duration = Duration::from_secs(5);
+/// How often the output is looked at while waiting for that silence, and the longest one wait lasts, which is what a line with no reply costs before the command's first.
+const STDIN_POLL: Duration = Duration::from_millis(50);
+const STDIN_LIMIT: Duration = Duration::from_secs(15);
 
 /// Which programs a scenario's `PATH` holds.
 #[derive(Clone, Copy)]
@@ -426,6 +429,35 @@ fn observe(
         .collect()
 }
 
+/// What a running step has printed, and when it last printed.
+#[derive(Default)]
+struct Heard {
+    bytes: Vec<u8>,
+    last: Option<Instant>,
+}
+
+/// Whether `line` is a message a server answers: a JSON object with an `id`.
+fn expects_reply(line: &str) -> bool {
+    serde_json::from_str::<Value>(line).is_ok_and(|value| value.get("id").is_some())
+}
+
+/// Waits until the step has printed more than `floor` bytes and has then been silent, since its last output and since `written`, for `quiet`, or until [`STDIN_LIMIT`] passes.
+fn wait_for_silence(heard: &Mutex<Heard>, floor: usize, written: Instant, quiet: Duration) {
+    while written.elapsed() < STDIN_LIMIT {
+        let settled = {
+            let heard = heard.lock().unwrap_or_else(PoisonError::into_inner);
+            heard.bytes.len() > floor
+                && heard
+                    .last
+                    .is_some_and(|last| last.max(written).elapsed() >= quiet)
+        };
+        if settled {
+            return;
+        }
+        std::thread::sleep(STDIN_POLL);
+    }
+}
+
 /// Runs one step to its end, writing `lines` to it when there are any.
 fn run_step(command: &mut Command, lines: &[String], root: &str) -> std::io::Result<Output> {
     if lines.is_empty() {
@@ -436,29 +468,56 @@ fn run_step(command: &mut Command, lines: &[String], root: &str) -> std::io::Res
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
+    let heard = Arc::new(Mutex::new(Heard::default()));
+    let reader = child.stdout.take().map(|mut output| {
+        let heard = Arc::clone(&heard);
+        std::thread::spawn(move || {
+            let mut buffer = [0_u8; 4096];
+            while let Ok(read @ 1..) = output.read(&mut buffer) {
+                let mut heard = heard.lock().unwrap_or_else(PoisonError::into_inner);
+                heard.bytes.extend_from_slice(&buffer[..read]);
+                heard.last = Some(Instant::now());
+            }
+        })
+    });
     if let Some(mut input) = child.stdin.take() {
         // One line is a command's whole input, written and closed at once: a hook reads to the end of it and does not wait.
         let paced = lines.len() > 1;
-        if paced {
-            std::thread::sleep(STDIN_START);
-        }
-        for line in lines {
+        let mut answered = None;
+        for (index, line) in lines.iter().enumerate() {
+            let line = line.replace(ROOT_PLACEHOLDER, root);
+            let before = heard
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .bytes
+                .len();
             // A command that has already exited has closed its input, which its own output reports.
-            if writeln!(input, "{}", line.replace(ROOT_PLACEHOLDER, root))
+            if writeln!(input, "{line}")
                 .and_then(|()| input.flush())
                 .is_err()
             {
                 break;
             }
-            if paced {
-                std::thread::sleep(STDIN_BETWEEN_LINES);
+            let floor = if expects_reply(&line) { before } else { 0 };
+            let written = Instant::now();
+            answered = Some((floor, written));
+            if paced && index + 1 < lines.len() {
+                wait_for_silence(&heard, floor, written, STDIN_BETWEEN_LINES);
             }
         }
-        if paced {
-            std::thread::sleep(STDIN_END);
+        if paced && let Some((floor, written)) = answered {
+            wait_for_silence(&heard, floor, written, STDIN_END);
         }
     }
-    child.wait_with_output()
+    let mut output = child.wait_with_output()?;
+    if let Some(reader) = reader {
+        // The reader ends with the output it reads, which the exit above has closed.
+        if reader.join().is_ok() {
+            output.stdout =
+                std::mem::take(&mut heard.lock().unwrap_or_else(PoisonError::into_inner).bytes);
+        }
+    }
+    Ok(output)
 }
 
 /// The certificates the stand-in door serves under: a CA of this run's own and a loopback leaf it signs.
