@@ -1558,3 +1558,45 @@ async fn the_end_of_input_drops_the_reply_still_waiting_on_the_door_but_lets_the
     server_task.await.expect("join").expect("serve");
     assert!(answered.load(Ordering::SeqCst));
 }
+
+#[tokio::test]
+async fn lines_that_arrive_together_are_answered_in_the_order_the_sdk_answers_them() {
+    let ports: Arc<dyn McpServerPorts> = Arc::new(HeldDoor {
+        release: Arc::new(tokio::sync::Notify::new()),
+        answered: Arc::new(AtomicBool::new(false)),
+    });
+    let (mut client_w, server_in_r) = tokio::io::duplex(64 * 1024);
+    let (server_out_w, client_out_r) = tokio::io::duplex(64 * 1024);
+    let burst = [
+        r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#,
+        r#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"cursor":1}}"#,
+        r#"{"jsonrpc":"2.0","id":3,"method":"nothing"}"#,
+        r#"{"jsonrpc":"2.0","id":4,"method":"initialize","params":{}}"#,
+        r#"{"jsonrpc":"2.0","id":5,"method":"ping"}"#,
+    ];
+    client_w
+        .write_all(format!("{}\n", burst.join("\n")).as_bytes())
+        .await
+        .expect("write");
+    let server_task = tokio::spawn(serve_mcp_io(
+        McpServerIdentity {
+            name: "agent-shim".to_owned(),
+            version: "19.0.0".to_owned(),
+        },
+        ports,
+        server_in_r,
+        server_out_w,
+        ServeMcpOptions {
+            while_connected: None,
+        },
+    ));
+    drop(client_w);
+
+    let mut client_r = BufReader::new(client_out_r);
+    let mut order = Vec::new();
+    while let Some(reply) = next_rpc_message(&mut client_r).await {
+        order.push(reply["id"].clone());
+    }
+    assert_eq!(order, [json!(3), json!(2), json!(4), json!(1), json!(5)]);
+    server_task.await.expect("join").expect("serve");
+}

@@ -875,5 +875,200 @@
     "mcp"
    ]
   ]
+ },
+ {
+  "name": "mcp server given refusals at once",
+  "burst": true,
+  "stdin": [
+   {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocolVersion": "2025-06-18",
+     "capabilities": {},
+     "clientInfo": {
+      "name": "parity",
+      "version": "1"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "ping"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "nothing/at/all"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/list",
+    "params": {
+     "cursor": 1
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "tools/call",
+    "params": {
+     "name": 1
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "initialize",
+    "params": {}
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "ping"
+   }
+  ],
+  "steps": [
+   [
+    "mcp"
+   ]
+  ]
+ },
+ {
+  "name": "mcp server without a door given requests at once",
+  "burst": true,
+  "stdin": [
+   {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+     "name": "absent"
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "ping"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/list"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "initialize",
+    "params": {
+     "protocolVersion": "2025-06-18",
+     "capabilities": {},
+     "clientInfo": {
+      "name": "parity",
+      "version": "1"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "nothing/at/all"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "ping"
+   }
+  ],
+  "steps": [
+   [
+    "mcp"
+   ]
+  ]
+ },
+ {
+  "name": "mcp server with a door given requests at once",
+  "burst": true,
+  "door": {
+   "answers": [
+    {
+     "match": "GET /__agent-shim/orpc/openapi.json",
+     "body": {
+      "openapi": "3.2.0",
+      "paths": {}
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/frontdoor/status",
+     "body": {
+      "json": {
+       "b": 1,
+       "a": [
+        1.5,
+        null,
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "match": "POST /__agent-shim/orpc/config/write",
+     "body": {
+      "json": {
+       "defined": false,
+       "code": "BAD_REQUEST",
+       "message": "no such thing"
+      }
+     },
+     "status": 400
+    }
+   ]
+  },
+  "stdin": [
+   {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "ping"
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/list",
+    "params": {
+     "cursor": 1
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "initialize",
+    "params": {
+     "protocolVersion": "2025-06-18",
+     "capabilities": {},
+     "clientInfo": {
+      "name": "parity",
+      "version": "1"
+     }
+    }
+   },
+   {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "nothing/at/all"
+   }
+  ],
+  "steps": [
+   [
+    "mcp"
+   ]
+  ]
  }
 ]
