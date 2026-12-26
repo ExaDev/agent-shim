@@ -602,7 +602,7 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
 }
 
 /// How ICU's root collation, which `localeCompare` uses, orders the characters of a name: punctuation, then digits, then letters without regard to case, and a lower-case letter before its capital only when nothing else differs. Characters outside ASCII follow the letters by code point.
-fn locale_compare(left: &str, right: &str) -> Ordering {
+pub fn locale_compare(left: &str, right: &str) -> Ordering {
     const PUNCTUATION: &str = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
     fn primary(character: char) -> u32 {
         let lower = character.to_lowercase().next().unwrap_or(character);

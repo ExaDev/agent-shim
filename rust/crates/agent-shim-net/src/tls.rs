@@ -86,11 +86,15 @@ pub fn server_config_for_leaf(
 #[derive(Debug)]
 struct SniCertResolver {
     by_host: BTreeMap<String, Arc<CertifiedKey>>,
+    /// Served to a client that named no host at all; `None` refuses it.
+    unnamed: Option<Arc<CertifiedKey>>,
 }
 
 impl ResolvesServerCert for SniCertResolver {
     fn resolve(&self, client_hello: ClientHello<'_>) -> Option<Arc<CertifiedKey>> {
-        let name = client_hello.server_name()?;
+        let Some(name) = client_hello.server_name() else {
+            return self.unnamed.clone();
+        };
         let lowered = name.trim_end_matches('.').to_ascii_lowercase();
         self.by_host.get(&lowered).cloned()
     }
@@ -105,12 +109,38 @@ impl ResolvesServerCert for SniCertResolver {
 pub fn sni_server_config(
     leaves_by_host: BTreeMap<String, LeafCert>,
 ) -> Result<Arc<ServerConfig>, NetError> {
+    resolver_config(leaves_by_host, None)
+}
+
+/// Like [`sni_tls_acceptor`], but a client that sends no SNI is served the leaf of `default_host`. A client naming a host outside `leaves_by_host` is still refused.
+///
+/// # Errors
+///
+/// Returns [`NetError::Tls`] if any leaf fails parsing, TLS setup fails, or `default_host` has no leaf.
+pub fn sni_tls_acceptor_with_default(
+    leaves_by_host: BTreeMap<String, LeafCert>,
+    default_host: &str,
+) -> Result<tokio_rustls::TlsAcceptor, NetError> {
+    let leaf = leaves_by_host
+        .get(default_host)
+        .ok_or_else(|| NetError::Tls(format!("no leaf for the default host {default_host}")))?;
+    let unnamed = certified_key_from_leaf(leaf)?;
+    Ok(tokio_rustls::TlsAcceptor::from(resolver_config(
+        leaves_by_host,
+        Some(unnamed),
+    )?))
+}
+
+fn resolver_config(
+    leaves_by_host: BTreeMap<String, LeafCert>,
+    unnamed: Option<Arc<CertifiedKey>>,
+) -> Result<Arc<ServerConfig>, NetError> {
     let mut by_host = BTreeMap::new();
     for (host, leaf) in leaves_by_host {
         let key = host.trim_end_matches('.').to_ascii_lowercase();
         by_host.insert(key, certified_key_from_leaf(&leaf)?);
     }
-    let resolver = Arc::new(SniCertResolver { by_host });
+    let resolver = Arc::new(SniCertResolver { by_host, unnamed });
     let cfg = ServerConfig::builder_with_provider(ring_crypto_provider())
         .with_safe_default_protocol_versions()
         .map_err(|err| NetError::Tls(format!("TLS protocol version setup failed: {err}")))?
