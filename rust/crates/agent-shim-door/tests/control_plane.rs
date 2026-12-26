@@ -1234,6 +1234,43 @@ async fn tls_pinning_auth_404_and_rpc_vs_rest_error_envelopes() {
         Some("NOT_FOUND")
     );
 
+    // What a body holds is read as the typed API reads it: an RPC envelope without `json`, and a REST request without a body, carry no input.
+    let malformed = "Malformed request. Ensure the request body is properly formatted and the 'Content-Type' header is set correctly.";
+    let refused = "Input validation failed";
+    let none = "Invalid input: expected object, received undefined";
+    let null = "Invalid input: expected object, received null";
+    for (path, body, message, issue) in [
+        ("rc/send", None, refused, Some(none)),
+        ("rc/send", Some("{}"), refused, Some(none)),
+        ("rc/send", Some("5"), refused, Some(none)),
+        ("rc/send", Some(r#"{"json":null}"#), refused, Some(null)),
+        ("rc/send", Some("null"), malformed, None),
+        ("rc/send", Some("{bad"), malformed, None),
+        ("rc/send", Some(" "), malformed, None),
+        ("rest/rc/send", None, refused, Some(none)),
+        ("rest/rc/send", Some("null"), refused, Some(null)),
+        ("rest/rc/send", Some("{bad"), malformed, None),
+    ] {
+        let response = h
+            .send_raw(
+                Method::POST,
+                &format!("/__agent-shim/orpc/{path}"),
+                Some(CONTROL_TOKEN),
+                body.map(Bytes::from),
+                &[],
+            )
+            .await;
+        let (status, reply) = TestDoorHarness::read_json(response).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path} {body:?}");
+        let error = reply.get("json").unwrap_or(&reply);
+        assert_eq!(error["message"], message, "{path} {body:?}");
+        assert_eq!(
+            error["data"]["issues"][0]["message"].as_str(),
+            issue,
+            "{path} {body:?}"
+        );
+    }
+
     // DoorClient cleanly decodes wrapped RPC error into FrontDoorClientError::Rpc.
     let rpc_pick_err = h
         .client
