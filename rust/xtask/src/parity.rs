@@ -1,16 +1,17 @@
 //! `parity`: the commands the binary implements itself do what the TypeScript does.
 //!
-//! Each scenario of the files under `parity/` is a list of command lines run in order in a home directory of its own, once with the native commands on and once with every command handed to the TypeScript executable. After each step the exit status, both output streams and everything the commands left on disk (names, kinds, permissions, link targets and contents) are compared. The two runs use the same directory path one after the other, so a path in an answer needs no allowance; only values that differ between any two runs, the time, random identifiers and the process id a hook marker is named by, are reduced to a placeholder first.
+//! Each scenario of the files under `parity/` is a list of command lines run in order in a home directory of its own, once with the native commands on and once with every command handed to the TypeScript executable. After each step the exit status, both output streams and everything the commands left on disk (names, kinds, permissions, link targets and contents) are compared. The two runs use the same directory path one after the other, so a path in an answer needs no allowance; only values that differ between any two runs, the time, random identifiers and the process id a hook marker or a resync's farm is named by, are reduced to a placeholder first.
 //!
 //! The binary must be able to answer natively: a command it hands over even with the native commands on would compare the TypeScript with itself, so the native side is given an executable that reports the hand-over and fails, and such a step is reported as not implemented and not as equal.
 //!
-//! A scenario with `stdin` writes those lines to each step, waiting for the output to fall silent between them so a server has answered before its input ends. A scenario with a `door` is run against a stand-in front door on a loopback port of this task's own, with a certificate made for this run: it answers as the scenario says and records every request beside the files, so what each side sends is compared too.
+//! A scenario with `stdin` writes those lines to each step, waiting for the output to fall silent between them so a server has answered before its input ends. With `burst` as well the lines are written all at once, so that how a server orders the answers to lines that reach it together is compared. A scenario with a `door` is run against a stand-in front door on a loopback port of this task's own, with a certificate made for this run: it answers as the scenario says and records every request beside the files, so what each side sends is compared too.
 //!
 //! A scenario that launches a client names the programs it may find in `tools`: `PATH` is then a directory of this task's own, holding a stand-in `claude` and `codex` that report how they were started, so no real client can be reached.
 //!
 //! Linux only. On macOS the identity commands ask the login Keychain, which belongs to the person running the task and not to the scenario's home directory.
 
 use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 use std::fmt::Write as _;
 use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::path::{Path, PathBuf};
@@ -34,6 +35,9 @@ const EPOCH_MILLISECOND_DIGITS: usize = 13;
 /// Characters of a random token: 32 bytes written as base64url, alone or after the prefix of a minted OAuth access token.
 const TOKEN_CHARACTERS: usize = 43;
 const ACCESS_TOKEN_PREFIX: &str = "sk-ant-oat";
+
+/// What comes between an identity's id and the process id in the name of a farm a resync leaves, `.<id>.<kind>.<pid>.<uuid>`.
+const RESYNC_FARMS: [&str; 2] = [".previous.", ".scratch."];
 
 /// The lengths of the groups of a UUID.
 const UUID_GROUPS: [usize; 5] = [8, 4, 4, 4, 12];
@@ -96,6 +100,8 @@ struct Scenario {
     /// Paths relative to the root where the stand-in client is also installed.
     clients: Vec<String>,
     stdin: Vec<String>,
+    /// Whether the lines of `stdin` are written all at once, with the output then waited on as for lines written one at a time.
+    burst: bool,
     /// What the stand-in front door answers, when the scenario has one.
     door: Option<Value>,
 }
@@ -328,6 +334,7 @@ fn parse_scenarios(text: &str) -> Result<Vec<Scenario>, TaskError> {
                 tools,
                 clients,
                 stdin,
+                burst: entry.get("burst") == Some(&Value::Bool(true)),
                 door: entry.get("door").cloned(),
             })
         })
@@ -411,12 +418,11 @@ fn observe(
                     (name, value.replace(PARENT_PLACEHOLDER, &parent))
                 }))
                 .stdin(Stdio::null());
-            let output = run_step(&mut command, &scenario.stdin, &root_text).map_err(|source| {
-                TaskError::Io {
+            let output =
+                run_step(&mut command, scenario, &root_text).map_err(|source| TaskError::Io {
                     path: binary.to_path_buf(),
                     source,
-                }
-            })?;
+                })?;
             let mut tree = BTreeMap::new();
             snapshot(&root, &root, &mut tree)?;
             Ok(Observed {
@@ -458,11 +464,19 @@ fn wait_for_silence(heard: &Mutex<Heard>, floor: usize, written: Instant, quiet:
     }
 }
 
-/// Runs one step to its end, writing `lines` to it when there are any.
-fn run_step(command: &mut Command, lines: &[String], root: &str) -> std::io::Result<Output> {
-    if lines.is_empty() {
+/// Runs one step to its end, writing the scenario's lines to it when it has any.
+fn run_step(command: &mut Command, scenario: &Scenario, root: &str) -> std::io::Result<Output> {
+    if scenario.stdin.is_empty() {
         return command.output();
     }
+    // Lines written together are one write, so the command reads them together.
+    let joined;
+    let lines = if scenario.burst {
+        joined = [scenario.stdin.join("\n")];
+        &joined[..]
+    } else {
+        &scenario.stdin[..]
+    };
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -481,8 +495,8 @@ fn run_step(command: &mut Command, lines: &[String], root: &str) -> std::io::Res
         })
     });
     if let Some(mut input) = child.stdin.take() {
-        // One line is a command's whole input, written and closed at once: a hook reads to the end of it and does not wait.
-        let paced = lines.len() > 1;
+        // One line is a command's whole input, written and closed at once: a hook reads to the end of it and does not wait. A burst is a server's input, which is left open until it has answered.
+        let paced = scenario.burst || lines.len() > 1;
         let mut answered = None;
         for (index, line) in lines.iter().enumerate() {
             let line = line.replace(ROOT_PLACEHOLDER, root);
@@ -492,7 +506,8 @@ fn run_step(command: &mut Command, lines: &[String], root: &str) -> std::io::Res
                 .bytes
                 .len();
             // A command that has already exited has closed its input, which its own output reports.
-            if writeln!(input, "{line}")
+            if input
+                .write_all(format!("{line}\n").as_bytes())
                 .and_then(|()| input.flush())
                 .is_err()
             {
@@ -722,12 +737,26 @@ fn snapshot(
             Some(pid) => name.replace(&format!(".hook.{pid}."), ".hook.<pid>."),
             None => name,
         };
-        tree.insert(settle(&name), described);
+        record(tree, settle(&name), described);
         if metadata.is_dir() {
             snapshot(root, &path, tree)?;
         }
     }
     Ok(())
+}
+
+/// Adds an entry to a tree. Two names that differ only in what is reduced to a placeholder both stay, their descriptions joined in an order that does not depend on which was read first, so neither can hide the other.
+fn record(tree: &mut BTreeMap<String, String>, name: String, described: String) {
+    match tree.entry(name) {
+        Entry::Vacant(slot) => {
+            slot.insert(described);
+        }
+        Entry::Occupied(mut slot) => {
+            let mut both = [std::mem::take(slot.get_mut()), described];
+            both.sort();
+            *slot.get_mut() = both.join("\n");
+        }
+    }
 }
 
 /// The process id in the name of the marker a supervise hook leaves (`<session>.hook.<pid>.json`), which is also all the marker holds.
@@ -748,7 +777,7 @@ fn mode_of(_: &std::fs::Metadata) -> String {
     String::new()
 }
 
-/// `text` with every time and random value reduced to a placeholder: a time written as RFC 3339 in UTC, a run of exactly [`EPOCH_MILLISECOND_DIGITS`] digits, a UUID and a minted token.
+/// `text` with every time and random value reduced to a placeholder: a time written as RFC 3339 in UTC, a run of exactly [`EPOCH_MILLISECOND_DIGITS`] digits, a UUID, a minted token and the process id of a resync's farm.
 fn settle(text: &str) -> String {
     let characters: Vec<char> = text.chars().collect();
     let mut settled = String::with_capacity(text.len());
@@ -759,6 +788,12 @@ fn settle(text: &str) -> String {
             .and_then(|before| characters.get(before))
             .is_none_or(|before| !before.is_ascii_alphanumeric());
         let rest = &characters[at..];
+        if let Some((kind, pid)) = farm_process(rest) {
+            settled.extend(&rest[..kind]);
+            settled.push_str("<pid>");
+            at += kind + pid;
+            continue;
+        }
         let found = if bounded {
             uuid_length(rest)
                 .map(|length| (length, "<uuid>"))
@@ -783,6 +818,22 @@ fn ends_at(characters: &[char], length: usize) -> bool {
     characters
         .get(length)
         .is_none_or(|after| !after.is_ascii_alphanumeric())
+}
+
+/// The lengths of the kind and of the process id at the start of the end of a resync farm's name, only where a whole UUID follows the process id.
+fn farm_process(characters: &[char]) -> Option<(usize, usize)> {
+    let kind = RESYNC_FARMS.iter().find(|kind| {
+        kind.chars()
+            .enumerate()
+            .all(|(at, expected)| characters.get(at) == Some(&expected))
+    })?;
+    let after = characters.get(kind.len()..)?;
+    let pid = after
+        .iter()
+        .take_while(|character| character.is_ascii_digit())
+        .count();
+    let uuid = after.get(pid..)?.strip_prefix(&['.'])?;
+    (pid > 0 && uuid_length(uuid).is_some()).then_some((kind.len(), pid))
 }
 
 fn uuid_length(characters: &[char]) -> Option<usize> {
@@ -1032,6 +1083,42 @@ mod tests {
         for other in ["state/a.json", "state/a.hook..json", "state/a.hook.x1.json"] {
             assert_eq!(marker_pid(Path::new(other)), None, "{other}");
         }
+    }
+
+    #[test]
+    fn only_the_process_of_a_resync_farm_is_settled_in_its_name() {
+        let uuid = "0f0e0d0c-0b0a-4908-8706-050403020100";
+        for kind in RESYNC_FARMS {
+            assert_eq!(
+                settle(&format!("identities/.cx{kind}41163.{uuid}/config.toml")),
+                format!("identities/.cx{kind}<pid>.<uuid>/config.toml")
+            );
+        }
+        for kept in [
+            "identities/.cx.previous.41163",
+            "identities/.cx.previous.41163.0f0e0d0c",
+            "identities/.cx.previous.x1.log",
+            "identities/.cx.earlier.41163.log",
+        ] {
+            assert_eq!(settle(kept), kept);
+        }
+        assert_ne!(
+            settle(&format!(".cx.previous.1.{uuid}")),
+            settle(&format!(".other.previous.1.{uuid}"))
+        );
+    }
+
+    #[test]
+    fn two_names_settled_alike_both_stay_whichever_is_read_first() {
+        let read = |order: [&str; 2]| {
+            let mut tree = BTreeMap::new();
+            for described in order {
+                record(&mut tree, "farm".to_owned(), described.to_owned());
+            }
+            tree
+        };
+        assert_eq!(read(["one", "two"]), read(["two", "one"]));
+        assert_eq!(read(["one", "two"])["farm"], "one\ntwo");
     }
 
     #[test]
