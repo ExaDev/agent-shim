@@ -5,7 +5,7 @@ all-features = true
 
 [bans]
 deny = [
-    { crate = "tokio", wrappers = ["agent-shim", "agent-shim-net", "agent-shim-door", "agent-shim-claude-print", "hyper", "hyper-util", "tokio-rustls", "h2", "tokio-util"] },
+    { crate = "tokio", wrappers = ["agent-shim", "agent-shim-net", "agent-shim-door", "agent-shim-claude-print", "agent-shim-dev", "hyper", "hyper-util", "tokio-rustls", "h2", "tokio-util"] },
     { crate = "hyper", wrappers = ["agent-shim-net", "hyper-util"] },
     { crate = "hyper-util", wrappers = ["agent-shim-net"] },
     { crate = "rustls", wrappers = ["agent-shim-net", "tokio-rustls"] },
@@ -14,8 +14,8 @@ deny = [
     { crate = "webpki-roots", wrappers = ["agent-shim-net"] },
     { crate = "rustix", wrappers = ["agent-shim-os"] },
     { crate = "windows-sys", wrappers = ["agent-shim-win", "tokio", "rustix", "errno", "ring", "mio", "socket2"] },
-    { crate = "miniz_oxide", wrappers = ["agent-shim-door"] },
-    { crate = "brotli-decompressor", wrappers = ["agent-shim-door"] },
+    { crate = "miniz_oxide", wrappers = ["agent-shim-door", "agent-shim-dev"] },
+    { crate = "brotli-decompressor", wrappers = ["agent-shim-door", "agent-shim-dev"] },
     { crate = "jiff", wrappers = ["agent-shim-host"] },
     { crate = "icu_datetime", wrappers = ["agent-shim-host"] },
     { crate = "icu_locale", wrappers = ["agent-shim-host", "icu_datetime"] },

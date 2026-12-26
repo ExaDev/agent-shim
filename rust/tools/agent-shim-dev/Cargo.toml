@@ -1,0 +1,26 @@
+[package]
+name = "agent-shim-dev"
+description = "Developer tools that are never published: the Remote Control labs and rigs, the capture decoders, the headroom measurement and the claude-hud inventory."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+agent-shim = { path = "../../crates/agent-shim" }
+agent-shim-core = { path = "../../crates/agent-shim-core" }
+agent-shim-net = { path = "../../crates/agent-shim-net" }
+brotli-decompressor = "5"
+bytes = "1"
+http = "1"
+miniz_oxide = "0.8"
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "io-util", "time", "macros"] }
+
+[target.'cfg(unix)'.dependencies]
+agent-shim-os = { path = "../../crates/agent-shim-os" }
+
+[lints]
+workspace = true

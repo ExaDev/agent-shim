@@ -856,6 +856,14 @@ pub fn random_bytes(len: usize) -> Result<Vec<u8>, NetError> {
     Ok(out)
 }
 
+/// The SHA-512 of `data`, the digest a package registry publishes for its tarballs.
+#[must_use]
+pub fn sha512(data: &[u8]) -> Vec<u8> {
+    ring::digest::digest(&ring::digest::SHA512, data)
+        .as_ref()
+        .to_vec()
+}
+
 pub fn decode_base64url(input: &str) -> Result<Vec<u8>, NetError> {
     fn sextet(b: u8) -> Option<u8> {
         match b {
