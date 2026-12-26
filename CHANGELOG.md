@@ -1,3 +1,13 @@
+## [18.3.2](https://github.com/ExaDev/agent-shim/compare/v18.3.1...v18.3.2) (2026-12-26)
+
+### Bug Fixes
+
+* **launch:** release what a launch holds before a refusal exits ([20486be](https://github.com/ExaDev/agent-shim/commit/20486be3317736ad6574f9502d9933c93ad6d2aa))
+
+### Documentation
+
+* **architecture:** list the new refusal source file ([22b291b](https://github.com/ExaDev/agent-shim/commit/22b291b186530f6d06f724f89548a1b915343858))
+
 ## [18.3.1](https://github.com/ExaDev/agent-shim/compare/v18.3.0...v18.3.1) (2026-12-24)
 
 ### Build System
