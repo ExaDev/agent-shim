@@ -276,6 +276,12 @@ async fn read_line_bounded<R: AsyncBufRead + Unpin>(
     }
 }
 
+/// Whether answering `request` reads the door: every other request is answered from what the server already holds.
+fn waits_on_door(request: &Request) -> bool {
+    matches!(request.method.as_str(), "tools/list" | "tools/call")
+        && param_issues(&request.method, request.params.as_ref()).is_empty()
+}
+
 async fn handle_request(
     identity: &McpServerIdentity,
     ports: &dyn McpServerPorts,
@@ -422,13 +428,19 @@ where
                         let Some(request) = request_of(&raw_line) else {
                             continue;
                         };
-                        let id_shared = Arc::clone(&identity);
-                        let ports_shared = Arc::clone(&ports);
-                        let tx = out_tx.clone();
-                        in_flight.spawn(async move {
-                            let reply = handle_request(&id_shared, &*ports_shared, request).await;
-                            let _ = tx.send(reply);
-                        });
+                        if waits_on_door(&request) {
+                            let id_shared = Arc::clone(&identity);
+                            let ports_shared = Arc::clone(&ports);
+                            let tx = out_tx.clone();
+                            in_flight.spawn(async move {
+                                let reply =
+                                    handle_request(&id_shared, &*ports_shared, request).await;
+                                let _ = tx.send(reply);
+                            });
+                        } else {
+                            // Answered here, so the reply is queued before the end of input can be seen.
+                            let _ = out_tx.send(handle_request(&identity, &*ports, request).await);
+                        }
                     }
                 }
             }
@@ -439,11 +451,13 @@ where
     if let Some(stop) = stop_hook.take() {
         stop();
     }
-    while in_flight.join_next().await.is_some() {}
-    drop(out_tx);
-    while let Some(line) = out_rx.recv().await {
+    // The end of input closes the connection: what is already answered goes out, and a call still waiting on the door runs to its end with its reply dropped.
+    while let Ok(line) = out_rx.try_recv() {
         write_line_flushed(&mut writer, &line).await?;
     }
+    drop(out_rx);
+    writer.shutdown().await?;
+    while in_flight.join_next().await.is_some() {}
     Ok(())
 }
 

@@ -22,10 +22,10 @@ use agent_shim::mcp::permissions::{
     watch_mcp_permissions, write_stored_mcp_permissions,
 };
 use agent_shim::mcp::server::{
-    AnnounceToolsChangedFn, MCP_LATEST_PROTOCOL_VERSION, McpServerIdentity, McpServerPorts,
-    ServeMcpOptions, serve_mcp_io,
+    AnnounceToolsChangedFn, BoxMcpFuture, MCP_LATEST_PROTOCOL_VERSION, McpServerIdentity,
+    McpServerPorts, ServeMcpOptions, serve_mcp_io,
 };
-use agent_shim::mcp::tools::{REMOTE_CONTROL_TAG, tools_from_openapi_document};
+use agent_shim::mcp::tools::{McpToolSpec, REMOTE_CONTROL_TAG, tools_from_openapi_document};
 use agent_shim_core::agents::live_tasks::LiveTask;
 use agent_shim_core::agents::read::{SessionAgentTree, SessionSummary};
 use agent_shim_core::agents::sessions::SessionView;
@@ -1487,4 +1487,74 @@ fn mcp_permissions_cli_helpers_format_toggle_and_reject_unknown_names() {
         err,
         "unknown permission \"bogus\": expected writes, remote-control, remote-control-directives or history"
     );
+}
+
+/// A door that answers nothing until it is told to.
+struct HeldDoor {
+    release: Arc<tokio::sync::Notify>,
+    answered: Arc<AtomicBool>,
+}
+
+impl McpServerPorts for HeldDoor {
+    fn list_tools(&self) -> BoxMcpFuture<'_, Result<Vec<McpToolSpec>, String>> {
+        Box::pin(async move {
+            self.release.notified().await;
+            self.answered.store(true, Ordering::SeqCst);
+            Ok(Vec::new())
+        })
+    }
+
+    fn call_procedure(
+        &self,
+        _procedure: Vec<String>,
+        _input: Value,
+    ) -> BoxMcpFuture<'_, Result<Value, String>> {
+        Box::pin(async { Err("not called".to_owned()) })
+    }
+}
+
+#[tokio::test]
+async fn the_end_of_input_drops_the_reply_still_waiting_on_the_door_but_lets_the_call_finish() {
+    let release = Arc::new(tokio::sync::Notify::new());
+    let answered = Arc::new(AtomicBool::new(false));
+    let ports: Arc<dyn McpServerPorts> = Arc::new(HeldDoor {
+        release: Arc::clone(&release),
+        answered: Arc::clone(&answered),
+    });
+    let (mut client_w, server_in_r) = tokio::io::duplex(64 * 1024);
+    let (server_out_w, client_out_r) = tokio::io::duplex(64 * 1024);
+    let server_task = tokio::spawn(serve_mcp_io(
+        McpServerIdentity {
+            name: "agent-shim".to_owned(),
+            version: "19.0.0".to_owned(),
+        },
+        ports,
+        server_in_r,
+        server_out_w,
+        ServeMcpOptions {
+            while_connected: None,
+        },
+    ));
+
+    send_rpc(
+        &mut client_w,
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }),
+    )
+    .await;
+    send_rpc(
+        &mut client_w,
+        json!({ "jsonrpc": "2.0", "id": 2, "method": "ping" }),
+    )
+    .await;
+    drop(client_w);
+
+    let mut client_r = BufReader::new(client_out_r);
+    let ping = next_rpc_message(&mut client_r).await.expect("ping reply");
+    assert_eq!(ping["id"], 2);
+    assert_eq!(next_rpc_message(&mut client_r).await, None);
+    assert!(!answered.load(Ordering::SeqCst));
+
+    release.notify_one();
+    server_task.await.expect("join").expect("serve");
+    assert!(answered.load(Ordering::SeqCst));
 }
