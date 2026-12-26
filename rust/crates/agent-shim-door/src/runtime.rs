@@ -152,8 +152,9 @@ use crate::supervisor::{
 };
 use crate::usage_middleware::{UsageMiddlewareDeps, create_usage_middleware};
 use crate::watchdog::{
-    DOOR_AWAIT_PID_ENV, DOOR_RESPAWN_DELAY_ENV, DOOR_RESPAWN_GENERATION_ENV, DoorWatchdog,
-    MachineLoadReading, WatchdogConfig,
+    DOOR_AWAIT_PID_ENV, DOOR_RESPAWN_DELAY_ENV, DOOR_RESPAWN_GENERATION_ENV,
+    DOOR_WATCHDOG_CHECK_MS, DoorWatchdog, WatchdogConfig, main_thread_line, native_sample,
+    processor_share, read_load_averages, read_machine_load, take_native_sample,
 };
 
 /// Maximum historical usage records held in memory for pool target selection (`src/selection/targetStore.ts`).
@@ -2823,12 +2824,14 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
 
     let watchdog_log = Arc::clone(&log);
     let watchdog_state = PathBuf::from(&paths.frontdoor_state_file);
+    let watchdog_sample = native_sample(Path::new(&paths.frontdoor_log_path));
     let start_watchdog: Option<Arc<dyn Fn() -> DoorWatchdog + Send + Sync>> = Some(Arc::new(
         move || {
             let log = Arc::clone(&watchdog_log);
             let record = Arc::clone(&log);
             let state = watchdog_state.clone();
             let respawn = Arc::clone(&respawn);
+            let sample = watchdog_sample.clone();
             DoorWatchdog::start(WatchdogConfig {
                 log,
                 on_stall: Arc::new(move |report| {
@@ -2840,9 +2843,16 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                     record(&message);
                     record(&format!(
                         "machine load at the stall: {}",
-                        load_averages(report.load)
+                        load_line(report.load.cpus)
                     ));
                     respawn();
+                    // The wait the line names, which the replacement spends waiting for this process to go.
+                    std::thread::sleep(Duration::from_millis(DOOR_WATCHDOG_CHECK_MS));
+                    record(&main_thread_line(DOOR_WATCHDOG_CHECK_MS));
+                    if let Some(sample) = &sample {
+                        let share = processor_share(read_machine_load());
+                        record(&take_native_sample(sample, pid, share));
+                    }
                     send_kill_signal(pid);
                 }),
                 ..WatchdogConfig::default()
@@ -3193,22 +3203,9 @@ fn record_stall(state: &Path, pid: u32, message: &str) {
 }
 
 /// The machine's load as the stall's log line states it.
-fn load_averages(reading: MachineLoadReading) -> String {
-    let all = std::fs::read_to_string("/proc/loadavg")
-        .ok()
-        .and_then(|raw| {
-            let mut words = raw.split_whitespace().map(str::parse::<f64>);
-            Some([
-                words.next()?.ok()?,
-                words.next()?.ok()?,
-                words.next()?.ok()?,
-            ])
-        });
-    let [one, five, fifteen] = all.unwrap_or([reading.load_average; 3]);
-    format!(
-        "{one:.1} (1m), {five:.1} (5m), {fifteen:.1} (15m) across {} cpus",
-        reading.cpus
-    )
+fn load_line(cpus: usize) -> String {
+    let [one, five, fifteen] = read_load_averages();
+    format!("{one:.1} (1m), {five:.1} (5m), {fifteen:.1} (15m) across {cpus} cpus")
 }
 
 /// Executes the full front-door supervisor process lifecycle: awaits any predecessor PID, applies
