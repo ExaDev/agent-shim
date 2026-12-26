@@ -4,6 +4,7 @@ use std::future::Future;
 use std::io::{self, Read as _, Write as _};
 use std::pin::Pin;
 use std::sync::Arc;
+use std::task::Poll;
 
 use agent_shim_core::config_store::json_pretty;
 use serde_json::{Value, json};
@@ -247,8 +248,8 @@ async fn read_line_bounded<R: AsyncBufRead + Unpin>(
             if buf.is_empty() {
                 return Ok(None);
             }
-            let text = String::from_utf8(buf)
-                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
+            // Read as Node reads it: a byte that is not UTF-8 is replaced, not refused.
+            let text = String::from_utf8_lossy(&buf);
             return Ok(Some(text.trim_end_matches('\r').to_owned()));
         }
         if let Some(nl_pos) = available.iter().position(|&b| b == b'\n') {
@@ -260,8 +261,8 @@ async fn read_line_bounded<R: AsyncBufRead + Unpin>(
             }
             buf.extend_from_slice(&available[..nl_pos]);
             reader.consume(nl_pos + 1);
-            let text = String::from_utf8(buf)
-                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
+            // Read as Node reads it: a byte that is not UTF-8 is replaced, not refused.
+            let text = String::from_utf8_lossy(&buf);
             return Ok(Some(text.trim_end_matches('\r').to_owned()));
         }
         if buf.len().saturating_add(available.len()) > max_bytes {
@@ -280,6 +281,22 @@ async fn read_line_bounded<R: AsyncBufRead + Unpin>(
 fn waits_on_door(request: &Request) -> bool {
     matches!(request.method.as_str(), "tools/list" | "tools/call")
         && param_issues(&request.method, request.params.as_ref()).is_empty()
+}
+
+/// Where a request's reply stands among those of the lines that arrived together: the SDK answers an unknown method as it reads it, then a refusal of parameters, which its promise chain reaches sooner than a result, then a result, and a tool call, whose chain is the longest, last.
+fn reply_turn(request: &Request) -> u8 {
+    if !matches!(
+        request.method.as_str(),
+        "initialize" | "ping" | "tools/list" | "tools/call"
+    ) {
+        0
+    } else if !param_issues(&request.method, request.params.as_ref()).is_empty() {
+        1
+    } else if request.method == "tools/call" {
+        3
+    } else {
+        2
+    }
 }
 
 async fn handle_request(
@@ -422,26 +439,43 @@ where
                 write_line_flushed(&mut writer, &line).await?;
             }
             read_res = read_line_bounded(&mut buf_reader, STDIO_MAX_LINE_BYTES) => {
-                match read_res? {
-                    None => break,
-                    Some(raw_line) => {
-                        let Some(request) = request_of(&raw_line) else {
-                            continue;
-                        };
-                        if waits_on_door(&request) {
-                            let id_shared = Arc::clone(&identity);
-                            let ports_shared = Arc::clone(&ports);
-                            let tx = out_tx.clone();
-                            in_flight.spawn(async move {
-                                let reply =
-                                    handle_request(&id_shared, &*ports_shared, request).await;
-                                let _ = tx.send(reply);
-                            });
-                        } else {
-                            // Answered here, so the reply is queued before the end of input can be seen.
-                            let _ = out_tx.send(handle_request(&identity, &*ports, request).await);
-                        }
+                let Some(mut line) = read_res? else {
+                    break;
+                };
+                // Lines already read are answered as one group.
+                let mut requests = Vec::new();
+                loop {
+                    requests.extend(request_of(&line));
+                    if !buf_reader.buffer().contains(&b'\n') {
+                        break;
                     }
+                    let Some(next) = read_line_bounded(&mut buf_reader, STDIO_MAX_LINE_BYTES).await? else {
+                        break;
+                    };
+                    line = next;
+                }
+                requests.sort_by_key(reply_turn);
+                for request in requests {
+                    let call = request.method == "tools/call" && waits_on_door(&request);
+                    let identity = Arc::clone(&identity);
+                    let ports = Arc::clone(&ports);
+                    let mut reply = Box::pin(async move {
+                        handle_request(&identity, &*ports, request).await
+                    });
+                    // A reply that needs nothing from outside is queued here, so it is there before the end of input can be seen: every one but a tool call's, and a listing that fails before it reaches the door.
+                    if !call
+                        && let Poll::Ready(line) = std::future::poll_fn(|context| {
+                            Poll::Ready(reply.as_mut().poll(context))
+                        })
+                        .await
+                    {
+                        let _ = out_tx.send(line);
+                        continue;
+                    }
+                    let tx = out_tx.clone();
+                    in_flight.spawn(async move {
+                        let _ = tx.send(reply.await);
+                    });
                 }
             }
         }
