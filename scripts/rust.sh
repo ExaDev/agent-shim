@@ -4,6 +4,7 @@
 # Usage: rust.sh <check> [arguments]. Checks:
 #   fmt                         formatting
 #   clippy                      lints, warnings denied
+#   clippy-windows              the same lints for x86_64-pc-windows-gnu, which needs that target's C compiler (x86_64-w64-mingw32-gcc)
 #   test [arguments]            the tests, narrowed by the arguments (a package, a filter)
 #   build [arguments]           a release build with the lockfile as it is, of the packages named in the arguments
 #   deny                        cargo-deny's bans, licences and sources, which change only with the change under review
@@ -44,6 +45,10 @@ check=${1:-}
 case "$check" in
   fmt) cargo fmt --check ;;
   clippy) cargo clippy --locked --all-targets --all-features -- -D warnings ;;
+  clippy-windows)
+    rustup target add x86_64-pc-windows-gnu >&2
+    cargo clippy --locked --all-targets --all-features --target x86_64-pc-windows-gnu -- -D warnings
+    ;;
   test) cargo test --locked --all-targets --all-features "$@" ;;
   build) cargo build --locked --release "$@" ;;
   deny) cargo deny --locked check bans licenses sources ;;
@@ -68,7 +73,7 @@ case "$check" in
     fi
     ;;
   *)
-    echo "usage: rust.sh fmt|clippy|test|build|deny|deny-boundaries|advisories|deny-bans|deny-bans-json|metadata|xtask|install-wasm-bindgen [arguments]" >&2
+    echo "usage: rust.sh fmt|clippy|clippy-windows|test|build|deny|deny-boundaries|advisories|deny-bans|deny-bans-json|metadata|xtask|install-wasm-bindgen [arguments]" >&2
     exit 2
     ;;
 esac
