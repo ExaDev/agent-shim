@@ -222,3 +222,73 @@ fn a_door_started_over_nodes_channel_ends_without_serving() {
     assert!(!status.success());
     assert!(!PathBuf::from(&root.paths().frontdoor_state_file).exists());
 }
+
+#[cfg(unix)]
+#[test]
+fn a_successor_door_serves_under_the_token_of_the_door_it_replaces() {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    const PATIENCE: Duration = Duration::from_secs(60);
+    let root = Root::new();
+    // Longer than a socket address holds, as a user's own state root may be.
+    let state = root.root.join("d".repeat(120)).join("state");
+    std::fs::create_dir_all(&state).expect("mkdir state");
+    let paths = LayoutPaths::build(&state.to_string_lossy());
+    let serving_pid = || {
+        std::fs::read_to_string(&paths.frontdoor_state_file)
+            .ok()
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+            .filter(|state| !state["port"].is_null())
+            .and_then(|state| state["supervisorPid"].as_u64())
+    };
+    let signal = |name: &str, pid: u64| {
+        Command::new("kill")
+            .args([name, &pid.to_string()])
+            .status()
+            .expect("run kill")
+    };
+    let wait_for = |what: &str, ready: &mut dyn FnMut() -> bool| {
+        let deadline = Instant::now() + PATIENCE;
+        while !ready() {
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {what}; state {}; door log:\n{}",
+                std::fs::read_to_string(&paths.frontdoor_state_file).unwrap_or_default(),
+                std::fs::read_to_string(&paths.frontdoor_log_path).unwrap_or_default()
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+
+    let mut old = Command::new(env!("CARGO_BIN_EXE_agent-shim"))
+        .arg("__frontdoor-supervisor")
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("HOME", root.root.join("home"))
+        .env("AGENT_SHIM_HOME", &state)
+        .env("AGENT_SHIM_NATIVE", "1")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn the supervisor");
+    let old_pid = u64::from(old.id());
+    wait_for("the first door", &mut || serving_pid() == Some(old_pid));
+    let token = std::fs::read_to_string(&paths.frontdoor_control_token_file).expect("a token");
+
+    signal("-USR2", old_pid);
+    wait_for("the successor", &mut || {
+        serving_pid().is_some_and(|pid| pid != old_pid)
+    });
+    let successor = serving_pid().expect("a successor");
+    let inherited = std::fs::read_to_string(&paths.frontdoor_control_token_file);
+    wait_for("the old door to leave", &mut || {
+        old.try_wait().expect("poll the old door").is_some()
+    });
+    signal("-TERM", successor);
+    // Waited for so the root is not written into after it is removed.
+    wait_for("the successor to leave", &mut || serving_pid().is_none());
+
+    assert_eq!(inherited.expect("a token"), token);
+}
