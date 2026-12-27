@@ -6,9 +6,13 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+#[cfg(unix)]
+use std::time::SystemTime;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use agent_shim_core::path_join::{join_path, normalise, resolve_absolute};
+#[cfg(unix)]
+use agent_shim_core::path_join::join_path;
+use agent_shim_core::path_join::{normalise, resolve_absolute};
 use agent_shim_core::ports::{EntryKind, FileRange, Ports};
 
 /// The longest a program the statusline starts may run: a refresh waits for it, so a program that hangs must cost a bounded wait.

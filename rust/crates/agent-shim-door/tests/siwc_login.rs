@@ -9,11 +9,13 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use agent_shim_core::doctor::checks::{SiwcFile, SiwcGrant};
+#[cfg(unix)]
+use agent_shim_door::codex::RealCodexAuthFs;
 use agent_shim_door::codex::{
-    CallbackListener, CodexAuthFs, FetchError, LoopbackCallbackListener, RealCodexAuthFs,
-    SIWC_JWKS_URL, SIWC_PLAN_SCOPE, SIWC_REVOKE_URL, SIWC_TOKEN_URL, SiwcError, SiwcLoginPorts,
-    SiwcPorts, SiwcStore, UpstreamFetch, UpstreamRequest, UpstreamResponse, parse_callback,
-    run_siwc_login, run_siwc_logout, verify_id_token,
+    CallbackListener, CodexAuthFs, FetchError, LoopbackCallbackListener, SIWC_JWKS_URL,
+    SIWC_PLAN_SCOPE, SIWC_REVOKE_URL, SIWC_TOKEN_URL, SiwcError, SiwcLoginPorts, SiwcPorts,
+    SiwcStore, UpstreamFetch, UpstreamRequest, UpstreamResponse, parse_callback, run_siwc_login,
+    run_siwc_logout, verify_id_token,
 };
 use bytes::Bytes;
 use serde_json::{Value, json};

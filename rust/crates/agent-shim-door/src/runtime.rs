@@ -84,6 +84,7 @@ use crate::control_api::{
 };
 use crate::custody::CredentialCustody;
 use crate::door_client::COMPACT_TIMEOUT_MS;
+#[cfg(unix)]
 use crate::ensure::FRONTDOOR_START_TIMEOUT_MS;
 use crate::events::{
     DoorEventHub, DoorEventPublisher, DoorHealthPublisher, DoorListenerKind, IdentityNameLookup,

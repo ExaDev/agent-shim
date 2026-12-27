@@ -9,9 +9,11 @@ use crate::js;
 /// The only variables a lab process inherits from the environment that runs the lab: enough for a shell, the toolchains on `PATH` and a terminal, and nothing that names an account, a configuration directory, a proxy or a credential. Everything else is left behind on purpose: an inherited `CLAUDE_CONFIG_DIR` makes the launched CLI run as the operator's real login (ExaDev/agent-shim#725), an inherited `HTTPS_PROXY` would route the CLI around the lab door, and the session running the lab carries provider keys of its own.
 pub const INHERITED_VARIABLES: [&str; 6] = ["PATH", "USER", "LOGNAME", "SHELL", "LANG", "TERM"];
 
+#[cfg(unix)]
 /// The Claude Code version the lab runs unless told otherwise: the release the self-hosted surface's protocol and the isolation work were verified against. A pin the machine does not have installed fails the launch loudly rather than falling back to another version.
 pub const PINNED_CLAUDE_VERSION: &str = "2.1.319";
 
+#[cfg(unix)]
 /// The lab's state file inside the lab directory: what `up` records and `check`, `down` and a caller driving the lab's session read back.
 pub const STATE_FILE: &str = "lab.json";
 

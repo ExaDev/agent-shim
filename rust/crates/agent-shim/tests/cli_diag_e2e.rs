@@ -17,6 +17,7 @@ use agent_shim::parse::{Outcome, parse};
 use agent_shim_core::check_report::{CommandRunPort, CommandRunResult, ListenerVerdict};
 use agent_shim_core::doctor::{DoctorBinaryDiscovery, FrontDoorSupervisorListing};
 use agent_shim_core::paths::LayoutPaths;
+#[cfg(unix)]
 use agent_shim_core::stores::identities::require_identity_id;
 use agent_shim_core::version_discovery::{DiscoveredClaudeBinary, VersionSource};
 use agent_shim_door::supervisor::FrontDoorLiveness;

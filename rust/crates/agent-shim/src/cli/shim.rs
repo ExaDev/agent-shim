@@ -166,14 +166,11 @@ impl ShimFs for RealShimFs {
 }
 
 fn is_cross_device(err: &io::Error) -> bool {
-    if err.kind() == io::ErrorKind::CrossesDevices {
-        return true;
-    }
     #[cfg(unix)]
     if err.raw_os_error() == Some(EXDEV_RAW) {
         return true;
     }
-    false
+    err.kind() == io::ErrorKind::CrossesDevices
 }
 
 #[cfg(windows)]

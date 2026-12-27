@@ -7,6 +7,7 @@
 //!
 //! The binary is read from the platform package's tarball straight off the registry, verified against the integrity the registry publishes for it, and only its executable is extracted: no package manager runs, so no lifecycle script of the main package ever does. The lab's own requirements apply (tmux, lsof, no `CLAUDE_CONFIG_DIR` and a work directory outside `/tmp` and every real state root).
 
+#[cfg(any(unix, test))]
 pub mod pure;
 #[cfg(unix)]
 mod run;

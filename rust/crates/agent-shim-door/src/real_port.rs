@@ -49,7 +49,9 @@ use crate::state::{
     DoorFs, FrontDoorSessionDetails, FrontDoorState, RealDoorFs, read_front_door_codex_record,
     read_front_door_state, remove_front_door_session,
 };
-use crate::supervisor::{FRONT_DOOR_SUPERVISOR_ARGUMENT, PsRun, front_door_liveness_of};
+#[cfg(unix)]
+use crate::supervisor::front_door_liveness_of;
+use crate::supervisor::{FRONT_DOOR_SUPERVISOR_ARGUMENT, PsRun};
 use crate::watchdog::{
     DOOR_AWAIT_PID_ENV, DOOR_RESPAWN_DELAY_ENV, DOOR_RESPAWN_GENERATION_ENV,
     DOOR_RESPAWN_MAX_GENERATIONS, respawn_delay_ms,

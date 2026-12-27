@@ -429,6 +429,7 @@ fn session_e2e_list_and_show_with_shared_store() {
     ws.run(&["identity", "add", "solo"]);
 
     let work_dir = identity_dir(&ws, "work");
+    #[cfg(unix)]
     let personal_dir = identity_dir(&ws, "personal");
     let work_proj = work_dir.join("projects").join("-repo");
 
