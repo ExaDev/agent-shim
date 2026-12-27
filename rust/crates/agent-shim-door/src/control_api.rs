@@ -1704,16 +1704,7 @@ pub fn build_openapi_document(version: &str) -> Value {
         let response_content = if proc_spec.sse {
             json!({
                 "text/event-stream": {
-                    "schema": {
-                        "type": "object",
-                        "properties": {
-                            "event": { "type": "string" },
-                            "data": out_schema,
-                            "id": { "type": "string" },
-                            "retry": { "type": "number" },
-                        },
-                        "additionalProperties": false,
-                    }
+                    "schema": event_stream_schema(&out_schema),
                 }
             })
         } else {
@@ -1746,6 +1737,30 @@ pub fn build_openapi_document(version: &str) -> Value {
             "version": version,
         },
         "paths": paths,
+    })
+}
+
+/// The schema of an event stream's frames: a `message` carrying `data`, then the `close` and `error` frames that end it.
+fn event_stream_schema(data: &Value) -> Value {
+    let frame = |event: &str, data: &Value, required: &[&str]| {
+        json!({
+            "type": "object",
+            "properties": {
+                "event": { "const": event },
+                "data": data,
+                "id": { "type": "string" },
+                "retry": { "type": "number" },
+            },
+            "required": required,
+        })
+    };
+    let open = json!({});
+    json!({
+        "oneOf": [
+            frame("message", data, &["event", "data"]),
+            frame("close", &open, &["event"]),
+            frame("error", &open, &["event"]),
+        ]
     })
 }
 
