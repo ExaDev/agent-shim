@@ -10,6 +10,7 @@ on:
 permissions:
     pull-requests: write
     contents: write
+    actions: write # to dispatch ci.yml after a merge
 
 jobs:
     auto-merge:
@@ -35,6 +36,7 @@ jobs:
               shell: bash
               run: |
                   # `gh pr checks` prints a human summary only on a terminal, so the check buckets are read as JSON: any fail or cancel skips the PR, any pending (or no check at all yet) keeps waiting, and anything else (pass, skipping) merges.
+                  MERGED=0
                   # A major version bump is left for a person: it can raise requirements (a minimum Node version, say) that CI does not exercise.
                   for PR in ${{ steps.find-prs.outputs.numbers }}; do
                       echo "Processing PR $PR..."
@@ -58,7 +60,7 @@ jobs:
                                   ;;
                               *)
                                   echo "CI passed on PR $PR, merging."
-                                  gh pr merge --rebase "$PR" || echo "Could not merge PR $PR (a conflict, say), moving on."
+                                  if gh pr merge --rebase "$PR"; then MERGED=1; else echo "Could not merge PR $PR (a conflict, say), moving on."; fi
                                   continue 2
                                   ;;
                           esac
@@ -66,5 +68,10 @@ jobs:
 
                       echo "Timed out waiting for CI on PR $PR, skipping."
                   done
+
+                  # A merge made with GITHUB_TOKEN starts no push run, so CI is dispatched to release what was merged.
+                  if [ "$MERGED" -eq 1 ]; then
+                      gh workflow run ci.yml --ref main
+                  fi
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
