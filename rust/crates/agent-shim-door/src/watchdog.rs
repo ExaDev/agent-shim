@@ -1,6 +1,7 @@
 //! Native OS-thread front-door event-loop stall watchdog and load-aware scheduling share
 //! math matching `src/frontdoor/watchdog.ts` and `src/frontdoor/machineLoad.ts`.
 
+use agent_shim_core::spawn_fault;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
@@ -152,11 +153,7 @@ pub fn take_native_sample(sample: &NativeSample, pid: u32, share: f64) -> String
     let mut child = match spawned {
         Ok(child) => child,
         Err(error) => {
-            let reason = if error.kind() == std::io::ErrorKind::NotFound {
-                format!("spawn {} ENOENT", sample.command.display())
-            } else {
-                error.to_string()
-            };
+            let reason = spawn_fault::failure("spawn", &sample.command.to_string_lossy(), &error);
             return format!("could not sample the main thread natively: {reason}");
         }
     };
@@ -472,6 +469,27 @@ mod tests {
             assert_eq!(parse_load_averages(text), Some([1.5, 2.0, 2.5]), "{text}");
         }
         assert_eq!(parse_load_averages("1.50"), None);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_platforms_own_sampler_and_load_figures_are_read() {
+        let load_average = read_load_averages()[0];
+        assert!(load_average > 0.0);
+        // The sampler's budget is stretched by the load it runs under, as the door stretches it.
+        let share = processor_share(MachineLoadReading {
+            load_average,
+            cpus: std::thread::available_parallelism().map_or(1, std::num::NonZero::get),
+        });
+        let directory =
+            std::env::temp_dir().join(format!("agent-shim-sampler-{}", std::process::id()));
+        let sample = native_sample(&directory.join("frontdoor.log")).expect("macOS has a sampler");
+        let said = take_native_sample(&sample, std::process::id(), share);
+        assert!(
+            said.starts_with("native stack of the blocked main thread written to "),
+            "{said}"
+        );
+        let _ = std::fs::remove_dir_all(&directory);
     }
 
     #[cfg(unix)]
