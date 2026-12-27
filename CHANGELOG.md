@@ -1,3 +1,13 @@
+## [18.3.3](https://github.com/ExaDev/agent-shim/compare/v18.3.2...v18.3.3) (2026-12-27)
+
+### Bug Fixes
+
+* **door:** answer the status reads without a blocking process-table read ([3b86cf8](https://github.com/ExaDev/agent-shim/commit/3b86cf80ce09010af06185b94d38307a73277959))
+
+### Documentation
+
+* **architecture:** list the new door source file ([67fe54b](https://github.com/ExaDev/agent-shim/commit/67fe54be9dec8c363d69b3f1cbf4ebc2b5e47d7a))
+
 ## [18.3.2](https://github.com/ExaDev/agent-shim/compare/v18.3.1...v18.3.2) (2026-12-26)
 
 ### Bug Fixes
