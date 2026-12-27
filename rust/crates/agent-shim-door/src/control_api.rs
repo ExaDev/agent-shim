@@ -11,6 +11,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::openapi::build_openapi_document;
 use agent_shim_core::agents::live_tasks::{LiveTask, MergedAgentTree, merge_live_tasks};
 use agent_shim_core::agents::read::SessionSummary;
 use agent_shim_core::agents::sessions::SessionView;
@@ -26,8 +27,7 @@ use agent_shim_core::credentials::summarise_credential;
 use agent_shim_core::doctor::checks::FrontDoorListenerKind;
 use agent_shim_core::doctor::report::{DoctorReport, doctor_report_to_json};
 use agent_shim_core::door_api_shapes::{
-    DOOR_EVENT_BUFFER_EVENTS, DoorApiShapeId, door_api_schema_json, validate_door_api_input,
-    validate_door_api_output,
+    DOOR_EVENT_BUFFER_EVENTS, DoorApiShapeId, validate_door_api_input, validate_door_api_output,
 };
 use agent_shim_core::identity_rename::IdentityRenameError;
 use agent_shim_core::identity_rename::engine::{
@@ -140,8 +140,7 @@ const LAUNCH_API_TAG: &str = "launch";
 const EVENTS_API_TAG: &str = "events";
 const CONFIG_API_TAG: &str = "config";
 
-const REPORT_DESCRIPTION: &str =
-    "Collected synchronously against the configuration layout without mutating state.";
+const REPORT_DESCRIPTION: &str = "The report is collected in a worker thread of the door under the door's own environment and PATH, as a launch the door plans for itself would inherit them, not under the caller's shell: the identity is the caller's to name, the cascade is read from files at the path, and the environment-driven findings (AGENT_SHIM_IDENTITY, AGENT_SHIM_CONFIG_PROFILE, the Claude Code version pin, the ambient-credential check, and for doctor the PATH and shim findings) describe the door's launch. Run agent-shim check or agent-shim doctor from a shell for the caller's own reading. 503 when every worker is busy or the door is ending, 504 when the worker outlasted its deadline or stalled, 500 when it failed; each message names the cause and the command to run from a shell for the detail.";
 
 const RC_PERMISSION_MODES: [&str; 6] = [
     "default",
@@ -1654,142 +1653,6 @@ pub const DOOR_API_PROCEDURES: &[ProcedureSpec] = &[
         output_shape: DoorApiShapeId::ConfigRouteRemoveOutput,
     },
 ];
-
-/// Generates the full OpenAPI `3.2.0` JSON specification over [`DOOR_API_PROCEDURES`].
-#[must_use]
-pub fn build_openapi_document(version: &str) -> Value {
-    let mut paths = Map::new();
-    for proc_spec in DOOR_API_PROCEDURES {
-        let mut op = Map::new();
-        op.insert(
-            "operationId".to_owned(),
-            Value::String(proc_spec.operation_id.to_owned()),
-        );
-        op.insert(
-            "summary".to_owned(),
-            Value::String(proc_spec.summary.to_owned()),
-        );
-        if let Some(desc) = proc_spec.description {
-            op.insert("description".to_owned(), Value::String(desc.to_owned()));
-        }
-        op.insert("tags".to_owned(), json!([proc_spec.tag]));
-        if proc_spec.read_only_post {
-            op.insert(READ_ONLY_OPERATION_EXTENSION.to_owned(), Value::Bool(true));
-        }
-        if let Some(in_id) = proc_spec.input_shape {
-            let input_schema = door_api_schema_json(in_id);
-            match proc_spec.rest_method {
-                RestMethod::Get => {
-                    let params = query_params_from_schema(&input_schema);
-                    if !params.is_empty() {
-                        op.insert("parameters".to_owned(), Value::Array(params));
-                    }
-                }
-                RestMethod::Post => {
-                    op.insert(
-                        "requestBody".to_owned(),
-                        json!({
-                            "required": true,
-                            "content": {
-                                "application/json": {
-                                    "schema": input_schema,
-                                }
-                            }
-                        }),
-                    );
-                }
-            }
-        }
-        let out_schema = door_api_schema_json(proc_spec.output_shape);
-        let response_content = if proc_spec.sse {
-            json!({
-                "text/event-stream": {
-                    "schema": event_stream_schema(&out_schema),
-                }
-            })
-        } else {
-            json!({
-                "application/json": {
-                    "schema": out_schema,
-                }
-            })
-        };
-        op.insert(
-            "responses".to_owned(),
-            json!({
-                "200": {
-                    "description": "OK",
-                    "content": response_content,
-                }
-            }),
-        );
-        let path_entry = paths
-            .entry(proc_spec.rest_path.to_owned())
-            .or_insert_with(|| Value::Object(Map::new()));
-        if let Value::Object(methods) = path_entry {
-            methods.insert(proc_spec.rest_method.as_str().to_owned(), Value::Object(op));
-        }
-    }
-    json!({
-        "openapi": "3.2.0",
-        "info": {
-            "title": "agent-shim front door API",
-            "version": version,
-        },
-        "paths": paths,
-    })
-}
-
-/// The schema of an event stream's frames: a `message` carrying `data`, then the `close` and `error` frames that end it.
-fn event_stream_schema(data: &Value) -> Value {
-    let frame = |event: &str, data: &Value, required: &[&str]| {
-        json!({
-            "type": "object",
-            "properties": {
-                "event": { "const": event },
-                "data": data,
-                "id": { "type": "string" },
-                "retry": { "type": "number" },
-            },
-            "required": required,
-        })
-    };
-    let open = json!({});
-    json!({
-        "oneOf": [
-            frame("message", data, &["event", "data"]),
-            frame("close", &open, &["event"]),
-            frame("error", &open, &["event"]),
-        ]
-    })
-}
-
-fn query_params_from_schema(schema: &Value) -> Vec<Value> {
-    let Some(obj) = schema.as_object() else {
-        return Vec::new();
-    };
-    let Some(props) = obj.get("properties").and_then(Value::as_object) else {
-        return Vec::new();
-    };
-    let required: BTreeSet<&str> = obj
-        .get("required")
-        .and_then(Value::as_array)
-        .map(|items| items.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
-    props
-        .iter()
-        .map(|(name, prop_schema)| {
-            let mut param = Map::new();
-            param.insert("in".to_owned(), Value::String("query".to_owned()));
-            param.insert("name".to_owned(), Value::String(name.clone()));
-            if required.contains(name.as_str()) {
-                param.insert("required".to_owned(), Value::Bool(true));
-            }
-            param.insert("schema".to_owned(), prop_schema.clone());
-            Value::Object(param)
-        })
-        .collect()
-}
 
 // ===========================================================================
 // DoorApiDeps Port Surface
