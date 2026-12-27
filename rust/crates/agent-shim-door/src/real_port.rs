@@ -38,7 +38,7 @@ use crate::ensure::{
     RestartFrontDoorResult, SpawnSupervisorFn, StartFrontDoorResult, ensure_front_door,
     restart_front_door, start_front_door,
 };
-use crate::handover::HANDOVER_SOCKET_ENV;
+use crate::handover::{HANDOVER_SOCKET_ENV, NODE_CHANNEL_ENV};
 use crate::keepers::{
     CatalogueOwner, OnUnreadable, StoredCatalogue, TolerantReader, read_catalogue_failure,
     read_catalogue_status, saved_catalogue_fingerprint,
@@ -484,6 +484,8 @@ fn detached_child_env(paths: &LayoutPaths) -> Vec<(OsString, OsString)> {
                 && k != OsStr::new(DOOR_RESPAWN_GENERATION_ENV)
                 && k != OsStr::new(DOOR_RESPAWN_DELAY_ENV)
                 && k != OsStr::new(HANDOVER_SOCKET_ENV)
+                // A door a launcher starts is no one's successor, whatever channel the launcher itself was started over.
+                && k != OsStr::new(NODE_CHANNEL_ENV)
         })
         .collect();
     env.push((

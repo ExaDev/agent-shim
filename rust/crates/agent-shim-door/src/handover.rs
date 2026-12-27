@@ -19,6 +19,8 @@ pub const HANDOVER_MESSAGE_VERSION: u64 = 1;
 pub const HANDOVER_MESSAGE_KIND: &str = "agent-shim-door-handover";
 /// Environment variable carrying the Unix domain handover socket path to a spawned successor.
 pub const HANDOVER_SOCKET_ENV: &str = "AGENT_SHIM_HANDOVER_SOCKET";
+/// The variable Node sets for a child it opens a channel to, which only the successor of a door running on Node carries here.
+pub const NODE_CHANNEL_ENV: &str = "NODE_CHANNEL_FD";
 
 /// The three listening sockets handed over between a retiring door and its successor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -273,10 +275,13 @@ impl Predecessor for UnixPredecessor {
 ///
 /// # Errors
 ///
-/// Returns an error string if the variable is set on Unix but connecting fails.
+/// Returns an error string if the variable is set on Unix but connecting fails, and if this process was started over Node's channel: the listeners offered there cannot be adopted, and a successor serving on other ports would move every address, so it ends and the predecessor lets its addresses go.
 pub fn predecessor_from_env() -> Result<Option<Arc<dyn Predecessor>>, String> {
     #[cfg(unix)]
     {
+        if std::env::var_os(NODE_CHANNEL_ENV).is_some() {
+            return Err("the front door that started this one passes its listeners over Node's channel, which cannot be adopted; a door started once it has let its addresses go serves them".to_owned());
+        }
         let Ok(sock_path) = std::env::var(HANDOVER_SOCKET_ENV) else {
             return Ok(None);
         };

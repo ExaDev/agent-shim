@@ -186,3 +186,39 @@ fn headroom_and_codex_status_report_a_root_with_nothing_running() {
         .expect_err("no door is serving");
     assert_eq!(refused.exit_code(), EXIT_USAGE);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_door_started_over_nodes_channel_ends_without_serving() {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    const PATIENCE: Duration = Duration::from_secs(60);
+    let root = Root::new();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agent-shim"))
+        .arg("__frontdoor-supervisor")
+        .env_clear()
+        .env("HOME", root.root.join("home"))
+        .env("AGENT_SHIM_HOME", root.root.join("state"))
+        .env("AGENT_SHIM_NATIVE", "1")
+        .env("NODE_CHANNEL_FD", "3")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn the supervisor");
+    let deadline = Instant::now() + PATIENCE;
+    let status = loop {
+        if let Some(status) = child.try_wait().expect("poll the supervisor") {
+            break status;
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("the supervisor kept running");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    assert!(!status.success());
+    assert!(!PathBuf::from(&root.paths().frontdoor_state_file).exists());
+}
