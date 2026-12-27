@@ -61,6 +61,7 @@ use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::resolve::flatten::flatten_layers;
 use agent_shim_core::resolve::types::Diagnostic;
 use agent_shim_core::resolve::walk::{CliOverride, assemble_cascade};
+use agent_shim_core::spawn_fault;
 use agent_shim_core::stores::identities::{
     identity_cache_key, identity_id_of, read_active_identity, read_identity,
 };
@@ -113,7 +114,7 @@ use super::wizards::{
     KeychainLoginCheck, ProfileWizardMode, RealKeychainLoginCheck, ready_terminal_identity,
     run_identity_wizard, run_profile_wizard,
 };
-use super::{LaunchError, LogPort, RecordingLogPort, StdioLogPort, spawn_failure};
+use super::{LaunchError, LogPort, RecordingLogPort, StdioLogPort};
 
 /// Function callback releasing a launch registration or temporary control artifact idempotently.
 pub type ReleaseFn = Box<dyn FnOnce() + Send>;
@@ -270,7 +271,7 @@ impl SpawnChildPort for RealSpawnChildPort {
         configure_command_env(&mut cmd, &marked);
         let status = cmd
             .status()
-            .map_err(|err| LaunchError::Io(spawn_failure("spawnSync", bin, &err)))?;
+            .map_err(|err| LaunchError::Io(spawn_fault::failure("spawnSync", bin, &err)))?;
         Ok(child_exit_code(&status))
     }
 }

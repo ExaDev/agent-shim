@@ -1,6 +1,7 @@
 //! `SIGUSR2` zero-downtime listening-socket handover protocol and safe Unix `SCM_RIGHTS`
 //! implementation matching `src/frontdoor/handover.ts`.
 
+use agent_shim_core::spawn_fault;
 use std::future::Future;
 #[cfg(unix)]
 use std::os::fd::{AsFd, OwnedFd};
@@ -509,7 +510,7 @@ pub async fn real_hand_over_listeners(
             Err(err) => {
                 let _ = std::fs::remove_file(&sock_path);
                 return HandoverOutcome::Failed {
-                    reason: format!("spawning successor door failed: {err}"),
+                    reason: spawn_fault::detached_failure("the successor front door", &err),
                 };
             }
         };

@@ -81,6 +81,7 @@ pub mod session_format;
 pub mod sha256;
 pub mod shape;
 pub mod shell_quote;
+pub mod spawn_fault;
 pub mod speed;
 pub mod statusline_command;
 pub mod statusline_resolved;
