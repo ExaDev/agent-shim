@@ -38,14 +38,15 @@ use agent_shim_core::resolve::walk::CascadeInput;
 use agent_shim_door::control_api::{
     AgentTreeSessionItem, BoxFuture, DoorApiDeps, NoopDoorKeychainPort, RcAnswerDecision,
     RcCommandResult, RcControlDeps, RcFailure, RcLifecycleResult, RcReadFileOptions, RcRuntimePort,
-    RcSessionCommandOptions, RcTitleResult, RcWriteResult, build_openapi_document,
-    create_door_api_surface, create_rc_control_surface,
+    RcSessionCommandOptions, RcTitleResult, RcWriteResult, create_door_api_surface,
+    create_rc_control_surface,
 };
 use agent_shim_door::events::{
     DoorEventHub, RcEventFanout, RcSessionEventLog, rc_fanout_on_door_hub,
 };
 use agent_shim_door::headroom_routing::RealHeadroomSocketTrust;
 use agent_shim_door::listeners::build_frontdoor_http_handler;
+use agent_shim_door::openapi::build_openapi_document;
 use agent_shim_door::state::{
     FRONT_DOOR_PROTOCOL, FrontDoorState, RealDoorFs, write_front_door_state,
 };

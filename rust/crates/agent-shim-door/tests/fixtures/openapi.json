@@ -1,0 +1,7018 @@
+{
+ "components": {
+  "schemas": {
+   "__schema0": {
+    "additionalProperties": false,
+    "properties": {
+     "agentType": {
+      "type": "string"
+     },
+     "background": {
+      "type": "boolean"
+     },
+     "children": {
+      "items": {
+       "$ref": "#/components/schemas/__schema0"
+      },
+      "type": "array"
+     },
+     "description": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "subagent",
+       "fork",
+       "workflow-agent",
+       "teammate"
+      ],
+      "type": "string"
+     },
+     "live": {
+      "additionalProperties": false,
+      "properties": {
+       "backgrounded": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "string"
+       },
+       "lastToolName": {
+        "type": "string"
+       },
+       "observedAt": {
+        "type": "number"
+       },
+       "outputFile": {
+        "type": "string"
+       },
+       "parentTaskId": {
+        "type": "string"
+       },
+       "runId": {
+        "type": "string"
+       },
+       "sessionId": {
+        "type": "string"
+       },
+       "spawnDepth": {
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "status": {
+        "type": "string"
+       },
+       "subagentType": {
+        "type": "string"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "taskId": {
+        "type": "string"
+       },
+       "taskType": {
+        "type": "string"
+       },
+       "toolUseId": {
+        "type": "string"
+       },
+       "usage": {
+        "additionalProperties": false,
+        "properties": {
+         "durationMs": {
+          "type": "number"
+         },
+         "toolUses": {
+          "type": "number"
+         },
+         "totalTokens": {
+          "type": "number"
+         }
+        },
+        "type": "object"
+       }
+      },
+      "required": [
+       "taskId",
+       "sessionId",
+       "status",
+       "observedAt"
+      ],
+      "type": "object"
+     },
+     "model": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "provenance": {
+      "enum": [
+       "disk",
+       "both"
+      ],
+      "type": "string"
+     },
+     "spawnDepth": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "stoppedByUser": {
+      "type": "boolean"
+     },
+     "teamName": {
+      "type": "string"
+     },
+     "toolUseId": {
+      "type": "string"
+     },
+     "transcript": {
+      "type": "string"
+     },
+     "workflowPhase": {
+      "type": "string"
+     },
+     "workflowRunId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "agentType",
+     "transcript",
+     "provenance",
+     "children"
+    ],
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "agent-shim front door API",
+  "version": "0.0.0"
+ },
+ "openapi": "3.2.0",
+ "paths": {
+  "/rest/agent-trees/list": {
+   "post": {
+    "operationId": "agentTrees.list",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "type": "boolean"
+         },
+         "identity": {
+          "type": "string"
+         }
+        },
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "agentCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "entry": {
+            "type": "string"
+           },
+           "identities": {
+            "items": {
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "project": {
+            "type": "string"
+           },
+           "sessionId": {
+            "type": "string"
+           },
+           "superseded": {
+            "type": "boolean"
+           },
+           "updatedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+           },
+           "workflowRunCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+           }
+          },
+          "required": [
+           "project",
+           "sessionId",
+           "superseded",
+           "entry",
+           "agentCount",
+           "workflowRunCount",
+           "identities"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "List the sessions that spawned agents or ran workflows, newest transcript first",
+    "tags": [
+     "agent-trees"
+    ],
+    "x-agent-shim-read-only": true
+   }
+  },
+  "/rest/agent-trees/show": {
+   "post": {
+    "operationId": "agentTrees.show",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "identity": {
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "agents": {
+           "items": {
+            "$ref": "#/components/schemas/__schema0"
+           },
+           "type": "array"
+          },
+          "identities": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "liveOnly": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "backgrounded": {
+              "type": "boolean"
+             },
+             "description": {
+              "type": "string"
+             },
+             "lastToolName": {
+              "type": "string"
+             },
+             "observedAt": {
+              "type": "number"
+             },
+             "outputFile": {
+              "type": "string"
+             },
+             "parentTaskId": {
+              "type": "string"
+             },
+             "runId": {
+              "type": "string"
+             },
+             "sessionId": {
+              "type": "string"
+             },
+             "spawnDepth": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+             },
+             "status": {
+              "type": "string"
+             },
+             "subagentType": {
+              "type": "string"
+             },
+             "summary": {
+              "type": "string"
+             },
+             "taskId": {
+              "type": "string"
+             },
+             "taskType": {
+              "type": "string"
+             },
+             "toolUseId": {
+              "type": "string"
+             },
+             "usage": {
+              "additionalProperties": false,
+              "properties": {
+               "durationMs": {
+                "type": "number"
+               },
+               "toolUses": {
+                "type": "number"
+               },
+               "totalTokens": {
+                "type": "number"
+               }
+              },
+              "type": "object"
+             }
+            },
+            "required": [
+             "taskId",
+             "sessionId",
+             "status",
+             "observedAt"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "problems": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "path": {
+              "type": "string"
+             },
+             "reason": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "path",
+             "reason"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "project": {
+           "type": "string"
+          },
+          "remoteSessions": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "sessionId": {
+           "type": "string"
+          },
+          "superseded": {
+           "type": "boolean"
+          },
+          "tasks": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "activeForm": {
+              "type": "string"
+             },
+             "blockedBy": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "blocks": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "description": {
+              "type": "string"
+             },
+             "id": {
+              "type": "string"
+             },
+             "metadata": {
+              "additionalProperties": {},
+              "propertyNames": {
+               "type": "string"
+              },
+              "type": "object"
+             },
+             "owner": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string"
+             },
+             "subject": {
+              "type": "string"
+             },
+             "taskList": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "id",
+             "subject",
+             "status",
+             "blocks",
+             "blockedBy"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "workflowRuns": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "phases": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "runId": {
+              "type": "string"
+             },
+             "startTime": {
+              "type": "number"
+             },
+             "status": {
+              "type": "string"
+             },
+             "summary": {
+              "type": "string"
+             },
+             "workflowName": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "runId",
+             "phases"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "identities",
+          "project",
+          "sessionId",
+          "superseded",
+          "agents",
+          "tasks",
+          "workflowRuns",
+          "problems",
+          "remoteSessions",
+          "liveOnly"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Show one session's agent tree, task list and workflow runs, with the live Remote Control tasks merged in",
+    "tags": [
+     "agent-trees"
+    ],
+    "x-agent-shim-read-only": true
+   }
+  },
+  "/rest/check": {
+   "get": {
+    "description": "The report is collected in a worker thread of the door under the door's own environment and PATH, as a launch the door plans for itself would inherit them, not under the caller's shell: the identity is the caller's to name, the cascade is read from files at the path, and the environment-driven findings (AGENT_SHIM_IDENTITY, AGENT_SHIM_CONFIG_PROFILE, the Claude Code version pin, the ambient-credential check, and for doctor the PATH and shim findings) describe the door's launch. Run agent-shim check or agent-shim doctor from a shell for the caller's own reading. 503 when every worker is busy or the door is ending, 504 when the worker outlasted its deadline or stalled, 500 when it failed; each message names the cause and the command to run from a shell for the detail.",
+    "operationId": "check.run",
+    "parameters": [
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "path",
+      "required": true,
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "identity",
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Run the check report for one directory",
+    "tags": [
+     "check"
+    ]
+   }
+  },
+  "/rest/codex/logout": {
+   "post": {
+    "operationId": "codex.logout",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "hadGrant": {
+           "type": "boolean"
+          },
+          "revoked": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "hadGrant",
+          "revoked"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Revoke the Sign in with ChatGPT login and remove it",
+    "tags": [
+     "codex"
+    ]
+   }
+  },
+  "/rest/codex/status": {
+   "get": {
+    "operationId": "codex.status",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "codexProviders": {
+           "items": {
+            "type": "string"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "signIn": {
+           "oneOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "state": {
+               "const": "none",
+               "type": "string"
+              }
+             },
+             "required": [
+              "state"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "accessTokenExpiresAt": {
+               "type": "number"
+              },
+              "email": {
+               "type": "string"
+              },
+              "planScope": {
+               "type": "boolean"
+              },
+              "state": {
+               "const": "signed-in",
+               "type": "string"
+              }
+             },
+             "required": [
+              "state",
+              "planScope",
+              "accessTokenExpiresAt"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "message": {
+               "type": "string"
+              },
+              "state": {
+               "const": "unreadable",
+               "type": "string"
+              }
+             },
+             "required": [
+              "state",
+              "message"
+             ],
+             "type": "object"
+            }
+           ]
+          }
+         },
+         "required": [
+          "signIn",
+          "codexProviders"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Read the Codex sign-in and the codex providers",
+    "tags": [
+     "codex"
+    ]
+   }
+  },
+  "/rest/config/identity/add": {
+   "post": {
+    "operationId": "config.identity.add",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "keepKeychainLogin": {
+          "description": "Create the identity even though the macOS Keychain already holds a Claude Code login filed for its directory (left by an identity stored there that was moved with `identity rename --move` or removed); the identity starts signed in as that account. If another identity holds that login, the two share it. Without it that login is refused and the command that deletes it is printed.",
+          "type": "boolean"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Create an identity",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/identity/remove": {
+   "post": {
+    "operationId": "config.identity.remove",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "confirm": {
+          "type": "boolean"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "confirm"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "removed",
+           "type": "string"
+          },
+          "kind": {
+           "const": "identity",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Delete an identity and its directory",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/identity/set": {
+   "post": {
+    "operationId": "config.identity.set",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "allowAmbientCredential": {
+          "type": "boolean"
+         },
+         "anchors": {
+          "anyOf": [
+           {
+            "const": false,
+            "type": "boolean"
+           },
+           {
+            "items": {},
+            "minItems": 1,
+            "type": "array"
+           }
+          ]
+         },
+         "clearToolLogin": {
+          "items": {
+           "enum": [
+            "design",
+            "claude-test",
+            "pages",
+            "triggers",
+            "web-search",
+            "web-fetch"
+           ],
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "credential": {
+          "anyOf": [
+           {
+            "const": false,
+            "type": "boolean"
+           },
+           {
+            "additionalProperties": false,
+            "properties": {
+             "cache": {
+              "anyOf": [
+               {
+                "const": false,
+                "type": "boolean"
+               },
+               {}
+              ]
+             },
+             "sources": {
+              "items": {},
+              "minItems": 1,
+              "type": "array"
+             },
+             "target": {
+              "enum": [
+               "bearer",
+               "apiKey",
+               "oauthToken"
+              ],
+              "type": "string"
+             }
+            },
+            "type": "object"
+           }
+          ]
+         },
+         "defaultConfigProfile": {
+          "anyOf": [
+           {
+            "minLength": 1,
+            "type": "string"
+           },
+           {
+            "const": false,
+            "type": "boolean"
+           }
+          ]
+         },
+         "label": {
+          "anyOf": [
+           {},
+           {
+            "const": false,
+            "type": "boolean"
+           }
+          ]
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "provider": {
+          "anyOf": [
+           {
+            "minLength": 1,
+            "type": "string"
+           },
+           {
+            "const": false,
+            "type": "boolean"
+           }
+          ]
+         },
+         "toolLogin": {
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "lender": {
+             "minLength": 1,
+             "type": "string"
+            },
+            "surface": {
+             "enum": [
+              "design",
+              "claude-test",
+              "pages",
+              "triggers",
+              "web-search",
+              "web-fetch"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "surface",
+            "lender"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Update an identity's label, default profile, provider, ambient-credential setting, credential or anchors",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/identity/use": {
+   "post": {
+    "operationId": "config.identity.use",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "selected",
+           "type": "string"
+          },
+          "kind": {
+           "const": "identity",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Select the active identity",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/pool/add": {
+   "post": {
+    "operationId": "config.pool.add",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "compactAtUtilisation": {
+          "type": "number"
+         },
+         "compactBeforeLimit": {
+          "type": "boolean"
+         },
+         "identities": {
+          "items": {
+           "minLength": 1,
+           "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "preference": {
+          "enum": [
+           "score",
+           "listed"
+          ],
+          "type": "string"
+         },
+         "resumeOnLimit": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "name",
+         "identities"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Define a pool",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/pool/remove": {
+   "post": {
+    "operationId": "config.pool.remove",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "confirm": {
+          "type": "boolean"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "confirm"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "removed",
+           "type": "string"
+          },
+          "kind": {
+           "const": "pool",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Delete a pool",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/pool/set": {
+   "post": {
+    "operationId": "config.pool.set",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "compactAtUtilisation": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "const": false,
+            "type": "boolean"
+           }
+          ]
+         },
+         "compactBeforeLimit": {
+          "type": "boolean"
+         },
+         "identities": {
+          "items": {
+           "minLength": 1,
+           "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "preference": {
+          "anyOf": [
+           {
+            "enum": [
+             "score",
+             "listed"
+            ],
+            "type": "string"
+           },
+           {
+            "const": false,
+            "type": "boolean"
+           }
+          ]
+         },
+         "resumeOnLimit": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Replace a pool's members, change its preference or whether it resumes on a spent quota",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/pool/use": {
+   "post": {
+    "operationId": "config.pool.use",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "selected",
+           "type": "string"
+          },
+          "kind": {
+           "const": "pool",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Make launches with no other selection pick a member of a pool",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/profile/add": {
+   "post": {
+    "operationId": "config.profile.add",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "description": {
+          "type": "string"
+         },
+         "extends": {
+          "items": {
+           "minLength": 1,
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Create a configuration profile",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/profile/remove": {
+   "post": {
+    "operationId": "config.profile.remove",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "confirm": {
+          "type": "boolean"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "confirm"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "removed",
+           "type": "string"
+          },
+          "kind": {
+           "const": "profile",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Delete a configuration profile",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/profile/set": {
+   "post": {
+    "operationId": "config.profile.set",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "category": {
+          "additionalProperties": {
+           "type": "boolean"
+          },
+          "propertyNames": {
+           "type": "string"
+          },
+          "type": "object"
+         },
+         "description": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "const": false,
+            "type": "boolean"
+           }
+          ]
+         },
+         "entry": {
+          "additionalProperties": {
+           "type": "boolean"
+          },
+          "propertyNames": {
+           "type": "string"
+          },
+          "type": "object"
+         },
+         "extends": {
+          "anyOf": [
+           {
+            "items": {
+             "minLength": 1,
+             "type": "string"
+            },
+            "type": "array"
+           },
+           {
+            "const": false,
+            "type": "boolean"
+           }
+          ]
+         },
+         "launch": {
+          "additionalProperties": false,
+          "properties": {
+           "claudeVersion": {
+            "anyOf": [
+             {
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "const": false,
+              "type": "boolean"
+             }
+            ]
+           },
+           "delay": {
+            "anyOf": [
+             {
+              "pattern": "^(?:0|[1-9][0-9]*)(?:ms|s|m|h|d|w)$",
+              "type": "string"
+             },
+             {
+              "const": false,
+              "type": "boolean"
+             }
+            ]
+           },
+           "explain": {
+            "type": "boolean"
+           },
+           "headroom": {
+            "type": "boolean"
+           },
+           "pause": {
+            "type": "boolean"
+           },
+           "provider": {
+            "anyOf": [
+             {
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "const": false,
+              "type": "boolean"
+             }
+            ]
+           },
+           "proxyBypass": {
+            "anyOf": [
+             {
+              "items": {
+               "minLength": 1,
+               "type": "string"
+              },
+              "type": "array"
+             },
+             {
+              "const": false,
+              "type": "boolean"
+             }
+            ]
+           },
+           "remoteControl": {
+            "type": "boolean"
+           },
+           "skipPermissions": {
+            "type": "boolean"
+           },
+           "statusline": {
+            "additionalProperties": false,
+            "properties": {
+             "set": {
+              "additionalProperties": {},
+              "propertyNames": {
+               "type": "string"
+              },
+              "type": "object"
+             },
+             "unset": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             }
+            },
+            "type": "object"
+           },
+           "trackUsage": {
+            "type": "boolean"
+           }
+          },
+          "type": "object"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Update a configuration profile's categories, entries, extends list, description or launch settings",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/profile/use": {
+   "post": {
+    "operationId": "config.profile.use",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "selected",
+           "type": "string"
+          },
+          "kind": {
+           "const": "profile",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Make a configuration profile the global default",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/provider/add": {
+   "post": {
+    "operationId": "config.provider.add",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "baseUrl": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "codex": {},
+         "credential": {
+          "additionalProperties": false,
+          "properties": {
+           "cache": {
+            "anyOf": [
+             {
+              "const": false,
+              "type": "boolean"
+             },
+             {}
+            ]
+           },
+           "sources": {
+            "items": {},
+            "minItems": 1,
+            "type": "array"
+           },
+           "target": {
+            "enum": [
+             "bearer",
+             "apiKey"
+            ],
+            "type": "string"
+           }
+          },
+          "required": [
+           "sources"
+          ],
+          "type": "object"
+         },
+         "displayName": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "http",
+           "codex",
+           "antigravity",
+           "router"
+          ],
+          "type": "string"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "displayName",
+         "credential"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Create an API provider definition",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/provider/remove": {
+   "post": {
+    "operationId": "config.provider.remove",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "confirm": {
+          "type": "boolean"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "confirm"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "removed",
+           "type": "string"
+          },
+          "kind": {
+           "const": "provider",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Delete an API provider definition",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/provider/set": {
+   "post": {
+    "operationId": "config.provider.set",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "baseUrl": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "codex": {},
+         "credential": {
+          "additionalProperties": false,
+          "properties": {
+           "cache": {
+            "anyOf": [
+             {
+              "const": false,
+              "type": "boolean"
+             },
+             {}
+            ]
+           },
+           "sources": {
+            "items": {},
+            "minItems": 1,
+            "type": "array"
+           },
+           "target": {
+            "enum": [
+             "bearer",
+             "apiKey"
+            ],
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "displayName": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Update an API provider definition",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/route/remove": {
+   "post": {
+    "operationId": "config.route.remove",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "confirm": {
+          "type": "boolean"
+         },
+         "model": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "scope": {
+          "anyOf": [
+           {
+            "additionalProperties": false,
+            "properties": {
+             "kind": {
+              "const": "global",
+              "type": "string"
+             }
+            },
+            "required": [
+             "kind"
+            ],
+            "type": "object"
+           },
+           {
+            "additionalProperties": false,
+            "properties": {
+             "kind": {
+              "enum": [
+               "session",
+               "identity",
+               "provider"
+              ],
+              "type": "string"
+             },
+             "name": {
+              "minLength": 1,
+              "type": "string"
+             }
+            },
+            "required": [
+             "kind",
+             "name"
+            ],
+            "type": "object"
+           }
+          ]
+         }
+        },
+        "required": [
+         "scope",
+         "model",
+         "confirm"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "removed",
+           "type": "string"
+          },
+          "kind": {
+           "const": "route",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "removed": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name",
+          "removed"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Remove one route override",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/route/set": {
+   "post": {
+    "operationId": "config.route.set",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "model": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "scope": {
+          "anyOf": [
+           {
+            "additionalProperties": false,
+            "properties": {
+             "kind": {
+              "const": "global",
+              "type": "string"
+             }
+            },
+            "required": [
+             "kind"
+            ],
+            "type": "object"
+           },
+           {
+            "additionalProperties": false,
+            "properties": {
+             "kind": {
+              "enum": [
+               "session",
+               "identity",
+               "provider"
+              ],
+              "type": "string"
+             },
+             "name": {
+              "minLength": 1,
+              "type": "string"
+             }
+            },
+            "required": [
+             "kind",
+             "name"
+            ],
+            "type": "object"
+           }
+          ]
+         },
+         "target": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "scope",
+         "model",
+         "target"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "updated",
+           "type": "string"
+          },
+          "kind": {
+           "const": "route",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "value": {
+           "additionalProperties": false,
+           "properties": {
+            "model": {
+             "type": "string"
+            },
+            "scope": {
+             "type": "string"
+            },
+            "target": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "scope",
+            "model",
+            "target"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name",
+          "value"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Route a Claude model name or class to a target in one scope, from each session's next request",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/rule/add": {
+   "post": {
+    "operationId": "config.rule.add",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "configProfile": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "identity": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "path": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "path"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Add a directory rule for a path",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/rule/remove": {
+   "post": {
+    "operationId": "config.rule.remove",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "confirm": {
+          "type": "boolean"
+         },
+         "path": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "confirm"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "removed",
+           "type": "string"
+          },
+          "kind": {
+           "const": "rule",
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "action",
+          "kind",
+          "name"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Remove the directory rule for a path",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/config/rule/set": {
+   "post": {
+    "operationId": "config.rule.set",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "configProfile": {
+          "anyOf": [
+           {
+            "minLength": 1,
+            "type": "string"
+           },
+           {
+            "const": false,
+            "type": "boolean"
+           }
+          ]
+         },
+         "identity": {
+          "anyOf": [
+           {
+            "minLength": 1,
+            "type": "string"
+           },
+           {
+            "const": false,
+            "type": "boolean"
+           }
+          ]
+         },
+         "path": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "path"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Update the directory rule for a path",
+    "tags": [
+     "config"
+    ]
+   }
+  },
+  "/rest/doctor": {
+   "get": {
+    "description": "The report is collected in a worker thread of the door under the door's own environment and PATH, as a launch the door plans for itself would inherit them, not under the caller's shell: the identity is the caller's to name, the cascade is read from files at the path, and the environment-driven findings (AGENT_SHIM_IDENTITY, AGENT_SHIM_CONFIG_PROFILE, the Claude Code version pin, the ambient-credential check, and for doctor the PATH and shim findings) describe the door's launch. Run agent-shim check or agent-shim doctor from a shell for the caller's own reading. 503 when every worker is busy or the door is ending, 504 when the worker outlasted its deadline or stalled, 500 when it failed; each message names the cause and the command to run from a shell for the detail.",
+    "operationId": "doctor.run",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "findings": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "message": {
+              "type": "string"
+             },
+             "section": {
+              "enum": [
+               "ambient-credential",
+               "binary-discovery",
+               "claude-shim",
+               "path-resolution",
+               "legacy-name",
+               "config-profile",
+               "identity",
+               "sign-in",
+               "farm-links",
+               "pool",
+               "provider",
+               "keychain",
+               "directory-rules",
+               "global-config",
+               "categories-local",
+               "active-identity",
+               "headroom",
+               "frontdoor",
+               "models",
+               "route-overrides"
+              ],
+              "type": "string"
+             },
+             "severity": {
+              "enum": [
+               "pass",
+               "warn",
+               "fail"
+              ],
+              "type": "string"
+             },
+             "subject": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "section",
+             "severity",
+             "message"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "ok": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "ok",
+          "findings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Run the doctor report",
+    "tags": [
+     "doctor"
+    ]
+   }
+  },
+  "/rest/events": {
+   "get": {
+    "operationId": "events.subscribe",
+    "parameters": [
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "explode": true,
+      "in": "query",
+      "name": "sources",
+      "schema": {
+       "items": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "minItems": 1,
+       "type": "array"
+      },
+      "style": "deepObject"
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "oneOf": [
+          {
+           "properties": {
+            "data": {
+             "additionalProperties": false,
+             "properties": {
+              "payload": {},
+              "sequence": {
+               "exclusiveMinimum": 0,
+               "maximum": 9007199254740991,
+               "type": "integer"
+              },
+              "source": {
+               "minLength": 1,
+               "type": "string"
+              }
+             },
+             "required": [
+              "source",
+              "sequence",
+              "payload"
+             ],
+             "type": "object"
+            },
+            "event": {
+             "const": "message"
+            },
+            "id": {
+             "type": "string"
+            },
+            "retry": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "event",
+            "data"
+           ],
+           "type": "object"
+          },
+          {
+           "properties": {
+            "data": {},
+            "event": {
+             "const": "close"
+            },
+            "id": {
+             "type": "string"
+            },
+            "retry": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "event"
+           ],
+           "type": "object"
+          },
+          {
+           "properties": {
+            "data": {},
+            "event": {
+             "const": "error"
+            },
+            "id": {
+             "type": "string"
+            },
+            "retry": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "event"
+           ],
+           "type": "object"
+          }
+         ]
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Stream the door's every event source (SSE)",
+    "tags": [
+     "events"
+    ]
+   }
+  },
+  "/rest/frontdoor/catalogues/refresh": {
+   "post": {
+    "operationId": "frontdoor.refreshCatalogues",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "requested": {
+           "const": true,
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "requested"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Request a catalogue refresh tick",
+    "tags": [
+     "frontdoor"
+    ]
+   }
+  },
+  "/rest/frontdoor/restart": {
+   "post": {
+    "description": "Answers with the pid of the door being replaced, then replaces it. The replacement is a new generation with its own control token: the caller reopens its client from the state root once the door's supervisor pid differs from the one returned.",
+    "operationId": "frontdoor.restart",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "const": "restarting",
+           "type": "string"
+          },
+          "previousPid": {
+           "exclusiveMinimum": 0,
+           "maximum": 9007199254740991,
+           "type": "integer"
+          }
+         },
+         "required": [
+          "action",
+          "previousPid"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Replace the serving front door in place",
+    "tags": [
+     "frontdoor"
+    ]
+   }
+  },
+  "/rest/frontdoor/sessions": {
+   "get": {
+    "operationId": "frontdoor.sessions",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "sessions": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "alive": {
+              "type": "boolean"
+             },
+             "pid": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+             },
+             "startedAt": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "pid",
+             "startedAt",
+             "alive"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "sessions"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Read the front door's session registry",
+    "tags": [
+     "frontdoor"
+    ]
+   }
+  },
+  "/rest/frontdoor/status": {
+   "get": {
+    "operationId": "frontdoor.status",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "draining": {
+           "items": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "headroomSocket": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "socketPath": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "socketPath"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "refused": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "refused"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "logExists": {
+           "type": "boolean"
+          },
+          "logPath": {
+           "type": "string"
+          },
+          "sessions": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "alive": {
+              "type": "boolean"
+             },
+             "pid": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+             },
+             "startedAt": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "pid",
+             "startedAt",
+             "alive"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "state": {
+           "additionalProperties": false,
+           "properties": {
+            "connectPort": {
+             "exclusiveMinimum": 0,
+             "maximum": 9007199254740991,
+             "type": "integer"
+            },
+            "directPort": {
+             "exclusiveMinimum": 0,
+             "maximum": 9007199254740991,
+             "type": "integer"
+            },
+            "lastConnectPort": {
+             "exclusiveMinimum": 0,
+             "maximum": 9007199254740991,
+             "type": "integer"
+            },
+            "lastDirectPort": {
+             "exclusiveMinimum": 0,
+             "maximum": 9007199254740991,
+             "type": "integer"
+            },
+            "lastError": {
+             "type": "string"
+            },
+            "lastPort": {
+             "exclusiveMinimum": 0,
+             "maximum": 9007199254740991,
+             "type": "integer"
+            },
+            "port": {
+             "exclusiveMinimum": 0,
+             "maximum": 9007199254740991,
+             "type": "integer"
+            },
+            "protocol": {
+             "maximum": 9007199254740991,
+             "minimum": 0,
+             "type": "integer"
+            },
+            "supervisorPid": {
+             "exclusiveMinimum": 0,
+             "maximum": 9007199254740991,
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "supervisorAlive": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "state",
+          "supervisorAlive",
+          "draining",
+          "sessions",
+          "logPath",
+          "logExists"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Read the front door's status",
+    "tags": [
+     "frontdoor"
+    ]
+   }
+  },
+  "/rest/launch/resolve": {
+   "post": {
+    "operationId": "launch.resolve",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "argv": {
+          "items": {
+           "type": "string"
+          },
+          "readOnly": true,
+          "type": "array"
+         },
+         "env": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "propertyNames": {
+           "type": "string"
+          },
+          "type": "object"
+         },
+         "path": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "path"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {},
+      "description": "OK"
+     }
+    },
+    "summary": "Resolve what a launch from one directory would do, without performing it",
+    "tags": [
+     "launch"
+    ],
+    "x-agent-shim-read-only": true
+   }
+  },
+  "/rest/pool/pick": {
+   "get": {
+    "operationId": "pool.pick",
+    "parameters": [
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "pool",
+      "required": true,
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "path",
+      "required": true,
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "candidates": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "blockedUntil": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string"
+             },
+             "class": {
+              "enum": [
+               "scored",
+               "unknown",
+               "pay-per-use",
+               "ineligible"
+              ],
+              "type": "string"
+             },
+             "feasible": {
+              "type": "boolean"
+             },
+             "identity": {
+              "type": "string"
+             },
+             "plan": {
+              "anyOf": [
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "capacity": {
+                  "exclusiveMinimum": 0,
+                  "type": "number"
+                 },
+                 "kind": {
+                  "const": "subscription",
+                  "type": "string"
+                 },
+                 "recognised": {
+                  "type": "boolean"
+                 },
+                 "tier": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "kind",
+                 "capacity",
+                 "recognised"
+                ],
+                "type": "object"
+               },
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "kind": {
+                  "const": "pay-per-use",
+                  "type": "string"
+                 },
+                 "tier": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "kind"
+                ],
+                "type": "object"
+               }
+              ]
+             },
+             "provider": {
+              "type": "string"
+             },
+             "reasons": {
+              "items": {
+               "type": "string"
+              },
+              "type": "array"
+             },
+             "score": {
+              "type": "number"
+             },
+             "scoreWindow": {
+              "enum": [
+               "sevenDay",
+               "fiveHour"
+              ],
+              "type": "string"
+             }
+            },
+            "required": [
+             "identity",
+             "class",
+             "feasible",
+             "plan",
+             "reasons"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "directory": {
+           "type": "string"
+          },
+          "earliestReturn": {
+           "additionalProperties": false,
+           "properties": {
+            "at": {
+             "format": "date-time",
+             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+             "type": "string"
+            },
+            "identity": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "identity",
+            "at"
+           ],
+           "type": "object"
+          },
+          "missing": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "movedOff": {
+           "additionalProperties": false,
+           "properties": {
+            "identity": {
+             "type": "string"
+            },
+            "reason": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "identity",
+            "reason"
+           ],
+           "type": "object"
+          },
+          "pick": {
+           "type": "string"
+          },
+          "pool": {
+           "type": "string"
+          },
+          "stickyProblem": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "pool",
+          "directory",
+          "candidates",
+          "missing"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Rank one pool exactly as a launch from a directory would right now",
+    "tags": [
+     "pool"
+    ]
+   }
+  },
+  "/rest/rc/answer": {
+   "post": {
+    "operationId": "rc.answer",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "approve": {
+          "type": "boolean"
+         },
+         "choices": {
+          "items": {
+           "items": {
+            "anyOf": [
+             {
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+             },
+             {
+              "additionalProperties": false,
+              "properties": {
+               "text": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "text"
+              ],
+              "type": "object"
+             }
+            ]
+           },
+           "minItems": 1,
+           "type": "array"
+          },
+          "minItems": 1,
+          "type": "array"
+         },
+         "request": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "request",
+         "approve"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Answer one pending control request: approve or deny it, or choose the options of a pending question",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/archive": {
+   "post": {
+    "operationId": "rc.archive",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "force": {
+          "type": "boolean"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "after": {
+           "oneOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "connectionStatus": {
+               "type": "string"
+              },
+              "kind": {
+               "const": "read",
+               "type": "string"
+              },
+              "status": {
+               "type": "string"
+              },
+              "workerStatus": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "kind",
+              "status"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "kind": {
+               "const": "unknown",
+               "type": "string"
+              },
+              "reason": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "kind",
+              "reason"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "before": {
+           "oneOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "connectionStatus": {
+               "type": "string"
+              },
+              "kind": {
+               "const": "read",
+               "type": "string"
+              },
+              "status": {
+               "type": "string"
+              },
+              "workerStatus": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "kind",
+              "status"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "kind": {
+               "const": "unknown",
+               "type": "string"
+              },
+              "reason": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "kind",
+              "reason"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "before",
+          "after"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Archive an ended session, reporting the host's state before and after",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/compact": {
+   "post": {
+    "operationId": "rc.compact",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "waitMs": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "postTokens": {
+           "type": "number"
+          },
+          "preTokens": {
+           "type": "number"
+          },
+          "route": {
+           "enum": [
+            "supervised",
+            "launched",
+            "self-hosted"
+           ],
+           "type": "string"
+          },
+          "session": {
+           "type": "string"
+          },
+          "trigger": {
+           "type": "string"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "session",
+          "route",
+          "trigger"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Compact a session's conversation",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/compact-with-instructions": {
+   "post": {
+    "operationId": "rc.compactWithInstructions",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "instructions": {
+          "maxLength": 1747626,
+          "minLength": 1,
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "waitMs": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "session",
+         "instructions"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "postTokens": {
+           "type": "number"
+          },
+          "preTokens": {
+           "type": "number"
+          },
+          "route": {
+           "enum": [
+            "supervised",
+            "launched",
+            "self-hosted"
+           ],
+           "type": "string"
+          },
+          "session": {
+           "type": "string"
+          },
+          "trigger": {
+           "type": "string"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "session",
+          "route",
+          "trigger"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Compact a session's conversation under summary instructions, a directive to its model",
+    "tags": [
+     "remote-control-directives"
+    ]
+   }
+  },
+  "/rest/rc/end-session": {
+   "post": {
+    "operationId": "rc.endSession",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "reason": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "End a session",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/events": {
+   "get": {
+    "operationId": "rc.subscribe",
+    "parameters": [
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "session",
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "oneOf": [
+          {
+           "properties": {
+            "data": {
+             "additionalProperties": false,
+             "properties": {
+              "envelope": {
+               "additionalProperties": {},
+               "properties": {
+                "created_at": {},
+                "event_id": {
+                 "type": "string"
+                },
+                "event_type": {
+                 "type": "string"
+                },
+                "payload": {},
+                "sequence_num": {
+                 "maximum": 9007199254740991,
+                 "minimum": -9007199254740991,
+                 "type": "integer"
+                },
+                "source": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "event_type",
+                "sequence_num",
+                "source"
+               ],
+               "type": "object"
+              },
+              "session": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "session",
+              "envelope"
+             ],
+             "type": "object"
+            },
+            "event": {
+             "const": "message"
+            },
+            "id": {
+             "type": "string"
+            },
+            "retry": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "event",
+            "data"
+           ],
+           "type": "object"
+          },
+          {
+           "properties": {
+            "data": {},
+            "event": {
+             "const": "close"
+            },
+            "id": {
+             "type": "string"
+            },
+            "retry": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "event"
+           ],
+           "type": "object"
+          },
+          {
+           "properties": {
+            "data": {},
+            "event": {
+             "const": "error"
+            },
+            "id": {
+             "type": "string"
+            },
+            "retry": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "event"
+           ],
+           "type": "object"
+          }
+         ]
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Stream a session's Remote Control events (SSE)",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/file-suggestions": {
+   "post": {
+    "operationId": "rc.fileSuggestions",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "query": {
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "query"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Ask a session for file-path suggestions",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/get-context-usage": {
+   "post": {
+    "operationId": "rc.getContextUsage",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "detail": {
+          "enum": [
+           "summary",
+           "full"
+          ],
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Ask a session for its context usage",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/get-usage": {
+   "post": {
+    "operationId": "rc.getUsage",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "skipBehaviors": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Ask a session for its usage snapshot",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/goal/clear": {
+   "post": {
+    "operationId": "rc.goalClear",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "waitMs": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "cleared": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "route": {
+           "enum": [
+            "supervised",
+            "launched",
+            "self-hosted"
+           ],
+           "type": "string"
+          },
+          "session": {
+           "type": "string"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "session",
+          "route",
+          "cleared"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Clear a session's goal",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/goal/get": {
+   "post": {
+    "operationId": "rc.goalGet",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "waitMs": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "goal": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "condition": {
+               "type": "string"
+              },
+              "iterations": {
+               "maximum": 9007199254740991,
+               "minimum": 0,
+               "type": "integer"
+              },
+              "lastCheck": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "condition",
+              "iterations"
+             ],
+             "type": "object"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "route": {
+           "enum": [
+            "supervised",
+            "launched",
+            "self-hosted"
+           ],
+           "type": "string"
+          },
+          "session": {
+           "type": "string"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "session",
+          "route",
+          "goal"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Read a session's goal",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/goal/set": {
+   "post": {
+    "operationId": "rc.goalSet",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "condition": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]*$",
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "waitMs": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "session",
+         "condition"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "condition": {
+           "type": "string"
+          },
+          "route": {
+           "enum": [
+            "supervised",
+            "launched",
+            "self-hosted"
+           ],
+           "type": "string"
+          },
+          "session": {
+           "type": "string"
+          },
+          "superseded": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "session",
+          "route",
+          "condition",
+          "superseded"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Set a session's goal, a directive its model then works to",
+    "tags": [
+     "remote-control-directives"
+    ]
+   }
+  },
+  "/rest/rc/interrupt": {
+   "post": {
+    "operationId": "rc.interrupt",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Interrupt a session's running turn",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/keep-alive": {
+   "post": {
+    "operationId": "rc.keepAlive",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Keep a session's bridge alive",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/mcp-authenticate": {
+   "post": {
+    "operationId": "rc.mcpAuthenticate",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "redirectUri": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "serverName": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "serverName",
+         "redirectUri"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Start OAuth for one MCP server on a session",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/mcp-oauth-callback-url": {
+   "post": {
+    "operationId": "rc.mcpOAuthCallbackUrl",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "callbackUrl": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "serverName": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "serverName",
+         "callbackUrl"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Hand a completed MCP OAuth callback to a session",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/mcp-reconnect": {
+   "post": {
+    "operationId": "rc.mcpReconnect",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "serverName": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "serverName"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Ask a session to reconnect one MCP server",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/mcp-status": {
+   "post": {
+    "operationId": "rc.mcpStatus",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Ask a session for its MCP servers' status",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/pending": {
+   "get": {
+    "operationId": "rc.pending",
+    "parameters": [
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "session",
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "dropped": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "count": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+             },
+             "sessionId": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "sessionId",
+             "count"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "pending": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "observedAt": {
+              "type": "number"
+             },
+             "oversized": {
+              "const": true,
+              "type": "boolean"
+             },
+             "questions": {
+              "items": {
+               "additionalProperties": false,
+               "properties": {
+                "header": {
+                 "type": "string"
+                },
+                "multiSelect": {
+                 "type": "boolean"
+                },
+                "options": {
+                 "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                   "description": {
+                    "type": "string"
+                   },
+                   "label": {
+                    "type": "string"
+                   }
+                  },
+                  "required": [
+                   "label"
+                  ],
+                  "type": "object"
+                 },
+                 "readOnly": true,
+                 "type": "array"
+                },
+                "question": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "question",
+                "multiSelect",
+                "options"
+               ],
+               "type": "object"
+              },
+              "readOnly": true,
+              "type": "array"
+             },
+             "requestId": {
+              "type": "string"
+             },
+             "sessionId": {
+              "type": "string"
+             },
+             "summary": {
+              "type": "string"
+             },
+             "type": {
+              "type": "string"
+             },
+             "unanswerable": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "sessionId",
+             "requestId",
+             "type",
+             "summary",
+             "observedAt"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "pending"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Read the control requests awaiting an answer",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/read-file": {
+   "post": {
+    "operationId": "rc.readFile",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "encoding": {
+          "enum": [
+           "utf-8",
+           "base64"
+          ],
+          "type": "string"
+         },
+         "maxBytes": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+         },
+         "path": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "path"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Ask a session to read one file",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/rename": {
+   "post": {
+    "operationId": "rc.rename",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "title": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "title"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "session": {
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "title"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Set the title claude.ai lists a session under",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/send": {
+   "post": {
+    "description": "Claude Code reads it as a message from another session, not as a person typing in an attached client, because the service stamps it with the session's own client platform. Whether it reaches the model is the receiving session's crossSessionInbound setting: with none set, a session that bypasses permission prompts holds it for approval, since the write cannot attest a permission mode.",
+    "operationId": "rc.send",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "text": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "text"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Send one message into a session",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/session-events": {
+   "get": {
+    "operationId": "rcSessions.events",
+    "parameters": [
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "since",
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "session",
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "oneOf": [
+          {
+           "properties": {
+            "data": {
+             "oneOf": [
+              {
+               "additionalProperties": false,
+               "properties": {
+                "at": {
+                 "type": "number"
+                },
+                "cursor": {
+                 "type": "string"
+                },
+                "kind": {
+                 "const": "session-appeared",
+                 "type": "string"
+                },
+                "sequence": {
+                 "exclusiveMinimum": 0,
+                 "maximum": 9007199254740991,
+                 "type": "integer"
+                },
+                "session": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "cursor",
+                "sequence",
+                "kind",
+                "session",
+                "at"
+               ],
+               "type": "object"
+              },
+              {
+               "additionalProperties": false,
+               "properties": {
+                "at": {
+                 "type": "number"
+                },
+                "cursor": {
+                 "type": "string"
+                },
+                "kind": {
+                 "const": "session-ended",
+                 "type": "string"
+                },
+                "reason": {
+                 "enum": [
+                  "expired",
+                  "archived",
+                  "conflict"
+                 ],
+                 "type": "string"
+                },
+                "sequence": {
+                 "exclusiveMinimum": 0,
+                 "maximum": 9007199254740991,
+                 "type": "integer"
+                },
+                "session": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "cursor",
+                "sequence",
+                "kind",
+                "reason",
+                "session",
+                "at"
+               ],
+               "type": "object"
+              },
+              {
+               "additionalProperties": false,
+               "properties": {
+                "at": {
+                 "type": "number"
+                },
+                "cursor": {
+                 "type": "string"
+                },
+                "kind": {
+                 "const": "worker-state",
+                 "type": "string"
+                },
+                "previous": {
+                 "type": "string"
+                },
+                "sequence": {
+                 "exclusiveMinimum": 0,
+                 "maximum": 9007199254740991,
+                 "type": "integer"
+                },
+                "session": {
+                 "type": "string"
+                },
+                "state": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "cursor",
+                "sequence",
+                "kind",
+                "state",
+                "session",
+                "at"
+               ],
+               "type": "object"
+              },
+              {
+               "additionalProperties": false,
+               "properties": {
+                "at": {
+                 "type": "number"
+                },
+                "cursor": {
+                 "type": "string"
+                },
+                "kind": {
+                 "const": "pending-born",
+                 "type": "string"
+                },
+                "requestId": {
+                 "type": "string"
+                },
+                "sequence": {
+                 "exclusiveMinimum": 0,
+                 "maximum": 9007199254740991,
+                 "type": "integer"
+                },
+                "session": {
+                 "type": "string"
+                },
+                "summary": {
+                 "type": "string"
+                },
+                "type": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "cursor",
+                "sequence",
+                "kind",
+                "requestId",
+                "type",
+                "summary",
+                "session",
+                "at"
+               ],
+               "type": "object"
+              },
+              {
+               "additionalProperties": false,
+               "properties": {
+                "at": {
+                 "type": "number"
+                },
+                "cursor": {
+                 "type": "string"
+                },
+                "kind": {
+                 "const": "pending-retired",
+                 "type": "string"
+                },
+                "reason": {
+                 "enum": [
+                  "answered",
+                  "withdrawn",
+                  "worker-stopped",
+                  "session-ended"
+                 ],
+                 "type": "string"
+                },
+                "requestId": {
+                 "type": "string"
+                },
+                "sequence": {
+                 "exclusiveMinimum": 0,
+                 "maximum": 9007199254740991,
+                 "type": "integer"
+                },
+                "session": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "cursor",
+                "sequence",
+                "kind",
+                "requestId",
+                "reason",
+                "session",
+                "at"
+               ],
+               "type": "object"
+              }
+             ]
+            },
+            "event": {
+             "const": "message"
+            },
+            "id": {
+             "type": "string"
+            },
+            "retry": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "event",
+            "data"
+           ],
+           "type": "object"
+          },
+          {
+           "properties": {
+            "data": {},
+            "event": {
+             "const": "close"
+            },
+            "id": {
+             "type": "string"
+            },
+            "retry": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "event"
+           ],
+           "type": "object"
+          },
+          {
+           "properties": {
+            "data": {},
+            "event": {
+             "const": "error"
+            },
+            "id": {
+             "type": "string"
+            },
+            "retry": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "event"
+           ],
+           "type": "object"
+          }
+         ]
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Stream every observed session's state transitions, pending requests and endings (SSE), resumable by cursor",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/session-events/page": {
+   "post": {
+    "operationId": "rcSessions.eventsPage",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "limit": {
+          "default": 100,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "type": "integer"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "since": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "additionalProperties": false,
+           "properties": {
+            "cursor": {
+             "type": "string"
+            },
+            "events": {
+             "items": {
+              "oneOf": [
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "at": {
+                  "type": "number"
+                 },
+                 "cursor": {
+                  "type": "string"
+                 },
+                 "kind": {
+                  "const": "session-appeared",
+                  "type": "string"
+                 },
+                 "sequence": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                 },
+                 "session": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "cursor",
+                 "sequence",
+                 "kind",
+                 "session",
+                 "at"
+                ],
+                "type": "object"
+               },
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "at": {
+                  "type": "number"
+                 },
+                 "cursor": {
+                  "type": "string"
+                 },
+                 "kind": {
+                  "const": "session-ended",
+                  "type": "string"
+                 },
+                 "reason": {
+                  "enum": [
+                   "expired",
+                   "archived",
+                   "conflict"
+                  ],
+                  "type": "string"
+                 },
+                 "sequence": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                 },
+                 "session": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "cursor",
+                 "sequence",
+                 "kind",
+                 "reason",
+                 "session",
+                 "at"
+                ],
+                "type": "object"
+               },
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "at": {
+                  "type": "number"
+                 },
+                 "cursor": {
+                  "type": "string"
+                 },
+                 "kind": {
+                  "const": "worker-state",
+                  "type": "string"
+                 },
+                 "previous": {
+                  "type": "string"
+                 },
+                 "sequence": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                 },
+                 "session": {
+                  "type": "string"
+                 },
+                 "state": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "cursor",
+                 "sequence",
+                 "kind",
+                 "state",
+                 "session",
+                 "at"
+                ],
+                "type": "object"
+               },
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "at": {
+                  "type": "number"
+                 },
+                 "cursor": {
+                  "type": "string"
+                 },
+                 "kind": {
+                  "const": "pending-born",
+                  "type": "string"
+                 },
+                 "requestId": {
+                  "type": "string"
+                 },
+                 "sequence": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                 },
+                 "session": {
+                  "type": "string"
+                 },
+                 "summary": {
+                  "type": "string"
+                 },
+                 "type": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "cursor",
+                 "sequence",
+                 "kind",
+                 "requestId",
+                 "type",
+                 "summary",
+                 "session",
+                 "at"
+                ],
+                "type": "object"
+               },
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "at": {
+                  "type": "number"
+                 },
+                 "cursor": {
+                  "type": "string"
+                 },
+                 "kind": {
+                  "const": "pending-retired",
+                  "type": "string"
+                 },
+                 "reason": {
+                  "enum": [
+                   "answered",
+                   "withdrawn",
+                   "worker-stopped",
+                   "session-ended"
+                  ],
+                  "type": "string"
+                 },
+                 "requestId": {
+                  "type": "string"
+                 },
+                 "sequence": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                 },
+                 "session": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "cursor",
+                 "sequence",
+                 "kind",
+                 "requestId",
+                 "reason",
+                 "session",
+                 "at"
+                ],
+                "type": "object"
+               }
+              ]
+             },
+             "readOnly": true,
+             "type": "array"
+            },
+            "head": {
+             "type": "string"
+            },
+            "more": {
+             "type": "boolean"
+            },
+            "status": {
+             "const": "ok",
+             "type": "string"
+            }
+           },
+           "required": [
+            "status",
+            "events",
+            "cursor",
+            "more",
+            "head"
+           ],
+           "type": "object"
+          },
+          {
+           "additionalProperties": false,
+           "properties": {
+            "head": {
+             "type": "string"
+            },
+            "message": {
+             "type": "string"
+            },
+            "status": {
+             "const": "expired",
+             "type": "string"
+            }
+           },
+           "required": [
+            "status",
+            "message",
+            "head"
+           ],
+           "type": "object"
+          }
+         ]
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Read every observed session's state transitions, pending requests and endings after a cursor, one page at a time",
+    "tags": [
+     "remote-control"
+    ],
+    "x-agent-shim-read-only": true
+   }
+  },
+  "/rest/rc/sessions": {
+   "get": {
+    "operationId": "rc.list",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "sessions": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "createdAt": {
+              "type": "number"
+             },
+             "id": {
+              "type": "string"
+             },
+             "lastSeenAt": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "id",
+             "createdAt",
+             "lastSeenAt"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "sessions"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "List the observed Remote Control sessions",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/set-model": {
+   "post": {
+    "operationId": "rc.setModel",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "model": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "model"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Switch a session's model",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/set-permission-mode": {
+   "post": {
+    "operationId": "rc.setPermissionMode",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "mode": {
+          "enum": [
+           "default",
+           "acceptEdits",
+           "bypassPermissions",
+           "plan",
+           "dontAsk",
+           "auto"
+          ],
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "mode"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "request": {
+           "type": "string"
+          },
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "request",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Switch a session's permission mode",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/status": {
+   "get": {
+    "operationId": "rc.status",
+    "parameters": [
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "session",
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "statuses": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "createdAt": {
+              "type": "number"
+             },
+             "cwd": {
+              "type": "string"
+             },
+             "id": {
+              "type": "string"
+             },
+             "identity": {
+              "type": "string"
+             },
+             "lastSeenAt": {
+              "type": "number"
+             },
+             "model": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "pending": {
+              "items": {
+               "additionalProperties": false,
+               "properties": {
+                "observedAt": {
+                 "type": "number"
+                },
+                "oversized": {
+                 "const": true,
+                 "type": "boolean"
+                },
+                "questions": {
+                 "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                   "header": {
+                    "type": "string"
+                   },
+                   "multiSelect": {
+                    "type": "boolean"
+                   },
+                   "options": {
+                    "items": {
+                     "additionalProperties": false,
+                     "properties": {
+                      "description": {
+                       "type": "string"
+                      },
+                      "label": {
+                       "type": "string"
+                      }
+                     },
+                     "required": [
+                      "label"
+                     ],
+                     "type": "object"
+                    },
+                    "readOnly": true,
+                    "type": "array"
+                   },
+                   "question": {
+                    "type": "string"
+                   }
+                  },
+                  "required": [
+                   "question",
+                   "multiSelect",
+                   "options"
+                  ],
+                  "type": "object"
+                 },
+                 "readOnly": true,
+                 "type": "array"
+                },
+                "requestId": {
+                 "type": "string"
+                },
+                "sessionId": {
+                 "type": "string"
+                },
+                "summary": {
+                 "type": "string"
+                },
+                "type": {
+                 "type": "string"
+                },
+                "unanswerable": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "sessionId",
+                "requestId",
+                "type",
+                "summary",
+                "observedAt"
+               ],
+               "type": "object"
+              },
+              "readOnly": true,
+              "type": "array"
+             },
+             "pendingDropped": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+             },
+             "pid": {
+              "type": "number"
+             },
+             "route": {
+              "anyOf": [
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "route": {
+                  "enum": [
+                   "supervised",
+                   "launched",
+                   "self-hosted"
+                  ],
+                  "type": "string"
+                 },
+                 "warnings": {
+                  "items": {
+                   "type": "string"
+                  },
+                  "minItems": 1,
+                  "readOnly": true,
+                  "type": "array"
+                 }
+                },
+                "required": [
+                 "route"
+                ],
+                "type": "object"
+               },
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "refused": {
+                  "type": "string"
+                 },
+                 "route": {
+                  "type": "null"
+                 }
+                },
+                "required": [
+                 "route",
+                 "refused"
+                ],
+                "type": "object"
+               }
+              ]
+             },
+             "serverState": {
+              "oneOf": [
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "connectionStatus": {
+                  "type": "string"
+                 },
+                 "kind": {
+                  "const": "read",
+                  "type": "string"
+                 },
+                 "status": {
+                  "type": "string"
+                 },
+                 "workerStatus": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "kind",
+                 "status"
+                ],
+                "type": "object"
+               },
+               {
+                "additionalProperties": false,
+                "properties": {
+                 "kind": {
+                  "const": "unknown",
+                  "type": "string"
+                 },
+                 "reason": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "kind",
+                 "reason"
+                ],
+                "type": "object"
+               }
+              ]
+             },
+             "workerIdleSeconds": {
+              "additionalProperties": false,
+              "properties": {
+               "observedAt": {
+                "type": "number"
+               },
+               "value": {
+                "type": "number"
+               }
+              },
+              "required": [
+               "value",
+               "observedAt"
+              ],
+              "type": "object"
+             },
+             "workerState": {
+              "additionalProperties": false,
+              "properties": {
+               "observedAt": {
+                "type": "number"
+               },
+               "value": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "value",
+               "observedAt"
+              ],
+              "type": "object"
+             }
+            },
+            "required": [
+             "id",
+             "createdAt",
+             "lastSeenAt",
+             "pending",
+             "route",
+             "serverState"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "statuses"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Read session status, one session's when named",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/teleport": {
+   "post": {
+    "operationId": "rc.teleport",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "marker": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session",
+         "marker"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "sequenceNums": {
+           "items": {
+            "type": "number"
+           },
+           "readOnly": true,
+           "type": "array"
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "sequenceNums"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Teleport a session to a conversation marker",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/rc/turn": {
+   "post": {
+    "operationId": "rc.turn",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "text": {
+          "maxLength": 1747626,
+          "minLength": 1,
+          "type": "string"
+         },
+         "waitMs": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "session",
+         "text"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "route": {
+           "enum": [
+            "supervised",
+            "launched",
+            "self-hosted"
+           ],
+           "type": "string"
+          },
+          "session": {
+           "type": "string"
+          },
+          "uuid": {
+           "type": "string"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "session",
+          "route",
+          "uuid"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Put a person's typed turn into a session, which its model reads as its user's words",
+    "tags": [
+     "remote-control-directives"
+    ]
+   }
+  },
+  "/rest/rc/unarchive": {
+   "post": {
+    "operationId": "rc.unarchive",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "force": {
+          "type": "boolean"
+         },
+         "session": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "session"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "after": {
+           "oneOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "connectionStatus": {
+               "type": "string"
+              },
+              "kind": {
+               "const": "read",
+               "type": "string"
+              },
+              "status": {
+               "type": "string"
+              },
+              "workerStatus": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "kind",
+              "status"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "kind": {
+               "const": "unknown",
+               "type": "string"
+              },
+              "reason": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "kind",
+              "reason"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "before": {
+           "oneOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "connectionStatus": {
+               "type": "string"
+              },
+              "kind": {
+               "const": "read",
+               "type": "string"
+              },
+              "status": {
+               "type": "string"
+              },
+              "workerStatus": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "kind",
+              "status"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "kind": {
+               "const": "unknown",
+               "type": "string"
+              },
+              "reason": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "kind",
+              "reason"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "session": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "session",
+          "before",
+          "after"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Unarchive an archived session, reporting the host's state before and after",
+    "tags": [
+     "remote-control"
+    ]
+   }
+  },
+  "/rest/update/check": {
+   "get": {
+    "operationId": "update.check",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "action": {
+           "enum": [
+            "current",
+            "available",
+            "updated"
+           ],
+           "type": "string"
+          },
+          "current": {
+           "type": "string"
+          },
+          "latest": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "current",
+          "latest",
+          "action"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Check whether a newer release exists",
+    "tags": [
+     "update"
+    ]
+   }
+  },
+  "/rest/usage/live": {
+   "get": {
+    "operationId": "usage.live",
+    "parameters": [
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "session",
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "latest": {
+           "additionalProperties": false,
+           "properties": {
+            "observedAt": {
+             "type": "number"
+            },
+            "rateLimit": {
+             "additionalProperties": {},
+             "properties": {
+              "isUsingOverage": {
+               "type": "boolean"
+              },
+              "overageResetsAt": {
+               "type": "number"
+              },
+              "overageStatus": {
+               "type": "string"
+              },
+              "rateLimitType": {
+               "type": "string"
+              },
+              "resetsAt": {
+               "type": "number"
+              },
+              "status": {
+               "type": "string"
+              },
+              "unifiedWindows": {
+               "additionalProperties": {},
+               "properties": {
+                "five_hour": {
+                 "additionalProperties": {},
+                 "properties": {
+                  "resetsAt": {
+                   "type": "number"
+                  },
+                  "utilization": {
+                   "type": "number"
+                  }
+                 },
+                 "type": "object"
+                },
+                "seven_day": {
+                 "additionalProperties": {},
+                 "properties": {
+                  "resetsAt": {
+                   "type": "number"
+                  },
+                  "utilization": {
+                   "type": "number"
+                  }
+                 },
+                 "type": "object"
+                },
+                "seven_day_overage_included": {
+                 "additionalProperties": {},
+                 "properties": {
+                  "resetsAt": {
+                   "type": "number"
+                  },
+                  "utilization": {
+                   "type": "number"
+                  }
+                 },
+                 "type": "object"
+                }
+               },
+               "type": "object"
+              },
+              "utilization": {
+               "type": "number"
+              }
+             },
+             "required": [
+              "status"
+             ],
+             "type": "object"
+            },
+            "session": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "session",
+            "observedAt",
+            "rateLimit"
+           ],
+           "type": "object"
+          },
+          "sessions": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "observedAt": {
+              "type": "number"
+             },
+             "rateLimit": {
+              "additionalProperties": {},
+              "properties": {
+               "isUsingOverage": {
+                "type": "boolean"
+               },
+               "overageResetsAt": {
+                "type": "number"
+               },
+               "overageStatus": {
+                "type": "string"
+               },
+               "rateLimitType": {
+                "type": "string"
+               },
+               "resetsAt": {
+                "type": "number"
+               },
+               "status": {
+                "type": "string"
+               },
+               "unifiedWindows": {
+                "additionalProperties": {},
+                "properties": {
+                 "five_hour": {
+                  "additionalProperties": {},
+                  "properties": {
+                   "resetsAt": {
+                    "type": "number"
+                   },
+                   "utilization": {
+                    "type": "number"
+                   }
+                  },
+                  "type": "object"
+                 },
+                 "seven_day": {
+                  "additionalProperties": {},
+                  "properties": {
+                   "resetsAt": {
+                    "type": "number"
+                   },
+                   "utilization": {
+                    "type": "number"
+                   }
+                  },
+                  "type": "object"
+                 },
+                 "seven_day_overage_included": {
+                  "additionalProperties": {},
+                  "properties": {
+                   "resetsAt": {
+                    "type": "number"
+                   },
+                   "utilization": {
+                    "type": "number"
+                   }
+                  },
+                  "type": "object"
+                 }
+                },
+                "type": "object"
+               },
+               "utilization": {
+                "type": "number"
+               }
+              },
+              "required": [
+               "status"
+              ],
+              "type": "object"
+             },
+             "session": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "session",
+             "observedAt",
+             "rateLimit"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "sessions"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Read the live rate-limit observations the event backbone files",
+    "tags": [
+     "usage"
+    ]
+   }
+  },
+  "/rest/usage/resets": {
+   "get": {
+    "operationId": "usage.resets",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "resets": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "identity": {
+              "type": "string"
+             },
+             "observedAt": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string"
+             },
+             "provider": {
+              "type": "string"
+             },
+             "reset": {
+              "type": "boolean"
+             },
+             "resetsAt": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string"
+             },
+             "status": {
+              "type": "string"
+             },
+             "utilization": {
+              "type": "number"
+             },
+             "window": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "identity",
+             "provider",
+             "window",
+             "observedAt",
+             "reset"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "resets"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "List every recorded quota window with when it resets",
+    "tags": [
+     "usage"
+    ]
+   }
+  },
+  "/rest/usage/snapshots": {
+   "get": {
+    "operationId": "usage.list",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "snapshots": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "account": {
+              "additionalProperties": false,
+              "properties": {
+               "accountCreatedAt": {
+                "type": "string"
+               },
+               "accountUuid": {
+                "type": "string"
+               },
+               "billingType": {
+                "type": "string"
+               },
+               "displayName": {
+                "type": "string"
+               },
+               "emailAddress": {
+                "type": "string"
+               },
+               "hasExtraUsageEnabled": {
+                "type": "boolean"
+               },
+               "organizationName": {
+                "type": "string"
+               },
+               "organizationRateLimitTier": {
+                "type": "string"
+               },
+               "organizationRole": {
+                "type": "string"
+               },
+               "organizationType": {
+                "type": "string"
+               },
+               "organizationUuid": {
+                "type": "string"
+               },
+               "seatTier": {
+                "type": "string"
+               },
+               "subscriptionCreatedAt": {
+                "type": "string"
+               },
+               "userRateLimitTier": {
+                "type": "string"
+               },
+               "workspaceRole": {
+                "type": "string"
+               }
+              },
+              "type": "object"
+             },
+             "identity": {
+              "type": "string"
+             },
+             "providers": {
+              "additionalProperties": {
+               "additionalProperties": false,
+               "properties": {
+                "lastLimit": {
+                 "additionalProperties": false,
+                 "properties": {
+                  "evidence": {
+                   "items": {
+                    "type": "string"
+                   },
+                   "type": "array"
+                  },
+                  "kind": {
+                   "enum": [
+                    "rate-limited",
+                    "quota-exhausted"
+                   ],
+                   "type": "string"
+                  },
+                  "observedAt": {
+                   "format": "date-time",
+                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                   "type": "string"
+                  },
+                  "resetAt": {
+                   "format": "date-time",
+                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                   "type": "string"
+                  },
+                  "retryAfterSeconds": {
+                   "minimum": 0,
+                   "type": "number"
+                  },
+                  "status": {
+                   "maximum": 9007199254740991,
+                   "minimum": -9007199254740991,
+                   "type": "integer"
+                  },
+                  "window": {
+                   "type": "string"
+                  }
+                 },
+                 "required": [
+                  "kind",
+                  "evidence",
+                  "observedAt",
+                  "status"
+                 ],
+                 "type": "object"
+                },
+                "lastModel": {
+                 "type": "string"
+                },
+                "lastRequestAt": {
+                 "format": "date-time",
+                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                 "type": "string"
+                },
+                "lastStatus": {
+                 "maximum": 9007199254740991,
+                 "minimum": -9007199254740991,
+                 "type": "integer"
+                },
+                "quota": {
+                 "additionalProperties": false,
+                 "properties": {
+                  "account": {
+                   "additionalProperties": false,
+                   "properties": {
+                    "accountId": {
+                     "type": "string"
+                    },
+                    "email": {
+                     "type": "string"
+                    }
+                   },
+                   "type": "object"
+                  },
+                  "level": {
+                   "type": "string"
+                  },
+                  "observedAt": {
+                   "format": "date-time",
+                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                   "type": "string"
+                  },
+                  "source": {
+                   "type": "string"
+                  },
+                  "windows": {
+                   "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                     "limit": {
+                      "minimum": 0,
+                      "type": "number"
+                     },
+                     "measures": {
+                      "type": "string"
+                     },
+                     "period": {
+                      "type": "string"
+                     },
+                     "periodMs": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                     },
+                     "remaining": {
+                      "minimum": 0,
+                      "type": "number"
+                     },
+                     "resetsAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                     },
+                     "used": {
+                      "minimum": 0,
+                      "type": "number"
+                     },
+                     "utilization": {
+                      "minimum": 0,
+                      "type": "number"
+                     }
+                    },
+                    "required": [
+                     "measures",
+                     "utilization"
+                    ],
+                    "type": "object"
+                   },
+                   "type": "array"
+                  }
+                 },
+                 "required": [
+                  "observedAt",
+                  "source",
+                  "windows"
+                 ],
+                 "type": "object"
+                },
+                "rateLimit": {
+                 "additionalProperties": false,
+                 "properties": {
+                  "headers": {
+                   "additionalProperties": {
+                    "type": "string"
+                   },
+                   "propertyNames": {
+                    "type": "string"
+                   },
+                   "type": "object"
+                  },
+                  "observedAt": {
+                   "format": "date-time",
+                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                   "type": "string"
+                  },
+                  "planWindowsUnavailableAt": {
+                   "format": "date-time",
+                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                   "type": "string"
+                  },
+                  "unified": {
+                   "additionalProperties": false,
+                   "properties": {
+                    "extraUsageSpend": {
+                     "additionalProperties": false,
+                     "properties": {
+                      "currency": {
+                       "type": "string"
+                      },
+                      "limitMinor": {
+                       "minimum": 0,
+                       "type": "number"
+                      },
+                      "usedMinor": {
+                       "minimum": 0,
+                       "type": "number"
+                      }
+                     },
+                     "required": [
+                      "usedMinor",
+                      "currency"
+                     ],
+                     "type": "object"
+                    },
+                    "fallbackAvailable": {
+                     "type": "boolean"
+                    },
+                    "fiveHour": {
+                     "additionalProperties": false,
+                     "properties": {
+                      "graceUtilization": {
+                       "minimum": 0,
+                       "type": "number"
+                      },
+                      "resetsAt": {
+                       "format": "date-time",
+                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                       "type": "string"
+                      },
+                      "status": {
+                       "type": "string"
+                      },
+                      "utilization": {
+                       "minimum": 0,
+                       "type": "number"
+                      }
+                     },
+                     "type": "object"
+                    },
+                    "overageDisabledReason": {
+                     "type": "string"
+                    },
+                    "overageInUse": {
+                     "type": "boolean"
+                    },
+                    "overageResetsAt": {
+                     "format": "date-time",
+                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                     "type": "string"
+                    },
+                    "overageStatus": {
+                     "type": "string"
+                    },
+                    "overageUtilization": {
+                     "minimum": 0,
+                     "type": "number"
+                    },
+                    "representativeClaim": {
+                     "type": "string"
+                    },
+                    "resetAt": {
+                     "format": "date-time",
+                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                     "type": "string"
+                    },
+                    "sevenDay": {
+                     "additionalProperties": false,
+                     "properties": {
+                      "graceUtilization": {
+                       "minimum": 0,
+                       "type": "number"
+                      },
+                      "resetsAt": {
+                       "format": "date-time",
+                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                       "type": "string"
+                      },
+                      "status": {
+                       "type": "string"
+                      },
+                      "utilization": {
+                       "minimum": 0,
+                       "type": "number"
+                      }
+                     },
+                     "type": "object"
+                    },
+                    "sevenDayOverageIncluded": {
+                     "additionalProperties": false,
+                     "properties": {
+                      "graceUtilization": {
+                       "minimum": 0,
+                       "type": "number"
+                      },
+                      "resetsAt": {
+                       "format": "date-time",
+                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                       "type": "string"
+                      },
+                      "status": {
+                       "type": "string"
+                      },
+                      "utilization": {
+                       "minimum": 0,
+                       "type": "number"
+                      }
+                     },
+                     "type": "object"
+                    },
+                    "status": {
+                     "type": "string"
+                    }
+                   },
+                   "type": "object"
+                  }
+                 },
+                 "required": [
+                  "observedAt",
+                  "headers"
+                 ],
+                 "type": "object"
+                }
+               },
+               "type": "object"
+              },
+              "propertyNames": {
+               "type": "string"
+              },
+              "type": "object"
+             },
+             "schemaVersion": {
+              "const": 1,
+              "type": "number"
+             },
+             "updatedAt": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string"
+             }
+            },
+            "required": [
+             "schemaVersion",
+             "identity",
+             "updatedAt",
+             "providers"
+            ],
+            "type": "object"
+           },
+           "readOnly": true,
+           "type": "array"
+          }
+         },
+         "required": [
+          "snapshots"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "List every identity's usage snapshot",
+    "tags": [
+     "usage"
+    ]
+   }
+  },
+  "/rest/usage/windows": {
+   "get": {
+    "operationId": "usage.effectiveWindow",
+    "parameters": [
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "identity",
+      "required": true,
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     {
+      "allowEmptyValue": true,
+      "allowReserved": true,
+      "in": "query",
+      "name": "provider",
+      "schema": {
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": false,
+         "properties": {
+          "fiveHour": {
+           "additionalProperties": false,
+           "properties": {
+            "reset": {
+             "type": "boolean"
+            },
+            "resetsAtMs": {
+             "type": "number"
+            },
+            "status": {
+             "type": "string"
+            },
+            "utilization": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "reset"
+           ],
+           "type": "object"
+          },
+          "identity": {
+           "type": "string"
+          },
+          "observedAt": {
+           "format": "date-time",
+           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+           "type": "string"
+          },
+          "provider": {
+           "type": "string"
+          },
+          "sevenDay": {
+           "additionalProperties": false,
+           "properties": {
+            "reset": {
+             "type": "boolean"
+            },
+            "resetsAtMs": {
+             "type": "number"
+            },
+            "status": {
+             "type": "string"
+            },
+            "utilization": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "reset"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "identity",
+          "provider"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Read one identity's effective quota windows",
+    "tags": [
+     "usage"
+    ]
+   }
+  }
+ }
+}
