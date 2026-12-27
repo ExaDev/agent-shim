@@ -37,6 +37,7 @@ use agent_shim_core::credentials::{
     CREDENTIAL_UNAVAILABLE_EXIT, CredentialResolution, CredentialSource, CredentialTarget,
 };
 use agent_shim_core::iso_time::iso_of;
+use agent_shim_core::spawn_fault;
 use agent_shim_core::usage::unified_refusal::RefusedWindow;
 use agent_shim_net::http_server::random_uuid_v4;
 
@@ -99,50 +100,53 @@ impl AsyncCommandPort for RealAsyncCommandPort {
         interactive: bool,
     ) -> Pin<Box<dyn Future<Output = CommandOutput> + Send + 'a>> {
         Box::pin(async move {
+            let failed = |stderr: String| CommandOutput {
+                status: None,
+                timed_out: false,
+                stdout: String::new(),
+                stderr,
+            };
             let Some((program, args)) = argv.split_first() else {
-                return CommandOutput {
-                    status: None,
-                    timed_out: false,
-                    stdout: String::new(),
-                    stderr: "empty command".to_owned(),
-                };
+                return failed("empty command".to_owned());
             };
             let mut cmd = Command::new(program);
-            cmd.args(args)
-                .stdin(if interactive {
-                    Stdio::inherit()
-                } else {
-                    Stdio::null()
-                })
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
-            let Ok(child) = cmd.spawn() else {
-                return CommandOutput {
-                    status: None,
-                    timed_out: false,
-                    stdout: String::new(),
-                    stderr: format!("failed to spawn {program}"),
-                };
+            cmd.args(args).stdout(Stdio::piped()).kill_on_drop(true);
+            // An interactive run keeps the terminal for what it asks the person; only its answer is captured.
+            if interactive {
+                cmd.stdin(Stdio::inherit()).stderr(Stdio::inherit());
+            } else {
+                cmd.stdin(Stdio::null()).stderr(Stdio::piped());
+            }
+            let child = match cmd.spawn() {
+                Ok(child) => child,
+                Err(err) => return failed(spawn_fault::failure("spawn", program, &err)),
             };
-            match tokio::time::timeout(timeout, child.wait_with_output()).await {
+            #[cfg(unix)]
+            let pid = child.id();
+            let finished = child.wait_with_output();
+            tokio::pin!(finished);
+            match tokio::time::timeout(timeout, &mut finished).await {
                 Ok(Ok(out)) => CommandOutput {
                     status: out.status.code(),
                     timed_out: false,
                     stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
                     stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
                 },
-                Ok(Err(err)) => CommandOutput {
-                    status: None,
-                    timed_out: false,
-                    stdout: String::new(),
-                    stderr: err.to_string(),
-                },
-                Err(_) => CommandOutput {
-                    status: None,
-                    timed_out: true,
-                    stdout: String::new(),
-                    stderr: "command timed out".to_owned(),
-                },
+                Ok(Err(err)) => failed(err.to_string()),
+                Err(_) => {
+                    // The command is asked to end and waited for, so it has gone before the answer does; where there is no signal to send, dropping it kills it.
+                    #[cfg(unix)]
+                    if let Some(pid) = pid {
+                        let _ = agent_shim_os::process::terminate_pid(pid);
+                        let _ = finished.await;
+                    }
+                    CommandOutput {
+                        status: None,
+                        timed_out: true,
+                        stdout: String::new(),
+                        stderr: String::new(),
+                    }
+                }
             }
         })
     }
@@ -1557,6 +1561,29 @@ mod tests {
     use agent_shim_core::antigravity_core::quota::AntigravityQuotaBucket;
     use agent_shim_core::antigravity_core::translate::resolve_antigravity_config;
     use agent_shim_core::credentials::{CredentialKeychainSpec, ResolvedCredential};
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_command_past_its_deadline_is_ended_and_says_nothing() {
+        let argv = [
+            "/bin/sh",
+            "-c",
+            "echo partial; echo said >&2; exec sleep 60",
+        ]
+        .map(str::to_owned);
+        let out = RealAsyncCommandPort
+            .run_command(&argv, Duration::from_millis(500), false)
+            .await;
+        assert_eq!(
+            out,
+            CommandOutput {
+                status: None,
+                timed_out: true,
+                stdout: String::new(),
+                stderr: String::new(),
+            }
+        );
+    }
 
     fn encode_b64(bytes: &[u8]) -> String {
         const TABLE: &[u8; 64] =

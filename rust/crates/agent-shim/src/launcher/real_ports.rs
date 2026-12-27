@@ -776,6 +776,10 @@ impl RealRunPort {
                 Ok(Some(st)) => break st.code(),
                 Ok(None) if timeout.is_some_and(|limit| started.elapsed() >= limit) => {
                     timed_out = true;
+                    // Asked to end as Node asks it; where there is no signal to send, it is killed.
+                    #[cfg(unix)]
+                    let _ = agent_shim_os::process::terminate_pid(child.id());
+                    #[cfg(not(unix))]
                     let _ = child.kill();
                     let _ = child.wait();
                     break None;
@@ -785,11 +789,17 @@ impl RealRunPort {
             }
         };
 
-        let stdout = out_handle.join().unwrap_or_default();
-        let stderr = if options.interactive {
-            String::new()
+        // Past the deadline nothing said is read, and the readers are left to themselves: something the command started may hold a pipe open long after it.
+        let (stdout, stderr) = if timed_out {
+            (String::new(), String::new())
         } else {
-            err_handle.join().unwrap_or_default()
+            let stdout = out_handle.join().unwrap_or_default();
+            let stderr = if options.interactive {
+                String::new()
+            } else {
+                err_handle.join().unwrap_or_default()
+            };
+            (stdout, stderr)
         };
 
         CommandRunResultEx {
@@ -1903,6 +1913,25 @@ mod tests {
             marked.get(AGENT_SHIM_LAUNCHER_PID).map(String::as_str),
             Some("9001")
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_past_its_deadline_is_not_held_up_by_what_it_started() {
+        const HELD_FOR: Duration = Duration::from_secs(60);
+        let script = format!("echo partial; sleep {} & wait", HELD_FOR.as_secs());
+        let started = Instant::now();
+        let result = RealRunPort.run_with_options(
+            "/bin/sh",
+            &["-c", &script],
+            &CommandRunOptions {
+                timeout_ms: Some(200),
+                ..CommandRunOptions::default()
+            },
+        );
+        assert!(result.timed_out);
+        assert_eq!((result.stdout.as_str(), result.stderr.as_str()), ("", ""));
+        assert!(started.elapsed() < HELD_FOR);
     }
 
     #[test]
