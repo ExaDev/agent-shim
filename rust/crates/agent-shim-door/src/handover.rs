@@ -428,12 +428,41 @@ pub async fn serve_handover_listener(
     }
 }
 
+/// Where a handover's socket directory is made: a short fixed path, since a socket address holds about a hundred bytes and a state root can be longer than that.
+#[cfg(unix)]
+const HANDOVER_SOCKET_PARENT: &str = "/tmp";
+
+/// The directory holding one handover's socket, removed with it.
+#[cfg(unix)]
+struct SocketDir(std::path::PathBuf);
+
+#[cfg(unix)]
+impl SocketDir {
+    /// Makes the directory owner-only and refuses one that exists, so nobody else can reach the socket in it or put one there.
+    fn create() -> std::io::Result<Self> {
+        use std::os::unix::fs::DirBuilderExt;
+
+        let path = Path::new(HANDOVER_SOCKET_PARENT).join(format!(
+            "agent-shim-handover-{}",
+            agent_shim_net::http_server::random_uuid_v4()
+        ));
+        std::fs::DirBuilder::new().mode(0o700).create(&path)?;
+        Ok(Self(path))
+    }
+}
+
+#[cfg(unix)]
+impl Drop for SocketDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// Production `SIGUSR2` handover: binds an owner-only Unix socket, spawns the detached successor
 /// binary with `AGENT_SHIM_HANDOVER_SOCKET` and `AGENT_SHIM_HOME`, runs the `SCM_RIGHTS` exchange
 /// within `budget`, and kills the successor on failure so the old door falls back safely to drain.
 #[cfg(unix)]
 pub async fn real_hand_over_listeners(
-    frontdoor_dir: &Path,
     log_path: &Path,
     home_root: &Path,
     command: &Path,
@@ -441,21 +470,19 @@ pub async fn real_hand_over_listeners(
     fds: HandoverFds,
     budget: Duration,
 ) -> HandoverOutcome {
-    if let Err(err) = std::fs::create_dir_all(frontdoor_dir) {
-        return HandoverOutcome::Failed {
-            reason: format!("cannot prepare handover dir: {err}"),
-        };
-    }
     if let Some(log_parent) = log_path.parent() {
         let _ = std::fs::create_dir_all(log_parent);
     }
 
-    let sock_path = frontdoor_dir.join(format!(
-        "handover-{}-{}.sock",
-        agent_shim_os::process::current_pid(),
-        agent_shim_net::http_server::random_uuid_v4()
-    ));
-    let _ = std::fs::remove_file(&sock_path);
+    let socket_dir = match SocketDir::create() {
+        Ok(dir) => dir,
+        Err(err) => {
+            return HandoverOutcome::Failed {
+                reason: format!("could not make the handover socket's directory: {err}"),
+            };
+        }
+    };
+    let sock_path = socket_dir.0.join("s");
     let unix_listener = match std::os::unix::net::UnixListener::bind(&sock_path) {
         Ok(l) => l,
         Err(err) => {
@@ -473,14 +500,12 @@ pub async fn real_hand_over_listeners(
     {
         Ok(f) => f,
         Err(err) => {
-            let _ = std::fs::remove_file(&sock_path);
             return HandoverOutcome::Failed {
                 reason: format!("could not open frontdoor log for successor: {err}"),
             };
         }
     };
     let Ok(log_file_err) = log_file_out.try_clone() else {
-        let _ = std::fs::remove_file(&sock_path);
         return HandoverOutcome::Failed {
             reason: "could not duplicate log handle".to_owned(),
         };
@@ -513,7 +538,6 @@ pub async fn real_hand_over_listeners(
         }) {
             Ok(c) => c,
             Err(err) => {
-                let _ = std::fs::remove_file(&sock_path);
                 return HandoverOutcome::Failed {
                     reason: spawn_fault::detached_failure("the successor front door", &err),
                 };

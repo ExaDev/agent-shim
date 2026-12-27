@@ -2910,7 +2910,6 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                         direct: Some(direct_fd),
                     };
                     crate::handover::real_hand_over_listeners(
-                        &PathBuf::from(&h_paths.frontdoor_dir),
                         Path::new(&h_paths.frontdoor_log_path),
                         Path::new(&h_paths.root),
                         &exe,
