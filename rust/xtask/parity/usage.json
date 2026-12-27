@@ -445,6 +445,7 @@
   },
   {
     "name": "refreshing a subscription through a client that does not speak",
+    "env": { "AGENT_SHIM_TRACK_USAGE": "0" },
     "tools": "client",
     "files": {
       "home/.agent-shim/identities/work/identity.json": {
