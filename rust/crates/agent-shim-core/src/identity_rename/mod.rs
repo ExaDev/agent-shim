@@ -16,7 +16,7 @@ pub mod locks;
 mod tests;
 
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::config_store::ConfigStoreError;
 
@@ -205,7 +205,8 @@ pub enum IdentityRenameError {
     },
     JournalNotRemoved {
         cause: String,
-        file: PathBuf,
+        /// Boxed because `PathBuf` is wider on Windows, where an inline one takes this variant, and so every `Result` carrying the error, over clippy's `result_large_err` threshold.
+        file: Box<Path>,
         removal: String,
         discard_command: Option<String>,
         exit_code: i32,

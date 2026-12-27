@@ -2457,7 +2457,7 @@ fn journal_not_removed_error(
     );
     IdentityRenameError::JournalNotRemoved {
         cause: cause.to_string(),
-        file: file.to_path_buf(),
+        file: Box::from(file),
         removal: removal.to_owned(),
         discard_command,
         exit_code,
