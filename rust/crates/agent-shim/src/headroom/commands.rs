@@ -15,6 +15,7 @@ use agent_shim_core::doctor::{
 };
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::spawn_fault;
 use agent_shim_core::stores::read_global_config;
 use agent_shim_door::headroom_routing::{
     AllowlistFileProblem, HeadroomSocketTrustPorts, RealHeadroomSocketTrust, RoutingScope,
@@ -42,7 +43,6 @@ use http::{Request, StatusCode};
 use serde_json::{Value, json};
 
 use crate::launcher::real_ports::{RealConfigFs, next_token};
-use crate::launcher::spawn_failure;
 
 use super::ensure::{
     EnsureHeadroomParams, EnsureHeadroomPorts, EnsuredHeadroom, HeadroomStartError,
@@ -785,7 +785,7 @@ fn spawn_headroom_child(
             stdout: Stdio::from(stdout_file),
             stderr: Stdio::from(stderr_file),
         })
-        .map_err(|err| format!("spawning headroom failed: {err}"))?
+        .map_err(|err| spawn_fault::detached_failure("headroom", &err))?
     };
 
     #[cfg(windows)]
@@ -806,7 +806,7 @@ fn spawn_headroom_child(
             stdout: Stdio::from(stdout_file),
             stderr: Stdio::from(stderr_file),
         })
-        .map_err(|err| format!("spawning headroom failed: {err}"))?
+        .map_err(|err| spawn_fault::detached_failure("headroom", &err))?
     };
 
     Ok(tracker.watch(tracker, paths.clone(), child))
@@ -921,7 +921,7 @@ pub fn real_supervisor_ports(
                     ok: false,
                     error: Some(format!(
                         "uv is not installed or not on PATH ({})",
-                        spawn_failure("spawnSync", "uv", &err)
+                        spawn_fault::failure("spawnSync", "uv", &err)
                     )),
                 },
                 CommandSyncOutcome::TimedOut { stdout, stderr } => {

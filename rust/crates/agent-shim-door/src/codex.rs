@@ -38,6 +38,7 @@ use agent_shim_core::codex_core::translate::{CodexLogin, ResolvedCodexConfig, tr
 use agent_shim_core::doctor::checks::{SiwcFile, SiwcGrant, parse_siwc_file};
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::sha256::{hex, sha256};
+use agent_shim_core::spawn_fault;
 use agent_shim_host::dial_target_of;
 use agent_shim_net::http_client::{
     BoxBody, HttpTarget, ListenSource, PooledHttpClient, empty_body, full_body,
@@ -2131,7 +2132,10 @@ impl CodexAppServerPort for RealCodexAppServerPort {
                 .stdout(Stdio::piped())
                 .stderr(Stdio::null());
             let mut child = cmd.spawn().map_err(|err| {
-                CodexAppServerError::Unavailable(format!("{bin} could not be started ({err})"))
+                CodexAppServerError::Unavailable(format!(
+                    "{bin} could not be started ({})",
+                    spawn_fault::failure("spawn", bin, &err)
+                ))
             })?;
             let stdin = child.stdin.take();
             let stdout = child.stdout.take().ok_or_else(|| {

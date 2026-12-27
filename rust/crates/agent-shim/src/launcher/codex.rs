@@ -26,6 +26,7 @@ use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::resolve::types::Severity;
 use agent_shim_core::resolve::walk::assemble_cascade;
 use agent_shim_core::runtime_shapes::claude_shim_state_result;
+use agent_shim_core::spawn_fault;
 use agent_shim_core::stores::identities::{read_identity_by_id, require_identity_id};
 use agent_shim_core::stores::profiles::profile_json_path;
 use agent_shim_door::real_port::real_is_process_running;
@@ -33,13 +34,13 @@ use agent_shim_host::is_time_zone;
 use agent_shim_net::http_server::random_uuid_v4;
 use serde_json::Value;
 
+use super::LaunchError;
 use super::claude::{decide_from_disk, load_cascade, unread_file_message};
 use super::real_ports::{
     RealConfigFs, RealFarmFs, RealRunPort, child_exit_code, current_ppid, mark_launched_child,
     next_token, now_epoch_ms, refuse_launch_loop, resolve_git_branch, resolve_home_dir,
     resolve_real_codex_binary, sleep_sync_u64, with_identity_names_lock,
 };
-use super::{LaunchError, spawn_failure};
 
 #[cfg(unix)]
 const PRIVATE_DIRECTORY_MODE: u32 = 0o700;
@@ -510,7 +511,7 @@ pub async fn run_codex_child(plan: &CodexLaunchPlan) -> Result<i32, LaunchError>
     }
     let mut child = cmd
         .spawn()
-        .map_err(|err| LaunchError::Io(spawn_failure("spawn", &plan.bin, &err)))?;
+        .map_err(|err| LaunchError::Io(spawn_fault::failure("spawn", &plan.bin, &err)))?;
 
     #[cfg(unix)]
     {

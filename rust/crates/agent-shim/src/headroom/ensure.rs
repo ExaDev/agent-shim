@@ -282,9 +282,7 @@ pub fn ensure_headroom(
                 ports.is_running.as_ref(),
                 &|layout| spawn_cb(layout),
             )
-            .map_err(|err| {
-                HeadroomStartError(format!("could not start headroom supervisor: {err}"))
-            })?;
+            .map_err(|err| HeadroomStartError(err.to_string()))?;
             match started {
                 SupervisorStart::Spawned => spawned_supervisor = true,
                 SupervisorStart::ClearedStaleLock => continue,

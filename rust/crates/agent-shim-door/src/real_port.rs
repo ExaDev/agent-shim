@@ -19,6 +19,7 @@ use agent_shim_core::launcher_core::catalogue::{
     parse_catalogue_settings,
 };
 use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::spawn_fault;
 use agent_shim_core::stores::providers::list_providers;
 use agent_shim_host::parse_url;
 use agent_shim_net::probe::{
@@ -538,6 +539,7 @@ fn spawn_detached_door(
             .map(|(name, value)| (OsString::from(name), OsString::from(value))),
     );
     let arg_os: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+    let subcommand = args.first().copied().unwrap_or_default();
 
     #[cfg(unix)]
     let child = agent_shim_os::process::spawn_detached(agent_shim_os::process::SpawnDetachedSpec {
@@ -550,7 +552,7 @@ fn spawn_detached_door(
         stdout,
         stderr,
     })
-    .map_err(|err| format!("failed to spawn detached {}: {err}", exe.display()))?;
+    .map_err(|err| spawn_fault::detached_failure(subcommand, &err))?;
 
     #[cfg(windows)]
     let child = {
@@ -568,7 +570,7 @@ fn spawn_detached_door(
             stdout,
             stderr,
         })
-        .map_err(|err| format!("failed to spawn detached {}: {err}", exe.display()))?
+        .map_err(|err| spawn_fault::detached_failure(subcommand, &err))?
     };
 
     Ok(child.id())

@@ -34,6 +34,7 @@ use agent_shim_core::path_join::{join_path, resolve_absolute};
 use agent_shim_core::path_norm::expand_tilde;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::sha256::{hex, sha256};
+use agent_shim_core::spawn_fault;
 use agent_shim_core::version_discovery::{
     DiscoveredClaudeBinary, VersionDiscoveryError, VersionsDirEntry, discover_claude_binary,
 };
@@ -739,12 +740,13 @@ impl RealRunPort {
         let mut child = match cmd.spawn() {
             Ok(child) => child,
             Err(err) => {
+                let message = spawn_fault::failure("spawnSync", program, &err);
                 return CommandRunResultEx {
                     status: None,
                     stdout: String::new(),
-                    stderr: err.to_string(),
+                    stderr: message.clone(),
                     timed_out: false,
-                    error: Some(err.to_string()),
+                    error: Some(message),
                 };
             }
         };
