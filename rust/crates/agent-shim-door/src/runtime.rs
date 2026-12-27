@@ -63,7 +63,9 @@ use agent_shim_net::connect::{
 use agent_shim_net::dial::{DoorDialer, SourcePortRange};
 use agent_shim_net::dns::{DnsConfig, DoorLookup};
 use agent_shim_net::http_client::{BoxBody, HttpTarget, ListenSource, PooledHttpClient};
-use agent_shim_net::http_server::{HttpServerHandler, random_uuid_v4, start_http_server};
+use agent_shim_net::http_server::{
+    HttpServerHandle, HttpServerHandler, random_uuid_v4, start_http_server,
+};
 use agent_shim_net::x509::{FsCaStore, LeafCache, ensure_ca, generate_ca, now_unix_secs};
 use http::Request;
 use serde_json::{Value, json};
@@ -1655,6 +1657,52 @@ impl FrontDoorListenerHandle for ConnectListener {
     }
 }
 
+/// The token the door being replaced wrote.
+///
+/// # Errors
+///
+/// Fails when there is none, which fails the successor's start and so the handover, leaving the old door to drain the ordinary way.
+fn inherited_control_token(fs: &dyn DoorFs, paths: &LayoutPaths) -> Result<String, String> {
+    let file = &paths.frontdoor_control_token_file;
+    fs.read_file_utf8(Path::new(file))
+        .map_err(|e| format!("failed to read the control token at {file}: {e}"))?
+        .map(|text| text.trim().to_owned())
+        .filter(|token| !token.is_empty())
+        .ok_or_else(|| format!("the door being replaced has no control token at {file}"))
+}
+
+/// The provider listener as the supervisor holds it. Closing it removes the control token, so an idle-shut door leaves none behind for a squatter on the port to be probed with; draining leaves it for the successor.
+struct ProviderListener {
+    server: HttpServerHandle,
+    fs: Arc<dyn DoorFs>,
+    token_file: PathBuf,
+}
+
+impl FrontDoorListenerHandle for ProviderListener {
+    fn port(&self) -> u16 {
+        self.server.port()
+    }
+
+    #[cfg(unix)]
+    fn clone_listening_fd(
+        &self,
+    ) -> Pin<Box<dyn Future<Output = std::io::Result<OwnedFd>> + Send + '_>> {
+        FrontDoorListenerHandle::clone_listening_fd(&self.server)
+    }
+
+    fn drain(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        FrontDoorListenerHandle::drain(&self.server)
+    }
+
+    fn close(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        Box::pin(async move {
+            // A failure leaves a stale token that the next door overwrites as it starts.
+            let _ = self.fs.remove_recursive(&self.token_file);
+            FrontDoorListenerHandle::close(&self.server).await;
+        })
+    }
+}
+
 /// Assembles all frontdoor subsystems, surfaces, keepers, and supervisor ports without yet starting
 /// the supervisor accept loop.
 ///
@@ -1702,7 +1750,12 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let upstream_fetch: Arc<dyn UpstreamFetch> =
         Arc::new(PooledUpstreamFetch::new(Arc::clone(&http_client)));
 
-    let control_token = random_uuid_v4();
+    let predecessor = predecessor_from_env()?;
+    // Both doors of a handover accept on the same addresses until the old one drains, so a successor serves under the token the old one wrote and either admits it.
+    let control_token = match &predecessor {
+        Some(_) => inherited_control_token(fs.as_ref(), &paths)?,
+        None => random_uuid_v4(),
+    };
     let generation = random_uuid_v4();
     let codex_home = PathBuf::from(&paths.frontdoor_dir)
         .join(CODEX_HOME_NAME)
@@ -2568,6 +2621,9 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         let handler = client_http_handler;
         let pp = Arc::clone(&provider_port_cell);
         let pref = hooks.preferred_provider_port;
+        let token_fs = Arc::clone(&fs);
+        let token_file = PathBuf::from(&paths.frontdoor_control_token_file);
+        let token_line = format!("{control_token}\n");
         move |source| {
             let effective_source = match (source, pref) {
                 (ListenSource::PreferredPort(None), Some(p)) if p > 0 => {
@@ -2578,12 +2634,22 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             let cert = cert.clone();
             let handler = Arc::clone(&handler);
             let pp = Arc::clone(&pp);
+            let fs = Arc::clone(&token_fs);
+            let token_file = token_file.clone();
+            let token_line = token_line.clone();
             Box::pin(async move {
-                let handle = start_http_server(effective_source, Some(&cert), handler)
+                // Written before the listener binds, so a listener that answers control requests is always one whose token exists.
+                fs.write_file_private(&token_file, &token_line)
+                    .map_err(|e| format!("failed to write control token: {e}"))?;
+                let server = start_http_server(effective_source, Some(&cert), handler)
                     .await
                     .map_err(|e| e.to_string())?;
-                *pp.lock().unwrap() = handle.port();
-                Ok(Arc::new(handle) as Arc<dyn FrontDoorListenerHandle>)
+                *pp.lock().unwrap() = server.port();
+                Ok(Arc::new(ProviderListener {
+                    server,
+                    fs,
+                    token_file,
+                }) as Arc<dyn FrontDoorListenerHandle>)
             })
         }
     });
@@ -2682,13 +2748,6 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             })
         }
     });
-
-    // Write control token file cleanly right before serving
-    fs.write_file_private(
-        Path::new(&paths.frontdoor_control_token_file),
-        &format!("{control_token}\n"),
-    )
-    .map_err(|e| format!("failed to write control token: {e}"))?;
 
     let probe_fn = hooks.probe_anthropic_usage.unwrap_or_else(|| {
         default_claude_print_probe(
@@ -2927,8 +2986,6 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         let _ = handover_rx;
         None
     };
-
-    let predecessor = predecessor_from_env()?;
 
     let watchdog_log = Arc::clone(&log);
     let watchdog_state = PathBuf::from(&paths.frontdoor_state_file);
