@@ -269,5 +269,227 @@
         "work"
       ]
     ]
+  },
+  {
+    "name": "refreshing quotas with nothing to ask",
+    "tools": "client",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work"
+      }
+    },
+    "steps": [
+      [
+        "usage",
+        "--refresh"
+      ],
+      [
+        "usage",
+        "--refresh",
+        "--json"
+      ],
+      [
+        "account",
+        "show",
+        "--refresh"
+      ],
+      [
+        "account",
+        "show",
+        "--refresh",
+        "--json"
+      ],
+      [
+        "usage",
+        "--refresh",
+        "--provider",
+        "anthropic"
+      ],
+      [
+        "usage",
+        "--refresh",
+        "--resets"
+      ],
+      [
+        "usage",
+        "--refresh",
+        "--identity",
+        "absent"
+      ],
+      [
+        "account",
+        "show",
+        "absent",
+        "--refresh"
+      ]
+    ]
+  },
+  {
+    "name": "refreshing a provider whose credential cannot be read",
+    "tools": "client",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work"
+      },
+      "home/.agent-shim/providers/z.json": {
+        "baseUrl": "https://api.z.ai/api/anthropic",
+        "credential": {
+          "sources": [
+            {
+              "env": "PARITY_ABSENT_KEY"
+            }
+          ]
+        }
+      },
+      "home/.agent-shim/providers/elsewhere.json": {
+        "baseUrl": "https://example.invalid",
+        "credential": {
+          "sources": [
+            {
+              "env": "PARITY_ABSENT_KEY"
+            }
+          ]
+        }
+      },
+      "home/.agent-shim/usage/snapshots/work.json": {
+        "schemaVersion": 1,
+        "identity": "work",
+        "updatedAt": "2026-01-02T05:00:00.000Z",
+        "providers": {
+          "z": {
+            "lastRequestAt": "2026-01-02T04:04:05.000Z",
+            "lastStatus": 200
+          },
+          "elsewhere": {
+            "lastRequestAt": "2026-01-02T04:04:05.000Z",
+            "lastStatus": 200
+          },
+          "undefined-provider": {
+            "lastRequestAt": "2026-01-02T04:04:05.000Z",
+            "lastStatus": 200
+          }
+        }
+      }
+    },
+    "steps": [
+      [
+        "usage",
+        "--refresh",
+        "--provider",
+        "z"
+      ],
+      [
+        "usage",
+        "--refresh",
+        "--provider",
+        "z",
+        "--json"
+      ],
+      [
+        "usage",
+        "--refresh",
+        "--provider",
+        "elsewhere"
+      ],
+      [
+        "usage",
+        "--refresh",
+        "--provider",
+        "undefined-provider"
+      ],
+      [
+        "usage",
+        "--refresh",
+        "--identity",
+        "work",
+        "--provider",
+        "z"
+      ]
+    ]
+  },
+  {
+    "name": "refreshing a subscription with no client to ask",
+    "tools": "no client",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work"
+      },
+      "home/.agent-shim/identities/work/.claude.json": {
+        "oauthAccount": {
+          "emailAddress": "a@example.com",
+          "organizationRateLimitTier": "default_claude_max_5x"
+        }
+      }
+    },
+    "steps": [
+      [
+        "usage",
+        "--refresh",
+        "--identity",
+        "work"
+      ],
+      [
+        "account",
+        "show",
+        "work",
+        "--refresh"
+      ],
+      [
+        "account",
+        "show",
+        "work",
+        "--refresh",
+        "--json"
+      ]
+    ]
+  },
+  {
+    "name": "refreshing a subscription through a client that does not speak",
+    "tools": "client",
+    "files": {
+      "home/.agent-shim/identities/work/identity.json": {
+        "name": "work"
+      },
+      "home/.agent-shim/identities/work/.claude.json": {
+        "oauthAccount": {
+          "emailAddress": "a@example.com",
+          "organizationRateLimitTier": "default_claude_max_5x"
+        }
+      }
+    },
+    "steps": [
+      [
+        "usage",
+        "--refresh",
+        "--identity",
+        "work"
+      ],
+      [
+        "account",
+        "show",
+        "work",
+        "--refresh"
+      ]
+    ]
+  },
+  {
+    "name": "checking for a newer release",
+    "env": {
+      "AGENT_SHIM_ENTRY": "$ROOT/home/release/agent-shim"
+    },
+    "files": {
+      "home/release/agent-shim": "a release binary, as far as a channel check reads it"
+    },
+    "steps": [
+      [
+        "update",
+        "--check"
+      ],
+      [
+        "update",
+        "--check",
+        "--json"
+      ]
+    ]
   }
 ]
