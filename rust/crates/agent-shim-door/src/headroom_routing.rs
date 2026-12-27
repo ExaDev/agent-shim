@@ -4,14 +4,21 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::future::Future;
+#[cfg(unix)]
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
+#[cfg(unix)]
+use http::HeaderMap;
+#[cfg(unix)]
 use http::header::CONTENT_TYPE;
-use http::{HeaderMap, HeaderName, HeaderValue, Method, Request, Uri};
+use http::{HeaderName, HeaderValue};
+#[cfg(unix)]
+use http::{Method, Request, Uri};
+#[cfg(unix)]
 use http_body_util::BodyExt;
 use serde_json::{Map, Value, json};
 
@@ -22,16 +29,21 @@ use agent_shim_core::config_store::{
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::runtime_shapes::routing_setting_result;
 use agent_shim_core::usage::pick::PROMPT_CACHE_TTL_MS;
+#[cfg(unix)]
 use agent_shim_net::error::NetError;
-use agent_shim_net::http_client::{empty_body, forwardable_headers, full_body};
+#[cfg(unix)]
+use agent_shim_net::http_client::full_body;
+use agent_shim_net::http_client::{empty_body, forwardable_headers};
 
 use crate::custody::CredentialCustody;
 use crate::lineage::{Lineage, lineage_of};
 use crate::request_scan::{CappedBody, read_capped_body};
+#[cfg(unix)]
+use crate::route::SERVED_MODEL_HEADER;
 use crate::route::{
     CLIENT_SESSION_HEADER, HEADROOM_BASE_URL_HEADER, HOP_ID_HEADER, HOP_SECRET_HEADER,
-    PROJECT_ID_HEADER, PROVIDER_HEADER, RoutedRequest, RoutedResponse, SERVED_MODEL_HEADER,
-    error_body, insert_header_str, parse_provider_path,
+    PROJECT_ID_HEADER, PROVIDER_HEADER, RoutedRequest, RoutedResponse, error_body,
+    insert_header_str, parse_provider_path,
 };
 use crate::state::{DoorFs, FileFingerprint, is_transient_read_error};
 
@@ -45,6 +57,7 @@ pub const HEADROOM_MAX_BODY_BYTES: usize = 32 * 1024 * 1024;
 const CONSECUTIVE_PREFIX_MISSES: u32 = 2;
 /// Anthropic shortest prompt-cache TTL (`300_000 ms` = 5 minutes).
 const SHORTEST_PROMPT_CACHE_TTL_MS: u64 = 300_000;
+#[cfg(unix)]
 const HOP_RESET_RETRIES: usize = 1;
 const GROUP_OR_OTHER_BITS: u32 = 0o077;
 const GROUP_OR_OTHER_WRITE_BITS: u32 = 0o022;
@@ -1124,6 +1137,7 @@ fn requested_model_of(body: &[u8]) -> Option<String> {
         .map(ToOwned::to_owned)
 }
 
+#[cfg(unix)]
 fn served_model_of(headers: &HeaderMap) -> Option<String> {
     let mut all = headers.get_all(SERVED_MODEL_HEADER).iter();
     let first = all.next()?;
@@ -1155,6 +1169,7 @@ fn served_model_of(headers: &HeaderMap) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
+#[cfg(unix)]
 fn header_map_to_btree(headers: &HeaderMap) -> BTreeMap<String, String> {
     let clean = forwardable_headers(headers);
     let mut out = BTreeMap::new();
@@ -1171,6 +1186,7 @@ fn header_map_to_btree(headers: &HeaderMap) -> BTreeMap<String, String> {
     out
 }
 
+#[cfg(unix)]
 fn is_retryable_pre_response_reset(err: &NetError) -> bool {
     match err {
         NetError::Io(io_err) => {
@@ -1216,7 +1232,7 @@ pub async fn apply_headroom_hop(
     upstream: Option<&str>,
     deps: &HeadroomHopDeps,
     on_facts: impl FnOnce(HopFacts) + Send,
-    mut on_served_model: impl FnMut(&str) + Send,
+    on_served_model: impl FnMut(&str) + Send,
 ) -> Result<(), String> {
     let Some(target) = (deps.headroom_socket)() else {
         answer_bad_gateway(
@@ -1324,11 +1340,12 @@ pub async fn apply_headroom_hop(
             "agent-shim front door: headroom routing requires a unix domain socket",
         )
         .await;
-        return Ok(());
+        Ok(())
     }
 
     #[cfg(unix)]
     {
+        let mut on_served_model = on_served_model;
         let mut abort_rx = request.abort;
         let pathname = request
             .url
@@ -1480,9 +1497,13 @@ pub async fn apply_headroom_hop(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use crate::route::SessionIdentity;
+    #[cfg(unix)]
     use crate::state::RealDoorFs;
+    #[cfg(unix)]
     use std::sync::atomic::{AtomicUsize, Ordering};
+    #[cfg(unix)]
     use tokio::sync::watch;
 
     #[test]

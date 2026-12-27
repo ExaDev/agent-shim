@@ -51,9 +51,11 @@ use std::os::unix::fs::{MetadataExt, PermissionsExt};
 #[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
 
+#[cfg(unix)]
 const OWNER_ONLY_FILE_MODE: u32 = 0o600;
 const EXECUTABLE_FILE_MODE: u32 = 0o755;
 const EXECUTE_BITS_MASK: u32 = 0o111;
+#[cfg(unix)]
 const MODE_PERM_MASK: u32 = 0o7777;
 const CTRL_C_BYTE: u8 = 0x03;
 

@@ -1244,9 +1244,11 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
 /// What a launch in progress is called when a refusal names it.
 const LAUNCH_PROGRAM: &str = "agent-shim launch";
 
+#[cfg(any(unix, test))]
 /// The error number for a process that has gone while its `/proc` entry was read, the same on Linux and macOS.
 const ESRCH: i32 = 3;
 
+#[cfg(any(unix, test))]
 /// Whether a read failed because there is nothing there any more.
 fn is_gone(error: &std::io::Error) -> bool {
     error.kind() == std::io::ErrorKind::NotFound || error.raw_os_error() == Some(ESRCH)
@@ -1509,6 +1511,7 @@ impl ProcessTable for RealProcessTable {
     }
 }
 
+#[cfg(any(unix, test))]
 /// Where `raw` really is, following links; a path that is not there is its own place. Any other failure leaves it unknown.
 fn real_place(raw: &str) -> Result<String, String> {
     match std::fs::canonicalize(raw) {
@@ -1520,6 +1523,7 @@ fn real_place(raw: &str) -> Result<String, String> {
     }
 }
 
+#[cfg(any(unix, test))]
 /// Runs `look` with a resolver of paths, and fails when any path it asked about could not be resolved, since what it then found cannot be trusted to be everything.
 fn resolving_every_path<T>(
     look: impl FnOnce(&dyn Fn(&str) -> String) -> Result<T, String>,

@@ -3008,7 +3008,10 @@ fn decode(value: &Value, tmp: Option<&str>) -> Value {
 
 /// Writes a case's file tree under a fresh directory and returns it as a real path: a text is a file's contents, `{ "base64": ... }` its exact bytes, `{ "symlink": target }` a link and `{ "directory": true }` a directory.
 fn materialise(files: &Value, id: &str) -> String {
+    #[cfg(unix)]
     use std::os::unix::fs::symlink;
+    #[cfg(windows)]
+    use std::os::windows::fs::symlink_file as symlink;
     let base = std::env::temp_dir().join(format!("agent-shim-corpus-{}-{id}", std::process::id()));
     let _ = fs::remove_dir_all(&base);
     fs::create_dir_all(&base).expect("a directory for the case's files");

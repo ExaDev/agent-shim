@@ -35,10 +35,12 @@ use agent_shim_door::real_port::{
 use agent_shim_door::state::{DoorFs, RealDoorFs, read_front_door_state};
 use agent_shim_door::supervisor::{FrontDoorLiveness, front_door_liveness_of};
 use agent_shim_host::is_time_zone;
+#[cfg(unix)]
 use agent_shim_net::http_client::empty_body;
 #[cfg(unix)]
 use agent_shim_net::http_client::send_uds;
 use agent_shim_net::trust::{RealTrustBundleFs, TrustBundle, TrustBundleFs, resolve_trust_bundle};
+#[cfg(unix)]
 use http::{Request, StatusCode};
 use serde_json::{Value, json};
 
@@ -66,6 +68,7 @@ use super::{
 
 const HEADROOM_INSTALL_TIMEOUT_MS: u64 = 600_000;
 const HEADROOM_LOOKUP_TIMEOUT_MS: u64 = 10_000;
+#[cfg(unix)]
 const READY_FETCH_TIMEOUT_MS: u64 = 2_000;
 const CHILD_POLL_MS: u64 = 10;
 

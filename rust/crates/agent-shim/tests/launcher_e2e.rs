@@ -29,6 +29,7 @@ use agent_shim::launcher::wizards::{
 };
 use agent_shim::launcher::{LaunchError, RecordingLogPort};
 use agent_shim_core::classify::shipped_map;
+#[cfg(unix)]
 use agent_shim_core::config_store::{ConfigFs, FsEntryKind};
 use agent_shim_core::credentials::CREDENTIAL_UNAVAILABLE_EXIT;
 use agent_shim_core::iso_time::iso_of;
@@ -432,7 +433,6 @@ fn make_farm_runtime<'a>(
 fn real_farm_fs_symlinks_permissions_exclusive_and_hash() {
     let root = TempRoot::new("farmfs");
     let farm_fs = RealFarmFs::new();
-    let cfg_fs = RealConfigFs;
 
     let src_dir = root.base.join("tree");
     let real_file = src_dir.join("notes.txt");
@@ -497,6 +497,7 @@ fn real_farm_fs_symlinks_permissions_exclusive_and_hash() {
 
     #[cfg(unix)]
     {
+        let cfg_fs = RealConfigFs;
         let priv_dir = root.base.join("priv-dir");
         let priv_file = priv_dir.join("secret.json");
         farm_fs.mkdir_private(&priv_dir.to_string_lossy());

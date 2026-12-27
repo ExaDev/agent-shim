@@ -97,6 +97,7 @@ fn hands_every_command_it_does_not_implement_to_the_typescript() {
     assert!(stderr.contains("not implemented in this build"), "{stderr}");
 }
 
+#[cfg(unix)]
 /// A script that prints what it is handed, to stand in for the TypeScript executable.
 fn delegate_script(name: &str) -> std::path::PathBuf {
     use std::os::unix::fs::PermissionsExt;
@@ -111,6 +112,7 @@ fn delegate_script(name: &str) -> std::path::PathBuf {
     script
 }
 
+#[cfg(unix)]
 #[test]
 fn hands_a_command_over_with_the_old_variable_names_aliased() {
     let script = delegate_script("aliased");
@@ -127,6 +129,7 @@ fn hands_a_command_over_with_the_old_variable_names_aliased() {
     assert_eq!(stdout, "args: identity list\nidentity: work\n");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_current_variable_wins_over_its_old_name() {
     let script = delegate_script("current");
@@ -143,6 +146,7 @@ fn a_current_variable_wins_over_its_old_name() {
     assert!(stdout.ends_with("identity: new\n"), "{stdout}");
 }
 
+#[cfg(unix)]
 #[test]
 fn the_clients_own_command_is_handed_over_whole_without_being_parsed() {
     use std::os::unix::fs::symlink;
@@ -169,6 +173,7 @@ fn the_clients_own_command_is_handed_over_whole_without_being_parsed() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn tells_the_typescript_which_executable_to_re_enter_by() {
     use std::os::unix::fs::PermissionsExt;
@@ -218,6 +223,7 @@ fn reports_the_version_the_release_is_published_under() {
     assert_eq!(stdout.trim(), package_version());
 }
 
+#[cfg(unix)]
 #[test]
 fn tells_the_typescript_which_name_it_was_invoked_under() {
     use std::os::unix::fs::PermissionsExt;

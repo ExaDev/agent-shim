@@ -84,6 +84,9 @@ pub fn append_log_text(dir: &Path, file: &Path, text: &str, mode_0600: bool) {
         }
         opts.open(file)
     };
+    // Windows has no mode bits to restrict.
+    #[cfg(not(unix))]
+    let _ = mode_0600;
     #[cfg(not(unix))]
     let opened = std::fs::OpenOptions::new()
         .create(true)

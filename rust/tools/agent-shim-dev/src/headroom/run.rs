@@ -46,6 +46,7 @@ const DAEMON_READY_POLL: Duration = Duration::from_millis(500);
 const READY_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 /// How long one replayed request may take before the run gives up on it.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(180);
+#[cfg(unix)]
 /// How long a daemon gets to exit after SIGTERM before it is killed by pid.
 const DAEMON_EXIT_TIMEOUT: Duration = Duration::from_secs(10);
 /// How many records the warm-up request's synthetic tool result holds: enough JSON for the compressors to load and run, small enough to be quick.

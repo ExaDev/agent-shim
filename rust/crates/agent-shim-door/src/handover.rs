@@ -1,13 +1,16 @@
 //! `SIGUSR2` zero-downtime listening-socket handover protocol and safe Unix `SCM_RIGHTS`
 //! implementation matching `src/frontdoor/handover.ts`.
 
+#[cfg(unix)]
 use agent_shim_core::spawn_fault;
 use std::future::Future;
 #[cfg(unix)]
 use std::os::fd::{AsFd, OwnedFd};
+#[cfg(unix)]
 use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
+#[cfg(unix)]
 use std::time::Duration;
 
 use agent_shim_net::http_client::ListenSource;
@@ -557,8 +560,11 @@ pub async fn real_hand_over_listeners(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use agent_shim_net::http_client::{ListenSource, empty_body, full_body};
+    #[cfg(unix)]
     use agent_shim_net::http_server::{check_health_once, start_http_server};
+    #[cfg(unix)]
     use http::Response;
 
     #[test]

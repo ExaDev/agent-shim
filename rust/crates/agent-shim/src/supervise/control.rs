@@ -39,7 +39,9 @@ pub const RESULT_POLL_MS: u64 = 250;
 
 const STAGED_PREFIX: &str = "agent-shim-control-";
 const REQUEST_INSTANT_DIGITS: usize = 16;
+#[cfg(unix)]
 const OWNER_ONLY_FILE_MODE: u32 = 0o600;
+#[cfg(unix)]
 const OWNER_ONLY_DIR_MODE: u32 = 0o700;
 const RECORD_SUFFIX: &str = ".json";
 

@@ -8,6 +8,7 @@
 //!
 //! Requirements: tmux and lsof.
 
+#[cfg(any(unix, test))]
 pub mod pure;
 #[cfg(unix)]
 mod run;

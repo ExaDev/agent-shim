@@ -393,15 +393,15 @@ fn observe(
         .map(|step| {
             let parent = std::process::id().to_string();
             let mut command = Command::new(binary);
-            let mut words = step.as_slice();
+            let words = step.as_slice();
             #[cfg(unix)]
-            if scenario.tools.is_some()
-                && let Some((first, rest)) = step.split_first()
-                && first == CLIENT_NAME
-            {
-                std::os::unix::process::CommandExt::arg0(&mut command, CLIENT_NAME);
-                words = rest;
-            }
+            let words = match step.split_first() {
+                Some((first, rest)) if scenario.tools.is_some() && first == CLIENT_NAME => {
+                    std::os::unix::process::CommandExt::arg0(&mut command, CLIENT_NAME);
+                    rest
+                }
+                _ => words,
+            };
             command
                 .args(words)
                 .current_dir(&project)

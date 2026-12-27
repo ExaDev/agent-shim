@@ -3,6 +3,7 @@
 //! matching `src/frontdoor/server.ts` and `src/frontdoor/peerProcess.ts`.
 
 use std::future::Future;
+#[cfg(unix)]
 use std::io;
 use std::net::SocketAddr;
 #[cfg(unix)]
