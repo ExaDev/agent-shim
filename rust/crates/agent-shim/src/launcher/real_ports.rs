@@ -38,7 +38,7 @@ use agent_shim_core::spawn_fault;
 use agent_shim_core::version_discovery::{
     DiscoveredClaudeBinary, VersionDiscoveryError, VersionsDirEntry, discover_claude_binary,
 };
-use agent_shim_door::real_port::{real_is_process_running, run_async_sync};
+use agent_shim_door::real_port::{real_is_process_alive, real_is_process_running, run_async_sync};
 use agent_shim_host::{dial_target_of, ignores_case, same_directory};
 use agent_shim_net::dns::DoorLookup;
 use agent_shim_net::probe::{AddressProbeTarget, ListenerVerdict, probe_addresses_accept};
@@ -1653,7 +1653,7 @@ pub fn non_waiting_identity_names_lock_ports<'a>(
         now_ms: &now_epoch_ms,
         pid: std::process::id(),
         token,
-        is_running: &real_is_process_running,
+        is_running: &real_is_process_alive,
         sleep: &|_ms| {},
         max_attempts: Some(1),
     }

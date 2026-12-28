@@ -78,7 +78,7 @@ use agent_shim_core::version_discovery::{
 use agent_shim_door::keepers::remove_headroom_session;
 use agent_shim_door::provider_route::parse_credential_block;
 use agent_shim_door::real_port::{
-    RealEnsuredFrontDoor, default_spawn_supervisor, real_ensure_front_door,
+    RealEnsuredFrontDoor, default_spawn_supervisor, real_ensure_front_door, real_is_process_alive,
     real_is_process_running, release_front_door_session, wait_for_catalogues,
 };
 use agent_shim_door::state::{FrontDoorSessionDetails, RealDoorFs, read_front_door_state};
@@ -2183,7 +2183,7 @@ where
         let creds = RealCredentialPort::with_cache(paths_owned.clone(), &home_owned);
         let fd_port = RealFrontDoorLaunchPort;
         let hr_port = RealHeadroomLaunchPort;
-        let is_alive = real_is_process_running;
+        let is_alive = real_is_process_alive;
         let resolve_bin = |pinned: Option<&str>| {
             resolve_real_claude_binary(&paths_owned, &env_owned, None, pinned)
                 .map_err(|e| LaunchError::refused(e.to_string()))
@@ -2560,7 +2560,7 @@ pub async fn run_claude(
     let fd_port = RealFrontDoorLaunchPort;
     let hr_port = RealHeadroomLaunchPort;
     let hold_port: Arc<dyn HoldPort + Send + Sync> = Arc::new(RealHoldPort);
-    let is_alive = real_is_process_running;
+    let is_alive = real_is_process_alive;
     let resolve_bin = |pinned: Option<&str>| {
         resolve_real_claude_binary(paths, &env, None, pinned)
             .map_err(|e| LaunchError::refused(e.to_string()))
@@ -2666,7 +2666,7 @@ pub fn resolve_launch_at(
     let creds = RealCredentialPort::with_cache(paths.clone(), &home);
     let fd_port = RealFrontDoorLaunchPort;
     let hr_port = RealHeadroomLaunchPort;
-    let is_alive = real_is_process_running;
+    let is_alive = real_is_process_alive;
     let resolve_bin = |pinned: Option<&str>| {
         resolve_real_claude_binary(paths, host_env, None, pinned)
             .map_err(|e| LaunchError::refused(e.to_string()))
@@ -2872,7 +2872,7 @@ fn build_supervise_prepare_fn(
         let fd_port = RealFrontDoorLaunchPort;
         let hr_port = RealHeadroomLaunchPort;
         let hold_port: Arc<dyn HoldPort + Send + Sync> = Arc::new(RealHoldPort);
-        let is_alive = real_is_process_running;
+        let is_alive = real_is_process_alive;
         let resolve_bin = |pinned: Option<&str>| {
             resolve_real_claude_binary(&paths_sup, &env_sup, None, pinned)
                 .map_err(|e| LaunchError::refused(e.to_string()))

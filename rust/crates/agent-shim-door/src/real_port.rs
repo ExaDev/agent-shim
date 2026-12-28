@@ -321,9 +321,28 @@ impl DoorKeychainPort for RealDoorKeychainPort {
 // OS process liveness, ps inspection, signaling & detached spawn
 // ---------------------------------------------------------------------------
 
-/// Zombie-aware OS process liveness check, short-circuiting immediately for the declared own door.
+/// Zombie-aware OS process liveness check, short-circuiting immediately for the declared own door. Off Linux it reads the process table, so a caller on the door's event loop runs it on a blocking thread.
 #[must_use]
 pub fn real_is_process_running(pid: u32) -> bool {
+    if pid == 0 {
+        return false;
+    }
+    if is_declared_front_door(pid) {
+        return true;
+    }
+    #[cfg(unix)]
+    {
+        agent_shim_os::process::is_running(pid)
+    }
+    #[cfg(windows)]
+    {
+        agent_shim_win::process::is_pid_alive(pid)
+    }
+}
+
+/// Whether `pid` still exists, counting one that exited and was not waited for: the cheaper check, for where only a reused or absent pid matters.
+#[must_use]
+pub fn real_is_process_alive(pid: u32) -> bool {
     if pid == 0 {
         return false;
     }

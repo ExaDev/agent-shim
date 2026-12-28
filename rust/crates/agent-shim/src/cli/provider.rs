@@ -44,7 +44,7 @@ use agent_shim_door::keepers::{
 use agent_shim_door::provider_route::{
     AsyncCredentialPort, RealAsyncCredentialPort, SharedCredentialResolver, parse_credential_block,
 };
-use agent_shim_door::real_port::{real_is_process_running, run_async_sync};
+use agent_shim_door::real_port::{real_is_process_alive, run_async_sync};
 use agent_shim_door::state::{
     DoorFs, RealDoorFs, read_front_door_codex_record, read_front_door_state,
 };
@@ -1021,7 +1021,7 @@ fn live_door_codex_state(paths: &LayoutPaths) -> (Option<u32>, Option<(String, S
         .ok()
         .flatten();
     let recorded_pid = door.as_ref().and_then(|d| d.port.and(d.supervisor_pid));
-    let sup_pid = recorded_pid.filter(|&p| real_is_process_running(p));
+    let sup_pid = recorded_pid.filter(|&p| real_is_process_alive(p));
     let record = sup_pid.and_then(|p| {
         read_front_door_codex_record(&RealDoorFs, Path::new(&paths.frontdoor_dir), p, true)
             .ok()

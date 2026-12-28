@@ -143,8 +143,8 @@ use crate::rc_stream::{
 };
 use crate::rc_writes::{LateRcEventDial, RcDialTarget, RcEventDial, RealRcEventDial};
 use crate::real_port::{
-    RealDoorKeychainPort, own_executable, real_is_process_running, real_running_among,
-    send_kill_signal, start_replacement_door,
+    RealDoorKeychainPort, own_executable, real_is_process_alive, real_is_process_running,
+    real_running_among, send_kill_signal, start_replacement_door,
 };
 use crate::registry::LiveSessionRegistry;
 #[cfg(unix)]
@@ -1968,7 +1968,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             let p = paths.clone();
             move || rc_registry_identities_of(&p)
         }),
-        Arc::new(real_is_process_running),
+        Arc::new(real_is_process_alive),
     ));
 
     let self_host_version_fn: RcSessionStringResolver = Arc::new({
@@ -3308,7 +3308,7 @@ fn listen_for_signals(assembled: &AssembledFrontDoor, started: Instant, signals:
                 tunnels: open,
                 live_sessions: list_front_door_sessions(fs.as_ref(), &sessions_dir)
                     .into_iter()
-                    .filter(|session| session.pid != pid && real_is_process_running(session.pid))
+                    .filter(|session| session.pid != pid && real_is_process_alive(session.pid))
                     .count(),
                 protocol: FRONT_DOOR_PROTOCOL,
                 uptime_seconds: started.elapsed().as_secs_f64().round() as u64,

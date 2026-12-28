@@ -3417,6 +3417,17 @@ async fn run_config_procedure(
     }
 }
 
+/// Runs `read`, which asks whether processes are running and so may read the process table, on a blocking thread, since the event loop it was called from answers every session.
+async fn off_the_event_loop<T: Send + 'static>(
+    deps: &Arc<DoorApiDeps>,
+    read: impl FnOnce(&DoorApiDeps) -> T + Send + 'static,
+) -> Result<T, DoorApiError> {
+    let deps = Arc::clone(deps);
+    tokio::task::spawn_blocking(move || read(&deps))
+        .await
+        .map_err(|error| DoorApiError::internal_error(error.to_string()))
+}
+
 async fn dispatch_procedure(
     deps: &Arc<DoorApiDeps>,
     spec: ProcedureSpec,
@@ -3976,10 +3987,14 @@ async fn dispatch_procedure(
         }
 
         // --- frontdoor ---
-        "frontdoor.status" => Ok(DispatchOutcome::Json(deps.read_door_status().to_json())),
+        "frontdoor.status" => Ok(DispatchOutcome::Json(
+            off_the_event_loop(deps, DoorApiDeps::read_door_status)
+                .await?
+                .to_json(),
+        )),
 
         "frontdoor.sessions" => {
-            let status = deps.read_door_status();
+            let status = off_the_event_loop(deps, DoorApiDeps::read_door_status).await?;
             let sessions: Vec<Value> = status
                 .sessions
                 .iter()
@@ -4080,7 +4095,9 @@ async fn dispatch_procedure(
             Ok(DispatchOutcome::Json(out))
         }
 
-        "codex.status" => Ok(DispatchOutcome::Json((deps.codex_status)())),
+        "codex.status" => Ok(DispatchOutcome::Json(
+            off_the_event_loop(deps, |deps| (deps.codex_status)()).await?,
+        )),
 
         "codex.logout" => Ok(DispatchOutcome::Json((deps.codex_logout)().await)),
 

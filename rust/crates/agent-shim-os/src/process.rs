@@ -263,6 +263,15 @@ pub fn is_pid_alive(pid: u32) -> bool {
     true
 }
 
+/// Whether `pid` is alive and has not exited: [`is_pid_alive`], and off Linux, which has no `/proc` to say so, one `ps` asking whether it is a zombie still waiting to be reaped.
+#[cfg(unix)]
+pub fn is_running(pid: u32) -> bool {
+    let alive = is_pid_alive(pid);
+    #[cfg(not(target_os = "linux"))]
+    let alive = alive && !read_zombies(&[pid]).contains(&pid);
+    alive
+}
+
 /// The shortest pause between one process-table read ending and the next starting. Each `ps` scans the device directory, so reads that follow each other without a pause, which a steady stream of callers makes, cost a host more system time than the checks they serve: the zombie check is advisory, and a process that has exited but was not waited for counts as running only until the next read.
 #[cfg(unix)]
 pub const PROCESS_STATE_READ_MIN_INTERVAL: Duration = Duration::from_secs(5);
@@ -924,6 +933,25 @@ mod tests {
             parse_lsof_pids("p1234\nf10\np1234\np5678\n"),
             vec![1234, 5678]
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_process_that_exited_without_being_reaped_is_not_running() {
+        assert!(is_running(current_pid()));
+        let mut child = Command::new("/bin/sh")
+            .args(["-c", "exit 0"])
+            .stdin(Stdio::null())
+            .spawn()
+            .expect("spawn child");
+        let zombie = child.id();
+        // It is a zombie from its exit until it is waited for, which is after this loop.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while is_running(zombie) && std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(!is_running(zombie));
+        let _ = child.wait();
     }
 
     #[cfg(unix)]

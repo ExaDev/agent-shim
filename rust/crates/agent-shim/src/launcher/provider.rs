@@ -31,7 +31,7 @@ use agent_shim_door::keepers::{
     saved_catalogue_fingerprint,
 };
 use agent_shim_door::provider_route::{DoorConfigFs, parse_credential_block};
-use agent_shim_door::real_port::real_is_process_running;
+use agent_shim_door::real_port::real_is_process_alive;
 use agent_shim_door::state::{
     DoorFs, RealDoorFs, read_front_door_codex_record, read_front_door_state,
 };
@@ -575,7 +575,7 @@ pub fn provider_models_real(
             None
         }
     });
-    let supervisor_pid = recorded_pid.filter(|&pid| real_is_process_running(pid));
+    let supervisor_pid = recorded_pid.filter(|&pid| real_is_process_alive(pid));
     let door_record = supervisor_pid.and_then(|pid| {
         read_front_door_codex_record(door_fs.as_ref(), Path::new(&paths.frontdoor_dir), pid, true)
             .ok()
