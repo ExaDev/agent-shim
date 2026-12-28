@@ -1,5 +1,4 @@
-//! Codex launch orchestration, prefix argv parser, boundary flag validation, farm resync,
-//! and parent signal forwarding matching `src/codex/launch.ts`.
+//! Codex launch orchestration, prefix argv parser, boundary flag validation, farm resync, and parent signal forwarding.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -45,9 +44,7 @@ use super::real_ports::{
 #[cfg(unix)]
 const PRIVATE_DIRECTORY_MODE: u32 = 0o700;
 
-/// Consumes only a leading `@<identity>` and prefix shim flags (`--identity`,
-/// `--config-profile`, `--category`, `--share`, `--hide`), leaving all Codex
-/// subcommands and flags (`-p`, `-c`, `--`) verbatim in `rest` (`src/codex/launch.ts::parseCodexArgv`).
+/// Consumes only a leading `@<identity>` and prefix shim flags (`--identity`, `--config-profile`, `--category`, `--share`, `--hide`), leaving all Codex subcommands and flags (`-p`, `-c`, `--`) verbatim in `rest`.
 ///
 /// # Errors
 ///
@@ -87,8 +84,7 @@ pub fn parse_codex_argv(argv: &[String]) -> Result<ParsedLauncherArgv, LaunchErr
     Ok(parsed)
 }
 
-/// Rejects `-c` / `--config` overrides for `cli_auth_credentials_store` or `sqlite_home`,
-/// stopping before `--` and without echoing config values (`src/codex/launch.ts::checkConfigArgs`).
+/// Rejects `-c` / `--config` overrides for `cli_auth_credentials_store` or `sqlite_home`, stopping before `--` and without echoing config values.
 ///
 /// # Errors
 ///
@@ -125,7 +121,7 @@ pub fn check_codex_config_args(args: &[String]) -> Result<(), LaunchError> {
     Ok(())
 }
 
-/// Injected host state for planning a Codex launch (`src/codex/launch.ts::CodexLaunchOptions`).
+/// Injected host state for planning a Codex launch.
 pub struct CodexLaunchOptions<'a> {
     pub paths: &'a LayoutPaths,
     pub argv: &'a [String],
@@ -168,8 +164,7 @@ fn path_is_inside_or_equal(directory: &str, candidate: &str) -> bool {
     Path::new(candidate).starts_with(directory)
 }
 
-/// Validates and resyncs a Codex identity without importing canonical logins
-/// (`src/codex/launch.ts::prepareCodexLaunch`).
+/// Validates and resyncs a Codex identity without importing canonical logins.
 ///
 /// # Errors
 ///
@@ -461,7 +456,7 @@ pub fn prepare_codex_launch(
     .map_err(|e| LaunchError::refused(e.to_string()))?
 }
 
-/// A store failure in the words the TypeScript reports it, which for a file the system refused are Node's.
+/// A store failure in the words agent-shim 18 reports it, which for a file the system refused are Node's.
 fn store_failure(error: &ConfigStoreError) -> LaunchError {
     LaunchError::Store(unread_file_message(error))
 }
@@ -492,8 +487,7 @@ fn check_shim_record(fs: &dyn ConfigFs, paths: &LayoutPaths) -> Result<(), Launc
     Ok(())
 }
 
-/// Spawns Codex inheriting stdio and forwards `SIGINT`, `SIGTERM`, and `SIGHUP` on Unix
-/// (`src/codex/launch.ts::runCodexChild`).
+/// Spawns Codex inheriting stdio and forwards `SIGINT`, `SIGTERM`, and `SIGHUP` on Unix.
 ///
 /// # Errors
 ///
@@ -561,7 +555,7 @@ pub async fn run_codex_child(plan: &CodexLaunchPlan) -> Result<i32, LaunchError>
     }
 }
 
-/// Real CLI entrypoint for `agent-shim run --agent codex` (`src/codex/launch.ts::runCodex`).
+/// Real CLI entrypoint for `agent-shim run --agent codex`.
 ///
 /// # Errors
 ///
@@ -584,7 +578,7 @@ pub async fn run_codex(
 
     let farm_fs = RealFarmFs::new();
     let git = resolve_git_branch(&RealRunPort, &cwd);
-    // Names the farm a resync supersedes, in the form the TypeScript gives it.
+    // Names the farm a resync supersedes, in the form agent-shim 18 gives it.
     let unique_suffix = format!("{}.{}", std::process::id(), random_uuid_v4());
     let resolve_binary = || resolve_real_codex_binary(paths, env, &cwd);
     let warn_cb = |msg: &str| {

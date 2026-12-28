@@ -1,4 +1,4 @@
-//! The shapes the configuration files are read as: a configuration profile, the directory rules, a project's portable file, an entries object and a category map, each answering which documents it accepts exactly as the TypeScript schemas do.
+//! The shapes the configuration files are read as: a configuration profile, the directory rules, a project's portable file, an entries object and a category map, each answering which documents it accepts exactly as agent-shim 18 schemas do.
 
 use serde_json::Value;
 

@@ -1,6 +1,4 @@
-//! CLI handlers for `agent-shim job <add|list|show|remove|run>`, `__open-window`,
-//! and `__run-job` matching `src/jobs.ts`, `src/headlessCommands.ts`,
-//! `src/usage/realJobRunner.ts`, and `src/usage/realWindowOpener.ts`.
+//! CLI handlers for `agent-shim job <add|list|show|remove|run>`, `__open-window`, and `__run-job`.
 
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;

@@ -1,6 +1,6 @@
-//! Why an input of the door's typed API is refused: the issues Zod reports for the TypeScript's schema of it, in its wording, order and member order.
+//! Why an input of the door's typed API is refused: the issues Zod reports for agent-shim 18's schema of it, in its wording, order and member order.
 //!
-//! The walk follows the shape the schema was ported to. What a shape cannot say, a trimmed string or a rule between members, is written here by the name of the type that has it. A part the TypeScript reads with a configuration file's own schema is read the same way here, so its issues are the file reader's.
+//! The walk follows the shape the schema was ported to. What a shape cannot say, a trimmed string or a rule between members, is written here by the name of the type that has it. A part agent-shim 18 reads with a configuration file's own schema is read the same way here, so its issues are the file reader's.
 
 use std::path::Path;
 
@@ -585,7 +585,7 @@ impl Checker<'_> {
     }
 
     fn union(&self, alternatives: &[ShapeDef], value: Option<&Value>) -> Vec<Issue> {
-        // One alternative is a type the shape wraps, not a union in the TypeScript.
+        // One alternative is a type the shape wraps, not a union in agent-shim 18.
         if let [only] = alternatives {
             return self.shape(only, value);
         }

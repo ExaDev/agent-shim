@@ -1,7 +1,4 @@
-//! OS ports for pool supervision: inheritable child spawning, POSIX signal handling,
-//! cancellable timers, directory watchers, session file/transcript watchers, terminal reset,
-//! and batch PID liveness matching `src/supervise/realPorts.ts` and
-//! `src/supervise/watchSession.ts`.
+//! OS ports for pool supervision: inheritable child spawning, POSIX signal handling, cancellable timers, directory watchers, session file/transcript watchers, terminal reset, and batch PID liveness.
 
 use std::collections::{BTreeMap, HashSet};
 use std::future::Future;
@@ -452,7 +449,7 @@ impl DirectoryWatchPort for RealDirectoryWatchPort {
     }
 }
 
-/// Inputs for [`watch_session_files`] (`SessionFilesWatch` in `src/supervise/watchSession.ts`).
+/// Inputs for [`watch_session_files`].
 pub struct WatchSessionFilesParams {
     pub paths: LayoutPaths,
     pub pool: String,
@@ -470,8 +467,7 @@ struct TranscriptWatchState {
     last_warning: String,
 }
 
-/// Watches the session's state/hook files AND dynamically follows its `transcriptPath` directory
-/// across `/clear` (`watchSessionFiles` in `src/supervise/watchSession.ts`).
+/// Watches the session's state/hook files AND dynamically follows its `transcriptPath` directory across `/clear`.
 pub fn watch_session_files(
     params: WatchSessionFilesParams,
     on_change: Arc<dyn Fn() + Send + Sync>,
@@ -593,8 +589,7 @@ pub fn watch_session_files(
     })
 }
 
-/// Resets terminal modes and line settings after a forced `SIGKILL`, guarded on stdout being a TTY
-/// (`resetTerminal` in `src/supervise/realPorts.ts:100`).
+/// Resets terminal modes and line settings after a forced `SIGKILL`, guarded on stdout being a TTY.
 pub fn reset_terminal() {
     #[cfg(unix)]
     {

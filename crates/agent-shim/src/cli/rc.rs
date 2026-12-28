@@ -1,4 +1,4 @@
-//! CLI handler for `agent-shim frontdoor rc` matching `src/frontdoor/rcCommands.ts`, `rcEventsCommand.ts` and `rcControl.ts`: the flag refusals, the door's two client surfaces and the lines each answer prints.
+//! CLI handler for `agent-shim frontdoor rc`, `rcEventsCommand.ts` and `rcControl.ts`: the flag refusals, the door's two client surfaces and the lines each answer prints.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -37,7 +37,7 @@ fn failure(message: impl Into<String>) -> CliError {
     CliError::Failure(message.into())
 }
 
-/// A refusal of a client call in the words the TypeScript's thrown error carries, which leaves out the procedure's error code.
+/// A refusal of a client call in the words agent-shim 18's thrown error carries, which leaves out the procedure's error code.
 fn client_failure(error: FrontDoorClientError) -> CliError {
     match error {
         FrontDoorClientError::Rpc { message, .. } => failure(message),
@@ -46,7 +46,7 @@ fn client_failure(error: FrontDoorClientError) -> CliError {
     }
 }
 
-/// A stream that broke off after it began, which the TypeScript's HTTP client calls `terminated`.
+/// A stream that broke off after it began, which agent-shim 18's HTTP client calls `terminated`.
 fn stream_failure(error: FrontDoorClientError) -> CliError {
     match error {
         FrontDoorClientError::Transport(_) => failure("terminated"),

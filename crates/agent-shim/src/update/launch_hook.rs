@@ -1,5 +1,4 @@
-//! Launch-time non-blocking 24-hour update cooldown stamp and background check hook matching
-//! `src/update/launchHook.ts`.
+//! Launch-time non-blocking 24-hour update cooldown stamp and background check hook.
 
 use std::cmp::Ordering;
 use std::future::Future;

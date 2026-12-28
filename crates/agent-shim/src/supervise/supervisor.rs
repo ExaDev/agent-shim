@@ -1,5 +1,4 @@
-//! Core supervision async event loop and JSONL lifecycle diagnostics matching
-//! `src/supervise/lifecycle.ts` and `src/supervise/supervise.ts`.
+//! Core supervision async event loop and JSONL lifecycle diagnostics.
 
 use std::fmt;
 use std::future::Future;
@@ -93,7 +92,7 @@ impl CompactionOutcome {
     }
 }
 
-/// Non-content supervisor lifecycle metadata events (`LifecycleEvent` in `src/supervise/lifecycle.ts`).
+/// Non-content supervisor lifecycle metadata events.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LifecycleEvent {
     ChildStarted {
@@ -1020,8 +1019,7 @@ impl Drop for PlanReleaseGuard {
     }
 }
 
-/// Runs a supervised pool launch through quota moves, model moves, live/post-move compaction,
-/// and terminal cleanup (`supervise` in `src/supervise/supervise.ts`).
+/// Runs a supervised pool launch through quota moves, model moves, live/post-move compaction, and terminal cleanup.
 ///
 /// # Errors
 ///

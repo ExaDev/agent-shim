@@ -1,10 +1,6 @@
 //! Pure, OS-free transactional identity rename and `--move` state machine.
 //!
-//! Mirrors `src/identityRename.ts`, `src/identityRenameJournal.ts`,
-//! `src/identityNameRenameRecord.ts`, `src/identityNameLocations.ts`,
-//! `src/renamedCredentialSources.ts`, `src/identityRenameLocks.ts`, and
-//! `src/identityRenameTarget.ts` over injected filesystems, clocks, Keychain,
-//! credential cache, session probe, and interrupt ports.
+//! over injected filesystems, clocks, Keychain, credential cache, session probe, and interrupt ports.
 
 pub mod credential_sources;
 pub mod engine;
@@ -231,7 +227,7 @@ impl IdentityRenameError {
         }
     }
 
-    /// Exit code matching TypeScript `CliError.exitCode`.
+    /// Exit code matching agent-shim 18's `CliError.exitCode`.
     #[must_use]
     pub fn exit_code(&self) -> i32 {
         match self {

@@ -1,4 +1,4 @@
-//! Hand-written stdio JSON-RPC 2.0 MCP server matching `src/mcp/server.ts`.
+//! Hand-written stdio JSON-RPC 2.0 MCP server.
 
 use std::future::Future;
 use std::io::{self, Read as _, Write as _};

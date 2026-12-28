@@ -1,4 +1,4 @@
-//! Reading text as `JSON.parse` does, so that what it accepts is accepted here and a message the TypeScript passes on from the runtime reads the same. The order of the checks and the wording follow V8's `json-parser.cc`, which counts positions in UTF-16 code units.
+//! Reading text as `JSON.parse` does, so that what it accepts is accepted here and a message agent-shim 18 passes on from the runtime reads the same. The order of the checks and the wording follow V8's `json-parser.cc`, which counts positions in UTF-16 code units.
 
 use serde_json::Value;
 

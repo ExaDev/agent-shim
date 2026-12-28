@@ -1,4 +1,4 @@
-//! Checking that a JSON value has the shape a schema describes, with the same answers the TypeScript's Zod schemas give for the shapes this project defines: which values are accepted, never the wording of why one is not.
+//! Checking that a JSON value has the shape a schema describes, with the same answers agent-shim 18's Zod schemas give for the shapes this project defines: which values are accepted, never the wording of why one is not.
 
 use serde_json::{Map, Value};
 

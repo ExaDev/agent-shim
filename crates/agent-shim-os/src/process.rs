@@ -241,7 +241,7 @@ fn to_rustix_pid(pid: u32) -> Option<Pid> {
 
 /// Check if a process ID is currently alive and not a zombie.
 ///
-/// Mirrors Node/TypeScript signal `0` liveness combined with `/proc/<pid>/stat`
+/// Mirrors Node signal `0` liveness combined with `/proc/<pid>/stat`
 /// zombie filtering on Linux.
 #[cfg(unix)]
 pub fn is_pid_alive(pid: u32) -> bool {

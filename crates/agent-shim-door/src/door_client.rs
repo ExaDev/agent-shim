@@ -1,6 +1,4 @@
-//! TLS CA-pinned HTTP client for the front door's oRPC/REST control plane and
-//! bespoke Remote Control routes (`src/frontdoor/doorClient.ts`, `rcApi.ts`,
-//! and `rcControl.ts`).
+//! TLS CA-pinned HTTP client for the front door's oRPC/REST control plane and bespoke Remote Control routes.
 
 use std::fmt;
 use std::net::Ipv4Addr;
@@ -37,11 +35,7 @@ pub const SESSION_COMMAND_PROCEDURES: [&str; 6] = [
     "rc/turn",
 ];
 
-/// Computes the response-header timeout in milliseconds for an RPC request, matching
-/// `headersTimeoutOf` in `src/frontdoor/rcApi.ts`: ordinary procedures use
-/// [`DEFAULT_HEADERS_TIMEOUT_MS`], while session-command verbs get `waitMs + DEFAULT_HEADERS_TIMEOUT_MS`
-/// (defaulting to `COMPACT_TIMEOUT_MS + DEFAULT_HEADERS_TIMEOUT_MS`), capped at
-/// [`RC_SESSION_COMMAND_MAX_WAIT_MS`].
+/// Computes the response-header timeout in milliseconds for an RPC request: ordinary procedures use [`DEFAULT_HEADERS_TIMEOUT_MS`], while session-command verbs get `waitMs + DEFAULT_HEADERS_TIMEOUT_MS` (defaulting to `COMPACT_TIMEOUT_MS + DEFAULT_HEADERS_TIMEOUT_MS`), capped at [`RC_SESSION_COMMAND_MAX_WAIT_MS`].
 #[must_use]
 pub fn headers_timeout_of(url_or_path: &str, body: Option<&[u8]>) -> u64 {
     let matches_session_cmd = SESSION_COMMAND_PROCEDURES

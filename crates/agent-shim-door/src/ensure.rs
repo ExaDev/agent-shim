@@ -1,6 +1,4 @@
-//! Client/launcher coordination ensuring the front-door daemon is serving, authenticates
-//! over TLS against the local CA, speaks a compatible wire protocol, and supports zero-downtime
-//! `SIGUSR2` handover and forced replacement matching `src/frontdoor/ensure.ts`.
+//! Client/launcher coordination ensuring the front-door daemon is serving, authenticates over TLS against the local CA, speaks a compatible wire protocol, and supports zero-downtime `SIGUSR2` handover and forced replacement.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -441,8 +439,7 @@ pub fn ensure_front_door(
     }
 }
 
-/// Starts a front door when none is serving, without leaving a launcher session record behind
-/// (`startFrontDoor` in `src/frontdoor/ensure.ts`).
+/// Starts a front door when none is serving, without leaving a launcher session record behind.
 ///
 /// # Errors
 ///
@@ -487,8 +484,7 @@ pub fn start_front_door(
     Ok(StartFrontDoorResult::Started { pid: started_pid })
 }
 
-/// Replaces a serving front door cleanly (using `SIGUSR2` handover when supported) without
-/// starting one when none is running (`restartFrontDoor` in `src/frontdoor/ensure.ts`).
+/// Replaces a serving front door cleanly (using `SIGUSR2` handover when supported) without starting one when none is running.
 ///
 /// # Errors
 ///

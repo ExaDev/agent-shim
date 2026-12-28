@@ -1,4 +1,4 @@
-//! CLI handler for `agent-shim frontdoor status|restart|start` matching `src/frontdoor/commands.ts`, `frontdoorStartCommand.ts` and `status.ts`; `rc` is in [`super::rc`].
+//! CLI handler for `agent-shim frontdoor status|restart|start`, `frontdoorStartCommand.ts` and `status.ts`; `rc` is in [`super::rc`].
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

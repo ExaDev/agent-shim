@@ -1,6 +1,4 @@
-//! Listener handle adapters, pre-pipeline `/healthz` + API dispatch, legacy `x-claude-use-*`
-//! header aliasing, load-weighted start health polling, and peer-PID attribution
-//! matching `src/frontdoor/server.ts` and `src/frontdoor/peerProcess.ts`.
+//! Listener handle adapters, pre-pipeline `/healthz` + API dispatch, legacy `x-claude-use-*` header aliasing, load-weighted start health polling, and peer-PID attribution.
 
 use std::future::Future;
 #[cfg(unix)]
@@ -189,8 +187,7 @@ pub fn build_frontdoor_http_handler(
     })
 }
 
-/// Waits for a newly bound listener's health probe to pass within a host-load-weighted budget
-/// matching `awaitStartHealth` in `src/frontdoor/server.ts`.
+/// Waits for a newly bound listener's health probe to pass within a host-load-weighted budget.
 ///
 /// # Errors
 ///

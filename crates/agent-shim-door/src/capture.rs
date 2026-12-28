@@ -28,7 +28,7 @@ const REDACTED: &str = "<redacted>";
 pub type NowIsoFn = Arc<dyn Fn() -> String + Send + Sync>;
 
 // ---------------------------------------------------------------------------
-// Self-identity declaration (src/frontdoor/selfIdentity.ts)
+// Self-identity declaration
 // ---------------------------------------------------------------------------
 
 static DECLARED_FRONTDOOR_PID: AtomicU32 = AtomicU32::new(0);
@@ -58,7 +58,7 @@ pub fn reset_front_door_declaration_for_tests() {
 }
 
 // ---------------------------------------------------------------------------
-// Best-effort log appending (src/logFile.ts & src/frontdoor/doorLog.ts)
+// Best-effort log appending
 // ---------------------------------------------------------------------------
 
 fn current_utc_iso() -> String {
@@ -114,7 +114,7 @@ pub fn append_door_log(paths: &LayoutPaths, line: &str) {
 }
 
 // ---------------------------------------------------------------------------
-// Credential redaction (src/frontdoor/capture.ts)
+// Credential redaction
 // ---------------------------------------------------------------------------
 
 fn contains_ascii_ci(haystack: &str, needle: &str) -> bool {
@@ -359,7 +359,7 @@ fn encode_base64_standard(bytes: &[u8]) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// File-backed JSONL capture (src/frontdoor/capture.ts)
+// File-backed JSONL capture
 // ---------------------------------------------------------------------------
 
 #[derive(Clone)]

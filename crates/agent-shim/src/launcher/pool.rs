@@ -1,6 +1,4 @@
-//! Pool launch resolution, member provider resolution, and Anthropic usage refresh
-//! matching `src/launcher/pool.ts`, `src/launcher/poolRefresh.ts`,
-//! `src/poolProviderWiring.ts`, and `src/poolUsageRefresh.ts`.
+//! Pool launch resolution, member provider resolution, and Anthropic usage refresh.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -45,7 +43,7 @@ const RESUME_FLAGS: [&str; 4] = ["--continue", "-c", "--resume", "-r"];
 const TERMINATOR: &str = "--";
 const REASONS_LOGGED: usize = 3;
 
-/// Whether `passthrough` resumes or continues an earlier Claude conversation (`src/launcher/pool.ts`).
+/// Whether `passthrough` resumes or continues an earlier Claude conversation.
 #[must_use]
 pub fn is_resuming(passthrough: &[String]) -> bool {
     let head = passthrough
@@ -55,7 +53,7 @@ pub fn is_resuming(passthrough: &[String]) -> bool {
     head.iter().any(|tok| RESUME_FLAGS.contains(&tok.as_str()))
 }
 
-/// Builds the per-member provider resolver closure matching `src/poolProviderWiring.ts`.
+/// Builds the per-member provider resolver closure.
 #[allow(clippy::too_many_arguments)]
 pub fn member_provider_resolver<'a>(
     fs: &'a dyn ConfigFs,
@@ -145,8 +143,7 @@ pub fn parse_pool_definitions(pools_val: Option<&Value>) -> BTreeMap<String, Poo
     out
 }
 
-/// Picks the best member identity from `pool_name`, honouring `--wait` and prompt-cache
-/// stickiness (`src/launcher/pool.ts::resolvePoolLaunch`).
+/// Picks the best member identity from `pool_name`, honouring `--wait` and prompt-cache stickiness.
 ///
 /// # Errors
 ///
@@ -294,8 +291,7 @@ pub fn resolve_pool_launch(
     }
 }
 
-/// Refreshes Anthropic rate-limit windows for stale subscription members across `pool_names`
-/// (`src/launcher/poolRefresh.ts::refreshStalePoolMembers`).
+/// Refreshes Anthropic rate-limit windows for stale subscription members across `pool_names`.
 pub fn refresh_stale_pool_members<'a>(
     pool_names: &[String],
     pools: &Map<String, Value>,
@@ -329,7 +325,7 @@ pub fn refresh_stale_pool_members<'a>(
 /// Set once a usage probe has opened a session in this process.
 static PROBE_SESSION_OPENED: AtomicBool = AtomicBool::new(false);
 
-/// `env` as a launch that follows this process's usage probes passes it on. The Agent SDK the TypeScript probes through writes into the launcher's own environment, on being loaded and on opening a session, so every child launched afterwards carries what it wrote.
+/// `env` as a launch that follows this process's usage probes passes it on. The Agent SDK agent-shim 18 probes through writes into the launcher's own environment, on being loaded and on opening a session, so every child launched afterwards carries what it wrote.
 pub(super) fn environment_after_probes(env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
     let mut env = env.clone();
     if PROBE_SESSION_OPENED.load(Ordering::Relaxed) {
@@ -345,8 +341,7 @@ pub(super) fn environment_after_probes(env: &BTreeMap<String, String>) -> BTreeM
     env
 }
 
-/// Production [`AnthropicUsageRefresher`] driving headless `claude --print` `usage` probes
-/// (`src/usage/realAnthropicUsageProbe.ts`).
+/// Production [`AnthropicUsageRefresher`] driving headless `claude --print` `usage` probes.
 #[must_use]
 pub fn real_anthropic_usage_refresher(
     paths: LayoutPaths,
@@ -428,8 +423,7 @@ pub fn real_anthropic_usage_refresher(
     })
 }
 
-/// Refreshes stale subscription members of `pool_names` against this machine's usage store
-/// (`src/poolUsageRefresh.ts::refreshPools`).
+/// Refreshes stale subscription members of `pool_names` against this machine's usage store.
 pub fn refresh_pools(
     paths: &LayoutPaths,
     cwd: &str,
@@ -479,8 +473,7 @@ pub fn refresh_pools(
     }
 }
 
-/// Pool name selected by a launch configuration (read-only), or `None` if an individual
-/// identity or no identity is selected (`src/poolUsageRefresh.ts::poolSelectedByLaunch`).
+/// Pool name selected by a launch configuration (read-only), or `None` if an individual identity or no identity is selected.
 #[must_use]
 pub fn pool_selected_by_launch(
     fs: &dyn ConfigFs,
@@ -518,8 +511,7 @@ pub fn pool_selected_by_launch(
     .pool
 }
 
-/// Refreshes stale usage for whichever pool a launch with `(argv, env, cwd)` selects
-/// (`src/poolUsageRefresh.ts::refreshLaunchPoolUsage`).
+/// Refreshes stale usage for whichever pool a launch with `(argv, env, cwd)` selects.
 pub async fn refresh_launch_pool_usage(
     paths: &LayoutPaths,
     argv: &[String],

@@ -1,5 +1,4 @@
-//! Remote Control `AskUserQuestion` parsing, choice validation, and answer resolution
-//! matching `src/frontdoor/rcQuestions.ts`.
+//! Remote Control `AskUserQuestion` parsing, choice validation, and answer resolution.
 
 use std::collections::BTreeMap;
 

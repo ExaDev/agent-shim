@@ -1,5 +1,4 @@
-//! CLI handlers for `agent-shim model <explain|match|add|set|remove|tier|price|same|distinct|unassert|family|list>`
-//! matching `src/models.ts`.
+//! CLI handlers for `agent-shim model <explain|match|add|set|remove|tier|price|same|distinct|unassert|family|list>`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

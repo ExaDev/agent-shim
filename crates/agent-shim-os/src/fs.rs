@@ -194,8 +194,7 @@ static TEMP_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64
 /// [`MAX_SYMLINK_HOPS`]) and return each traversed ancestor directory path and
 /// its `lstat` metadata.
 ///
-/// Mirrors `src/headroom/socket.ts` `pathDirectories` / symlink-hop checks so
-/// higher layers can reject untrusted group/world-writable ancestors.
+/// `pathDirectories` / symlink-hop checks so higher layers can reject untrusted group/world-writable ancestors.
 #[cfg(unix)]
 pub fn walk_ancestor_dirs(dir: &Path) -> io::Result<Vec<(PathBuf, StatInfo)>> {
     let abs = if dir.is_absolute() {

@@ -1,5 +1,4 @@
-//! `SIGUSR2` zero-downtime listening-socket handover protocol and safe Unix `SCM_RIGHTS`
-//! implementation matching `src/frontdoor/handover.ts`.
+//! `SIGUSR2` zero-downtime listening-socket handover protocol and safe Unix `SCM_RIGHTS` implementation.
 
 #[cfg(unix)]
 use agent_shim_core::spawn_fault;

@@ -1,6 +1,4 @@
-//! Pool supervision session registry, session turn state, control plugin pointers,
-//! model-move requests, Remote Control bridge lookups, and `FarmFs` adapters matching
-//! `src/supervise/registry.ts`.
+//! Pool supervision session registry, session turn state, control plugin pointers, model-move requests, Remote Control bridge lookups, and `FarmFs` adapters.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;

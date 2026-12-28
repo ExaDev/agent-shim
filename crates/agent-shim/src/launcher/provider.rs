@@ -1,6 +1,4 @@
-//! Provider selection, credential resolution, routed-model credential preflight,
-//! and `/model` picker settings assembly matching `src/providersStore.ts` (`520-695`),
-//! `src/models/targets.ts`, and `src/launcher.ts` (`605-657`).
+//! Provider selection, credential resolution, routed-model credential preflight, and `/model` picker settings assembly.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -411,8 +409,7 @@ pub fn resolve_routed_provider_credentials(
     }
 }
 
-/// Reads each provider's definition and valid cached catalogue models for `--settings` `/model`
-/// picker construction, matching `src/launcher.ts::argsForSupervisor`.
+/// Reads each provider's definition and valid cached catalogue models for `--settings` `/model` picker construction.
 #[must_use]
 #[allow(clippy::too_many_arguments)]
 pub fn listed_provider_catalogues(
@@ -548,8 +545,7 @@ pub fn listed_provider_catalogues(
     out
 }
 
-/// Convenience over [`ConfigFs`] returning every `(provider, model)` pair offered on this machine
-/// (`src/models/targets.ts::providerModels`).
+/// Convenience over [`ConfigFs`] returning every `(provider, model)` pair offered on this machine.
 #[must_use]
 pub fn provider_models_real(
     paths: &LayoutPaths,
@@ -651,8 +647,7 @@ pub fn provider_models_real(
     models
 }
 
-/// Convenience over [`ConfigFs`] returning every `<provider>/<model>` ref offered on this machine
-/// (`src/models/targets.ts::targetRefs`).
+/// Convenience over [`ConfigFs`] returning every `<provider>/<model>` ref offered on this machine.
 #[must_use]
 pub fn target_refs_real(
     paths: &LayoutPaths,

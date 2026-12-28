@@ -1,7 +1,4 @@
-//! Front-door supervisor lifecycle, process-table liveness parsing, binary-turnover
-//! detection, graceful draining, `SIGUSR2` handover coordination, and fault-tolerant tick loop
-//! matching `src/frontdoor/supervisor.ts`, `src/frontdoor/supervisorProcesses.ts`, and
-//! `src/keepTicking.ts`.
+//! Front-door supervisor lifecycle, process-table liveness parsing, binary-turnover detection, graceful draining, `SIGUSR2` handover coordination, and fault-tolerant tick loop.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::future::Future;
@@ -50,8 +47,7 @@ pub struct OwnExecutableStat {
     pub mtime_ms: i64,
 }
 
-/// Resolves the installed entry watched by the supervisor's binary-turnover check, matching
-/// `watchedInstallEntry` in `src/frontdoor/supervisor.ts`.
+/// Resolves the installed entry watched by the supervisor's binary-turnover check.
 #[must_use]
 pub fn watched_install_entry(
     resolved_own_executable: &Path,
@@ -115,7 +111,7 @@ pub fn stat_executable_identity(path: &Path) -> Option<OwnExecutableStat> {
     }
 }
 
-/// Deduplicated logger for background loops (`faultLog` in `src/keepTicking.ts`).
+/// Deduplicated logger for background loops.
 pub struct FaultLog {
     name: String,
     log: Arc<dyn Fn(&str) + Send + Sync>,
@@ -185,7 +181,7 @@ pub enum FrontDoorSupervisorListing {
     Err { message: String },
 }
 
-/// Captures one `ps` invocation matching `PsRun` in `src/frontdoor/supervisorProcesses.ts`.
+/// Captures one `ps` invocation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PsRun {
     pub status: Option<i32>,
@@ -581,7 +577,7 @@ fn remove_own_generation_dir(
     }
 }
 
-/// Runs the front-door supervisor loop matching `runFrontDoorSupervisor` in `src/frontdoor/supervisor.ts`.
+/// Runs the front-door supervisor loop.
 #[allow(clippy::too_many_lines)]
 pub async fn run_front_door_supervisor(
     idle_shutdown_minutes: u64,

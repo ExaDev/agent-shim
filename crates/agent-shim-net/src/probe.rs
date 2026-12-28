@@ -1,5 +1,4 @@
-//! Native async & sync frontdoor health, catalogue refresh, listener accept, and
-//! batch address-reachability probes replacing Node `worker_threads` (`src/frontdoor/probe.ts`).
+//! Native async & sync frontdoor health, catalogue refresh, listener accept, and batch address-reachability probes replacing Node `worker_threads`.
 
 use std::collections::{BTreeMap, HashMap};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};

@@ -1,5 +1,4 @@
-//! CLI handlers for `agent-shim pool <add|set|list|show|remove|use|pick>` matching
-//! `src/pools.ts`, `src/poolSharedLogins.ts`, and `src/poolPickReport.ts`.
+//! CLI handlers for `agent-shim pool <add|set|list|show|remove|use|pick>`.
 
 use std::collections::BTreeMap;
 use std::path::Path;

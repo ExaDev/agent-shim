@@ -96,7 +96,7 @@ impl fmt::Display for LaunchError {
 
 impl std::error::Error for LaunchError {}
 
-/// Output sinks used across launch orchestration (`src/launcher/ports.ts`).
+/// Output sinks used across launch orchestration.
 pub trait LogPort: Send + Sync {
     fn info(&self, message: &str);
     fn report(&self, rows: &[ReportRow]);
@@ -114,9 +114,7 @@ fn colour_allowed(stream_is_tty: bool) -> bool {
     stream_is_tty
 }
 
-/// Real CLI log port: every line goes to stderr so stdout remains clean for piped commands
-/// (`claude --print`), matching `src/logStyle.ts` (`createLogPort`) and `src/realPorts.ts`
-/// (`realLogPort`).
+/// Real CLI log port: every line goes to stderr so stdout remains clean for piped commands (`claude --print`).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StdioLogPort {
     pub stderr_is_tty: bool,

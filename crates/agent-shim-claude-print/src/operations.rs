@@ -1,8 +1,8 @@
 //! High-level headless operations built over [`crate::ClaudePrintSession`]:
-//! - [`probe_usage`] / [`probe_usage_raw`] (`src/usage/realAnthropicUsageProbe.ts`)
-//! - [`open_window`] (`src/usage/realWindowOpener.ts`)
-//! - [`run_job`] (`src/usage/realJobRunner.ts`)
-//! - [`compact_session`] (`src/supervise/realCompact.ts`)
+//! - [`probe_usage`] / [`probe_usage_raw`]
+//! - [`open_window`]
+//! - [`run_job`]
+//! - [`compact_session`]
 
 use std::time::Duration;
 
@@ -41,7 +41,7 @@ pub const WINDOW_OPEN_TIMEOUT: Duration = Duration::from_secs(60);
 /// Default deadline (`900s`) for `/compact` (`COMPACT_TIMEOUT_MS`).
 pub const COMPACT_TIMEOUT: Duration = Duration::from_secs(900);
 
-/// Result returned by [`compact_session`] matching `CompactionResult` in `src/supervise/realCompact.ts`.
+/// Result returned by [`compact_session`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CompactionResult {
     /// A `system/compact_boundary` frame was emitted before the turn finished cleanly.

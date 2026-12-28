@@ -1,6 +1,4 @@
-//! Ordered request routing pipeline, streaming `RoutedResponse` adapter, response observer
-//! middleware execution, launch/hop admission, and dual pipeline assembly matching
-//! `src/frontdoor/pipeline.ts` and `src/frontdoor/assembly.ts`.
+//! Ordered request routing pipeline, streaming `RoutedResponse` adapter, response observer middleware execution, launch/hop admission, and dual pipeline assembly.
 
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -847,7 +845,7 @@ pub async fn serve_routed(
     })
 }
 
-/// Registry-backed admission for client-facing listeners (`admitLaunch` in `src/frontdoor/assembly.ts`).
+/// Registry-backed admission for client-facing listeners.
 #[must_use]
 pub fn admit_launch(registry: Arc<LiveSessionRegistry>) -> AdmitFn {
     let _ = is_live_capability;
@@ -871,8 +869,7 @@ pub fn admit_launch(registry: Arc<LiveSessionRegistry>) -> AdmitFn {
     })
 }
 
-/// Hop-secret & credential-custody admission for the plain-HTTP direct listener (`admitHop` in
-/// `src/frontdoor/assembly.ts`).
+/// Hop-secret & credential-custody admission for the plain-HTTP direct listener.
 #[must_use]
 pub fn admit_hop(hop_secret: String, custody: Arc<CredentialCustody>) -> AdmitFn {
     Arc::new(move |req| {

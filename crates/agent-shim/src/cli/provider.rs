@@ -1,6 +1,4 @@
-//! CLI handlers for `agent-shim provider <add|set|list|show|models|remove|rename|unalias>`
-//! matching `src/providers.ts`, `src/providerAliases.ts`, `src/providerRename.ts`,
-//! and `src/realCatalogueRefresh.ts`.
+//! CLI handlers for `agent-shim provider <add|set|list|show|models|remove|rename|unalias>`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write as _;
@@ -1496,7 +1494,7 @@ fn state_failure(err: std::io::Error) -> CliError {
     CliError::Failure(err.to_string())
 }
 
-/// Replaces a file with one only its owner can read, leaving its directory's mode as it is, as the TypeScript's private write does.
+/// Replaces a file with one only its owner can read, leaving its directory's mode as it is, as agent-shim 18's private write does.
 fn replace_private_file(path: &Path, text: &str) -> std::io::Result<()> {
     let temp = path.with_extension(format!("{}.tmp", std::process::id()));
     let mut options = std::fs::OpenOptions::new();

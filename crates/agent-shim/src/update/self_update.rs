@@ -1,6 +1,4 @@
-//! Self-update channel classification, version comparison, lock coordination, and atomic
-//! binary replacement matching `src/update/update.ts` (including first-class native
-//! `agent-shim-macos-x64` binary support).
+//! Self-update channel classification, version comparison, lock coordination, and atomic binary replacement (including first-class native `agent-shim-macos-x64` binary support).
 
 use std::cmp::Ordering;
 use std::fmt;

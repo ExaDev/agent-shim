@@ -1,9 +1,4 @@
-//! Async provider credential resolution (`src/credential.ts`), live `auto` model discovery
-//! (`src/frontdoor/servedModel.ts`), cached catalogue reads (`src/frontdoor/cachedCatalogue.ts`),
-//! revision-cached provider reads (`src/frontdoor/providerReads.ts`), main-loop route tracking &
-//! rewriting (`src/frontdoor/mainLoopRoute.ts`), local-state fault refusal boundary
-//! (`src/frontdoor/localStateFault.ts`), and full multi-kind route resolution
-//! (`src/frontdoor/providerRoute.ts`).
+//! Async provider credential resolution, live `auto` model discovery, cached catalogue reads, revision-cached provider reads, main-loop route tracking & rewriting, local-state fault refusal boundary, and full multi-kind route resolution.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -599,7 +594,7 @@ impl AsyncCommandPort for AsyncCredToCommand {
 }
 
 // ---------------------------------------------------------------------------
-// Live Served Models Lookup (`src/frontdoor/servedModel.ts`)
+// Live Served Models Lookup
 // ---------------------------------------------------------------------------
 
 /// Async catalogue fetch port (`CatalogueFetch`).
@@ -954,7 +949,7 @@ impl ServedModels for BoundServedModels {
 }
 
 // ---------------------------------------------------------------------------
-// Cached Stored Catalogue Reader (`src/frontdoor/cachedCatalogue.ts`)
+// Cached Stored Catalogue Reader
 // ---------------------------------------------------------------------------
 
 struct ParsedCatalogueEntry {
@@ -963,8 +958,7 @@ struct ParsedCatalogueEntry {
     digest: Option<CatalogueDigest>,
 }
 
-/// Stat-cached reader over `<catalogueDir>/<provider>.json` & `.settings.json` matching
-/// `cachingCatalogueModels` in `src/frontdoor/cachedCatalogue.ts`.
+/// Stat-cached reader over `<catalogueDir>/<provider>.json` & `.settings.json`.
 pub struct CachingCatalogueModels {
     fs: Arc<dyn DoorFs>,
     catalogue_dir: PathBuf,
@@ -1080,7 +1074,7 @@ impl CachingCatalogueModels {
 }
 
 // ---------------------------------------------------------------------------
-// Revision-Cached Provider Reads (`src/frontdoor/providerReads.ts`)
+// Revision-Cached Provider Reads
 // ---------------------------------------------------------------------------
 
 /// Internal error used across request-path local-state reads so [`refusing_local_state_faults`]
@@ -1157,7 +1151,7 @@ struct CachedProvider {
     value: Value,
 }
 
-/// Revision-cached provider reader matching `src/frontdoor/providerReads.ts`.
+/// Revision-cached provider reader.
 pub struct ProviderReads {
     fs: Arc<dyn DoorFs>,
     paths: LayoutPaths,
@@ -1528,7 +1522,7 @@ impl ProviderReads {
 }
 
 // ---------------------------------------------------------------------------
-// Main-loop Route Record & Request Rewriting (`src/frontdoor/mainLoopRoute.ts`)
+// Main-loop Route Record & Request Rewriting
 // ---------------------------------------------------------------------------
 
 struct MainLoopRouteEntry {
@@ -1883,8 +1877,7 @@ fn is_rc_session_family_path(path: &str) -> bool {
         || path.starts_with("/v1/sessions/")
 }
 
-/// Wraps an inner [`ResolveRouteFn`] with main-loop tracking and helper following
-/// (`followingMainLoop` in `src/frontdoor/mainLoopRoute.ts`).
+/// Wraps an inner [`ResolveRouteFn`] with main-loop tracking and helper following.
 #[must_use]
 pub fn following_main_loop(
     inner: ResolveRouteFn,
@@ -2108,7 +2101,7 @@ pub fn refusing_local_state_faults(
 }
 
 // ---------------------------------------------------------------------------
-// Provider Route Resolver (`src/frontdoor/providerRoute.ts`)
+// Provider Route Resolver
 // ---------------------------------------------------------------------------
 
 pub type AccountMovesFn = Arc<

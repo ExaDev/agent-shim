@@ -1,7 +1,4 @@
-//! Codex OAuth (`auth.json`), Sign in with ChatGPT (PKCE / JWKS RS256 / token lifecycle),
-//! `codex app-server` JSON-RPC client, upstream client, and Anthropic Messages translation mount
-//! matching `src/codex/{auth,siwc,siwcStore,siwcLogin,appServer,realAppServer,upstream,route}.ts`
-//! and `src/frontdoor/codexMount.ts`.
+//! Codex OAuth (`auth.json`), Sign in with ChatGPT (PKCE / JWKS RS256 / token lifecycle), `codex app-server` JSON-RPC client, upstream client, and Anthropic Messages translation mount.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -453,7 +450,7 @@ fn current_iso(now_ms: f64) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// Codex CLI auth.json store (`src/codex/auth.ts`)
+// Codex CLI auth.json store
 // ---------------------------------------------------------------------------
 
 /// Filesystem seam for [`CodexCliAuthStore`] and [`SiwcStore`], keeping temp write and atomic
@@ -797,7 +794,7 @@ impl CodexAuthStore for CodexCliAuthStore {
 }
 
 // ---------------------------------------------------------------------------
-// Sign in with ChatGPT (`src/codex/siwc.ts`, `siwcStore.ts`, `siwcLogin.ts`)
+// Sign in with ChatGPT
 // ---------------------------------------------------------------------------
 
 /// Error returned during Sign in with ChatGPT flows; never contains tokens or codes.
@@ -1643,7 +1640,7 @@ impl LoopbackCallbackListener {
     }
 }
 
-/// Why the callback port could not be listened on, as the TypeScript words it.
+/// Why the callback port could not be listened on, as agent-shim 18 words it.
 fn listen_failure(port: u16, error: &std::io::Error) -> String {
     match error.kind() {
         std::io::ErrorKind::AddrInUse => format!(
@@ -1922,7 +1919,7 @@ pub async fn run_siwc_logout(
 }
 
 // ---------------------------------------------------------------------------
-// `codex app-server` JSON-RPC client (`src/codex/appServer.ts` & `realAppServer.ts`)
+// `codex app-server` JSON-RPC client
 // ---------------------------------------------------------------------------
 
 /// Errors from `codex app-server`.
@@ -2546,7 +2543,7 @@ pub async fn read_codex_rate_limits(
 }
 
 // ---------------------------------------------------------------------------
-// Codex upstream call (`src/codex/upstream.ts`) & Route + Frontdoor Mount
+// Codex upstream call & Route + Frontdoor Mount
 // ---------------------------------------------------------------------------
 
 /// Stable per-session UUID derived from `metadata.user_id`, falling back to `random_id()`.
@@ -2771,7 +2768,7 @@ pub enum CodexProviderLookup {
     Err { status: u16, message: String },
 }
 
-/// Streaming or buffered transport-neutral route answer matching `src/codex/route.ts`.
+/// Streaming or buffered transport-neutral route answer.
 pub enum CodexRouteBody {
     Text(String),
     Stream(tokio::sync::mpsc::Receiver<String>),
@@ -3301,7 +3298,7 @@ impl CodexRoute {
     }
 }
 
-/// Mounts [`CodexRoute`] onto the front-door pipeline (`src/frontdoor/codexMount.ts`).
+/// Mounts [`CodexRoute`] onto the front-door pipeline.
 pub struct CodexRouteMount {
     name: String,
     upstream_base: String,

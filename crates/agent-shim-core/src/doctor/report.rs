@@ -1,7 +1,6 @@
 //! Pure `run_doctor` aggregator over pre-loaded files and host probes.
 //!
-//! Mirrors `src/doctorReport.ts` verbatim without touching the filesystem, network,
-//! or child processes.
+//! verbatim without touching the filesystem, network, or child processes.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -142,7 +141,7 @@ pub enum DoctorSection {
 }
 
 impl DoctorSection {
-    /// Wire section slug matching `DOCTOR_SECTIONS` in TypeScript.
+    /// Wire section slug matching `DOCTOR_SECTIONS` in agent-shim 18.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

@@ -13,7 +13,7 @@ static CATALOGUES: LazyLock<Value> = LazyLock::new(|| {
 /// Stands in for a value while a message is written, so the words either side of it can be painted and the value left as it is.
 pub const VALUE_MARK: char = '\u{1}';
 
-/// Why a message could not be written: the TypeScript raises a `TypeError` for each.
+/// Why a message could not be written: agent-shim 18 raises a `TypeError` for each.
 #[derive(Debug, PartialEq, Eq)]
 pub struct MessageError(pub String);
 

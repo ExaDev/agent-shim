@@ -1,5 +1,4 @@
-//! Additive CA trust bundle resolution (`NODE_EXTRA_CA_CERTS` / `HEADROOM_CA_BUNDLE`),
-//! matching `src/frontdoor/trust.ts`.
+//! Additive CA trust bundle resolution (`NODE_EXTRA_CA_CERTS` / `HEADROOM_CA_BUNDLE`).
 
 use std::io;
 use std::path::{Component, Path, PathBuf};

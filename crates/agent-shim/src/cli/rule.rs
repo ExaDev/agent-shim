@@ -1,4 +1,4 @@
-//! CLI handlers for `agent-shim rule <add|set|list|show|remove>` matching `src/directoryRules.ts`.
+//! CLI handlers for `agent-shim rule <add|set|list|show|remove>`.
 
 use agent_shim_core::stores::directory_rules::{
     AddDirectoryRuleOptions, UpdateDirectoryRuleOptions, add_directory_rule, list_directory_rules,

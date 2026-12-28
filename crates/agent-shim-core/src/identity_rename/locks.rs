@@ -1,10 +1,6 @@
 //! File-backed identity resync and identity-names locks over [`ConfigFs`].
 //!
-//! Mirrors `src/launcher/lock.ts`, `src/identityNamesLock.ts`, and
-//! `src/identityRenameLocks.ts`: exclusive atomic creation, double-read
-//! tolerance for concurrent writes, stale-lock reaping on dead PID or timeout,
-//! deterministic lexicographical lock acquisition across pairs, and token-checked
-//! refresh/release so an expired lock stolen by another process is detected.
+//! : exclusive atomic creation, double-read tolerance for concurrent writes, stale-lock reaping on dead PID or timeout, deterministic lexicographical lock acquisition across pairs, and token-checked refresh/release so an expired lock stolen by another process is detected.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

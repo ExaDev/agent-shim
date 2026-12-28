@@ -1,5 +1,4 @@
-//! Direct RFC 1035 A-record DNS client bypassing `/etc/hosts` and mDNS, plus
-//! `DoorLookup` (IP literal & RFC 6761 `localhost` shortcut) matching `src/frontdoor/doorDial.ts`.
+//! Direct RFC 1035 A-record DNS client bypassing `/etc/hosts` and mDNS, plus `DoorLookup` (IP literal & RFC 6761 `localhost` shortcut).
 
 use std::fmt;
 use std::future::Future;

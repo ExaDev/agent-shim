@@ -1,4 +1,4 @@
-//! Size-capped copy-and-truncate log rotation and bounded UTF-8 tail reading (`src/logRotation.ts`).
+//! Size-capped copy-and-truncate log rotation and bounded UTF-8 tail reading.
 
 use std::ffi::OsString;
 use std::io::{self, Read, Seek, SeekFrom};

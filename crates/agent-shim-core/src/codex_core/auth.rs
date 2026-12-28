@@ -16,7 +16,7 @@ pub const CODEX_TOKEN_URL: &str = "https://auth.openai.com/oauth/token";
 /// Public Codex OAuth client identifier.
 pub const CODEX_OAUTH_CLIENT_ID: &str = "app_EMoamEEZ73f0CkXaXp7hrann";
 
-/// Keep-alive idle ceiling (ms) matching `src/codex/agent.ts`.
+/// Keep-alive idle ceiling (ms).
 pub const CODEX_KEEP_ALIVE_CEILING_MS: u64 = 10_000;
 
 /// Access token and optional ChatGPT account identifier sent on upstream requests.

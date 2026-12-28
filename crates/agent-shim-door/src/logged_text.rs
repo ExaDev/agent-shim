@@ -1,4 +1,4 @@
-//! Log-safe truncation and Unicode-control escaping matching `src/frontdoor/loggedText.ts`.
+//! Log-safe truncation and Unicode-control escaping.
 
 pub use agent_shim_core::launcher_core::catalogue::{
     MAX_LOGGED_TEXT_CHARS, holds_unsafe_character, quoted_for_log,

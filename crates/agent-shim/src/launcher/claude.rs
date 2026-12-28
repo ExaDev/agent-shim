@@ -1,7 +1,4 @@
-//! Complete Claude launch decision, dry resolution, preparation, execution, native bypass,
-//! headless `with_identity_claude`, and terminal flow matching `src/launcher.ts`,
-//! `src/launcher/native.ts`, `src/launchWiring.ts`, `src/runClaude.ts`,
-//! `src/runCommand.ts`, and `src/usage/identityClaude.ts`.
+//! Complete Claude launch decision, dry resolution, preparation, execution, native bypass, headless `with_identity_claude`, and terminal flow.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -123,7 +120,7 @@ pub type ReleaseFn = Box<dyn FnOnce() + Send>;
 pub type ClaudeBinaryResolverFn<'a> =
     &'a dyn Fn(Option<&str>) -> Result<DiscoveredClaudeBinary, LaunchError>;
 
-/// Ensures and releases the front-door daemon for a launch (`src/launcher/ports.ts::FrontDoorPort`).
+/// Ensures and releases the front-door daemon for a launch.
 pub trait FrontDoorLaunchPort: Send + Sync {
     /// Ensures the front door is serving and registers `session`, returning a release callback.
     ///
@@ -191,7 +188,7 @@ pub struct HeadroomLaunchUp {
     pub project_id: String,
 }
 
-/// Ensures and releases headroom daemon routing (`src/launcher/ports.ts::HeadroomPort`).
+/// Ensures and releases headroom daemon routing.
 pub trait HeadroomLaunchPort: Send + Sync {
     /// Starts or attaches to the headroom daemon and registers the current launcher PID,
     /// returning a release callback.
@@ -236,7 +233,7 @@ impl HeadroomLaunchPort for RealHeadroomLaunchPort {
     }
 }
 
-/// Subprocess spawn abstraction (`src/launcher/ports.ts::SpawnPort`).
+/// Subprocess spawn abstraction.
 pub trait SpawnChildPort: Send + Sync {
     /// Spawns `bin` with `args` and `env` inheriting terminal stdio, returning POSIX exit code.
     ///
@@ -357,7 +354,7 @@ pub fn load_classification(
     Ok((shipped_map(), overlay))
 }
 
-/// Summary of every decision made for a single launch (`src/launcher.ts::LaunchDecision`).
+/// Summary of every decision made for a single launch.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LaunchDecision {
     pub identity: Option<String>,
@@ -371,8 +368,7 @@ pub struct LaunchDecision {
     pub provider: Option<String>,
 }
 
-/// Dry read-only resolution describing what a launch would use without mutating disk or daemons
-/// (`src/launcher.ts::LaunchResolution`).
+/// Dry read-only resolution describing what a launch would use without mutating disk or daemons.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LaunchResolution {
     pub decision: LaunchDecision,
@@ -394,7 +390,7 @@ pub struct LaunchPlanCallbacks {
     pub releases: Vec<ReleaseFn>,
 }
 
-/// Fully prepared launch plan ready to hold, spawn, and cleanly release (`src/launcher.ts::LaunchPlan`).
+/// Fully prepared launch plan ready to hold, spawn, and cleanly release.
 pub struct LaunchPlan {
     pub bin: String,
     pub args: Vec<String>,
@@ -517,7 +513,7 @@ pub struct PrepareLaunchParams<'a> {
     pub session_id_override: Option<String>,
 }
 
-/// Executes a clean `--native` passthrough launch (`src/launcher/native.ts::runNativeLaunch`).
+/// Executes a clean `--native` passthrough launch.
 ///
 /// # Errors
 ///
@@ -550,7 +546,7 @@ fn reported(log: &dyn LogPort, error: LaunchError) -> LaunchError {
     }
 }
 
-/// A file that could not be read, in the words Node uses for it, which are what the TypeScript reports.
+/// A file that could not be read, in the words Node uses for it, which are what agent-shim 18 reports.
 pub(super) fn unread_file_message(error: &ConfigStoreError) -> String {
     match error {
         ConfigStoreError::Io {
@@ -1495,8 +1491,7 @@ fn build_args_for_supervisor(
     Ok((args, picker_settings.is_some() && caller_settings))
 }
 
-/// Read-only launch resolution returning what a launch would pick without changing disk or starting
-/// daemons (`src/launcher.ts::resolveLaunch`).
+/// Read-only launch resolution returning what a launch would pick without changing disk or starting daemons.
 ///
 /// # Errors
 ///
@@ -1606,8 +1601,7 @@ pub fn resolve_launch(params: &PrepareLaunchParams<'_>) -> Result<LaunchResoluti
     })
 }
 
-/// Decides and prepares one complete Claude launch (`src/launcher.ts::prepareLaunch`),
-/// atomically rolling back any recorded launches, daemon sessions, or probes if any step fails.
+/// Decides and prepares one complete Claude launch, atomically rolling back any recorded launches, daemon sessions, or probes if any step fails.
 ///
 /// # Errors
 ///
@@ -2083,8 +2077,7 @@ fn prepare_launch_inner(
     })
 }
 
-/// Runs a [`LaunchPlan`] against `spawn`, releasing registrations regardless of outcome
-/// (`src/launcher.ts::runLaunchPlan`).
+/// Runs a [`LaunchPlan`] against `spawn`, releasing registrations regardless of outcome.
 ///
 /// # Errors
 ///
@@ -2116,8 +2109,7 @@ pub struct IdentityClaudeRun {
     pub abort: AbortSignal,
 }
 
-/// Plans a headless launch for `identity` (`@<identity> --no-provider <flags...>`),
-/// runs async `use_fn` under `timeout`, and guarantees plan release (`src/usage/identityClaude.ts`).
+/// Plans a headless launch for `identity` (`@<identity> --no-provider <flags...>`), runs async `use_fn` under `timeout`, and guarantees plan release.
 ///
 /// # Errors
 ///
@@ -2269,7 +2261,7 @@ pub struct RunClaudeOptions {
     pub update_hook: Option<UpdateCheckHook>,
 }
 
-/// Complete terminal Claude launch pipeline matching `src/runClaude.ts::runClaude`.
+/// Complete terminal Claude launch pipeline.
 ///
 /// # Errors
 ///
@@ -2611,7 +2603,7 @@ pub async fn run_claude(
     run_launch_plan(plan, &RealSpawnChildPort)
 }
 
-/// What a launch from `cwd` with `argv` and `env` would resolve to, and the warnings resolving it raised, changing nothing (`resolveClaudeLaunch` in `src/launchWiring.ts`). `host_env` is the environment of the process asking, which says where the home and Claude directories are.
+/// What a launch from `cwd` with `argv` and `env` would resolve to, and the warnings resolving it raised, changing nothing. `host_env` is the environment of the process asking, which says where the home and Claude directories are.
 ///
 /// # Errors
 ///

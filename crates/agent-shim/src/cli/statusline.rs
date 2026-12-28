@@ -1,4 +1,4 @@
-//! CLI handler for `agent-shim statusline keys` matching `src/statusline/commands.ts` and `src/statusline/keys.ts`.
+//! CLI handler for `agent-shim statusline keys`.
 
 use agent_shim_core::keys::{KEYS, StatuslineKey, format_statusline_keys};
 use serde_json::{Map, Value};

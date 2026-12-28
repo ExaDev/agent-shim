@@ -1,5 +1,4 @@
-//! CLI handler for `agent-shim doctor` matching `src/doctor.ts`, `src/doctorReport.ts`,
-//! and `src/doctorPath.ts`.
+//! CLI handler for `agent-shim doctor`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;

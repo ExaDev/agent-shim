@@ -1,8 +1,4 @@
-//! In-process Claude Code control plugin (`agent-shim-control`), file-based IPC
-//! (`requests/` and `results/`), unsupervised launch control registry (`launch-control/`),
-//! and Remote Control local target lookups matching
-//! `src/supervise/sessionControlPlugin.ts`, `src/supervise/sessionControl.ts`,
-//! `src/supervise/launchControl.ts`, and `src/frontdoor/doorSessionCommands.ts`.
+//! In-process Claude Code control plugin (`agent-shim-control`), file-based IPC (`requests/` and `results/`), unsupervised launch control registry (`launch-control/`), and Remote Control local target lookups.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Write as _;
@@ -1191,8 +1187,7 @@ impl RcLocalCommandTarget for LocalControlTarget {
     }
 }
 
-/// Shared host-side resolver backing `FrontDoorRuntimeHooks::supervised_rc_lookup`
-/// (`src/frontdoor/doorSessionCommands.ts`).
+/// Shared host-side resolver backing `FrontDoorRuntimeHooks::supervised_rc_lookup`.
 #[must_use]
 pub fn door_supervised_rc_lookup(paths: LayoutPaths) -> RcLocalLookupFn {
     let read_port: Arc<dyn TranscriptReadPort> = Arc::new(RealTranscriptReadPort);
@@ -1253,8 +1248,7 @@ pub fn door_supervised_rc_lookup_with(
     })
 }
 
-/// Shared host-side resolver backing `FrontDoorRuntimeHooks::launched_rc_lookup`
-/// (`src/frontdoor/doorSessionCommands.ts`).
+/// Shared host-side resolver backing `FrontDoorRuntimeHooks::launched_rc_lookup`.
 #[must_use]
 pub fn door_launched_rc_lookup(paths: LayoutPaths) -> RcLocalLookupFn {
     let read_port: Arc<dyn TranscriptReadPort> = Arc::new(RealTranscriptReadPort);

@@ -1092,7 +1092,7 @@ pub struct HeadroomRoutingResult {
 }
 
 impl HeadroomRoutingResult {
-    /// Serializes matching TypeScript `{ action, scope, immediately }`.
+    /// Serializes matching agent-shim 18's `{ action, scope, immediately }`.
     #[must_use]
     pub fn to_json(&self) -> Value {
         let scope_json = match &self.scope {
@@ -1152,7 +1152,7 @@ pub struct HeadroomRoutingPorts<'a> {
         &'a dyn Fn(&LayoutPaths, u32) -> Result<EnsuredHeadroom, HeadroomStartError>,
 }
 
-/// Executes `agent-shim headroom enable|disable` logic (`src/headroom/routingCommands.ts`).
+/// Executes `agent-shim headroom enable|disable` logic.
 ///
 /// # Errors
 ///
@@ -1252,7 +1252,7 @@ pub fn run_headroom_routing_command(
 ///
 /// # Errors
 ///
-/// Returns the store's refusal when the global configuration is not valid JSON or does not validate, as the TypeScript does, since the settings the daemon would be started with come from it.
+/// Returns the store's refusal when the global configuration is not valid JSON or does not validate, as agent-shim 18 does, since the settings the daemon would be started with come from it.
 pub fn run_headroom_status_command(
     paths: &LayoutPaths,
 ) -> Result<HeadroomStatus, ConfigStoreError> {

@@ -316,7 +316,7 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio_rustls::{TlsAcceptor, TlsConnector};
 
-    // Synthetic test-only legacy RSA-2048 CA matching `src/frontdoor/x509.ts` format.
+    // Synthetic test-only legacy RSA-2048 CA format.
     const LEGACY_RSA_CA_CERT_PEM: &str = "\
 -----BEGIN CERTIFICATE-----
 MIIDCDCCAfCgAwIBAgIEQQECAzANBgkqhkiG9w0BAQsFADAjMSEwHwYDVQQDDBhh

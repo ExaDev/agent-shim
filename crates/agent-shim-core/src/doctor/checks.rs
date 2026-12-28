@@ -255,7 +255,7 @@ fn without_our_socket(command_line: &str, socket_path: &str) -> Option<String> {
     None
 }
 
-/// Classifies `command_line` against `socket_path` matching `src/headroom/earlierRelease.ts`.
+/// Classifies `command_line` against `socket_path`.
 #[must_use]
 pub fn daemon_identity(command_line: Option<&str>, socket_path: &str) -> DaemonIdentity {
     let Some(cmd) = command_line else {

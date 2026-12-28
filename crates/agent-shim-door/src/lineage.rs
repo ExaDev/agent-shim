@@ -1,4 +1,4 @@
-//! Constant-memory conversation thread SHA-256 lineage hashing matching `src/frontdoor/lineage.ts`.
+//! Constant-memory conversation thread SHA-256 lineage hashing.
 
 use agent_shim_core::sha256::Sha256Hasher;
 

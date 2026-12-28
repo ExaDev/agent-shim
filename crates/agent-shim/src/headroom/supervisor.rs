@@ -1,5 +1,4 @@
-//! Headroom daemon supervisor loop, PEP 440 specifier matching, escalating stop,
-//! allowlist verification/repair, log rotation, and idle shutdown (`src/headroom/supervisor.ts`).
+//! Headroom daemon supervisor loop, PEP 440 specifier matching, escalating stop, allowlist verification/repair, log rotation, and idle shutdown.
 
 use std::collections::BTreeSet;
 use std::fmt;

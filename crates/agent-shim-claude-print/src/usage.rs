@@ -1,5 +1,4 @@
-//! Anthropic `get_usage` response conversion to [`UnifiedRateLimit`] and freshness constants
-//! matching `src/usage/anthropicUsageRefresh.ts`.
+//! Anthropic `get_usage` response conversion to [`UnifiedRateLimit`] and freshness constants.
 
 use std::time::Duration;
 
@@ -61,10 +60,7 @@ fn extra_usage_of(
     Some((overage_status, utilization, spend))
 }
 
-/// Converts a parsed [`GetUsageSummary`] (with `0..100` percentage fields) into the normalized
-/// [`UnifiedRateLimit`] stored by `UsageStore`, matching `unifiedFromReportedLimits` in
-/// `src/usage/anthropicUsageRefresh.ts`. Returns `None` when neither plan windows nor an
-/// extra-usage section yield usable state.
+/// Converts a parsed [`GetUsageSummary`] (with `0..100` percentage fields) into the normalized [`UnifiedRateLimit`] stored by `UsageStore`. Returns `None` when neither plan windows nor an extra-usage section yield usable state.
 #[must_use]
 pub fn unified_from_reported_limits(summary: &GetUsageSummary) -> Option<UnifiedRateLimit> {
     let five_hour = window_of(summary.five_hour.as_ref());

@@ -1,5 +1,4 @@
-//! Shared CLI execution context, stdout/stderr capture (`CliIo`), JSON/mutation output formatting,
-//! and interactive removal confirmation matching `src/cli/commandDeps.ts`.
+//! Shared CLI execution context, stdout/stderr capture (`CliIo`), JSON/mutation output formatting, and interactive removal confirmation.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;

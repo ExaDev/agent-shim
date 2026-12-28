@@ -20,7 +20,7 @@ pub const ENV_CLAUDE_CONFIG_DIR: &str = "CLAUDE_CONFIG_DIR";
 /// Environment variable naming the active Claude Code task list root for multi-identity scoping.
 pub const ENV_CLAUDE_CODE_TASK_LIST_ID: &str = "CLAUDE_CODE_TASK_LIST_ID";
 
-/// Where each path of the layout sits under the state root, as the path segments between them: the one place the layout's shape is written, which `LayoutPaths::build` joins with POSIX separators and a host joins with its own, so Windows gets its own separators from the host and not from here. The names are the ones the TypeScript gives the fields.
+/// Where each path of the layout sits under the state root, as the path segments between them: the one place the layout's shape is written, which `LayoutPaths::build` joins with POSIX separators and a host joins with its own, so Windows gets its own separators from the host and not from here. The names are the ones agent-shim 18 gives the fields.
 pub const SEGMENTS: [(&str, &[&str]); 50] = [
     ("identitiesDir", &["identities"]),
     ("configProfilesDir", &["config-profiles"]),
@@ -80,7 +80,7 @@ pub const SEGMENTS: [(&str, &[&str]); 50] = [
     ("mcpPermissionsFile", &["mcp", "permissions.json"]),
 ];
 
-/// Every path under the state root, named as the TypeScript names them.
+/// Every path under the state root, named as agent-shim 18 names them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayoutPaths {
     pub root: String,
@@ -203,7 +203,7 @@ impl LayoutPaths {
         }
     }
 
-    /// The paths as the JSON a corpus case records, under the names the TypeScript gives them.
+    /// The paths as the JSON a corpus case records, under the names agent-shim 18 gives them.
     pub fn to_json(&self) -> serde_json::Value {
         let fields: [(&str, &String); 51] = [
             ("root", &self.root),

@@ -1,4 +1,4 @@
-//! IANA DST-aware window-opener anchors matching `src/usage/anchor.ts`.
+//! IANA DST-aware window-opener anchors.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -96,8 +96,7 @@ fn parse_hh_mm(time: &str) -> Result<i32, AnchorError> {
     Ok(hours * MINUTES_PER_HOUR + minutes)
 }
 
-/// The UTC instant (in epoch milliseconds) a wall-clock date + `minutes_of_day`
-/// falls on in `time_zone`, matching `src/usage/anchor.ts`:
+/// The UTC instant (in epoch milliseconds) a wall-clock date + `minutes_of_day` falls on in `time_zone`:
 ///
 /// - Skipped wall-clock hour (spring forward) lands at `as_utc - offset_before`,
 ///   placing it at the equivalent instant after the gap.

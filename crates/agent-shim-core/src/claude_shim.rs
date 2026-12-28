@@ -305,8 +305,7 @@ fn contains_word(haystack: &str, word: &str) -> bool {
     false
 }
 
-/// Returns `true` when `head` begins like an interpreter script naming `agent-shim` or
-/// `claude-use` and executing `run`. Matches `src/claudeShim.ts::isLauncherScript`.
+/// Returns `true` when `head` begins like an interpreter script naming `agent-shim` or `claude-use` and executing `run`.
 #[must_use]
 pub fn is_launcher_script(head: &[u8]) -> bool {
     let slice = &head[..head.len().min(SCRIPT_HEAD_BYTES)];

@@ -163,7 +163,7 @@ fn leading_event_type(partial_json: &str) -> Option<&str> {
     Some(&s[..end])
 }
 
-/// Incremental SSE scanner matching `src/usage/scan.ts::createSseScanner`.
+/// Incremental SSE scanner.
 #[derive(Clone, Debug, Default)]
 pub struct SseScanner {
     model: Option<String>,
@@ -299,7 +299,7 @@ impl SseScanner {
     }
 }
 
-/// Incremental JSON response scanner matching `src/usage/scan.ts::createJsonScanner`.
+/// Incremental JSON response scanner.
 #[derive(Clone, Debug, Default)]
 pub struct JsonScanner {
     captured: BTreeMap<String, String>,

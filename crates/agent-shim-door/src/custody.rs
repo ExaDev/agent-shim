@@ -1,5 +1,4 @@
-//! Thread-safe in-memory credential custody while provider requests cross the headroom hop
-//! matching `src/frontdoor/custody.ts`.
+//! Thread-safe in-memory credential custody while provider requests cross the headroom hop.
 
 use std::collections::HashMap;
 use std::sync::Mutex;

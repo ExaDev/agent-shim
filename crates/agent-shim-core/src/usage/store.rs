@@ -645,7 +645,7 @@ pub fn fold_provider_state(
     }
 }
 
-/// Writer for the PID-sharded usage log and per-identity snapshots (`src/usage/store.ts`).
+/// Writer for the PID-sharded usage log and per-identity snapshots.
 pub struct UsageStore<'a> {
     fs: &'a dyn ConfigFs,
     paths: &'a LayoutPaths,

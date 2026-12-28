@@ -42,7 +42,7 @@ pub enum OptValue {
 pub struct RecordedOpt {
     pub value: OptValue,
     pub source: OptSource,
-    /// Whether a value of the option followed its own negation (`--no-credential --credential x`) and the option parses its values itself: the TypeScript hands such a parser the negation's `false` as the values collected so far, which a collecting parser cannot spread.
+    /// Whether a value of the option followed its own negation (`--no-credential --credential x`) and the option parses its values itself: agent-shim 18 hands such a parser the negation's `false` as the values collected so far, which a collecting parser cannot spread.
     pub collected_over_negation: bool,
 }
 

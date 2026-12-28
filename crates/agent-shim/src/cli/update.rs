@@ -1,4 +1,4 @@
-//! CLI handler for `agent-shim update` matching `src/update/commands.ts`.
+//! CLI handler for `agent-shim update`.
 
 use agent_shim_door::real_port::run_async_sync;
 

@@ -1,9 +1,5 @@
 //! Pure `agent-shim check` diagnostics, shared guard/sign-in/reachability helpers,
 //! and anti-inheritance environment tracking.
-//!
-//! Ported from `src/checkReport.ts`, `src/cli/{bool,envBool}.ts`, `src/headroom/headers.ts`,
-//! `src/launcher/{injected,guard}.ts`, `src/codex/identity.ts`, `src/usage/signIn.ts`,
-//! `src/baseUrlDisplay.ts`, and `src/providerReachability.ts`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -704,7 +700,7 @@ fn strip_default_port(scheme_lower: &str, authority: &str) -> String {
     authority.to_owned()
 }
 
-/// Renders a provider base URL without userinfo, query parameters, or fragment, matching `src/baseUrlDisplay.ts`.
+/// Renders a provider base URL without userinfo, query parameters, or fragment.
 #[must_use]
 pub fn display_base_url(base_url: &str) -> String {
     let before_query = base_url.split(['?', '#']).next().unwrap_or(base_url);
@@ -1724,7 +1720,7 @@ pub fn run_check(params: &RunCheckParams<'_>) -> Result<CheckReport, String> {
     })
 }
 
-/// Renders a [`CheckReport`] to plain-text output lines matching `src/checkReport.ts`.
+/// Renders a [`CheckReport`] to plain-text output lines.
 #[must_use]
 #[allow(clippy::too_many_lines)]
 pub fn format_check_report(report: &CheckReport) -> Vec<String> {

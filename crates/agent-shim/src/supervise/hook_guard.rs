@@ -1,5 +1,4 @@
-//! Hook state-update serialization, pending announcement markers, and Stop hook summary
-//! transcript verification matching `src/supervise/hookGuard.ts` and `src/supervise/stopSummary.ts`.
+//! Hook state-update serialization, pending announcement markers, and Stop hook summary transcript verification.
 
 use agent_shim_core::iso_time::parse_iso_ms;
 use agent_shim_core::launcher_core::farm::FarmFs;
@@ -175,8 +174,7 @@ pub fn announce_hook<'a>(
     }
 }
 
-/// Checks whether the transcript proves all `Stop` hooks finished cleanly at or after `marked_at`
-/// with no later conversation activity (`stopHooksFinished` in `src/supervise/stopSummary.ts`).
+/// Checks whether the transcript proves all `Stop` hooks finished cleanly at or after `marked_at` with no later conversation activity.
 #[must_use]
 pub fn stop_hooks_finished(text: &str, conversation_id: &str, marked_at: &str) -> bool {
     if !text.ends_with('\n') {

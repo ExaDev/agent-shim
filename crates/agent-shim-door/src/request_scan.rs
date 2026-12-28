@@ -1,6 +1,4 @@
-//! Bounded request-body capture, replay-tee head scanning (`64 KiB`), and `POST /v1/messages`
-//! web-search lending substitution matching `src/frontdoor/cappedBody.ts`,
-//! `src/frontdoor/requestScan.ts`, and `src/frontdoor/webSearchLending.ts`.
+//! Bounded request-body capture, replay-tee head scanning (`64 KiB`), and `POST /v1/messages` web-search lending substitution.
 
 use std::future::Future;
 use std::pin::Pin;

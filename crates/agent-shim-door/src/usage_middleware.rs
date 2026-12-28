@@ -1,5 +1,4 @@
-//! Post-write streaming usage & rate-limit capture middleware with gzip, deflate, and brotli
-//! decompression matching `src/usage/middleware.ts`.
+//! Post-write streaming usage & rate-limit capture middleware with gzip, deflate, and brotli decompression.
 
 use std::collections::BTreeMap;
 use std::io::{self, Write};
@@ -670,8 +669,7 @@ impl ResponseBodyObserver for UsageBodyObserver {
     }
 }
 
-/// Builds the response observer middleware capturing token usage and rate limits
-/// (`createUsageMiddleware` in `src/usage/middleware.ts`).
+/// Builds the response observer middleware capturing token usage and rate limits.
 #[must_use]
 pub fn create_usage_middleware(deps: UsageMiddlewareDeps) -> ResponseObserver {
     let deps = Arc::new(deps);

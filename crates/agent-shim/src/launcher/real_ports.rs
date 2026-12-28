@@ -1,6 +1,4 @@
-//! Real OS, disk, process, credential, hold, lock, executable discovery, and reachability ports
-//! matching `src/realPorts.ts`, `src/identityNamesLock.ts`, `src/launcher/launchLoop.ts`,
-//! `src/launcher/spawn.ts`, `src/providerReachability.ts`, and `src/usage/signIn.ts`.
+//! Real OS, disk, process, credential, hold, lock, executable discovery, and reachability ports.
 
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
@@ -59,13 +57,13 @@ const EXECUTE_BITS_MASK: u32 = 0o111;
 const MODE_PERM_MASK: u32 = 0o7777;
 const CTRL_C_BYTE: u8 = 0x03;
 
-/// Longest `claude auth status` invocation (`src/usage/signIn.ts`).
+/// Longest `claude auth status` invocation.
 pub const AUTH_STATUS_TIMEOUT_MS: u64 = 10_000;
 
 /// Environment variable stamped into launched children to catch recursive shim loops.
 pub const AGENT_SHIM_LAUNCHER_PID: &str = "AGENT_SHIM_LAUNCHER_PID";
 
-/// Windows default executable extensions mirroring `src/realPorts.ts`.
+/// Windows default executable extensions.
 const WINDOWS_DEFAULT_PATHEXT: &str = ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC;.PS1";
 
 /// Identity-names lock filename under `paths.root` (`identity-names` + `.lock`).
@@ -256,7 +254,7 @@ fn append_private_real(path: &Path, text: &str) -> io::Result<()> {
 }
 
 fn write_exclusive_real(path: &Path, text: &str) -> io::Result<bool> {
-    // The default mode, as the TypeScript creates these lock and marker files.
+    // The default mode, as agent-shim 18 creates these lock and marker files.
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create_new(true);
     match opts.open(path) {
@@ -528,7 +526,7 @@ impl ConfigFs for RealConfigFs {
 }
 
 // ---------------------------------------------------------------------------
-// RealFarmFs (FarmFs implementation over real disk matching src/realPorts.ts)
+// RealFarmFs
 // ---------------------------------------------------------------------------
 
 /// Production [`FarmFs`] performing atomic swaps, symlink farm manipulation, and private writes.
@@ -839,7 +837,7 @@ pub struct GitBranchInfo {
     pub detached: Option<bool>,
 }
 
-/// Reads the git branch checked out at `cwd` (`src/realPorts.ts::resolveGitBranch`).
+/// Reads the git branch checked out at `cwd`.
 #[must_use]
 pub fn resolve_git_branch(run: &RealRunPort, cwd: &str) -> GitBranchInfo {
     let result = run.run_with_options(
@@ -869,7 +867,7 @@ pub fn resolve_git_branch(run: &RealRunPort, cwd: &str) -> GitBranchInfo {
     }
 }
 
-/// Resolves the git top-level repository root containing `cwd` (`src/realPorts.ts::resolveGitRoot`).
+/// Resolves the git top-level repository root containing `cwd`.
 #[must_use]
 pub fn resolve_git_root(run: &RealRunPort, cwd: &str) -> Option<String> {
     let result = run.run_with_options(
@@ -887,7 +885,7 @@ pub fn resolve_git_root(run: &RealRunPort, cwd: &str) -> Option<String> {
     (!root.is_empty()).then(|| root.to_owned())
 }
 
-/// Determines whether an identity has a stored login without launching `claude` (`src/usage/signIn.ts`).
+/// Determines whether an identity has a stored login without launching `claude`.
 #[must_use]
 pub fn identity_sign_in(
     fs: &dyn FarmFs,
@@ -913,8 +911,7 @@ pub fn identity_sign_in(
     })
 }
 
-/// Checks via `claude auth status` whether the stored login in `config_dir` is usable/refreshable.
-/// Returns `None` if `claude` could not answer (`src/usage/signIn.ts::storedLoginUsable`).
+/// Checks via `claude auth status` whether the stored login in `config_dir` is usable/refreshable. Returns `None` if `claude` could not answer.
 #[must_use]
 pub fn stored_login_usable(
     run: &RealRunPort,
@@ -1374,8 +1371,7 @@ fn real_stat_file_mode(candidate: &Path) -> Option<u32> {
     }
 }
 
-/// Platform-agnostic pure decision logic for finding a runnable executable in `dir`
-/// (`src/realPorts.ts::resolveExecutableCandidate`).
+/// Platform-agnostic pure decision logic for finding a runnable executable in `dir`.
 #[must_use]
 pub fn resolve_executable_candidate(
     dir: &Path,
@@ -1562,8 +1558,7 @@ pub fn resolve_real_codex_binary(
 // Launch loop guard & child exit codes
 // ---------------------------------------------------------------------------
 
-/// Records this launcher's PID in `env` so a child accidentally resolving back to this shim
-/// refuses immediately (`src/launcher/launchLoop.ts`).
+/// Records this launcher's PID in `env` so a child accidentally resolving back to this shim refuses immediately.
 #[must_use]
 pub fn mark_launched_child(env: &BTreeMap<String, String>, pid: u32) -> BTreeMap<String, String> {
     let mut next = env.clone();
@@ -1613,7 +1608,7 @@ pub fn child_exit_code(status: &ExitStatus) -> i32 {
 }
 
 // ---------------------------------------------------------------------------
-// Identity names lock (src/identityNamesLock.ts)
+// Identity names lock
 // ---------------------------------------------------------------------------
 
 /// Dependencies required to acquire the workspace-wide `identity-names` lock under `paths.root`.
@@ -1659,7 +1654,7 @@ pub fn non_waiting_identity_names_lock_ports<'a>(
     }
 }
 
-/// Acquires `<paths.root>/.identity-names.lock` matching `src/identityNamesLock.ts`.
+/// Acquires `<paths.root>/.identity-names.lock`.
 ///
 /// # Errors
 ///
@@ -1728,7 +1723,7 @@ pub fn with_identity_names_lock<T>(
 }
 
 // ---------------------------------------------------------------------------
-// Provider reachability background probes (src/providerReachability.ts)
+// Provider reachability background probes
 // ---------------------------------------------------------------------------
 
 /// Runs non-blocking TCP accept probes across `targets` safely inside or outside a Tokio runtime.

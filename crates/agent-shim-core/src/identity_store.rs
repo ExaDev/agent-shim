@@ -44,7 +44,7 @@ fn is_identity_label(label: &str) -> bool {
             .any(|character| character.is_control() || matches!(character, '\u{2028}' | '\u{2029}'))
 }
 
-/// Reads `identity.json` of the identity stored under `id`. A key this tool does not know is ignored, as the TypeScript ignores one in a stored file.
+/// Reads `identity.json` of the identity stored under `id`. A key this tool does not know is ignored, as agent-shim 18 ignores one in a stored file.
 pub fn read_identity_name_and_label(
     ports: &dyn Ports,
     identities_dir: &str,
@@ -65,7 +65,7 @@ pub fn read_identity_name_and_label(
         .iter()
         .any(|key| file.contains_key(*key))
     {
-        // The whole identity schema judges a file with settings that are not checked by hand here. A key the schema does not know is ignored, as it is for a stored file; an unknown key inside a setting makes the schema refuse the file, and then only the TypeScript can say what it reads.
+        // The whole identity schema judges a file with settings that are not checked by hand here. A key the schema does not know is ignored, as it is for a stored file; an unknown key inside a setting makes the schema refuse the file, and then only agent-shim 18 can say what it reads.
         let mut known = file.clone();
         known.retain(|name, _| IDENTITY_KEYS.contains(&name.as_str()));
         if !identity_accepted(&Value::Object(known), is_time_zone) {

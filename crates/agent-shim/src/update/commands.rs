@@ -1,5 +1,4 @@
-//! Production OS/network ports, global config `update.mode` patching, `--restart-door`
-//! orchestration, and `agent-shim update` command runner matching `src/update/commands.ts`.
+//! Production OS/network ports, global config `update.mode` patching, `--restart-door` orchestration, and `agent-shim update` command runner.
 
 use std::ffi::{OsStr, OsString};
 use std::io::{ErrorKind, Read as _, Write as _};
@@ -435,7 +434,7 @@ fn door_restart_json(res: RestartFrontDoorResult) -> Value {
 pub type RestartDoorFn<'a> = &'a dyn Fn(&LayoutPaths) -> Result<RestartFrontDoorResult, String>;
 
 /// Executes `agent-shim update` cleanly against injected `ports` and `restart_door_fn`, returning
-/// stdout text matching TypeScript human and `--json` formats.
+/// stdout text in the human and `--json` formats.
 ///
 /// # Errors
 ///

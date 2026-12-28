@@ -1297,8 +1297,7 @@ struct CatalogueKeeperState {
     failed_at: BTreeMap<String, RecordedFailure>,
 }
 
-/// Periodically refreshes missing, stale, or mismatched provider catalogues without overlapping
-/// refreshes per provider (`src/catalogueKeeper.ts`).
+/// Periodically refreshes missing, stale, or mismatched provider catalogues without overlapping refreshes per provider.
 pub struct CatalogueKeeper {
     deps: Arc<CatalogueKeeperDeps>,
     state: Arc<Mutex<CatalogueKeeperState>>,
@@ -1644,8 +1643,7 @@ impl CatalogueKeeper {
     }
 }
 
-/// Builds stored-catalogue/login reader closures for the door's `CatalogueKeeper`
-/// (`src/frontdoor/keeperCatalogueReaders.ts`).
+/// Builds stored-catalogue/login reader closures for the door's `CatalogueKeeper`.
 pub type KeeperCacheReader =
     Arc<dyn Fn(&str, &Value) -> Result<Option<String>, String> + Send + Sync>;
 pub type KeeperSettingsReader = Arc<dyn Fn(&str) -> Result<Option<String>, String> + Send + Sync>;
@@ -2462,7 +2460,7 @@ pub struct QuotaRefresherDeps {
     pub log: KeeperLogFn,
 }
 
-/// Deduplicated, cooldown-guarded provider quota refresher (`src/usage/quotaRefresh.ts`).
+/// Deduplicated, cooldown-guarded provider quota refresher.
 pub struct QuotaRefresher {
     deps: Arc<QuotaRefresherDeps>,
     in_flight: Mutex<BTreeMap<String, watch::Receiver<Option<QuotaRefreshOutcome>>>>,
@@ -2610,8 +2608,7 @@ impl QuotaRefresher {
     }
 }
 
-/// Builds a fresh-reading provider lookup closure matching `createProviderLookup` in
-/// `src/usage/quotaRefresh.ts`.
+/// Builds a fresh-reading provider lookup closure.
 pub type QuotaProviderLookupFn =
     Arc<dyn Fn(&str) -> Result<Option<QuotaProviderLookup>, String> + Send + Sync>;
 

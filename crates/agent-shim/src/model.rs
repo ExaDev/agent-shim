@@ -22,7 +22,7 @@ pub struct Arg {
     pub default_json: Option<&'static str>,
     /// The values the argument is limited to, or none.
     pub choices: &'static [&'static str],
-    /// Whether the TypeScript implementation parses the value further, so that this parser accepts any value and leaves the check to the delegate.
+    /// Whether the command parses the value further, so that this parser accepts any value and leaves the check to it.
     pub custom_parser: bool,
 }
 
@@ -51,7 +51,7 @@ pub struct Opt {
     pub preset_json: Option<&'static str>,
     /// The help heading the option is listed under, `Options:` when absent.
     pub group: Option<&'static str>,
-    /// Whether the TypeScript implementation parses the value further, so that this parser accepts any value and leaves the check to the delegate.
+    /// Whether the command parses the value further, so that this parser accepts any value and leaves the check to it.
     pub custom_parser: bool,
 }
 

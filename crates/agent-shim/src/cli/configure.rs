@@ -1,5 +1,4 @@
-//! Interactive `agent-shim configure [path]` command and 3-tier write-target precedence
-//! matching `src/configure.ts`.
+//! Interactive `agent-shim configure [path]` command and 3-tier write-target precedence.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -91,7 +90,7 @@ pub struct ChooseWriteTargetParams<'a> {
     pub absolute: &'a dyn Fn(&str) -> String,
 }
 
-/// Selects the target config file for a toggle using the 3-tier precedence from `src/configure.ts`.
+/// Selects the target config file for a toggle using the 3-tier precedence.
 #[must_use]
 pub fn choose_write_target(params: &ChooseWriteTargetParams<'_>) -> WriteTarget {
     for level in params.levels.iter().rev() {
@@ -130,7 +129,7 @@ pub fn choose_write_target(params: &ChooseWriteTargetParams<'_>) -> WriteTarget 
     }
 }
 
-/// Formats a [`WriteTarget`] for confirmation lines matching `src/configure.ts`.
+/// Formats a [`WriteTarget`] for confirmation lines.
 #[must_use]
 pub fn describe_write_target(target: &WriteTarget) -> String {
     match target {

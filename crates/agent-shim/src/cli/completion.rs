@@ -1,5 +1,4 @@
-//! CLI handler and shell script generators for `agent-shim completion <shell>`,
-//! matching `src/completion.ts`.
+//! CLI handler and shell script generators for `agent-shim completion <shell>`.
 
 use agent_shim_core::launcher_core::argv::LAUNCHER_FLAG_NAMES;
 use agent_shim_core::shell_quote::shell_quoted;

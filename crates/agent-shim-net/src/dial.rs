@@ -1,5 +1,4 @@
-//! Reserved source-port rotation, bind/connect failure classification, and
-//! outbound TCP/TLS dialer matching `src/frontdoor/doorDial.ts` and `connectEffects.ts`.
+//! Reserved source-port rotation, bind/connect failure classification, and outbound TCP/TLS dialer and `connectEffects.ts`.
 
 use std::collections::BTreeSet;
 use std::io::{self, ErrorKind};
@@ -117,7 +116,7 @@ fn is_windows_excluded_error(failure: &AttemptFailure) -> bool {
     failure.raw_os_error == Some(10_013) || failure.kind == ErrorKind::PermissionDenied
 }
 
-/// Classifies one dial failure matching `sourcePortClassifier` in `src/frontdoor/doorDial.ts`.
+/// Classifies one dial failure.
 #[must_use]
 pub fn classify_source_port_failure(
     is_windows: bool,

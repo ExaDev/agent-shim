@@ -1,5 +1,4 @@
-//! CLI handlers for `agent-shim route <list|set|remove>` matching `src/routeOverrides.ts`
-//! and `src/models/selectorPorts.ts`.
+//! CLI handlers for `agent-shim route <list|set|remove>`.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};

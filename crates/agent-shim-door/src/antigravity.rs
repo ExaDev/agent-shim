@@ -1,7 +1,4 @@
-//! Antigravity `agy` keychain envelope resolver, quota cache, Cloud Code / Vertex / Gemini
-//! SSE client, local ACP JSON-RPC client, and Anthropic Messages translation mount matching
-//! `src/antigravity/{agyCredential,quota,cloudUpstream,localUpstream,route}.ts` and
-//! `src/frontdoor/antigravityMount.ts`.
+//! Antigravity `agy` keychain envelope resolver, quota cache, Cloud Code / Vertex / Gemini SSE client, local ACP JSON-RPC client, and Anthropic Messages translation mount.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
@@ -66,7 +63,7 @@ const KEYCHAIN_COMMAND_TIMEOUT_MS: u64 = 10_000;
 const MS_PER_SECOND: f64 = 1_000.0;
 
 // ---------------------------------------------------------------------------
-// `agy` Keychain Credential Envelope Resolver (`src/antigravity/agyCredential.ts`)
+// `agy` Keychain Credential Envelope Resolver
 // ---------------------------------------------------------------------------
 
 /// Result of running a subprocess command asynchronously.
@@ -313,7 +310,7 @@ impl AgyCredentialResolver {
 }
 
 // ---------------------------------------------------------------------------
-// Quota summary fetch & cached source (`src/antigravity/quota.ts`)
+// Quota summary fetch & cached source
 // ---------------------------------------------------------------------------
 
 /// Fetches the account's live quota windows from `v1internal:retrieveUserQuotaSummary`.
@@ -443,7 +440,7 @@ impl CachedAntigravityQuotaSource {
 }
 
 // ---------------------------------------------------------------------------
-// Cloud Code / Gemini / Vertex AI Upstream (`src/antigravity/cloudUpstream.ts`)
+// Cloud Code / Gemini / Vertex AI Upstream
 // ---------------------------------------------------------------------------
 
 /// HTTP refusal from Google Cloud Code / Gemini / Vertex AI.
@@ -647,7 +644,7 @@ pub async fn call_cloud_antigravity(
 }
 
 // ---------------------------------------------------------------------------
-// Local ACP Upstream (`src/antigravity/localUpstream.ts`)
+// Local ACP Upstream
 // ---------------------------------------------------------------------------
 
 /// Bidirectional line-delimited JSON-RPC connection to a local ACP server or subprocess.
@@ -934,7 +931,7 @@ pub async fn call_local_antigravity(
 }
 
 // ---------------------------------------------------------------------------
-// Antigravity Route & Frontdoor Mount (`src/antigravity/route.ts`, `antigravityMount.ts`)
+// Antigravity Route & Frontdoor Mount
 // ---------------------------------------------------------------------------
 
 /// Outcome of loading + resolving credentials for an Antigravity provider.
@@ -1432,7 +1429,7 @@ impl AntigravityRoute {
     }
 }
 
-/// Mounts [`AntigravityRoute`] onto the front-door pipeline (`src/frontdoor/antigravityMount.ts`).
+/// Mounts [`AntigravityRoute`] onto the front-door pipeline.
 pub struct AntigravityRouteMount {
     name: String,
     provider: String,

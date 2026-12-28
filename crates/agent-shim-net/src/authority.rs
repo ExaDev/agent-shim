@@ -1,4 +1,4 @@
-//! Dial authority parsing and canonicalization matching `src/baseUrlDial.ts`.
+//! Dial authority parsing and canonicalization.
 
 use std::net::Ipv6Addr;
 

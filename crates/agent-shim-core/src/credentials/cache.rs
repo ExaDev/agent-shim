@@ -494,7 +494,7 @@ pub const fn cache_age_ms(entry: &CachedCredential, now_ms: u64) -> u64 {
     now_ms.saturating_sub(entry.fetched_at)
 }
 
-/// Formats a millisecond duration as `<m>m`, `<h>h`, or `<d>d` matching `src/usage/preflight.ts`.
+/// Formats a millisecond duration as `<m>m`, `<h>h`, or `<d>d`.
 #[must_use]
 pub fn format_age(ms: u64) -> String {
     let (amount, unit) = format_age_parts(ms);
@@ -690,7 +690,7 @@ pub fn merge_credential_cache(
 /// Owner-isolated file-store implementation of [`CredentialCachePort`] over [`ConfigFs`].
 ///
 /// Refuses [`CredentialCacheStore::Keychain`] so callers on non-macOS (or pure tests without
-/// a Keychain adapter) receive the same error message as TypeScript's `requireKeychain`.
+/// a Keychain adapter) receive one error message.
 pub struct FileCredentialCache<'a> {
     fs: &'a dyn ConfigFs,
     paths: &'a LayoutPaths,

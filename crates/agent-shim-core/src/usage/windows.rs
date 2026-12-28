@@ -66,7 +66,7 @@ fn json_nonneg_u64(value: &Value) -> Option<u64> {
     None
 }
 
-/// Formats millisecond delta in largest whole unit (`<m>m`, `<h>h`, `<d>d`), matching `src/usage/preflight.ts`.
+/// Formats millisecond delta in largest whole unit (`<m>m`, `<h>h`, `<d>d`).
 #[must_use]
 pub fn format_usage_age_ms(ms: f64) -> String {
     let minutes = if ms.is_finite() && ms > 0.0 {
@@ -1014,7 +1014,7 @@ fn trailing_multiplier(tier: &str) -> Option<f64> {
     (val.is_finite() && val > 0.0).then_some(val)
 }
 
-/// Classifies an account's plan from its `AccountMetadata` tiers (`src/usage/plan.ts::planOf`).
+/// Classifies an account's plan from its `AccountMetadata` tiers.
 #[must_use]
 pub fn plan_of(account: Option<&AccountMetadata>) -> PlanClass {
     if let Some(user_tier) = account.and_then(|a| a.user_rate_limit_tier.as_deref())

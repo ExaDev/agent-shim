@@ -1,5 +1,4 @@
-//! Derives MCP tool specifications directly from the serving front door's OpenAPI document
-//! matching `src/mcp/tools.ts`.
+//! Derives MCP tool specifications directly from the serving front door's OpenAPI document.
 
 use std::collections::HashSet;
 

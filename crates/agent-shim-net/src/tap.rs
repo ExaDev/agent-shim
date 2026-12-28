@@ -1,5 +1,4 @@
-//! Byte-level stream tap, passthrough observer traits, capture seam, and
-//! bidirectional stream pump matching `src/frontdoor/tap.ts` and `capture.ts`.
+//! Byte-level stream tap, passthrough observer traits, capture seam, and bidirectional stream pump and `capture.ts`.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -30,7 +29,7 @@ pub trait PassthroughObserver: Send + Sync {
     fn on_end(&self);
 }
 
-/// Diagnostic capture hook invoked by the CONNECT surface (`src/frontdoor/capture.ts`).
+/// Diagnostic capture hook invoked by the CONNECT surface.
 pub trait ConnectCapture: Send + Sync {
     fn tap_stream(&self, host: &str) -> Option<Arc<dyn StreamTap>>;
     fn connect(&self, host: &str, port: u16, intercepted: bool);

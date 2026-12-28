@@ -22,8 +22,7 @@ use crate::rc_writes::{
     rc_read_headers, url_encode_segment,
 };
 
-/// Exponential backoff sequence (ms) after stream disconnects or transient 401/5xx failures
-/// (`RC_STREAM_BACKOFF_MS` in `src/frontdoor/rcStream.ts`).
+/// Exponential backoff sequence (ms) after stream disconnects or transient 401/5xx failures.
 pub const RC_STREAM_BACKOFF_MS: [u64; 5] = [1_000, 2_000, 5_000, 15_000, 30_000];
 /// Default presence pulse interval (ms) while an attachment stays connected.
 pub const RC_PRESENCE_INTERVAL_MS: u64 = 30_000;
@@ -31,7 +30,7 @@ pub const RC_PRESENCE_INTERVAL_MS: u64 = 30_000;
 pub const SSE_LINE_CAP_BYTES: usize = 4 * 1024 * 1024;
 
 // ===========================================================================
-// 1. Streaming SSE Parser & Client Envelope Decoder (src/frontdoor/rcStream.ts)
+// 1. Streaming SSE Parser & Client Envelope Decoder
 // ===========================================================================
 
 /// One dispatched Server-Sent Event frame (`event:`, optional `id:`, non-empty joined `data:`).
@@ -283,8 +282,7 @@ type CachedStreamDial = Option<(RcDialTarget, Arc<dyn RcStreamDial>)>;
 /// Callback notified once per receipt failure streak when `mark_read` fails.
 pub type RcReceiptErrorCb = Arc<dyn Fn(&str) + Send + Sync>;
 
-/// Late-binding [`RcStreamDial`] wrapper caching per resolved [`RcDialTarget`]
-/// (`lateRcStreamDial` in `src/frontdoor/connectEffects.ts`).
+/// Late-binding [`RcStreamDial`] wrapper caching per resolved [`RcDialTarget`].
 #[derive(Clone)]
 pub struct LateRcStreamDial {
     resolve: StreamTargetResolver,
@@ -528,7 +526,7 @@ impl RcStreamDial for RealRcStreamDial {
 }
 
 // ===========================================================================
-// 3. Singleton Attachment Hub (src/frontdoor/rcStream.ts)
+// 3. Singleton Attachment Hub
 // ===========================================================================
 
 /// Configuration for [`RcStreamHub`].
@@ -555,10 +553,7 @@ struct HubInner {
     tasks: HashMap<String, SessionTaskControl>,
 }
 
-/// Maintains at most one live SSE attachment per tracked session (`createRcStreamHub` in
-/// `src/frontdoor/rcStream.ts`), forwarding client events onto `fanout` and `tracker`,
-/// sending read receipts (skipping `mark_read` events), waking on OAuth refresh, and
-/// persisting sequence cursors only at attachment boundaries.
+/// Maintains at most one live SSE attachment per tracked session, forwarding client events onto `fanout` and `tracker`, sending read receipts (skipping `mark_read` events), waking on OAuth refresh, and persisting sequence cursors only at attachment boundaries.
 pub struct RcStreamHub {
     cfg: Arc<RcStreamHubConfig>,
     inner: Arc<Mutex<HubInner>>,
@@ -1143,8 +1138,7 @@ impl RcUpstreamError {
     }
 }
 
-/// Typed upstream worker client for CCR v2 sessions (`createRcUpstreamWorker` in
-/// `src/frontdoor/rcUpstreamWorker.ts`).
+/// Typed upstream worker client for CCR v2 sessions.
 pub struct RcUpstreamWorker {
     ports: Arc<dyn RcUpstreamPorts>,
     login_headers: BTreeMap<String, String>,

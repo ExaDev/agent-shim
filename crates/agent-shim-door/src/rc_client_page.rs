@@ -1,6 +1,5 @@
 //! Self-hosted Remote Control web client page behind the per-generation control token.
 //!
-//! Mirrors `src/frontdoor/rcClientPage.ts`.
 
 use agent_shim_net::http_client::{BoxBody, full_body};
 use http::header::{ALLOW, AUTHORIZATION, CACHE_CONTROL, CONTENT_TYPE};

@@ -215,7 +215,7 @@ pub fn read_routing_document(
     )
 }
 
-/// `document` with its keys in the order the schema declares them, which is the order the TypeScript's parse hands them back in whatever order the file wrote them.
+/// `document` with its keys in the order the schema declares them, which is the order agent-shim 18's parse hands them back in whatever order the file wrote them.
 fn in_schema_order(document: &Value) -> Value {
     let mut ordered = Map::new();
     for key in ["schemaVersion", "global", "sessions"] {

@@ -1,6 +1,4 @@
-//! Interactive identity/profile setup wizards and displaced-identity terminal recovery
-//! matching `src/identityManager.ts` (`46-94`), `src/configure.ts` (`556-627`), and
-//! `src/terminalIdentity.ts`.
+//! Interactive identity/profile setup wizards and displaced-identity terminal recovery.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -39,7 +37,7 @@ use super::real_ports::{
     RealFarmFs, next_token, real_identity_names_lock_ports, with_identity_names_lock,
 };
 
-/// Shipped category sharing defaults matching `src/config/schema.ts` and `resolve::decide::shipped_default`.
+/// Shipped category sharing defaults and `resolve::decide::shipped_default`.
 pub const SHIPPED_CATEGORY_DEFAULTS: [(&str, bool); 5] = [
     ("secret", false),
     ("runtime", false),
@@ -48,7 +46,7 @@ pub const SHIPPED_CATEGORY_DEFAULTS: [(&str, bool); 5] = [
     ("settings", true),
 ];
 
-/// Human-friendly labels for each configuration category (`src/configure.ts::CATEGORY_LABELS`).
+/// Human-friendly labels for each configuration category.
 #[must_use]
 pub fn category_label(category: &str) -> &'static str {
     match category {
@@ -61,7 +59,7 @@ pub fn category_label(category: &str) -> &'static str {
     }
 }
 
-/// Resolves each overridable category's effective boolean sharing state (`src/configure.ts`).
+/// Resolves each overridable category's effective boolean sharing state.
 #[must_use]
 pub fn resolve_category_state(
     category_map: Option<&Map<String, Value>>,
@@ -80,8 +78,7 @@ pub fn resolve_category_state(
     state
 }
 
-/// Validates a new configuration profile name against `is_file_name` and existing names
-/// (`src/configure.ts::validateProfileName`).
+/// Validates a new configuration profile name against `is_file_name` and existing names.
 #[must_use]
 pub fn validate_profile_name(value: &str, existing: &[String]) -> Option<String> {
     if !is_file_name(value) {
@@ -114,7 +111,7 @@ fn store_err(err: ConfigStoreError) -> LaunchError {
     LaunchError::Store(err.to_string())
 }
 
-/// Interactive create-or-edit profile wizard matching `src/configure.ts::runProfileWizard`.
+/// Interactive create-or-edit profile wizard.
 ///
 /// # Errors
 ///
@@ -347,7 +344,7 @@ pub fn add_identity_locked(
     .map_err(|error| LaunchError::Store(error.to_string()))?
 }
 
-/// Interactive identity creation wizard matching `src/identityManager.ts::runIdentityWizard`.
+/// Interactive identity creation wizard.
 ///
 /// # Errors
 ///
@@ -422,9 +419,7 @@ pub fn run_identity_wizard(
     Ok(true)
 }
 
-/// Ensures `name` is ready for a terminal launch: if an interrupted resync displaced
-/// `identity.json`, recovers its farm first; otherwise offers `run_wizard`
-/// (`src/terminalIdentity.ts::readyTerminalIdentity`).
+/// Ensures `name` is ready for a terminal launch: if an interrupted resync displaced `identity.json`, recovers its farm first; otherwise offers `run_wizard`.
 ///
 /// # Errors
 ///

@@ -1,5 +1,4 @@
-//! CLI handlers for `agent-shim session <list|show>` matching `src/agents/commands.ts`
-//! and `src/agents/realFs.ts`.
+//! CLI handlers for `agent-shim session <list|show>`.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -70,7 +69,7 @@ impl AgentFs for RealAgentFs {
     }
 }
 
-/// Formats `session list` lines matching `src/agents/commands.ts::formatSessionList`.
+/// Formats `session list` lines.
 #[must_use]
 pub fn format_session_list(sessions: &[SessionSummary]) -> Vec<String> {
     if sessions.is_empty() {
@@ -140,7 +139,7 @@ fn format_agent_node(node: &AgentNode, depth: usize, lines: &mut Vec<String>) {
     }
 }
 
-/// Formats `session show` output lines matching `src/agents/commands.ts::formatSessionTree`.
+/// Formats `session show` output lines.
 #[must_use]
 pub fn format_session_tree(view: &SessionView) -> Vec<String> {
     let tree = &view.tree;

@@ -120,7 +120,7 @@ pub fn request_catalogue_refresh_safe_sync(
 }
 
 // ---------------------------------------------------------------------------
-// Listener readings (src/frontdoor/listenerReadings.ts)
+// Listener readings
 // ---------------------------------------------------------------------------
 
 /// Callback probing a single loopback listener port.
@@ -204,7 +204,7 @@ pub fn real_front_door_listener_probes(paths: LayoutPaths) -> FrontDoorListenerP
 }
 
 // ---------------------------------------------------------------------------
-// Keychain probe (src/frontdoor/keychainProbe.ts)
+// Keychain probe
 // ---------------------------------------------------------------------------
 
 /// Production [`DoorKeychainPort`] using `agent_shim_host::keychain` on macOS and no-ops off macOS.
@@ -690,7 +690,7 @@ pub fn default_spawn_supervisor() -> SpawnSupervisorFn {
 }
 
 // ---------------------------------------------------------------------------
-// Real FrontDoorPort operations (src/frontdoor/realFrontDoorPort.ts)
+// Real FrontDoorPort operations
 // ---------------------------------------------------------------------------
 
 /// Atomic owner-only [`TrustBundleFs`] backed by [`RealDoorFs`].
@@ -738,7 +738,7 @@ fn epoch_ms_f64() -> f64 {
         .map_or(0.0, |d| (d.as_secs_f64() * 1000.0).floor())
 }
 
-/// Builds production [`EnsureFrontDoorPorts`] (`realEnsurePorts` in `src/frontdoor/realFrontDoorPort.ts`).
+/// Builds production [`EnsureFrontDoorPorts`].
 #[must_use]
 pub fn real_ensure_ports(
     paths: LayoutPaths,
@@ -855,8 +855,7 @@ fn provider_kind(provider: &Value) -> &str {
         .unwrap_or("http")
 }
 
-/// Waits for stale/missing provider model catalogues to be refreshed by `supervisor_pid`, matching
-/// `waitForCatalogues` in `src/frontdoor/realFrontDoorPort.ts`. Returns any joined warning message.
+/// Waits for stale/missing provider model catalogues to be refreshed by `supervisor_pid`. Returns any joined warning message.
 #[must_use]
 pub fn wait_for_catalogues(
     paths: &LayoutPaths,

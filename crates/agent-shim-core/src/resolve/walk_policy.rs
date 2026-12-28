@@ -64,8 +64,7 @@ pub fn descend_policy(rules: Vec<CompiledRule>) -> DescendPolicy {
 }
 
 impl DescendPolicy {
-    /// Widens this policy to also enter `target` and every ancestor directory on the way to it
-    /// (mirrors `src/resolve/walkPolicy.ts::enterRulesAnd` for `agent-shim configure <path>`).
+    /// Widens this policy to also enter `target` and every ancestor directory on the way to it.
     #[must_use]
     pub fn with_target(mut self, target: Option<&str>) -> Self {
         self.target = target.filter(|s| !s.is_empty()).map(str::to_owned);

@@ -1,5 +1,4 @@
-//! Structured front-door replacement reason, signal, and exit log line formatters
-//! matching `src/frontdoor/replacement.ts`.
+//! Structured front-door replacement reason, signal, and exit log line formatters.
 
 /// Closed set of reasons a launcher asks a running front door to retire or hand over.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

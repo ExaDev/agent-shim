@@ -2052,7 +2052,7 @@ static MERGED_AGENT_TREE: std::sync::LazyLock<(
     )
 });
 
-/// A refusal of the wrong kind of value in the words zod uses for it, which the TypeScript reports for the runtime files it reads with zod; every other refusal keeps the shape check's own words.
+/// A refusal of the wrong kind of value in the words zod uses for it, which agent-shim 18 reports for the runtime files it reads with zod; every other refusal keeps the shape check's own words.
 fn zod_wording(message: &str) -> String {
     if let Some((expected, found)) = message
         .strip_prefix("expected ")

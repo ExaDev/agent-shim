@@ -1,5 +1,4 @@
-//! Launch capability presentation and constant-time SHA-256 matching
-//! `src/frontdoor/capability.ts`.
+//! Launch capability presentation and constant-time SHA-256.
 
 pub use agent_shim_core::launcher_core::flags::{
     CONNECT_PROXY_REALM, CONNECT_PROXY_USER, capability_from_proxy_authorization, connect_proxy_url,

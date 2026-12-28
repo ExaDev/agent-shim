@@ -2474,7 +2474,7 @@ fn validate_structural(id: DoorApiShapeId, value: &Value) -> Result<(), Vec<Stri
 ///
 /// # Errors
 ///
-/// Returns the issues as the TypeScript's typed API sends them in `data.issues`.
+/// Returns the issues as agent-shim 18's typed API sends them in `data.issues`.
 pub fn validate_door_api_input(
     id: DoorApiShapeId,
     value: Option<&Value>,
@@ -2667,7 +2667,7 @@ mod tests {
         );
     }
 
-    /// Each row is an input of a procedure and the issues Zod reported for it under the TypeScript's schema, no issues meaning it was accepted.
+    /// Each row is an input of a procedure and the issues Zod reported for it under agent-shim 18's schema, no issues meaning it was accepted.
     const INPUT_CASES: &str = include_str!("../tests/fixtures/door_input_issues.json");
 
     #[test]
@@ -2690,7 +2690,7 @@ mod tests {
             let expected = row["issues"].to_string();
             if found != expected {
                 wrong.push(format!(
-                    "{name} {:?}\n  native     {found}\n  TypeScript {expected}",
+                    "{name} {:?}\n  native     {found}\n  expected {expected}",
                     row.get("input")
                 ));
             }

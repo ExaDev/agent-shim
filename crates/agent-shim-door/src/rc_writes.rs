@@ -1,5 +1,4 @@
-//! Remote Control client-half write payloads, target routing, validation, and
-//! upstream delivery matching `src/frontdoor/rcWrites.ts` and `src/frontdoor/connectEffects.ts`.
+//! Remote Control client-half write payloads, target routing, validation, and upstream delivery.
 
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -47,8 +46,7 @@ const RC_STATUS_ARCHIVED: &str = "archived";
 /// Boxed future helper matching control-plane async traits.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
-/// Network target for Remote Control client/stream/worker HTTP dials (`RcDialTarget` in
-/// `src/frontdoor/connectEffects.ts`).
+/// Network target for Remote Control client/stream/worker HTTP dials.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RcDialTarget {
     pub host: String,
@@ -192,8 +190,7 @@ pub trait RcWriteStatePort: Send + Sync {
     fn complete_pending(&self, session_id: &str, request_id: &str) -> bool;
 }
 
-/// Outbound HTTP dial abstraction used by all client-half RC write & read operations
-/// (`RcEventDial` in `src/frontdoor/rcWrites.ts`).
+/// Outbound HTTP dial abstraction used by all client-half RC write & read operations.
 pub trait RcEventDial: Send + Sync {
     fn write_events<'a>(
         &'a self,
@@ -234,8 +231,7 @@ type TargetResolver = Arc<dyn Fn() -> Option<RcDialTarget> + Send + Sync>;
 type EventDialFactory = Arc<dyn Fn(RcDialTarget) -> Arc<dyn RcEventDial> + Send + Sync>;
 type CachedEventDial = Option<(RcDialTarget, Arc<dyn RcEventDial>)>;
 
-/// Late-binding [`RcEventDial`] wrapper resolving [`RcDialTarget`] at call time and caching the
-/// built dial for identical targets (`lateRcEventDial` in `src/frontdoor/connectEffects.ts`).
+/// Late-binding [`RcEventDial`] wrapper resolving [`RcDialTarget`] at call time and caching the built dial for identical targets.
 #[derive(Clone)]
 pub struct LateRcEventDial {
     resolve: TargetResolver,

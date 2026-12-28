@@ -1,5 +1,4 @@
-//! Interactive supervised launch orchestration and private `--settings` staging
-//! matching `src/supervise/settings.ts` and `src/supervise/launch.ts`.
+//! Interactive supervised launch orchestration and private `--settings` staging.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

@@ -501,7 +501,7 @@ pub fn cache_change(
         ttl: opts.ttl.clone(),
         store,
     };
-    // The TypeScript raises commander's own invalid-argument error here, from inside the command's action, where commander has printed nothing: the process says nothing and exits as for any usage error.
+    // agent-shim 18 raises commander's own invalid-argument error here, from inside the command's action, where commander has printed nothing: the process says nothing and exits as for any usage error.
     merge_credential_cache(&req, existing).map_err(|_| CliError::SilentExit(EXIT_USAGE))
 }
 

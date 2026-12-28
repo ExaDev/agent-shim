@@ -1,4 +1,4 @@
-//! CLI handlers for `agent-shim codex status`, `login` and `logout` matching `src/codex/commands.ts`.
+//! CLI handlers for `agent-shim codex status`, `login` and `logout`.
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -53,7 +53,7 @@ struct CodexStatus {
     log_exists: bool,
 }
 
-/// A file that is there and cannot be read fails the whole status, as it does in the TypeScript; one that reads and is no sign-in file is reported.
+/// A file that is there and cannot be read fails the whole status, as it does in agent-shim 18; one that reads and is no sign-in file is reported.
 fn read_sign_in_status(file: &str) -> Result<SignInStatus, CliError> {
     let Some(raw) = RealCodexAuthFs
         .read(Path::new(file))

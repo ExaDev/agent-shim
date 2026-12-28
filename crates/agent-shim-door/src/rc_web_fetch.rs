@@ -1,4 +1,4 @@
-//! SSRF-hardened Remote Control worker web-fetch proxy matching `src/frontdoor/rcWebFetch.ts`.
+//! SSRF-hardened Remote Control worker web-fetch proxy.
 //!
 //! Enforces the CLI proxy client's own reader limits (`12 MiB` body cap, `40 s` overall deadline,
 //! `20` redirect hop limit), readable-text content-type gating, and private-address blocking

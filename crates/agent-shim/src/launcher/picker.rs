@@ -1,5 +1,4 @@
-//! Interactive identity picker orchestration matching `src/launcher/runPicker.ts`
-//! and `src/launchPicker.ts`.
+//! Interactive identity picker orchestration.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -30,7 +29,7 @@ use agent_shim_host::tty_prompts::{PromptOption, PromptsPort, SelectParams};
 use super::LaunchError;
 use super::pool::is_resuming;
 
-/// Outcome of the interactive identity picker (`src/launcher/runPicker.ts`).
+/// Outcome of the interactive identity picker.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PickerOutcome {
     Unchanged,
@@ -338,8 +337,7 @@ fn identity_context(
     })
 }
 
-/// Runs the interactive identity picker when `decide_picker` finds a reason to ask
-/// (`src/launcher/runPicker.ts::runIdentityPicker`).
+/// Runs the interactive identity picker when `decide_picker` finds a reason to ask.
 ///
 /// # Errors
 ///

@@ -1,5 +1,4 @@
-//! Durable front-door state, session registry records, launch route context, direct-port records,
-//! draining markers, and Codex home records matching `src/frontdoor/state.ts`.
+//! Durable front-door state, session registry records, launch route context, direct-port records, draining markers, and Codex home records.
 
 use std::collections::{BTreeMap, HashSet};
 use std::future::Future;

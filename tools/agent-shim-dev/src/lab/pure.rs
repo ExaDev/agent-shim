@@ -99,7 +99,6 @@ pub fn base_env(operator: &Env, layout: &Layout) -> Env {
         ("DISABLE_AUTOUPDATER", "1"),
         ("AGENT_SHIM_HOME", &layout.home),
         ("AGENT_SHIM_CLAUDE_HOME", &layout.claude_home),
-        // While the binary still hands commands to the TypeScript unless asked not to, the lab asks: it is the Rust agent-shim the lab exercises.
         // Git over SSH ignores HTTPS_PROXY, so the CLI's plugin marketplace clone would dial out around the door: every SSH transport is replaced by one that fails before connecting, and git never prompts for what it lacks.
         ("GIT_SSH_COMMAND", "false"),
         ("GIT_TERMINAL_PROMPT", "0"),

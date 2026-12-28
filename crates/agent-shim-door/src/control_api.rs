@@ -115,7 +115,7 @@ use crate::state::{
 pub const RC_ORPC_PATH_PREFIX: &str = "/__agent-shim/orpc";
 /// Sub-path under [`RC_ORPC_PATH_PREFIX`] serving the OpenAPI 3.2.0 specification.
 pub const RC_OPENAPI_DOC_PATH: &str = "/openapi.json";
-/// Path prefix serving the bespoke Remote Control HTTP routes (`src/frontdoor/rcControl.ts`).
+/// Path prefix serving the bespoke Remote Control HTTP routes.
 pub const CONTROL_PATH_PREFIX: &str = "/__agent-shim/rc";
 /// Maximum request body accepted by control API endpoints (10 MiB).
 pub const CONTROL_BODY_CAP_BYTES: usize = 10_485_760;
@@ -154,7 +154,7 @@ const RC_CONTEXT_USAGE_DETAILS: [&str; 2] = ["summary", "full"];
 const RC_READ_FILE_ENCODINGS: [&str; 2] = ["utf-8", "base64"];
 
 // ===========================================================================
-// Front Door Status Collector & Formatters (src/frontdoor/status.ts)
+// Front Door Status Collector & Formatters
 // ===========================================================================
 
 /// Registered launcher entry paired with live PID liveness.
@@ -4652,7 +4652,7 @@ pub fn create_door_api_surface(deps: Arc<DoorApiDeps>) -> PrePipelineSurface {
 }
 
 // ===========================================================================
-// Bespoke Remote Control Surface: /__agent-shim/rc (src/frontdoor/rcControl.ts)
+// Bespoke Remote Control Surface: /__agent-shim/rc
 // ===========================================================================
 
 /// Dependencies for the bespoke `/__agent-shim/rc` surface (`createRcControlHandler`).

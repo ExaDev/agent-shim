@@ -82,7 +82,7 @@ fn window_facts(prefix: &str, windows: &Value, into: &mut Vec<(String, NamedFact
 }
 
 impl ConditionContext {
-    /// The context a JSON object gives, in the shape the TypeScript evaluator reads: `{ nowMs, env, fact?, branch?, branchDetached?, pool?, request?, providerQuota? }`. None when `nowMs` or `env` is missing or of the wrong kind.
+    /// The context a JSON object gives, in the shape agent-shim 18 evaluator reads: `{ nowMs, env, fact?, branch?, branchDetached?, pool?, request?, providerQuota? }`. None when `nowMs` or `env` is missing or of the wrong kind.
     pub fn from_json(given: &Value) -> Option<Self> {
         let fact = given.get("fact");
         let mut named = Vec::new();

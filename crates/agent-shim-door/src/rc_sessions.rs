@@ -97,11 +97,10 @@ pub fn is_oauth_authorization(auth: &str) -> bool {
 }
 
 // ===========================================================================
-// 1. Credential & Sequence Cursor Store (src/frontdoor/rcCredentialStore.ts)
+// 1. Credential & Sequence Cursor Store
 // ===========================================================================
 
-/// Durable per-session storage for client-half OAuth credentials and highest confirmed stream
-/// sequence cursor (`RcCredentialStore` in `src/frontdoor/rcCredentialStore.ts`).
+/// Durable per-session storage for client-half OAuth credentials and highest confirmed stream sequence cursor.
 pub trait RcCredentialStore: Send + Sync {
     fn read(&self, session_id: &str) -> Option<RcObservedCredential>;
     fn write(&self, session_id: &str, credential: &RcObservedCredential);
@@ -263,7 +262,7 @@ impl RcCredentialStore for FsRcCredentialStore {
 }
 
 // ===========================================================================
-// 2. Live Rate-Limit State from RC Stream (src/frontdoor/rcLiveUsage.ts)
+// 2. Live Rate-Limit State from RC Stream
 // ===========================================================================
 
 /// Extracts validated `rate_limit_info` from a published [`RcStreamEvent`] (`rcRateLimitInfoOf`),
@@ -379,7 +378,7 @@ impl RcLiveUsage {
 }
 
 // ===========================================================================
-// 3. Claude Code Session Registry Reader (src/frontdoor/rcSessionRegistry*.ts)
+// 3. Claude Code Session Registry Reader
 // ===========================================================================
 
 /// Stat summary returned by [`RcSessionRegistryFs::stat_entry`].
@@ -749,7 +748,7 @@ pub fn rc_status_with_registry(
 }
 
 // ===========================================================================
-// 4. WebSocket Frame Reader (src/frontdoor/wsFrames.ts)
+// 4. WebSocket Frame Reader
 // ===========================================================================
 
 /// WebSocket opcode per RFC 6455 section 5.2.
@@ -788,8 +787,7 @@ pub struct WsFrame {
 /// Default cap (`16 MiB`) on buffered bytes or assembled WebSocket message payload.
 pub const WS_MAX_MESSAGE_BYTES: usize = 16 * 1024 * 1024;
 
-/// Streaming RFC 6455 frame reader handling arbitrary TCP/TLS chunking, masking, and
-/// fragmented text/binary messages (`src/frontdoor/wsFrames.ts`).
+/// Streaming RFC 6455 frame reader handling arbitrary TCP/TLS chunking, masking, and fragmented text/binary messages.
 pub struct WsFrameReader {
     buf: Vec<u8>,
     frag_opcode: Option<WsOpcode>,
@@ -945,7 +943,7 @@ impl WsFrameReader {
 }
 
 // ===========================================================================
-// 5. Remote Control Session Tracker (src/frontdoor/rcSessions.ts)
+// 5. Remote Control Session Tracker
 // ===========================================================================
 
 /// HTTP headers/metadata captured on one exchange targeting Remote Control endpoints.
@@ -1192,8 +1190,7 @@ impl TrackerInner {
     }
 }
 
-/// Thread-safe Remote Control session tracker observing wire traffic, client stream events, and
-/// WebSocket frames (`createRcSessionTracker` in `src/frontdoor/rcSessions.ts`).
+/// Thread-safe Remote Control session tracker observing wire traffic, client stream events, and WebSocket frames.
 pub struct RcSessionTracker {
     now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
     idle_ms: f64,
@@ -1968,8 +1965,7 @@ struct ClassifiedRoute {
     is_client_write: bool,
 }
 
-/// Extracts the URL pathname without scheme, authority, query string, or fragment, matching
-/// `pathnameOf` in `src/frontdoor/rcSessions.ts`.
+/// Extracts the URL pathname without scheme, authority, query string, or fragment.
 #[must_use]
 fn pathname_of_url(raw_url: &str) -> &str {
     let no_frag = raw_url.split('#').next().unwrap_or(raw_url);
@@ -2619,8 +2615,7 @@ pub fn rc_observing_resolver(
     })
 }
 
-/// Best-effort mirror helper relaying controller client events onto one observed target session
-/// (`rcTapMirror` in `src/frontdoor/rcTapMirror.ts`).
+/// Best-effort mirror helper relaying controller client events onto one observed target session.
 pub async fn relay_rc_client_payload(
     state: &dyn RcWriteStatePort,
     dial: &dyn crate::rc_writes::RcEventDial,

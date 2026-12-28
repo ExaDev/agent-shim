@@ -712,8 +712,7 @@ impl Body for ObservedResponseBody {
     }
 }
 
-/// Sends a single HTTP/1.1 request over a fresh (non-pooled) Unix domain socket connection
-/// matching `HOP_AGENT` (`keepAlive: false`) in `src/frontdoor/headroomHop.ts`.
+/// Sends a single HTTP/1.1 request over a fresh (non-pooled) Unix domain socket connection matching `HOP_AGENT` (`keepAlive: false`).
 ///
 /// # Errors
 ///

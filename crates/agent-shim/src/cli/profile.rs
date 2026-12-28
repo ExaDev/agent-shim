@@ -1,4 +1,4 @@
-//! CLI handlers for `agent-shim profile <add|set|list|show|remove|use>` matching `src/configProfiles.ts`.
+//! CLI handlers for `agent-shim profile <add|set|list|show|remove|use>`.
 
 use agent_shim_core::launcher_core::flags::checked_proxy_bypass;
 use agent_shim_core::stores::profiles::{

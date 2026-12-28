@@ -1,5 +1,4 @@
-//! Native OS-thread front-door event-loop stall watchdog and load-aware scheduling share
-//! math matching `src/frontdoor/watchdog.ts` and `src/frontdoor/machineLoad.ts`.
+//! Native OS-thread front-door event-loop stall watchdog and load-aware scheduling share math.
 
 use agent_shim_core::spawn_fault;
 use std::io::Read as _;
@@ -42,8 +41,7 @@ pub struct MachineLoadReading {
     pub cpus: usize,
 }
 
-/// Fraction of one core left to a runnable thread (`1.0` when `load_average <= cpus`, else
-/// `cpus / load_average`), matching `processorShare` in `src/frontdoor/machineLoad.ts`.
+/// Fraction of one core left to a runnable thread (`1.0` when `load_average <= cpus`, else `cpus / load_average`).
 #[must_use]
 pub fn processor_share(reading: MachineLoadReading) -> f64 {
     let cpus = reading.cpus.max(1) as f64;

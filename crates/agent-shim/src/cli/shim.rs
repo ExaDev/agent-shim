@@ -1,4 +1,4 @@
-//! CLI handlers for `agent-shim shim <enable|disable>` matching `src/claudeShim.ts`.
+//! CLI handlers for `agent-shim shim <enable|disable>`.
 
 use std::collections::BTreeMap;
 use std::io::{self, Read as _};
@@ -223,7 +223,7 @@ fn resolve_against_cwd(cwd: &Path, raw: &str) -> PathBuf {
     }
 }
 
-/// Resolves the PATH-visible executable location matching `src/realPorts.ts::resolveOwnExecutablePath`.
+/// Resolves the PATH-visible executable location.
 #[must_use]
 pub fn resolve_own_executable_path(
     argv0: Option<&str>,

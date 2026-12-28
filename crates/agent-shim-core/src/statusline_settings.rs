@@ -93,7 +93,7 @@ pub enum SettingsError {
 }
 
 impl SettingsError {
-    /// The name of the error the TypeScript raises for the same fault: the generated reader's `ConfigParseError` for settings that are not valid, and `RangeError` for a combination that cannot be drawn.
+    /// The name of the error agent-shim 18 raises for the same fault: the generated reader's `ConfigParseError` for settings that are not valid, and `RangeError` for a combination that cannot be drawn.
     pub fn name(&self) -> &'static str {
         match self {
             Self::Invalid(_) => "ConfigParseError",

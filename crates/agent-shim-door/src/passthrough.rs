@@ -1,5 +1,4 @@
-//! Streaming Anthropic-compatible HTTP/HTTPS passthrough route with 429 unified quota-refusal
-//! translation and bounded connect timeouts matching `src/frontdoor/passthrough.ts`.
+//! Streaming Anthropic-compatible HTTP/HTTPS passthrough route with 429 unified quota-refusal translation and bounded connect timeouts.
 
 use std::collections::BTreeMap;
 use std::future::Future;

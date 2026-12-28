@@ -1,4 +1,4 @@
-//! CLI handlers for `agent-shim headroom status|enable|disable` matching `src/headroom/commands.ts` and `src/headroom/routingCommands.ts`.
+//! CLI handlers for `agent-shim headroom status|enable|disable`.
 
 use crate::headroom::commands::{
     HeadroomRoutingError, HeadroomRoutingOptions, format_headroom_status,

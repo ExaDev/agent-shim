@@ -2,7 +2,7 @@
 //!
 //! Without the feature `serde_json` reads some decimals one unit in the last place away from the correctly rounded
 //! double, which is what `JSON.parse` and `str::parse::<f64>` give, so a Rust loader would disagree with the
-//! TypeScript runner exactly at the boundaries the corpus pins.
+//! agent-shim 18 runner did, exactly at the boundaries the corpus pins.
 
 #[cfg(test)]
 mod tests {

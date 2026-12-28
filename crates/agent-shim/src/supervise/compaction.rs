@@ -1,6 +1,4 @@
-//! Proactive pre-exhaustion compaction decision, slot locking, and headless SDK compaction
-//! matching `src/supervise/compaction.ts`, `src/supervise/compactionDeps.ts`, and
-//! `src/supervise/realCompact.ts`.
+//! Proactive pre-exhaustion compaction decision, slot locking, and headless SDK compaction.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -468,7 +466,7 @@ impl CompactionController for RegistryCompactionDeps {
     }
 }
 
-/// Constructs the production headless SDK compactor matching `src/supervise/realCompact.ts`.
+/// Constructs the production headless SDK compactor.
 #[must_use]
 pub fn create_real_compactor(
     paths: LayoutPaths,

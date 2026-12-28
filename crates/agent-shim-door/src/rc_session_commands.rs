@@ -960,7 +960,7 @@ fn unsupported_message(session_id: &str) -> String {
     )
 }
 
-/// Per-session serialized command router (`createRcSessionCommands` in `src/frontdoor/rcSessionCommands.ts`).
+/// Per-session serialized command router.
 pub struct RcSessionCommands {
     deps: RcSessionCommandDeps,
     queues: Mutex<HashMap<String, Arc<AsyncMutex<()>>>>,

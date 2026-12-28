@@ -1,12 +1,11 @@
 //! The schemas the configuration files are published as, written from the json-shape types that read them, so what is read, what the published schema says and what the declarations say cannot differ.
 //!
-//! One list names them: [`SCHEMAS`]. A schema is a standalone JSON Schema document (draft 2020-12, with the definitions it refers to under `$defs`) and a TypeScript declaration of the type it reads.
+//! One list names them: [`SCHEMAS`]. A schema is a standalone JSON Schema document (draft 2020-12, with the definitions it refers to under `$defs`).
 
 use std::sync::OnceLock;
 
 use trilean_json_shape::{
     Definitions, Draft, Kind, SchemaOptions, Shape, ShapeDef, Value, json_schema,
-    typescript_declarations,
 };
 
 use crate::config_shapes::{
@@ -300,12 +299,6 @@ pub fn is_readable(name: &str) -> bool {
     .is_some()
 }
 
-/// The TypeScript declarations of every type the schemas read, as `export` declarations.
-#[must_use]
-pub fn typescript() -> String {
-    typescript_declarations(definitions())
-}
-
 /// The text of the file a schema is published as: the document with the placeholder `$id` first (which the release rewrites to a version-pinned address), written with two-space indentation and a final line break.
 ///
 /// # Panics
@@ -416,20 +409,11 @@ mod tests {
     }
 
     #[test]
-    fn the_names_are_in_order_and_each_type_is_declared() {
+    fn the_names_are_in_order() {
         let names: Vec<&str> = SCHEMAS.iter().map(|schema| schema.name).collect();
         let mut sorted = names.clone();
         sorted.sort_unstable();
         assert_eq!(names, sorted);
-        let declarations = typescript();
-        for schema in SCHEMAS {
-            assert!(
-                declarations.contains(&format!("export type {} ", schema.type_name))
-                    || declarations.contains(&format!("export interface {} ", schema.type_name)),
-                "{} is not declared",
-                schema.type_name
-            );
-        }
     }
 
     /// How many members named `description` a document holds, anywhere.

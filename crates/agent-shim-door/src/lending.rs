@@ -1,7 +1,4 @@
-//! Credential lending hooks at the frontdoor edge: Artifact MCP/REST splitting and list
-//! merging (`src/artifactLending.ts`), Connector list merging and proxy bearer swap
-//! (`src/connectorListMerge.ts`, `src/connectorProxyAuth.ts`), first-party tool surface bearer
-//! swap (`src/toolSurfaceAuth.ts`), and Web Search lending (`src/frontdoor/webSearchLending.ts`).
+//! Credential lending hooks at the frontdoor edge: Artifact MCP/REST splitting and list merging, Connector list merging and proxy bearer swap, first-party tool surface bearer swap, and Web Search lending.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
@@ -544,8 +541,7 @@ async fn discover_owners(
     }
 }
 
-/// Edge hook splitting and merging Anthropic Artifact REST/MCP requests across borrower & lenders
-/// matching `artifactAuthorizationRewriter` in `src/artifactLending.ts`.
+/// Edge hook splitting and merging Anthropic Artifact REST/MCP requests across borrower & lenders.
 #[must_use]
 pub fn artifact_authorization_rewriter(deps: Arc<ArtifactLendingDeps>) -> RewriteForwardedFn {
     let owners = Arc::new(Mutex::new(ArtifactOwnerCache::default()));
@@ -903,7 +899,7 @@ pub fn artifact_authorization_rewriter(deps: Arc<ArtifactLendingDeps>) -> Rewrit
 }
 
 // ---------------------------------------------------------------------------
-// Connector List Merge & Proxy Auth (`src/connectorListMerge.ts`, `connectorProxyAuth.ts`)
+// Connector List Merge & Proxy Auth
 // ---------------------------------------------------------------------------
 
 /// Fetches `data` from one lender's `GET /v1/mcp_servers`, returning `None` cleanly on error.
@@ -1143,8 +1139,7 @@ impl fmt::Debug for ConnectorProxyAuthDeps {
     }
 }
 
-/// Edge hook swapping bearer headers on `CONNECT_CONNECTOR_PROXY_HOST` (`/v1/mcp/{server_id}...`)
-/// matching `connectorProxyAuthorizationRewriter` in `src/connectorProxyAuth.ts`.
+/// Edge hook swapping bearer headers on `CONNECT_CONNECTOR_PROXY_HOST` (`/v1/mcp/{server_id}...`).
 #[must_use]
 pub fn connector_proxy_authorization_rewriter(
     deps: Arc<ConnectorProxyAuthDeps>,

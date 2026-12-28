@@ -1,6 +1,4 @@
-//! Interactive TTY pool supervision, in-process session control plugin,
-//! hook-state coordination, quota-refusal session migration, and live/post-move
-//! `/compact` orchestration matching `src/supervise/*.ts`.
+//! Interactive TTY pool supervision, in-process session control plugin, hook-state coordination, quota-refusal session migration, and live/post-move `/compact` orchestration.
 
 pub mod compaction;
 pub mod control;
@@ -13,5 +11,5 @@ pub mod registry;
 pub mod supervisor;
 pub mod transcript;
 
-/// Maximum duration (`/compact` on a full conversation) before compaction is abandoned (`900_000 ms`, `src/supervise/compactTimeout.ts`).
+/// Maximum duration (`/compact` on a full conversation) before compaction is abandoned.
 pub const COMPACT_TIMEOUT_MS: u64 = 900_000;

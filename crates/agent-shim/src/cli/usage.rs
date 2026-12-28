@@ -1,5 +1,4 @@
-//! CLI handlers for `agent-shim usage` and `agent-shim account show` matching
-//! `src/usage/commands.ts` and `src/usage/read.ts`.
+//! CLI handlers for `agent-shim usage` and `agent-shim account show`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -535,7 +534,7 @@ fn snapshot_lines(snapshot: Option<&UsageSnapshot>, provider: &str) -> Vec<Strin
     }
 }
 
-/// Formats `agent-shim usage` output lines matching `src/usage/commands.ts::formatUsageReport`.
+/// Formats `agent-shim usage` output lines.
 #[must_use]
 pub fn format_usage_report(report: &UsageReport) -> Vec<String> {
     let header = match report.since.as_deref() {
@@ -665,7 +664,7 @@ pub fn collect_accounts_with_runner(
     Ok(views)
 }
 
-/// Formats `agent-shim account show` lines matching `src/usage/commands.ts::formatAccounts`.
+/// Formats `agent-shim account show` lines.
 #[must_use]
 pub fn format_accounts(views: &[AccountView]) -> Vec<String> {
     if views.is_empty() {

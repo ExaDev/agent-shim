@@ -1,5 +1,4 @@
-//! Multi-mode CONNECT proxy, TLS MITM, ALPN-mirrored byte tap, verbatim WebSocket upgrade
-//! splicer, and fail-closed transparent SNI listener matching `src/frontdoor/connect.ts`.
+//! Multi-mode CONNECT proxy, TLS MITM, ALPN-mirrored byte tap, verbatim WebSocket upgrade splicer, and fail-closed transparent SNI listener.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::convert::Infallible;
@@ -53,7 +52,7 @@ pub const TAP_ALPN_PROTOCOLS: &[&[u8]] = &[b"h2", b"http/1.1"];
 const REFUSAL_HEADER: &str = "x-agent-shim-refusal";
 const HEAD_TERMINATOR: &[u8; 4] = b"\r\n\r\n";
 
-/// Production and test-configurable limits for the CONNECT surface (`src/frontdoor/connect.ts`).
+/// Production and test-configurable limits for the CONNECT surface.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ConnectLimits {
     pub head_deadline: Duration,

@@ -204,7 +204,7 @@ pub struct MovedOff {
     pub reason: String,
 }
 
-/// Full pool ranking output matching `src/usage/pick.ts::PoolRanking`.
+/// Full pool ranking output.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PoolRanking {
     pub candidates: Vec<Candidate>,

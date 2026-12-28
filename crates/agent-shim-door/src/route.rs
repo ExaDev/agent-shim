@@ -1,8 +1,4 @@
-//! Front-door routing primitives, internal header identification & stripping,
-//! `Content-Length` / `Content-Encoding` / 128 MiB Messages limit guards, buffered response
-//! transforms, and request-class parsing matching `src/frontdoor/route.ts`, `contentLength.ts`,
-//! `messagesBodyLimit.ts`, `requestEncoding.ts`, `bufferingRoutedResponse.ts`, and
-//! `mainLoopRoute.ts::requestClassOf`.
+//! Front-door routing primitives, internal header identification & stripping, `Content-Length` / `Content-Encoding` / 128 MiB Messages limit guards, buffered response transforms, and request-class parsing, `contentLength.ts`, `messagesBodyLimit.ts`, `requestEncoding.ts`, `bufferingRoutedResponse.ts`, and `mainLoopRoute.ts::requestClassOf`.
 
 use std::collections::{BTreeMap, HashSet};
 use std::future::Future;
@@ -63,8 +59,7 @@ pub struct IdentifiedRequest {
     pub forwardable_headers: HeaderMap,
 }
 
-/// Joins all header entries for `name` (case-insensitively) with `", "` matching
-/// `internalHeaderValue` in `src/frontdoor/route.ts`.
+/// Joins all header entries for `name` (case-insensitively) with `", "`.
 #[must_use]
 pub fn internal_header_value(headers: &HeaderMap, name: &str) -> Option<String> {
     let mut parts = Vec::new();
@@ -280,9 +275,7 @@ pub fn encoded_request_message(headers: &HeaderMap, provider: Option<&str>) -> O
     ))
 }
 
-/// Extracts Claude Code's request class (`main`, `subagent`, `workflow`, `compaction`,
-/// `auxiliary`, `side_reply`, `unknown`) with `x-claude-code-agent-id` coercion matching
-/// `requestClassOf` in `src/frontdoor/mainLoopRoute.ts`.
+/// Extracts Claude Code's request class (`main`, `subagent`, `workflow`, `compaction`, `auxiliary`, `side_reply`, `unknown`) with `x-claude-code-agent-id` coercion.
 #[must_use]
 pub fn request_class_of(headers: &HeaderMap) -> Option<String> {
     let has_agent_id =

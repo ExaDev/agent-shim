@@ -1,5 +1,4 @@
-//! Zero-allocation JSON byte-span structural walkers for Messages request bodies
-//! matching `src/frontdoor/topLevelModel.ts` and `src/frontdoor/topLevelMembers.ts`.
+//! Zero-allocation JSON byte-span structural walkers for Messages request bodies.
 
 use serde_json::Value;
 
@@ -362,8 +361,7 @@ fn end_of_value(bytes: &[u8], from: usize) -> Option<usize> {
     }
 }
 
-/// Strictly parses the top-level object members of `bytes` in order using an iterative stack
-/// (`walkTopLevelMembers` in `src/frontdoor/topLevelMembers.ts`).
+/// Strictly parses the top-level object members of `bytes` in order using an iterative stack.
 #[must_use]
 pub fn walk_top_level_members(bytes: &[u8]) -> Option<Vec<Member>> {
     let mut at = start_of_body(bytes);

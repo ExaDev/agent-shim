@@ -1,5 +1,4 @@
-//! CLI backing logic for `agent-shim mcp` and `agent-shim mcp permissions` matching
-//! `src/mcp/command.ts`.
+//! CLI backing logic for `agent-shim mcp` and `agent-shim mcp permissions`.
 
 use std::sync::{Arc, Mutex};
 
@@ -49,8 +48,7 @@ pub enum McpPermissionName {
 }
 
 impl McpPermissionName {
-    /// Parses a permission argument (`writes`, `remote-control`, `remote-control-directives`, `history`)
-    /// matching `permissionName` in `src/mcp/command.ts`.
+    /// Parses a permission argument (`writes`, `remote-control`, `remote-control-directives`, `history`).
     ///
     /// # Errors
     ///
@@ -146,7 +144,7 @@ impl McpServerPorts for DoorMcpPorts {
     }
 }
 
-/// A failed call in the words the TypeScript's client raises it: one that got no answer is `fetch failed`.
+/// A failed call in the words agent-shim 18's client raises it: one that got no answer is `fetch failed`.
 fn failure_text(error: &FrontDoorClientError) -> String {
     match error {
         FrontDoorClientError::Transport(_) => "fetch failed".to_owned(),

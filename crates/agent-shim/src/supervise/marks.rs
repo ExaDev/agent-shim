@@ -1,5 +1,4 @@
-//! Supervised turn marks, hook settings generation, state recording, and the hidden
-//! `__supervise-mark` command matching `src/supervise/marks.ts` and `src/supervise/commands.ts`.
+//! Supervised turn marks, hook settings generation, state recording, and the hidden `__supervise-mark` command.
 
 use std::path::Path;
 
@@ -34,7 +33,7 @@ pub struct HookInvocation {
     pub args: Vec<String>,
 }
 
-/// Resolves the current binary invocation matching `src/realPorts.ts::selfInvocation([])`.
+/// How this binary is invoked again: the path it runs from.
 #[must_use]
 pub fn current_binary_invocation() -> HookInvocation {
     let command = std::env::current_exe()
@@ -390,7 +389,7 @@ pub fn record_mark(
     Ok(())
 }
 
-/// Runs the hidden `__supervise-mark <pool> <session> <mark>` command (`src/supervise/commands.ts`), reading the hook input from `input`.
+/// Runs the hidden `__supervise-mark <pool> <session> <mark>` command, reading the hook input from `input`.
 ///
 /// # Errors
 ///

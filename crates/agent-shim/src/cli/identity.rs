@@ -1,5 +1,4 @@
-//! CLI handlers for `agent-shim identity <add|list|show|set|grant|revoke|remove|rename|use|resync|resolve-conflicts>`
-//! and the `@<name>` shortcut matching `src/identityManager.ts`, `src/identityResync.ts`, and `src/realIdentityRename.ts`.
+//! CLI handlers for `agent-shim identity <add|list|show|set|grant|revoke|remove|rename|use|resync|resolve-conflicts>` and the `@<name>` shortcut.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -144,7 +143,7 @@ fn argument<'a>(parsed: &'a Parsed, at: usize, what: &str) -> Result<&'a str, Cl
         .ok_or_else(|| CliError::Usage(format!("Missing required argument <{what}>.")))
 }
 
-/// One identity as a write reports it (`src/identityWriteView.ts`): the fields of its `identity.json` that matter to a reader, with the credential block reduced to its target and the kind of each source.
+/// One identity as a write reports it: the fields of its `identity.json` that matter to a reader, with the credential block reduced to its target and the kind of each source.
 fn identity_write_view(identity: &Value) -> Value {
     let mut out = Map::new();
     for field in [
@@ -1238,7 +1237,7 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
 }
 
 // ---------------------------------------------------------------------------
-// Real IdentityRenamePorts adapters (`src/realIdentityRename.ts`)
+// Real IdentityRenamePorts adapters
 // ---------------------------------------------------------------------------
 
 /// What a launch in progress is called when a refusal names it.
@@ -1489,7 +1488,7 @@ struct RealProcessTable {
 #[cfg(target_os = "linux")]
 impl ProcessTable for RealProcessTable {
     fn list(&self, directory: &str) -> Result<Vec<String>, String> {
-        // Listed in name order, as the TypeScript's directory reads give it, so both refuse on the same process first.
+        // Listed in name order, as agent-shim 18's directory reads give it, so both refuse on the same process first.
         std::fs::read_dir(directory)
             .and_then(|entries| {
                 let mut names = entries

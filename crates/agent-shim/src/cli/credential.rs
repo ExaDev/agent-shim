@@ -1,5 +1,4 @@
-//! CLI handlers for `agent-shim credential <store|warm|forget|push>` and hidden
-//! `__identity-lock-v1 <name>` matching `src/credentialCommand.ts`.
+//! CLI handlers for `agent-shim credential <store|warm|forget|push>` and hidden `__identity-lock-v1 <name>`.
 
 use std::collections::BTreeMap;
 use std::io::{Read as _, Write as _};

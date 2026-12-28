@@ -153,7 +153,7 @@ pub struct HeadroomSettings {
 }
 
 impl HeadroomSettings {
-    /// Serializes populated settings into a camelCase JSON object matching TypeScript `HeadroomSettings`.
+    /// Serializes populated settings into a camelCase JSON object matching agent-shim 18's `HeadroomSettings`.
     #[must_use]
     pub fn to_json(&self) -> Value {
         let mut obj = Map::new();

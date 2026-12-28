@@ -1,7 +1,4 @@
-//! Byte-span editing for Messages request bodies (dropping schema-less server tools,
-//! rewriting `tool_reference` blocks, resolving `"model": "auto"` with unknown-model retry)
-//! matching `src/frontdoor/serverToolSplice.ts`, `src/frontdoor/toolReferenceSplice.ts`, and
-//! `src/frontdoor/httpRequestEdits.ts`.
+//! Byte-span editing for Messages request bodies (dropping schema-less server tools, rewriting `tool_reference` blocks, resolving `"model": "auto"` with unknown-model retry).
 
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::future::Future;
@@ -503,8 +500,7 @@ fn contains_word_boundary(hay: &str, needle: &str) -> Option<usize> {
     None
 }
 
-/// Exact matcher equivalent to `MODEL_MISSING` in `src/frontdoor/httpRequestEdits.ts`:
-/// `\bmodel\b[^\n]{0,120}\b(?:does not exist|not found|is not supported|is not available)\b|\b(?:unknown|no such) model\b|\bmodel not found\b`.
+/// Exact matcher equivalent to `MODEL_MISSING`: `\bmodel\b[^\n]{0,120}\b(?:does not exist|not found|is not supported|is not available)\b|\b(?:unknown|no such) model\b|\bmodel not found\b`.
 #[must_use]
 pub fn is_unknown_model_error(body: &str) -> bool {
     let msg = error_message_of(body).to_ascii_lowercase();

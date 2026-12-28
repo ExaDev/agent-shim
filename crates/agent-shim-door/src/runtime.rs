@@ -170,7 +170,7 @@ use crate::watchdog::{
     processor_share, read_load_averages, read_machine_load, take_native_sample,
 };
 
-/// Maximum historical usage records held in memory for pool target selection (`src/selection/targetStore.ts`).
+/// Maximum historical usage records held in memory for pool target selection.
 pub const TARGET_OBSERVATION_LOOKBACK: usize = 500;
 const ANTHROPIC_ORIGIN: &str = "https://api.anthropic.com";
 /// The environment variable naming the port of the transparent surface, which an operating-system redirect sends the API host's traffic to.
@@ -484,7 +484,7 @@ impl ShimFs for StdCorePorts {
 }
 
 // ---------------------------------------------------------------------------
-// Target observation store (`src/selection/targetStore.ts`)
+// Target observation store
 // ---------------------------------------------------------------------------
 
 /// Rolling in-memory store of the most recent [`TARGET_OBSERVATION_LOOKBACK`] usage records,
@@ -558,7 +558,7 @@ impl TargetObservationStore {
 }
 
 // ---------------------------------------------------------------------------
-// Lstat-cached account reader (`src/usage/account.ts`)
+// Lstat-cached account reader
 // ---------------------------------------------------------------------------
 
 #[derive(Clone)]
@@ -647,7 +647,7 @@ impl CachedAccountReader {
 }
 
 // ---------------------------------------------------------------------------
-// Thread-safe usage store + live event publishing (`src/usage/store.ts`)
+// Thread-safe usage store + live event publishing
 // ---------------------------------------------------------------------------
 
 /// Synchronized frontdoor wrapper over [`UsageStore`] emitting `"usage"` events to [`DoorEventHub`]
@@ -801,7 +801,7 @@ impl DoorUsageStore {
 }
 
 // ---------------------------------------------------------------------------
-// Selector state lookup (`src/frontdoor/providerRoute.ts`)
+// Selector state lookup
 // ---------------------------------------------------------------------------
 
 struct DoorSelectorStateLookup {

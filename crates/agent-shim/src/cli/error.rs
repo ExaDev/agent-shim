@@ -1,5 +1,4 @@
-//! CLI error taxonomy, exit status mapping, and fatal error reporter matching
-//! `src/cliError.ts` and `src/cliReport.ts`.
+//! CLI error taxonomy, exit status mapping, and fatal error reporter.
 
 use std::fmt;
 

@@ -3432,7 +3432,7 @@ impl FakePorts {
         }
     }
 
-    /// A path with the first link that is it or an ancestor of it replaced by its target, as the TypeScript in-memory file system resolves one.
+    /// A path with the first link that is it or an ancestor of it replaced by its target, as agent-shim 18 in-memory file system resolves one.
     fn resolve(&self, target: &str) -> String {
         match self
             .links
@@ -3619,7 +3619,7 @@ fn iso_of(ms: f64) -> String {
     )
 }
 
-/// The records of the lines a case gives for the activity facts, in order: a line of text is read as a record, and a run of generated lines is made as the TypeScript adapter makes it.
+/// The records of the lines a case gives for the activity facts, in order: a line of text is read as a record, and a run of generated lines is made as agent-shim 18 adapter makes it.
 fn activity_records(items: &Value) -> Vec<Value> {
     let mut records = Vec::new();
     for item in items.as_array().into_iter().flatten() {

@@ -20,7 +20,7 @@ pub const MAX_TRANSCRIPT_READ_BYTES: u64 = 4_194_304;
 /// The most of a transcript's first line that identifies it: a cache describes one file, and the file at a path can be replaced by another that is longer than the old one, so the cache keeps a digest of the first line, cut at this many bytes for a line longer than that.
 pub const FINGERPRINT_BYTES: u64 = 4_096;
 const NEWLINE: u8 = 0x0a;
-/// The kind of cache file this reader keeps, apart from the TypeScript reader's so the two never read each other's state as absent and start over, and the version of what it holds: a file of another version is read as absent.
+/// The kind of cache file this reader keeps, apart from agent-shim 18 reader's so the two never read each other's state as absent and start over, and the version of what it holds: a file of another version is read as absent.
 const CACHE_KIND: &str = "transcript-native";
 const CACHE_VERSION: f64 = 9.0;
 

@@ -1,4 +1,4 @@
-//! The `OpenAPI` document of the door's typed API, written as the TypeScript's generator writes it, so a client and the MCP server's tool schemas read one contract from either door.
+//! The `OpenAPI` document of the door's typed API, written as agent-shim 18's generator writes it, so a client and the MCP server's tool schemas read one contract from either door.
 
 use agent_shim_core::door_api_shapes::door_api_schema_json;
 use serde_json::{Map, Value, json};
@@ -271,7 +271,7 @@ fn rewrite(schema: &mut Value, discriminated: bool) {
     complete(map);
 }
 
-/// Adds what the TypeScript's generator states and the shape's renderer leaves implied.
+/// Adds what agent-shim 18's generator states and the shape's renderer leaves implied.
 fn complete(map: &mut Map<String, Value>) {
     if !map.contains_key("type") {
         let name = match map.get("const") {
@@ -329,7 +329,7 @@ fn schema_of(spec: &ProcedureSpec, part: Part, mut schema: Value) -> Value {
     schema
 }
 
-/// Moves a schema's recursive definitions to the document's components, under the names the TypeScript's generator gives them.
+/// Moves a schema's recursive definitions to the document's components, under the names agent-shim 18's generator gives them.
 fn lift_definitions(schema: &mut Value, components: &mut Map<String, Value>) {
     let Some(Value::Object(definitions)) = schema
         .as_object_mut()
@@ -490,7 +490,7 @@ mod tests {
 
     use super::build_openapi_document;
 
-    /// The document the TypeScript door served, under the version `0.0.0`.
+    /// The document agent-shim 18 door served, under the version `0.0.0`.
     const TYPESCRIPT: &str = include_str!("../tests/fixtures/openapi.json");
 
     fn differences(native: &Value, typescript: &Value, at: &str, found: &mut Vec<String>) {
@@ -504,9 +504,7 @@ mod tests {
                     let next = format!("{at}/{key}");
                     match (left.get(key), right.get(key)) {
                         (Some(a), Some(b)) => differences(a, b, &next, found),
-                        (a, b) => {
-                            found.push(format!("{next}\n  native     {a:?}\n  TypeScript {b:?}"))
-                        }
+                        (a, b) => found.push(format!("{next}\n  written  {a:?}\n  expected {b:?}")),
                     }
                 }
             }
@@ -515,7 +513,7 @@ mod tests {
                     differences(a, b, &format!("{at}/{index}"), found);
                 }
             }
-            (a, b) => found.push(format!("{at}\n  native     {a}\n  TypeScript {b}")),
+            (a, b) => found.push(format!("{at}\n  written  {a}\n  expected {b}")),
         }
     }
 

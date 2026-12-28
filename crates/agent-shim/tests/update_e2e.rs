@@ -136,7 +136,6 @@ fn semver_tag_asset_and_channel_classification_match_contract() {
     assert_eq!(select_asset("win32", "x64"), None);
     assert_eq!(select_asset("linux", "ppc64le"), None);
 
-    // Channel classification ordering matches `src/update/update.ts`.
     assert_eq!(
         detect_channel(
             "darwin",

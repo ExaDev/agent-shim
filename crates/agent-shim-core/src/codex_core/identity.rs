@@ -19,7 +19,7 @@ pub const CODEX_AMBIENT_CREDENTIALS: [&str; 5] = [
     "OPENAI_FEDERATION_RULE_ID",
 ];
 
-/// Codex home entry classification map (`src/codex/categories.ts`).
+/// Codex home entry classification map.
 #[must_use]
 pub fn codex_categories() -> Value {
     json!({

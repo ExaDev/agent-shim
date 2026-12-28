@@ -686,7 +686,7 @@ pub fn extract_get_usage(payload: &Value) -> Result<Option<GetUsageSummary>, Str
     }))
 }
 
-/// Evaluates a `TurnResult` using the exact error rules in `src/usage/sdkResult.ts`.
+/// Evaluates a `TurnResult` using the exact error rules.
 ///
 /// # Errors
 ///

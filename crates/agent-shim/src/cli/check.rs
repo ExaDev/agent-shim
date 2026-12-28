@@ -1,4 +1,4 @@
-//! CLI handler for `agent-shim check` matching `src/check.ts` and `src/checkReport.ts`.
+//! CLI handler for `agent-shim check`.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;

@@ -1,5 +1,4 @@
-//! Quota-exhaustion detection and locked pool/account session movers matching
-//! `src/supervise/limit.ts` and `src/supervise/move.ts`.
+//! Quota-exhaustion detection and locked pool/account session movers.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -35,8 +34,7 @@ pub struct QuotaHit {
     pub reset_at: Option<String>,
 }
 
-/// Returns whether `session_id` has met a quota-exhausted refusal on `identity` since `since_ms`
-/// (`quotaHitOf` in `src/supervise/limit.ts`).
+/// Returns whether `session_id` has met a quota-exhausted refusal on `identity` since `since_ms`.
 ///
 /// # Errors
 ///

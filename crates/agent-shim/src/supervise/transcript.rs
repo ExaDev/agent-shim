@@ -1,6 +1,4 @@
-//! Incremental Claude Code transcript follower, `/goal` state tracker, and
-//! control-plugin user-turn counter matching `src/supervise/sessionGoal.ts`,
-//! `src/supervise/sessionPluginTurns.ts`, and `src/supervise/transcriptFollower.ts`.
+//! Incremental Claude Code transcript follower, `/goal` state tracker, and control-plugin user-turn counter.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -18,8 +16,7 @@ const NEWLINE_BYTE: u8 = b'\n';
 /// Boxed `Send` future returned by [`TranscriptReadPort`].
 pub type TranscriptFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
-/// Structured goal state persisted inside a Claude Code transcript (`goal_status` attachment,
-/// `src/supervise/sessionGoal.ts`).
+/// Structured goal state persisted inside a Claude Code transcript.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TranscriptGoal {
     pub condition: String,

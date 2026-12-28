@@ -608,7 +608,7 @@ fn rel_path(paths: &LayoutPaths, target: &Path) -> String {
     }
 }
 
-/// How a rewritten file is written back, as the TypeScript writes each kind of file.
+/// How a rewritten file is written back, as agent-shim 18 writes each kind of file.
 #[derive(Clone, Copy)]
 enum Writer {
     /// A temporary sibling renamed over the file, with the permissions a new file is given.

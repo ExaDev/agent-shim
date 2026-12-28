@@ -104,7 +104,7 @@ pub struct ConfirmParams {
     pub initial_value: bool,
 }
 
-/// Injectable interactive prompt port mirroring `src/configure.ts`'s `PromptsPort`.
+/// Injectable interactive prompt port's `PromptsPort`.
 pub trait PromptsPort {
     /// Print an intro banner line.
     fn intro(&self, message: &str);

@@ -1,5 +1,4 @@
-//! Persistent MCP server permission store and directory watcher matching
-//! `src/mcp/permissions.ts`.
+//! Persistent MCP server permission store and directory watcher.
 
 use std::fmt;
 use std::path::{Path, PathBuf};

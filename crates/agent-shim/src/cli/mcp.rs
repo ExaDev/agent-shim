@@ -1,4 +1,4 @@
-//! CLI handlers for `agent-shim mcp` and `mcp permissions show|allow|deny` matching `src/mcp/command.ts`.
+//! CLI handlers for `agent-shim mcp` and `mcp permissions show|allow|deny`.
 
 use crate::mcp::command::{
     McpPermissionName, McpServeFlags, run_mcp_permissions_set, run_mcp_permissions_show,

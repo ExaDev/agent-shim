@@ -1263,7 +1263,7 @@ pub fn set_identity_credential(
 }
 
 // ---------------------------------------------------------------------------
-// Grants & Tool Logins (matching src/identityGrants.ts & src/toolLogins.ts)
+// Grants & Tool Logins
 // ---------------------------------------------------------------------------
 
 /// Checks whether a grant's `remote-control` feature and `sessions` scope are consistent.

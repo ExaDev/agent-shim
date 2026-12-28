@@ -1,4 +1,4 @@
-//! The configuration shapes defined as json-shape types: one definition each for the validator, the JSON Schema and the TypeScript declarations, so the three cannot disagree.
+//! The configuration shapes defined as json-shape types: one definition each for the validator and the JSON Schema, so the two cannot disagree.
 //!
 //! A shape here is checked by `trilean-json-shape`, so the places it reports a refusal at are that crate's: an unknown key is reported at the key, and a union that matches no alternative at the field that does not match. The shapes that have not moved here are still parsed by `config_parse`, with the conventions of the Zod schemas they replace.
 

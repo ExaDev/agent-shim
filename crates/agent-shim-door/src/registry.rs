@@ -1,5 +1,4 @@
-//! In-memory capability & session registry cache backed by `frontdoor/sessions/`
-//! matching `src/frontdoor/liveSessionRegistry.ts`.
+//! In-memory capability & session registry cache backed by `frontdoor/sessions/`.
 
 use std::collections::{HashMap, HashSet};
 use std::io;
