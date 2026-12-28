@@ -123,7 +123,7 @@ impl fmt::Display for ClaudeShimError {
             ),
             Self::UnsupportedShimSource { path } => write!(
                 f,
-                "Cannot create a working `claude` command from {} on Windows: an npm-installed agent-shim running under Node.js has no .exe to hardlink/copy, and Windows has no shebang-based dispatch the way POSIX does. Install agent-shim via Scoop instead (see README), which ships a real agent-shim.exe this command can link from.",
+                "Cannot create a working `claude` command from {} on Windows: an npm install puts a script on PATH and keeps agent-shim.exe inside node_modules, where a `claude.exe` would not be found. Install agent-shim via Scoop instead (see README), which puts agent-shim.exe on PATH.",
                 path.display()
             ),
             Self::InvalidState(msg) | Self::Io(msg) => f.write_str(msg),
@@ -259,6 +259,14 @@ pub fn command_filename(own_exec: &str, base: &str, is_windows: bool) -> String 
     }
 }
 
+/// Whether a `claude.exe` beside `own_exec` can be linked and then found on Windows: it must be an executable, and not one inside `node_modules`, where an npm install keeps the binary while `PATH` holds only a script that runs it.
+fn links_from(own_exec: &str) -> bool {
+    own_exec.to_ascii_lowercase().ends_with(".exe")
+        && !own_exec
+            .split(['/', '\\'])
+            .any(|segment| segment == "node_modules")
+}
+
 /// Filename of the `claude` shim corresponding to `own_exec` (`claude.exe` or `claude`).
 #[must_use]
 pub fn claude_target_filename(own_exec: &str, is_windows: bool) -> String {
@@ -376,7 +384,7 @@ pub fn resolve_claude_target_path(
     explicit_dir: Option<&str>,
     is_windows: bool,
 ) -> Result<PathBuf, ClaudeShimError> {
-    if is_windows && !own_exec.to_ascii_lowercase().ends_with(".exe") {
+    if is_windows && !links_from(own_exec) {
         return Err(ClaudeShimError::UnsupportedShimSource {
             path: PathBuf::from(own_exec),
         });
@@ -436,6 +444,12 @@ pub fn enable_claude_shim(
     if is_windows && !real_content_str.to_ascii_lowercase().ends_with(".exe") {
         return Err(ClaudeShimError::UnsupportedShimSource {
             path: real_content.clone(),
+        });
+    }
+
+    if is_windows && !links_from(own_executable_path) {
+        return Err(ClaudeShimError::UnsupportedShimSource {
+            path: PathBuf::from(own_executable_path),
         });
     }
 
@@ -885,6 +899,29 @@ mod tests {
         assert_eq!(copied.method, ShimMethod::Copy);
         let state = read_claude_shim_state(&fs, shim_file).expect("state stored");
         assert!(claude_shim_state_result(&state.to_json()).is_ok());
+
+        // Windows refuses where npm keeps the binary or puts only a script on PATH.
+        for own in [
+            "C:\\npm\\agent-shim.cmd",
+            "C:\\npm\\node_modules\\@exadev\\agent-shim-win32-x64\\bin\\agent-shim.exe",
+        ] {
+            fs.put_file("/own/agent-shim.exe", b"pe");
+            let refused = enable_claude_shim(
+                &fs,
+                shim_file,
+                own,
+                "/own/agent-shim.exe",
+                true,
+                None,
+                false,
+                4_000.0,
+            )
+            .unwrap_err();
+            assert!(
+                matches!(refused, ClaudeShimError::UnsupportedShimSource { .. }),
+                "{own}"
+            );
+        }
 
         // Windows non-.exe refused
         let win_err = resolve_claude_target_path("/npm/cli.mjs", None, true).unwrap_err();

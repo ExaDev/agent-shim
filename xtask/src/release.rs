@@ -1,4 +1,4 @@
-//! `release`: decides the next version from the Conventional Commits since the last tag, writes the changelog and the version, then commits, tags and pushes. It is the port of the semantic-release configuration in `release.config.ts`: the analyser's release rules and the `conventionalcommits` release notes.
+//! `release`: decides the next version from the Conventional Commits since the last tag, writes the changelog and the version, then commits, tags and pushes. A `feat` commit is a minor release; `fix`, `perf`, `revert`, `refactor`, `docs` and `build` are patches; a breaking change is a major whatever its type. The notes follow the `conventionalcommits` preset.
 //!
 //! It only reports unless `--execute` is given. `release replay <from> <to>` prints the notes for the commits between two tags, to compare with `CHANGELOG.md`.
 
@@ -6,8 +6,6 @@ mod notes;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
-
-use serde_json::Value;
 
 use crate::conventional::{self, Dialect, Message};
 use crate::error::TaskError;
@@ -246,22 +244,6 @@ fn cargo_at(manifest: &str, lock: &str, version: &str) -> Result<(String, String
     Ok((manifest, lock))
 }
 
-/// `package.json` at `version`, written as `npm version` writes it.
-fn package_at(text: &str, version: &str) -> Result<String, TaskError> {
-    let json = |detail: serde_json::Error| TaskError::Json {
-        what: "package.json".to_owned(),
-        detail: detail.to_string(),
-    };
-    let mut package: Value = serde_json::from_str(text).map_err(json)?;
-    if let Some(field) = package.get_mut("version") {
-        *field = Value::String(version.to_owned());
-    }
-    Ok(format!(
-        "{}\n",
-        serde_json::to_string_pretty(&package).map_err(json)?
-    ))
-}
-
 /// Writes the changelog and the version, and returns the paths written, relative to `root`.
 fn write_release(
     root: &Path,
@@ -282,12 +264,6 @@ fn write_release(
     write(&manifest_path, &manifest)?;
     write(&lock_path, &lock)?;
     written.extend([manifest_path, lock_path]);
-    // Present until the TypeScript package is removed.
-    let package = root.join("package.json");
-    if package.exists() {
-        write(&package, &package_at(&read(&package)?, version)?)?;
-        written.push(package);
-    }
     Ok(written
         .iter()
         .map(|path| {
@@ -322,7 +298,7 @@ fn record_commands(version: &str, notes: &str, files: &[String]) -> Vec<Vec<Stri
 
 fn record(root: &Path, arguments: &[String]) -> Result<(), TaskError> {
     let mut command = Command::new("git");
-    command.args(arguments).current_dir(root).env("HUSKY", "0");
+    command.args(arguments).current_dir(root);
     for (name, value) in [
         ("GIT_AUTHOR_NAME", BOT_NAME),
         ("GIT_AUTHOR_EMAIL", BOT_EMAIL),
@@ -504,17 +480,13 @@ mod tests {
     }
 
     #[test]
-    fn the_version_moves_in_the_manifest_the_lock_and_the_package() {
+    fn the_version_moves_in_the_manifest_and_the_lock() {
         let manifest = "[workspace.package]\nversion = \"0.0.0\"\nrepository = \"r\"\n";
         let lock = "[[package]]\nname = \"ours\"\nversion = \"0.0.0\"\n\n[[package]]\nname = \"theirs\"\nversion = \"0.0.0\"\nsource = \"x\"\n";
         let (manifest, lock) = cargo_at(manifest, lock, "1.2.3").unwrap();
         assert!(manifest.contains("version = \"1.2.3\""));
         assert!(lock.contains("name = \"ours\"\nversion = \"1.2.3\""));
         assert!(lock.contains("name = \"theirs\"\nversion = \"0.0.0\""));
-        assert_eq!(
-            package_at("{\"name\":\"a\",\"version\":\"0.1.0\",\"x\":1}", "1.2.3").unwrap(),
-            "{\n  \"name\": \"a\",\n  \"version\": \"1.2.3\",\n  \"x\": 1\n}\n"
-        );
     }
 
     #[test]

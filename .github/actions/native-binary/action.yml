@@ -1,33 +1,32 @@
 name: Native binary
-description: Build the Rust agent-shim binary with the TypeScript executable embedded in it, and put it at the path a release asset is taken from. Requires checkout, and the TypeScript executable built by `pnpm build`.
+description: Build the agent-shim binary and put it at the path a release asset is taken from. Requires checkout.
 
 inputs:
-  delegate:
-    description: Path of the TypeScript executable to embed, relative to the repository root.
-    required: true
   output:
-    description: Path to copy the native binary to, relative to the repository root.
+    description: Path to copy the binary to, relative to the repository root.
     required: true
 
 runs:
   using: composite
   steps:
-    - name: Build the native binary
+    - name: Install the pinned toolchain
+      shell: bash
+      run: rustup toolchain install
+    - name: Build the binary
       shell: bash
       env:
-        DELEGATE: ${{ inputs.delegate }}
         OUTPUT: ${{ inputs.output }}
       run: |
         set -eu
-        test -s "$DELEGATE"
-        AGENT_SHIM_EMBED_DELEGATE="$PWD/$DELEGATE" sh scripts/rust.sh build -p agent-shim
+        sh scripts/rust.sh build -p agent-shim
         suffix=""
         if [ "$RUNNER_OS" = "Windows" ]; then suffix=".exe"; fi
-        cp "rust/target/release/agent-shim$suffix" "$OUTPUT"
-        # The binary names the version the package is published under, on every platform that builds it: a placeholder here fails the build, not the install verification after the release.
-        expected=$(node -p "require('./package.json').version")
+        mkdir -p "$(dirname "$OUTPUT")"
+        cp "target/release/agent-shim$suffix" "$OUTPUT"
+        # The binary names the version the workspace is released at, on every platform that builds it: another fails the build, not the install verification after the release.
+        expected=$(sh scripts/rust.sh metadata | jq -r '.packages[] | select(.name == "agent-shim") | .version')
         installed=$("$OUTPUT" --version)
         if [ "$installed" != "$expected" ]; then
-          echo "version mismatch: the binary reports $installed, the package is $expected" >&2
+          echo "version mismatch: the binary reports $installed, the workspace is $expected" >&2
           exit 1
         fi

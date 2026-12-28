@@ -6,128 +6,95 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Cancel superseded runs on the same ref -- but only for pull_request events. A push-to-main run can tag and push a real release partway through (semantic-release), then spend several more minutes on builds, npm publish, GitHub Release creation, and tap updates; cancelling that mid-flight because a second push landed (e.g. a Dependabot auto-merge racing a manual push) leaves a real git tag with none of its actual artifacts ever published -- confirmed in production 2026-08-03, v0.3.4 tagged with every downstream job killed seconds after Semantic Release succeeded. A pull_request's stale checks have no such cost, so those still get superseded.
+# Cancel superseded runs on the same ref, but only for pull_request events. A push-to-main run can tag and push a real release partway through, then spend several more minutes on builds, npm publish, GitHub Release creation and tap updates; cancelling that mid-flight because a second push landed leaves a real git tag with none of its artefacts published (confirmed in production: v0.3.4 was tagged with every downstream job killed seconds after the release job succeeded). A pull_request's stale checks have no such cost, so those are superseded.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  lint:
+  # The workspace is built and tested by cargo alone. The toolchain is whatever rust-toolchain.toml pins, so that file stays the one place that names a version, and every cargo command runs against the committed Cargo.lock through scripts/rust.sh. The job runs on every pull request in full: nothing here narrows a check by what the change touched.
+  rust:
+    name: Rust
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: lint
-          command: pnpm lint
-
-  typecheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: typecheck
-          command: pnpm typecheck
-
-      # Regenerates schema/*.schema.json from src/config/schema.ts and fails if the committed files don't match byte-for-byte — the committed schemas are published artifacts, so they must never silently drift from the Zod schemas that define them. Lives here rather than its own job since it needs the same TS toolchain typecheck already set up, but it isn't a caching concern in its own right.
-      - run: pnpm schema
-      - run: git diff --exit-code schema/
-
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: test
-          command: pnpm test:coverage
-
-      - name: Post coverage summary
-        if: always()
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests of the scripts the workflows run
         run: |
-          if [ -f coverage/coverage-summary.json ]; then
-            node -e "
-              const cov = require('./coverage/coverage-summary.json');
-              const t = cov.total;
-              const pct = (k) => t[k].pct.toFixed(1) + '%';
-              const row = (label, k) => '| ' + label + ' | ' + pct(k) + ' |';
-              console.log('## Coverage');
-              console.log('');
-              console.log('| Metric | Coverage |');
-              console.log('|--------|----------|');
-              console.log(row('Lines', 'lines'));
-              console.log(row('Statements', 'statements'));
-              console.log(row('Functions', 'functions'));
-              console.log(row('Branches', 'branches'));
-            " >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - uses: ./.github/actions/upload-artifact-retry
-        if: always()
+          sh scripts/test-rust-sh.sh
+          sh scripts/test-publish-with-retry.sh
+      - name: Format, clippy (warnings denied) and tests
+        run: |
+          sh scripts/rust.sh fmt
+          sh scripts/rust.sh clippy
+          sh scripts/rust.sh test
+      # check-repo compares the dependency allowlist with the graph cargo-deny itself reports, which cargo-deny cannot do, so the tool is installed here too.
+      - uses: taiki-e/install-action@v2
         with:
-          name: coverage-report
-          path: coverage/
-          retention-days: 7
+          tool: cargo-deny@0.22.3
+      - name: Rules about the repository, the lint configuration, the published schemas and the width tables
+        run: |
+          sh scripts/rust.sh xtask lint-config
+          sh scripts/rust.sh xtask check-repo
+          sh scripts/rust.sh xtask schema --check
+          sh scripts/rust.sh xtask width-tables --check
+      # The Windows build jobs only build, so a warning or a lint that fires for Windows alone (a wider PathBuf, an item only Unix code uses) passes them. Cross-linting here covers it without a Windows runner; the C compiler is for the build scripts of dependencies.
+      - name: Clippy for Windows (warnings denied)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
+          sh scripts/rust.sh clippy-windows
 
-  # The same suite on macOS, in parallel with the Linux job: several behaviours differ there and the Linux runner cannot show them (a case-insensitive default filesystem, the system `sh` collating globs by locale where dash sorts bytes, the macOS process table and Keychain tool shapes the tests fake). Runs without coverage, because the Linux job already reports it and a second report would only repeat it. Free for this public repo like every standard runner.
+  # The same tests on macOS, in parallel with the Linux job: several behaviours differ there and the Linux runner cannot show them (a case-insensitive default filesystem, the system `sh` collating globs by locale where dash sorts bytes, liveness without /proc, the Keychain tool). Free for this public repository like every standard runner.
   test-macos:
+    name: Tests (macOS)
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: test-macos
-          command: pnpm test
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: sh scripts/rust.sh test
 
-  # Blocks release on any moderate+ severity vulnerability in the dependency tree — the live advisory database changes independently of source content, so this is never turbo-wrapped/cached (see turbo.json).
-  audit:
+  # The deny check (bans, licences and sources) fails on any crate not allowlisted in deny.toml, on a licence outside its list and on a source outside crates.io and the sibling project's repository, and a second run confines each third-party crate to the workspace crates that may use it. Advisories are left out on purpose: the database changes without any change here, so a required check that read it would turn every open pull request red at once; .github/workflows/advisories.yml runs them on a schedule and when the lock file changes. The job name contains cargo-deny on purpose: it is how a check on main's head is recognised as the one enforcing the allowlist. The tool is pinned to an exact release and installed as a prebuilt binary, so a new cargo-deny cannot change what passes without a change here.
+  cargo-deny:
+    name: cargo-deny
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      # install: false because pnpm audit reads the lockfile alone; an install here would be pure overhead plus a store-cache entry saved for a job that never runs anything else.
-      - uses: ./.github/actions/setup-and-run
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@v2
         with:
-          task: audit
-          command: pnpm audit --audit-level moderate
-          install: false
+          tool: cargo-deny@0.22.3
+      - name: Check the dependency allowlist
+        run: sh scripts/rust.sh deny
+      - name: Check each third-party crate stays inside the crates that may use it
+        run: sh scripts/rust.sh deny-boundaries
 
-  # Unused-file/export/dependency detection, scoped to a single-package CLI (not exadex's Next.js monorepo shape) — src/cli.ts is the only declared entry; every resolve/* submodule is imported directly by its own consumers now (no facade), and everything else knip flags as unused is either genuinely dead or a same-file-only export that should never have carried the `export` keyword in the first place.
-  knip:
+  # The corpus under conformance/ is public and holds cases written from real tests and recorded traffic, so every file in it is searched for what a real credential, identifier, address or home-directory path looks like. The check knows shapes and not values, and the xtask tests prove it on made-up values of each shape.
+  conformance-scrub:
+    name: conformance-scrub
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: knip
-          command: pnpm knip
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Search the corpus for real-shaped values
+        run: sh scripts/rust.sh xtask corpus scrub-check
 
-  # The wasm entry of the package as a consumer receives it: the package is built and packed to the tarball npm would publish, unpacked into a directory of its own, bundled for each runtime the entry claims to support, and the corpus's steps for the functions it exports run in Node, in headless Chromium through Playwright and in workerd through Miniflare. A run that executes no step fails, so an entry that stops exporting its functions cannot pass by checking nothing.
-  wasm-conformance:
-    name: Wasm conformance
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: wasm-conformance
-          cache-turbo: false
-          command: |
-            # `pnpm pack` runs the package's `prepare` script, which builds the wasm files and the bundles the tarball holds.
-            pnpm pack --pack-destination "$RUNNER_TEMP/pack"
-            pnpm exec playwright install --with-deps chromium
-            for runtime in node chromium workerd; do
-              node conformance/runner/wasm-$runtime.mjs "$RUNNER_TEMP"/pack/agent-shim-*.tgz
-            done
-
-  # Runs on every push to main, after the checks above pass. Determines whether the commits since the last tag warrant a new release by Conventional Commits type (see release.config.ts: feat -> minor, fix/perf/revert/refactor/docs/build -> patch, a BREAKING CHANGE footer -> major), and if so, creates and pushes the next vX.Y.Z tag itself -- exactly what used to be a manual `git tag`/`git push` step earlier in this project's life. Deliberately configured to do ONLY version-decision + tagging + changelog generation: @semantic-release/npm runs with npmPublish: false (so it still bumps package.json's version and commits it, but never touches the npm registry), and @semantic-release/github is not loaded at all -- actual npm publishing (OIDC trusted publishing), GitHub Release creation, and the Homebrew/Scoop tap updates all remain this project's own jobs below. Stays bespoke rather than using the setup-and-run composite action: it needs fetch-depth: 0, a GH_TOKEN env var (not the composite action's GITHUB_TOKEN name), and permissions: contents: write, none of which fit the generic single-command shape.
-  #
-  # The build/publish/verify pipeline below is deliberately NOT a separate tag-triggered workflow run -- a GITHUB_TOKEN-authenticated push never triggers a new run (GitHub's anti-recursion restriction), and that held even for an SSH deploy key registered on this repo, so a tag pushed from here would never have fired a second run anyway. Instead, every downstream job runs later in this SAME run (like this org's other semantic-release repos, e.g. graphle, already do) and gates on `needs.semantic-release.outputs.published`. Unlike graphle's own downstream job, which just redeploys unconditionally on every push to main (an idempotent rebuild, so it never needs to ask "did a release happen"), building five platform binaries, publishing to npm, and updating two external tap repos are NOT safe to run unconditionally -- a no-release push would waste the builds at best and fail the npm publish/tap updates outright at worst (no new tag for them to reference). That "was anything actually tagged" check needs no plugin: after semantic-release runs, `git describe --exact-match --tags HEAD` succeeds only when the just-run HEAD commit is itself tagged.
+  # Runs on every push to main, after the checks above pass. `xtask release` decides from the Conventional Commits since the last tag whether a release is warranted (feat: minor; fix, perf, revert, refactor, docs and build: patch; a BREAKING CHANGE footer: major) and, if so, writes the changelog and the version, commits, tags and pushes. Publishing, the GitHub Release and the Homebrew and Scoop updates are later jobs of this same run, gated on `needs.semantic-release.outputs.published`: a push made with this job's credentials starts no run of its own.
   semantic-release:
-    name: Semantic Release
+    name: Release version
     if: github.ref == 'refs/heads/main'
-    needs: [lint, typecheck, test, test-macos, audit, knip, wasm-conformance]
+    needs: [rust, test-macos, cargo-deny, conformance-scrub]
     runs-on: ubuntu-latest
     # The deploy key lives in this environment, whose deployment branches are limited to main, so no other branch's workflow can read it.
     environment: release
@@ -138,23 +105,19 @@ jobs:
       version: ${{ steps.check-tag.outputs.version }}
       tag: ${{ steps.check-tag.outputs.tag }}
     steps:
-      # The default GITHUB_TOKEN cannot bypass a repository ruleset (GitHub does not support naming the github-actions[bot] identity as a bypass actor), so the release commit and tags are pushed over SSH with a deploy key, which a ruleset can name as a bypass actor. The key lives in the `release` environment, whose deployment branches are limited to main.
+      # The default GITHUB_TOKEN cannot bypass a repository ruleset (GitHub does not support naming the github-actions[bot] identity as a bypass actor), so the release commit and tags are pushed over SSH with a deploy key, which a ruleset can name as a bypass actor.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           # Credentials are not persisted: checkout fetches with the job's own token and then removes it, leaving nothing in git config for later steps. The deploy key is provisioned apart, below.
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .tool-versions
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      # The last step before Release and the only place the key is provisioned: written to the runner's temp directory with mode 600 from the step's env (never a command line), together with GitHub's ed25519 host key, pinned so the connection is verified rather than trusted on first use (fingerprint SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU, as published at https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints). The step then proves the key has write access to the repository, because semantic-release falls back to an https URL with GITHUB_TOKEN embedded when its own SSH push check fails, and the ruleset would reject that push only after the release had started. The dry run targets a ref name that does not exist, so it can never be rejected as non-fast-forward when main has moved on since checkout (semantic-release itself skips that case cleanly, and the step must not turn it into a failure). GitHub does not evaluate rulesets on a dry run, so this does not prove the key is a bypass actor. BASH_ENV is blanked and ssh and git are called by absolute path so that a variable or PATH entry set by an earlier step does not redirect them.
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # Built before the key is provisioned, so no build script runs while the key is on disk.
+      - run: sh scripts/rust.sh xtask release --dry-run
+      # The last step before Release and the only place the key is provisioned: written to the runner's temp directory with mode 600 from the step's env (never a command line), together with GitHub's ed25519 host key, pinned so the connection is verified rather than trusted on first use (fingerprint SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU, as published at https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints). The step then proves the key has write access to the repository, so that a key that cannot write fails here and not after the release has been committed. The dry run targets a ref name that does not exist, so it can never be rejected as non-fast-forward when main has moved on since checkout (the release skips that case cleanly, and the step must not turn it into a failure). GitHub does not evaluate rulesets on a dry run, so this does not prove the key is a bypass actor. BASH_ENV is blanked and ssh and git are called by absolute path so that a variable or PATH entry set by an earlier step does not redirect them.
       - name: Provision the deploy key for the Release step
         env:
           RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
@@ -169,12 +132,8 @@ jobs:
             /usr/bin/git push --dry-run --no-verify "git@github.com:$GITHUB_REPOSITORY.git" "HEAD:refs/heads/release-key-probe-$GITHUB_RUN_ID"
           git remote set-url origin "git@github.com:$GITHUB_REPOSITORY.git"
       - name: Release
-        # semantic-release pushes to its repositoryUrl, which defaults to package.json's https repository field rather than to origin, so the SSH URL is passed explicitly for the push to use the deploy key.
-        run: npx semantic-release --repository-url "git@github.com:$GITHUB_REPOSITORY.git"
+        run: sh scripts/rust.sh xtask release --execute
         env:
-          # Turns the repository's git hooks off for the release commit and its push. The pre-push hook is a developer's check before CI: it reruns the whole suite when package.json changes, as the release commit does, and the push's SSH connection is dropped while it waits, which kills the push. This job already needs every check to have passed on the commit being released, and the release commit changes only the version and the changelog.
-          HUSKY: "0"
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Must match the GIT_SSH_COMMAND of the provisioning step.
           GIT_SSH_COMMAND: /usr/bin/ssh -i ${{ runner.temp }}/release-ssh/id -o IdentitiesOnly=yes -o UserKnownHostsFile=${{ runner.temp }}/release-ssh/known_hosts -o StrictHostKeyChecking=yes
 
@@ -193,29 +152,21 @@ jobs:
       - name: Remove the deploy key
         if: always()
         run: rm -rf "$RUNNER_TEMP/release-ssh"
-  # The six build jobs below (build-arm64 through build-windows-arm64) run on every PR too, not just a published release, and each has its own dedicated smoke-test-* job further down that downloads the artifact and directly executes it -- kept as a separate job rather than a step inside the build job so a smoke-test failure shows as its own line in the PR checks list, distinct from "did it build." This is what catches an architecture-specific regression (a bad esbuild target, a cache collision serving another architecture's binary -- confirmed to actually happen once, see setup-and-run/action.yml's own comment) before merge rather than after a real release ships a broken binary. On a PR, each job checks out the PR's own head commit; on a push to main, `ref: main` picks up the post-release HEAD semantic-release just pushed (see the semantic-release job's own comment above for why that's a separate commit from the one that triggered this run). Publishing -- npm, GitHub Packages, the GitHub Release itself, and the Homebrew/Scoop tap updates -- stays gated on `needs.semantic-release.outputs.published == 'true'` alone and never runs on a PR, since those all have real, one-way side effects a PR must never trigger.
 
-  # macOS arm64 is the only target Node core itself tests and verifies `--build-sea` against upstream. This job's binary is the one this project actually stands behind. Runs on GitHub's standard hosted `macos-latest` (Apple Silicon by default) -- this repo is public, so standard hosted runners are free and unmetered on every plan, and GitHub manages the rolling image migration this label implies, so there's no version-pinned image for this project to keep bumping as older ones deprecate.
+  # The six build jobs below run on every pull request too, not just a published release, and each has its own smoke-test job further down that downloads the artefact and runs it, kept apart so a smoke-test failure shows as its own line. On a pull request each builds the pull request's own commit; on a push to main, `ref: main` picks up the release commit the release job pushed.
   build-arm64:
-    name: Build (macOS arm64, verified)
+    name: Build (macOS arm64)
     if: always() && (github.event_name == 'pull_request' || needs.semantic-release.outputs.published == 'true')
     needs: [semantic-release]
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
 
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: build
-          command: pnpm build
-          cache-turbo: false
-
       - uses: ./.github/actions/native-binary
         with:
-          delegate: dist/agent-shim-sea
           output: dist/agent-shim-macos-arm64
       - run: shasum -a 256 dist/agent-shim-macos-arm64 | awk '{print $1}' > dist/agent-shim-macos-arm64.sha256
       - uses: ./.github/actions/upload-artifact-retry
@@ -226,57 +177,42 @@ jobs:
             dist/agent-shim-macos-arm64.sha256
           retention-days: 7
 
-  # x64 is explicitly NOT part of Node core's own SEA test matrix (confirmed against current Node.js docs — see scripts/build.mts's own header comment). This job attempts the same build on an Intel runner as a best-effort convenience for x64 users, but nothing here proves the resulting binary is supported or even fully functional upstream — only that the build command itself completed; the dedicated smoke-test-macos-x64-best-effort job further down runs `|| true` and does NOT prove the binary actually runs. It is published labelled as unverified, and this job is allowed to fail without blocking the release below. Runs on GitHub's standard hosted `macos-15-intel` -- free for this public repo like every other standard runner, and GitHub's own supported x64 macOS label through August 2027, after which x86_64 support ends entirely on GitHub Actions.
-  #
-  # Confirmed as of v0.2.7/v0.2.8: this binary segfaults on every invocation, including --version and --help -- the smoke-test-macos-x64-best-effort job has been silently swallowing this exact crash via `|| true` on every prior release; verify-tap-macos-x64/verify-install-script-macos-x64 (continue-on-error, further down this file) are what actually caught it. Reproduced locally under Rosetta with a real lldb backtrace (EXC_BAD_ACCESS in __cxx_global_var_init during dyld's static-initializer pass, before main() runs) and isolated to Node's own --build-sea via a trivial one-line script crashing identically -- not this project's bundle, build script, or code. This is a known, unfixed upstream limitation: nodejs/node#62893 reproduces the identical crash and was closed doc-only (nodejs/node#63181); the deeper thread nodejs/node#59553 floats an unconfirmed theory (postject's LIEF-based Mach-O injection corrupting the binary so dyld misreads a segment as oversized TLS) but closed stale, with a Node core maintainer stating it's "unlikely that anyone would invest time in fixing it for macOS" given x64 macOS's Tier 2 deprioritisation. No workaround is available in this project's control (no alternate codesign invocation, sea-config.json option, or Node flag) -- see docs/release-process.md's "Build (Node SEA)" section for the full writeup.
-  build-x64-best-effort:
-    name: Build (macOS x64, best-effort, unverified)
+  build-macos-x64:
+    name: Build (macOS x64)
     if: always() && (github.event_name == 'pull_request' || needs.semantic-release.outputs.published == 'true')
     needs: [semantic-release]
     runs-on: macos-15-intel
-    continue-on-error: true
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
-
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: build
-          command: pnpm build
-          cache-turbo: false
-
-      - run: mv dist/agent-shim-sea dist/agent-shim-macos-x64-unverified
-      - run: shasum -a 256 dist/agent-shim-macos-x64-unverified | awk '{print $1}' > dist/agent-shim-macos-x64-unverified.sha256
-      - uses: ./.github/actions/upload-artifact-retry
-        with:
-          name: agent-shim-macos-x64-unverified
-          path: |
-            dist/agent-shim-macos-x64-unverified
-            dist/agent-shim-macos-x64-unverified.sha256
-          retention-days: 7
-
-  # Linux is tested by Node core against every distribution it supports except Alpine, and every architecture except s390x — x64 and arm64 are both fully within that verified set, unlike macOS x64 above.
-  build-linux-x64:
-    name: Build (Linux x64, verified)
-    if: always() && (github.event_name == 'pull_request' || needs.semantic-release.outputs.published == 'true')
-    needs: [semantic-release]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
-
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: build
-          command: pnpm build
-          cache-turbo: false
 
       - uses: ./.github/actions/native-binary
         with:
-          delegate: dist/agent-shim-sea
+          output: dist/agent-shim-macos-x64
+      - run: shasum -a 256 dist/agent-shim-macos-x64 | awk '{print $1}' > dist/agent-shim-macos-x64.sha256
+      - uses: ./.github/actions/upload-artifact-retry
+        with:
+          name: agent-shim-macos-x64
+          path: |
+            dist/agent-shim-macos-x64
+            dist/agent-shim-macos-x64.sha256
+          retention-days: 7
+
+  build-linux-x64:
+    name: Build (Linux x64)
+    if: always() && (github.event_name == 'pull_request' || needs.semantic-release.outputs.published == 'true')
+    needs: [semantic-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+
+      - uses: ./.github/actions/native-binary
+        with:
           output: dist/agent-shim-linux-x64
       - run: shasum -a 256 dist/agent-shim-linux-x64 | awk '{print $1}' > dist/agent-shim-linux-x64.sha256
       - uses: ./.github/actions/upload-artifact-retry
@@ -288,24 +224,18 @@ jobs:
           retention-days: 7
 
   build-linux-arm64:
-    name: Build (Linux arm64, verified)
+    name: Build (Linux arm64)
     if: always() && (github.event_name == 'pull_request' || needs.semantic-release.outputs.published == 'true')
     needs: [semantic-release]
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
 
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: build
-          command: pnpm build
-          cache-turbo: false
-
       - uses: ./.github/actions/native-binary
         with:
-          delegate: dist/agent-shim-sea
           output: dist/agent-shim-linux-arm64
       - run: shasum -a 256 dist/agent-shim-linux-arm64 | awk '{print $1}' > dist/agent-shim-linux-arm64.sha256
       - uses: ./.github/actions/upload-artifact-retry
@@ -316,26 +246,19 @@ jobs:
             dist/agent-shim-linux-arm64.sha256
           retention-days: 7
 
-  # Node core documents full Windows support for --build-sea, unlike the macOS x64 caveat above.
   build-windows-x64:
-    name: Build (Windows x64, verified)
+    name: Build (Windows x64)
     if: always() && (github.event_name == 'pull_request' || needs.semantic-release.outputs.published == 'true')
     needs: [semantic-release]
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
 
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: build
-          command: pnpm build
-          cache-turbo: false
-
       - uses: ./.github/actions/native-binary
         with:
-          delegate: dist/agent-shim-sea.exe
           output: dist/agent-shim.exe
 
       - name: Package archive
@@ -344,6 +267,7 @@ jobs:
           Compress-Archive -Path dist/agent-shim.exe -DestinationPath dist/agent-shim-windows-x64.zip
           $hash = (Get-FileHash -Algorithm SHA256 dist/agent-shim-windows-x64.zip).Hash.ToLower()
           $hash | Out-File -Encoding ascii -NoNewline dist/agent-shim-windows-x64.zip.sha256
+          Copy-Item dist/agent-shim.exe dist/agent-shim-windows-x64.exe
 
       - uses: ./.github/actions/upload-artifact-retry
         with:
@@ -351,28 +275,22 @@ jobs:
           path: |
             dist/agent-shim-windows-x64.zip
             dist/agent-shim-windows-x64.zip.sha256
+            dist/agent-shim-windows-x64.exe
           retention-days: 7
 
-  # Node's own SEA docs list Windows as regularly tested without the x64-only carve-out that explicitly excludes macOS x64 above -- Windows arm64 is a fully verified target from day one, not a best-effort one. windows-11-arm is GitHub's standard hosted Windows-on-Arm runner, generally available and free for this public repo like every other standard runner.
   build-windows-arm64:
-    name: Build (Windows arm64, verified)
+    name: Build (Windows arm64)
     if: always() && (github.event_name == 'pull_request' || needs.semantic-release.outputs.published == 'true')
     needs: [semantic-release]
     runs-on: windows-11-arm
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
 
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: build
-          command: pnpm build
-          cache-turbo: false
-
       - uses: ./.github/actions/native-binary
         with:
-          delegate: dist/agent-shim-sea.exe
           output: dist/agent-shim.exe
 
       - name: Package archive
@@ -381,6 +299,7 @@ jobs:
           Compress-Archive -Path dist/agent-shim.exe -DestinationPath dist/agent-shim-windows-arm64.zip
           $hash = (Get-FileHash -Algorithm SHA256 dist/agent-shim-windows-arm64.zip).Hash.ToLower()
           $hash | Out-File -Encoding ascii -NoNewline dist/agent-shim-windows-arm64.zip.sha256
+          Copy-Item dist/agent-shim.exe dist/agent-shim-windows-arm64.exe
 
       - uses: ./.github/actions/upload-artifact-retry
         with:
@@ -388,9 +307,10 @@ jobs:
           path: |
             dist/agent-shim-windows-arm64.zip
             dist/agent-shim-windows-arm64.zip.sha256
+            dist/agent-shim-windows-arm64.exe
           retention-days: 7
 
-  # The six smoke-test-* jobs below each download one platform's just-built artifact and directly execute it, on a runner of the same OS+architecture the binary was built for -- a binary built for one architecture cannot run on another, so each job's runs-on matches its own build-* job exactly. Kept as dedicated jobs rather than a step inside build-* so a smoke-test failure shows as its own line in the PR checks list, distinct from "did it build" -- gated purely on `needs.build-*.result == 'success'` (with `always()` so a skipped or failed build job correctly skips the smoke test too, rather than the same implicit-success()-on-needs gotcha the build jobs themselves hit, described above).
+  # Each smoke test downloads one platform's artefact and runs it on a runner of the same operating system and architecture, gated on its own build job alone (`always()`, so a skipped build skips it too).
   smoke-test-macos-arm64:
     name: Smoke test (macOS arm64)
     if: always() && needs.build-arm64.result == 'success'
@@ -405,23 +325,31 @@ jobs:
       - run: |
           artifacts/agent-shim-macos-arm64 --version
           artifacts/agent-shim-macos-arm64 --help >/dev/null
-          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
-          AGENT_SHIM_HOME="$(mktemp -d)" artifacts/agent-shim-macos-arm64 identity list --json | grep -qx '\[\]'
+          export AGENT_SHIM_HOME="$(mktemp -d)"
+          artifacts/agent-shim-macos-arm64 identity list --json | grep -qx '\[\]'
+          artifacts/agent-shim-macos-arm64 statusline keys --json >/dev/null
+          artifacts/agent-shim-macos-arm64 check --json >/dev/null
+          artifacts/agent-shim-macos-arm64 doctor --json >/dev/null
 
-  smoke-test-macos-x64-best-effort:
-    name: Smoke test (macOS x64, best-effort)
-    if: always() && needs.build-x64-best-effort.result == 'success'
-    needs: [build-x64-best-effort]
+  smoke-test-macos-x64:
+    name: Smoke test (macOS x64)
+    if: always() && needs.build-macos-x64.result == 'success'
+    needs: [build-macos-x64]
     runs-on: macos-15-intel
-    continue-on-error: true
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: agent-shim-macos-x64-unverified
+          name: agent-shim-macos-x64
           path: artifacts
-      - run: chmod +x artifacts/agent-shim-macos-x64-unverified
-      - name: Smoke test (best-effort only — a pass here is not proof of upstream support)
-        run: artifacts/agent-shim-macos-x64-unverified --help || true
+      - run: chmod +x artifacts/agent-shim-macos-x64
+      - run: |
+          artifacts/agent-shim-macos-x64 --version
+          artifacts/agent-shim-macos-x64 --help >/dev/null
+          export AGENT_SHIM_HOME="$(mktemp -d)"
+          artifacts/agent-shim-macos-x64 identity list --json | grep -qx '\[\]'
+          artifacts/agent-shim-macos-x64 statusline keys --json >/dev/null
+          artifacts/agent-shim-macos-x64 check --json >/dev/null
+          artifacts/agent-shim-macos-x64 doctor --json >/dev/null
 
   smoke-test-linux-x64:
     name: Smoke test (Linux x64)
@@ -437,8 +365,11 @@ jobs:
       - run: |
           artifacts/agent-shim-linux-x64 --version
           artifacts/agent-shim-linux-x64 --help >/dev/null
-          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
-          AGENT_SHIM_HOME="$(mktemp -d)" artifacts/agent-shim-linux-x64 identity list --json | grep -qx '\[\]'
+          export AGENT_SHIM_HOME="$(mktemp -d)"
+          artifacts/agent-shim-linux-x64 identity list --json | grep -qx '\[\]'
+          artifacts/agent-shim-linux-x64 statusline keys --json >/dev/null
+          artifacts/agent-shim-linux-x64 check --json >/dev/null
+          artifacts/agent-shim-linux-x64 doctor --json >/dev/null
 
   smoke-test-linux-arm64:
     name: Smoke test (Linux arm64)
@@ -454,8 +385,11 @@ jobs:
       - run: |
           artifacts/agent-shim-linux-arm64 --version
           artifacts/agent-shim-linux-arm64 --help >/dev/null
-          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
-          AGENT_SHIM_HOME="$(mktemp -d)" artifacts/agent-shim-linux-arm64 identity list --json | grep -qx '\[\]'
+          export AGENT_SHIM_HOME="$(mktemp -d)"
+          artifacts/agent-shim-linux-arm64 identity list --json | grep -qx '\[\]'
+          artifacts/agent-shim-linux-arm64 statusline keys --json >/dev/null
+          artifacts/agent-shim-linux-arm64 check --json >/dev/null
+          artifacts/agent-shim-linux-arm64 doctor --json >/dev/null
 
   smoke-test-windows-x64:
     name: Smoke test (Windows x64)
@@ -476,10 +410,9 @@ jobs:
           Expand-Archive -Path artifacts/agent-shim-windows-x64.zip -DestinationPath extracted
           & .\extracted\agent-shim.exe --version
           & .\extracted\agent-shim.exe --help | Out-Null
-          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
           $env:AGENT_SHIM_HOME = Join-Path $env:RUNNER_TEMP 'smoke-home'
-          if ((& .\extracted\agent-shim.exe identity list --json) -ne '[]') { throw 'the delegated command did not run' }
-          # The claude shim goes beside the binary a person installed, not into the copy of the TypeScript executable the call runs from.
+          if ((& .\extracted\agent-shim.exe identity list --json) -ne '[]') { throw 'identity list did not answer' }
+          # The claude shim goes beside the binary a person installed.
           & .\extracted\agent-shim.exe shim enable
           if (-not (Test-Path .\extracted\claude.exe)) { throw 'shim enable did not place claude.exe beside agent-shim.exe' }
           # The shim, run as `claude`, reaches the launcher, which finds no Claude Code here: it must not answer as the agent-shim command with its version.
@@ -511,10 +444,9 @@ jobs:
           Expand-Archive -Path artifacts/agent-shim-windows-arm64.zip -DestinationPath extracted
           & .\extracted\agent-shim.exe --version
           & .\extracted\agent-shim.exe --help | Out-Null
-          # A command the native binary does not implement yet reaches the embedded TypeScript executable.
           $env:AGENT_SHIM_HOME = Join-Path $env:RUNNER_TEMP 'smoke-home'
-          if ((& .\extracted\agent-shim.exe identity list --json) -ne '[]') { throw 'the delegated command did not run' }
-          # The claude shim goes beside the binary a person installed, not into the copy of the TypeScript executable the call runs from.
+          if ((& .\extracted\agent-shim.exe identity list --json) -ne '[]') { throw 'identity list did not answer' }
+          # The claude shim goes beside the binary a person installed.
           & .\extracted\agent-shim.exe shim enable
           if (-not (Test-Path .\extracted\claude.exe)) { throw 'shim enable did not place claude.exe beside agent-shim.exe' }
           # The shim, run as `claude`, reaches the launcher, which finds no Claude Code here: it must not answer as the agent-shim command with its version.
@@ -527,109 +459,88 @@ jobs:
         with:
           binary: extracted\agent-shim.exe
 
-  # Publishes the plain esbuild bundle (not a SEA binary — the npm-installed package runs under whatever Node the installer already has) as the `agent-shim` npm package, so `npx agent-shim` and `npm install -g agent-shim` work alongside the GitHub Release binaries above. Uses npm's OIDC trusted publishing, the same pattern this org's other published packages use — no NPM_TOKEN secret. Trusted publishing itself is configured once, out of band, on the package's own npmjs.com settings page (linking this exact repo/workflow as an authorised publisher); nothing in this workflow can set that up. Stays bespoke rather than using the composite action: registry-url must stay unset (see below) and NODE_AUTH_TOKEN must be explicitly blanked, neither of which fits the generic shape.
+  # Publishes the platform packages (the native binary, one per platform) and the `agent-shim` and `claude-use` wrappers that run them, to npmjs.com with OIDC trusted publishing, which is registered per package on npmjs.com.
   publish-npm:
-    name: Publish npm package
-    if: needs.semantic-release.outputs.published == 'true'
+    name: Publish npm packages
+    if: needs.semantic-release.outputs.published == 'true' && always() && needs.smoke-test-macos-arm64.result == 'success' && needs.smoke-test-macos-x64.result == 'success' && needs.smoke-test-linux-x64.result == 'success' && needs.smoke-test-linux-arm64.result == 'success' && needs.smoke-test-windows-x64.result == 'success' && needs.smoke-test-windows-arm64.result == 'success'
+    needs: [semantic-release, build-arm64, build-macos-x64, build-linux-x64, build-linux-arm64, build-windows-x64, build-windows-arm64, smoke-test-macos-arm64, smoke-test-macos-x64, smoke-test-linux-x64, smoke-test-linux-arm64, smoke-test-windows-x64, smoke-test-windows-arm64]
     runs-on: ubuntu-latest
-    needs: [semantic-release, build-arm64]
     permissions:
-      contents: read # declaring `permissions:` at all replaces every default, including the read access actions/checkout needs -- this isn't optional just because id-token is the "new" one being added
+      contents: read # declaring `permissions:` at all replaces every default, including the read access actions/checkout needs
       id-token: write # OIDC identity for npm trusted publishing (no NPM_TOKEN)
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
-
-      - uses: pnpm/action-setup@v6
-
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .tool-versions
-          cache: pnpm
-          # registry-url is deliberately absent. Setting it makes setup-node write an .npmrc containing an _authToken line, and that line wins over the OIDC token exchange -- so the setting that looks like it configures the registry is exactly the one that would stop trusted publishing working.
+          node-version: 24
+          # registry-url is deliberately absent. Setting it makes setup-node write an .npmrc containing an _authToken line, and that line wins over the OIDC token exchange.
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-macos-arm64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-macos-x64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-linux-x64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-linux-arm64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-windows-x64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-windows-arm64
+          path: artifacts
 
-      - name: Skip the publish when this version is already on npm
-        id: published
-        # A re-run of a release whose publish already landed would otherwise fail on npm's refusal to publish a version twice, and every job that needs this one (the tap update, the install checks) would then skip. A version that is staged and not yet live is not on the registry, so it still reaches the publish and fails loudly.
+      - name: Write the npm packages of the release
         run: |
-          version=$(node -p "require('./package.json').version")
-          if npm view "agent-shim@${version}" version >/dev/null 2>&1; then
-            echo "already=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.published.outputs.already != 'true'
+          sh scripts/rust.sh xtask dist-npm --version "$VERSION" --binaries-dir "$PWD/artifacts" --out "$RUNNER_TEMP/npm"
+        env:
+          VERSION: ${{ needs.semantic-release.outputs.version }}
 
       - name: Upgrade npm for OIDC trusted publishing (needs npm CLI >=11.5.1)
-        if: steps.published.outputs.already != 'true'
         run: npm install -g npm@latest
 
-      - run: pnpm build:bundle
-        if: steps.published.outputs.already != 'true'
-
-      - run: sh scripts/publish-with-retry.sh
-        if: steps.published.outputs.already != 'true'
+      # The platform packages go first, since each wrapper depends on them at the exact version. A package whose version is already there is left alone, so a re-run of a release that published some of them completes the rest.
+      - name: Publish
         env:
-          # Blanked, not omitted -- an inherited NPM_TOKEN/NODE_AUTH_TOKEN would otherwise be used in preference to the OIDC exchange.
-          NODE_AUTH_TOKEN: ""
-
-  # Publishes the same build under the project's former npm name, `claude-use`, so `npx claude-use` and `npm install -g claude-use` keep working and keep tracking releases. The package is identical apart from its name; both packages expose the `agent-shim` and `claude-use` commands (see package.json's bin). A dedicated job rather than a matrix leg of publish-npm: nothing downstream depends on it, so a failure here (for example a missing trusted publisher for `claude-use`, which is registered per package) is reported on its own without holding back the tap, bucket and verification jobs that follow the primary package. It needs its own trusted-publisher registration on npmjs.com for the same repository and this workflow file.
-  publish-npm-alias:
-    name: Publish npm alias (claude-use)
-    if: needs.semantic-release.outputs.published == 'true'
-    runs-on: ubuntu-latest
-    needs: [semantic-release, build-arm64]
-    permissions:
-      contents: read
-      id-token: write # OIDC identity for npm trusted publishing (no NPM_TOKEN)
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .tool-versions
-          cache: pnpm
-          # registry-url is deliberately absent, for the reason given on publish-npm.
-
-      - name: Skip the publish when this version is already on npm
-        id: published
-        # A re-run of a release whose publish already landed would otherwise fail on npm's refusal to publish a version twice, and every job that needs this one (the tap update, the install checks) would then skip. A version that is staged and not yet live is not on the registry, so it still reaches the publish and fails loudly.
+          VERSION: ${{ needs.semantic-release.outputs.version }}
+          NODE_AUTH_TOKEN: ""  # Blanked, not omitted: an inherited token would be used in preference to the OIDC exchange.
         run: |
-          version=$(node -p "require('./package.json').version")
-          if npm view "claude-use@${version}" version >/dev/null 2>&1; then
-            echo "already=true" >> "$GITHUB_OUTPUT"
-          fi
+          publish() {
+            directory=$1
+            name=$(jq -r .name "$RUNNER_TEMP/npm/$directory/package.json")
+            if npm view "$name@$VERSION" version >/dev/null 2>&1; then
+              echo "$name@$VERSION is already published"
+              return 0
+            fi
+            (cd "$RUNNER_TEMP/npm/$directory" && sh "$GITHUB_WORKSPACE/scripts/publish-with-retry.sh" )
+          }
+          for platform in darwin-arm64 darwin-x64 linux-x64 linux-arm64 win32-x64 win32-arm64; do
+            publish "exadev-agent-shim-$platform"
+          done
+          for wrapper in agent-shim claude-use; do
+            publish "$wrapper"
+          done
 
-      - run: pnpm install --frozen-lockfile
-        if: steps.published.outputs.already != 'true'
-
-      - name: Upgrade npm for OIDC trusted publishing (needs npm CLI >=11.5.1)
-        if: steps.published.outputs.already != 'true'
-        run: npm install -g npm@latest
-
-      - run: pnpm build:bundle
-        if: steps.published.outputs.already != 'true'
-
-      - name: Rename the package to its former name
-        if: steps.published.outputs.already != 'true'
-        run: npm pkg set name="claude-use"
-
-      - run: sh scripts/publish-with-retry.sh
-        if: steps.published.outputs.already != 'true'
-        env:
-          NODE_AUTH_TOKEN: ""
-
-  # Publishes the same build as an additional scoped alias, @exadev/agent-shim, and under the former name as @exadev/claude-use, to GitHub Packages -- so anyone with npm.pkg.github.com configured against this org can install without ever touching npmjs.com. A dedicated job, not folded into publish-npm above: GitHub Packages has no OIDC trusted-publishing exchange, and pnpm/npm attempt that exchange whenever id-token: write is granted regardless of which registry is actually being published to -- confirmed elsewhere in this org to fail with a 401 when a GitHub Packages leg shared a job holding that permission. This job deliberately never requests id-token: write and authenticates with a plain packages: write GITHUB_TOKEN instead.
+  # Publishes the platform packages and the @exadev wrappers to GitHub Packages, so someone with the @exadev scope mapped there resolves every dependency from it. A job of its own: GitHub Packages has no OIDC exchange, and npm attempts one whenever id-token: write is granted, which fails with a 401, so this job never asks for it.
   publish-github-packages:
-    name: Publish alias to GitHub Packages
-    if: needs.semantic-release.outputs.published == 'true'
+    name: Publish to GitHub Packages
+    if: needs.semantic-release.outputs.published == 'true' && always() && needs.smoke-test-macos-arm64.result == 'success' && needs.smoke-test-macos-x64.result == 'success' && needs.smoke-test-linux-x64.result == 'success' && needs.smoke-test-linux-arm64.result == 'success' && needs.smoke-test-windows-x64.result == 'success' && needs.smoke-test-windows-arm64.result == 'success'
+    needs: [semantic-release, build-arm64, build-macos-x64, build-linux-x64, build-linux-arm64, build-windows-x64, build-windows-arm64, smoke-test-macos-arm64, smoke-test-macos-x64, smoke-test-linux-x64, smoke-test-linux-arm64, smoke-test-windows-x64, smoke-test-windows-arm64]
     runs-on: ubuntu-latest
-    needs: [semantic-release, build-arm64]
     permissions:
       contents: read
       packages: write
@@ -637,77 +548,71 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
-
-      - uses: pnpm/action-setup@v6
-
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .tool-versions
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm build:bundle
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .tool-versions
+          node-version: 24
           registry-url: "https://npm.pkg.github.com"
-          # Explicit, not inferred: setup-node's scope default only matches the scoped package.json name if package.json is already scoped by the time this step runs, and the rewrite below happens after it. Configured after the install and build on purpose: the scope sends every @exadev package to GitHub Packages, and the install has to fetch the shared lint config from npmjs.com, as every other job's install does.
           scope: "@exadev"
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-macos-arm64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-macos-x64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-linux-x64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-linux-arm64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-windows-x64
+          path: artifacts
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-shim-windows-arm64
+          path: artifacts
 
-      - name: Rewrite package name and registry for the GitHub Packages scope
-        # GitHub Packages requires the npm package name to be scoped to the repo owner. Rewriting the fields rather than maintaining a second package.json keeps this alias from drifting away from the real package's metadata. publishConfig.registry has to be overridden too: it takes precedence over the .npmrc registry-url set by setup-node above, so without it the publish would silently target registry.npmjs.org instead, which GITHUB_TOKEN can't authenticate against.
+      - name: Write the npm packages of the release
         run: |
-          npm pkg set name="@exadev/agent-shim"
-          npm pkg set publishConfig.registry="https://npm.pkg.github.com"
-
-      - run: npm publish --access public
+          sh scripts/rust.sh xtask dist-npm --version "$VERSION" --binaries-dir "$PWD/artifacts" --out "$RUNNER_TEMP/npm"
         env:
-          # GitHub Packages has no OIDC exchange to attempt, so this job (unlike publish-npm above) authenticates with a token -- GITHUB_TOKEN is sufficient and needs no separate secret.
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.semantic-release.outputs.version }}
 
-      - name: Publish the former name too
-        # The same alias policy as npmjs.com (see publish-npm-alias): the package keeps its former name, @exadev/claude-use, so installs configured against this org's registry under the old name keep receiving releases instead of stopping at the last release made under it.
+      # The platform packages go first, since each wrapper depends on them at the exact version. A package whose version is already there is left alone, so a re-run of a release that published some of them completes the rest.
+      - name: Publish
+        env:
+          VERSION: ${{ needs.semantic-release.outputs.version }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          npm pkg set name="@exadev/claude-use"
-          npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          publish() {
+            directory=$1
+            name=$(jq -r .name "$RUNNER_TEMP/npm/$directory/package.json")
+            if npm view "$name@$VERSION" version --registry https://npm.pkg.github.com >/dev/null 2>&1; then
+              echo "$name@$VERSION is already published"
+              return 0
+            fi
+            (cd "$RUNNER_TEMP/npm/$directory" && sh "$GITHUB_WORKSPACE/scripts/publish-with-retry.sh" --registry https://npm.pkg.github.com )
+          }
+          for platform in darwin-arm64 darwin-x64 linux-x64 linux-arm64 win32-x64 win32-arm64; do
+            publish "exadev-agent-shim-$platform"
+          done
+          for wrapper in exadev-agent-shim exadev-claude-use; do
+            publish "$wrapper"
+          done
 
-  # Stays bespoke rather than using the composite action: it needs the schema regen+stamp sequence and a multi-artifact download fan-in, neither of which fits a single generic command.
   release:
     name: Publish GitHub Release
-    if: >
-      needs.semantic-release.outputs.published == 'true' &&
-      always() &&
-      needs.build-arm64.result == 'success' &&
-      needs.build-linux-x64.result == 'success' &&
-      needs.build-linux-arm64.result == 'success' &&
-      needs.build-windows-x64.result == 'success' &&
-      needs.build-windows-arm64.result == 'success' &&
-      needs.smoke-test-macos-arm64.result == 'success' &&
-      needs.smoke-test-linux-x64.result == 'success' &&
-      needs.smoke-test-linux-arm64.result == 'success' &&
-      needs.smoke-test-windows-x64.result == 'success' &&
-      needs.smoke-test-windows-arm64.result == 'success'
-    # smoke-test-macos-x64-best-effort is deliberately excluded, matching build-x64-best-effort's own continue-on-error: true above -- neither is allowed to block a release.
-    needs:
-      [
-        semantic-release,
-        build-arm64,
-        build-x64-best-effort,
-        build-linux-x64,
-        build-linux-arm64,
-        build-windows-x64,
-        build-windows-arm64,
-        smoke-test-macos-arm64,
-        smoke-test-macos-x64-best-effort,
-        smoke-test-linux-x64,
-        smoke-test-linux-arm64,
-        smoke-test-windows-x64,
-        smoke-test-windows-arm64,
-      ]
+    if: needs.semantic-release.outputs.published == 'true' && always() && needs.smoke-test-macos-arm64.result == 'success' && needs.smoke-test-macos-x64.result == 'success' && needs.smoke-test-linux-x64.result == 'success' && needs.smoke-test-linux-arm64.result == 'success' && needs.smoke-test-windows-x64.result == 'success' && needs.smoke-test-windows-arm64.result == 'success'
+    needs: [semantic-release, build-arm64, build-macos-x64, build-linux-x64, build-linux-arm64, build-windows-x64, build-windows-arm64, smoke-test-macos-arm64, smoke-test-macos-x64, smoke-test-linux-x64, smoke-test-linux-arm64, smoke-test-windows-x64, smoke-test-windows-arm64]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -715,46 +620,33 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .tool-versions
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      # Generate schema/*.schema.json fresh (it's already committed, but regenerating here keeps the release build honest — see the CI drift guard in the typecheck job above) then stamp $id to this tag's own version-pinned release URL. This is deliberately distinct from install.sh's unpinned releases/latest/download/... URL: a schema an editor references long-term must stay put at whatever version it was written against.
-      - run: pnpm schema
-      - run: node scripts/stamp-schema-ids.mts "${{ needs.semantic-release.outputs.tag }}"
-
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # The `$id` of each published schema names this release's own URL: a schema an editor refers to long term must stay at the version it was written against.
+      - run: sh scripts/rust.sh xtask schema --stamp "$TAG"
+        env:
+          TAG: ${{ needs.semantic-release.outputs.tag }}
       - uses: actions/download-artifact@v8
         with:
           name: agent-shim-macos-arm64
           path: artifacts
-
       - uses: actions/download-artifact@v8
         with:
-          name: agent-shim-macos-x64-unverified
+          name: agent-shim-macos-x64
           path: artifacts
-        continue-on-error: true
-
       - uses: actions/download-artifact@v8
         with:
           name: agent-shim-linux-x64
           path: artifacts
-
       - uses: actions/download-artifact@v8
         with:
           name: agent-shim-linux-arm64
           path: artifacts
-
       - uses: actions/download-artifact@v8
         with:
           name: agent-shim-windows-x64
           path: artifacts
-
       - uses: actions/download-artifact@v8
         with:
           name: agent-shim-windows-arm64
@@ -765,13 +657,13 @@ jobs:
 
       - uses: softprops/action-gh-release@v3
         with:
-          # Explicit, not inferred from github.ref -- this run was triggered by the push to main, not a tag push, so github.ref is refs/heads/main here.
+          # Explicit, not inferred from github.ref: this run was triggered by the push to main, not a tag push.
           tag_name: ${{ needs.semantic-release.outputs.tag }}
           files: |
             artifacts/agent-shim-macos-arm64
             artifacts/agent-shim-macos-arm64.sha256
-            artifacts/agent-shim-macos-x64-unverified
-            artifacts/agent-shim-macos-x64-unverified.sha256
+            artifacts/agent-shim-macos-x64
+            artifacts/agent-shim-macos-x64.sha256
             artifacts/agent-shim-linux-x64
             artifacts/agent-shim-linux-x64.sha256
             artifacts/agent-shim-linux-arm64
@@ -790,7 +682,7 @@ jobs:
   update-tap:
     name: Update Homebrew tap
     if: needs.semantic-release.outputs.published == 'true' && needs.release.result == 'success'
-    needs: [semantic-release, release, build-arm64, build-linux-x64, build-linux-arm64, publish-npm]
+    needs: [semantic-release, release]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout tap via SSH deploy key
@@ -798,14 +690,6 @@ jobs:
         with:
           repository: ExaDev/homebrew-agent-shim
           ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
-
-      # The Intel formula carries the Node version this repository pins, so it reads the pin from the sources of the released commit, checked out beside the tap.
-      - name: Check out the pinned Node version
-        uses: actions/checkout@v7
-        with:
-          path: source
-          sparse-checkout: .tool-versions
-          sparse-checkout-cone-mode: false
 
       - name: Download and validate checksums
         env:
@@ -824,26 +708,9 @@ jobs:
             fi
           }
           fetch_sha agent-shim-macos-arm64 sha-macos-arm64
+          fetch_sha agent-shim-macos-x64 sha-macos-x64
           fetch_sha agent-shim-linux-x64 sha-linux-x64
           fetch_sha agent-shim-linux-arm64 sha-linux-arm64
-
-          # macOS x64's SEA binary segfaults on every invocation (a known, unfixed upstream Node bug -- see docs/release-process.md's "Build (Node SEA)" section) so the formula installs via npm on an official Node build instead for that one architecture, running the same code as this project's own npm channel. The npm registry has no published sidecar checksum, so this hashes the downloaded tarball itself. The retry budget here is wide (40 attempts, ~10 minutes) rather than matched to GitHub's own release CDN above: npm's package metadata and its tarball blob storage are separate backing stores, and the metadata can resolve a version -- `npm view`, a bare `npm install` -- well before the tarball itself is downloadable. Confirmed directly, not theoretical: this exact gap outlasted a 96-second budget once already, on a publish where the registry's own status page reported no incident and an unrelated, long-published package's tarball resolved instantly throughout.
-          curl -sL --fail --retry 40 --retry-delay 15 --retry-all-errors \
-            -o npm-package.tgz "https://registry.npmjs.org/agent-shim/-/agent-shim-${VERSION}.tgz"
-          shasum -a 256 npm-package.tgz | awk '{print $1}' > sha-npm-tarball
-          if ! [[ "$(cat sha-npm-tarball)" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::checksum for npm tarball not a 64-char hex digest: $(cat sha-npm-tarball)"
-            exit 1
-          fi
-
-          NODE_VERSION="$(awk '$1 == "node" { print $2 }' source/.tool-versions)"
-          echo "${NODE_VERSION}" > node-version
-          curl -sfL --retry 6 --retry-delay 5 --retry-all-errors "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt" \
-            | awk -v name="node-v${NODE_VERSION}-darwin-x64.tar.gz" '$2 == name { print $1 }' > sha-node-darwin-x64
-          if ! [[ "$(cat sha-node-darwin-x64)" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::no checksum for the darwin-x64 build of Node ${NODE_VERSION}"
-            exit 1
-          fi
 
       - name: Generate formula
         env:
@@ -851,11 +718,9 @@ jobs:
         run: |
           VERSION="${TAG#v}"
           MACOS_ARM_SHA=$(cat sha-macos-arm64)
-          NPM_TARBALL_SHA=$(cat sha-npm-tarball)
+          MACOS_X64_SHA=$(cat sha-macos-x64)
           LINUX_X64_SHA=$(cat sha-linux-x64)
           LINUX_ARM_SHA=$(cat sha-linux-arm64)
-          NODE_VERSION=$(cat node-version)
-          NODE_SHA=$(cat sha-node-darwin-x64)
           mkdir -p Formula
           cat > Formula/agent-shim.rb <<EOF
           # Auto-generated by agent-shim's release workflow on every tagged release — do not edit manually.
@@ -871,14 +736,8 @@ jobs:
                 sha256 "${MACOS_ARM_SHA}"
               end
               on_intel do
-                # The SEA binary segfaults on every invocation on real x64 macOS hardware -- a known, unfixed upstream Node bug (see docs/release-process.md's "Build (Node SEA)" section for the full writeup and citations). Installs the npm package on the official Node build instead, the same code this project publishes and verifies on the npm channel. It is not a dependency on Homebrew's node, which has no bottles for Intel macOS, so that dependency would build Node and its toolchain from source.
-                url "https://registry.npmjs.org/agent-shim/-/agent-shim-${VERSION}.tgz"
-                sha256 "${NPM_TARBALL_SHA}"
-
-                resource "node" do
-                  url "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-darwin-x64.tar.gz"
-                  sha256 "${NODE_SHA}"
-                end
+                url "https://github.com/ExaDev/agent-shim/releases/download/${TAG}/agent-shim-macos-x64"
+                sha256 "${MACOS_X64_SHA}"
               end
             end
 
@@ -894,20 +753,10 @@ jobs:
             end
 
             def install
-              if OS.mac? && Hardware::CPU.intel?
-                # The whole Node distribution is needed to install the package; only its node binary is kept to run it.
-                resource("node").stage { (buildpath/"node").install Dir["*"] }
-                ENV.prepend_path "PATH", buildpath/"node/bin"
-                system "npm", "install", *std_npm_args
-                (libexec/"runtime").install buildpath/"node/bin/node"
-                inreplace libexec/"lib/node_modules/agent-shim/dist/cli.mjs", %r{\\A#!/usr/bin/env node}, "#!#{opt_libexec}/runtime/node"
-                bin.install_symlink libexec.glob("bin/*")
-              else
-                downloaded = Dir["agent-shim-*"].first
-                bin.install downloaded => "agent-shim"
-                chmod 0755, bin/"agent-shim"
-                bin.install_symlink bin/"agent-shim" => "claude-use"
-              end
+              downloaded = Dir["agent-shim-*"].first
+              bin.install downloaded => "agent-shim"
+              chmod 0755, bin/"agent-shim"
+              bin.install_symlink bin/"agent-shim" => "claude-use"
             end
 
             def caveats
@@ -1072,7 +921,6 @@ jobs:
             exit 1
           fi
 
-  # macOS x64's Node SEA binary segfaults on every invocation (a known, unfixed upstream Node bug -- see docs/release-process.md's "Build (Node SEA)" section) so the Homebrew formula installs via npm on an official Node build for this one architecture instead (see update-tap's own Generate formula step) -- the same code this project already publishes and verifies on the npm channel elsewhere, not the broken SEA binary. That makes this a normal, blocking verify job like every other channel: a failure here is a real bug in this project's own npm-wrapped formula, not Node's upstream SEA limitation.
   verify-tap-macos-x64:
     name: Verify Homebrew install (macOS x64)
     if: needs.semantic-release.outputs.published == 'true' && needs.release.result == 'success'
@@ -1293,7 +1141,7 @@ jobs:
             echo "error: 'claude' should not be on PATH after a fresh install -- found $(command -v claude)"
             exit 1
           fi
-      # On macOS/Linux, an npm install's own dist/cli.mjs is directly executable via its shebang once hardlinked to a bare `claude`, so shim enable should succeed there. On Windows, an npm-installed agent-shim runs under Node with no bundled .exe and no shebang-based dispatch, so shim enable must refuse with a clear error instead of producing a broken file -- both branches are asserted, not just hoped for.
+      # On macOS and Linux, shim enable links the platform package's binary beside the command npm put on PATH. On Windows npm puts a script on PATH and the binary stays inside node_modules, where a `claude.exe` would not be found, so shim enable must refuse. Both branches are asserted.
       - name: shim enable/disable round-trip (macOS/Linux)
         if: runner.os != 'Windows'
         shell: bash
@@ -1338,7 +1186,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest, ubuntu-24.04-arm]
+        os: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     env:
       RELEASE_TAG: ${{ needs.semantic-release.outputs.tag }}
@@ -1384,143 +1232,11 @@ jobs:
             exit 1
           fi
 
-  # macOS x64's SEA binary segfaults on every invocation (a known, unfixed upstream Node bug -- see docs/release-process.md's "Build (Node SEA)" section) so install.sh gives that one architecture a genuinely different path: npm install into a scratch prefix, then copy the resulting bin script into place, matching the Homebrew formula's own workaround. needs publish-npm (not just release) since it installs whatever npm currently resolves as @latest for the agent-shim package -- running before that publish completes would install a stale, previously-published version and fail the tag-match check below for an unrelated reason.
-  verify-install-script-macos-x64:
-    name: Verify install.sh (macOS x64)
-    if: needs.semantic-release.outputs.published == 'true' && needs.release.result == 'success'
-    needs: [semantic-release, release, publish-npm]
-    runs-on: macos-15-intel
-    env:
-      RELEASE_TAG: ${{ needs.semantic-release.outputs.tag }}
-    steps:
-      - name: Download and run install.sh into a scratch directory
-        run: |
-          scratch_dir="$RUNNER_TEMP/agent-shim-install-test"
-          mkdir -p "$scratch_dir"
-          curl -fsSL --retry 6 --retry-delay 5 --retry-all-errors -o "$scratch_dir/install.sh" "https://github.com/ExaDev/agent-shim/releases/download/${RELEASE_TAG}/install.sh"
-          AGENT_SHIM_INSTALL_DIR="$scratch_dir" sh "$scratch_dir/install.sh"
-          echo "$scratch_dir" >> "$GITHUB_PATH"
-      - name: Check installed version matches the tag, and that claude is not installed by default
-        run: |
-          expected="${RELEASE_TAG#v}"
-          installed=$(agent-shim --version)
-          echo "$installed"
-          if [ "$installed" != "$expected" ]; then
-            echo "version mismatch: installed=$installed expected=$expected"
-            exit 1
-          fi
-          if command -v claude >/dev/null 2>&1; then
-            echo "error: 'claude' should not be on PATH after a fresh install -- found $(command -v claude)"
-            exit 1
-          fi
-      - name: shim enable/disable round-trip
-        run: |
-          agent-shim shim enable
-          # This runner has no real downstream Claude Code install, so invoking `claude` -- which always forwards straight into the launcher pipeline, never special-casing --version -- deterministically fails at binary discovery. That failure is itself the proof the shim file exists, is executable, and correctly dispatches into the launcher rather than crashing for some unrelated reason.
-          if claude --version 2>err.log; then
-            echo "error: 'claude' should not have found a downstream Claude Code binary in this CI environment"
-            exit 1
-          fi
-          if ! grep -qi "Could not find a claude binary" err.log; then
-            echo "error: 'claude' failed for an unexpected reason:"
-            cat err.log
-            exit 1
-          fi
-          agent-shim shim disable
-          # bash caches a resolved command's path in its hash table the first time it's invoked in this shell session (here, by the `claude --version` call above) -- command -v/type check that cache before the filesystem, so without clearing it a just-deleted file can still be reported as found.
-          hash -r
-          if command -v claude >/dev/null 2>&1; then
-            echo "error: 'claude' should be gone after shim disable -- found $(command -v claude)"
-            exit 1
-          fi
-
-  # The Rust workspace under rust/ is built and tested by cargo, not by pnpm or turbo, so these jobs need no Node install. The toolchain is whatever rust/rust-toolchain.toml pins, so that file stays the one place that names a version, and every cargo command runs against the committed Cargo.lock through scripts/rust.sh. The job runs on every pull request in full: nothing here narrows a check by what the change touched.
-  rust:
-    name: Rust
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install the pinned toolchain
-        working-directory: rust
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-      - name: Guards, their tests, format, clippy (warnings denied), tests and the lint configuration
-        run: sh scripts/rust-checks.sh
-      # The Windows jobs only build, so a warning or a lint that fires for Windows alone (a wider PathBuf, an item only Unix code uses) passes them. Cross-linting here covers it without a Windows runner; the C compiler is for the build scripts of dependencies.
-      - name: Clippy for Windows (warnings denied)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
-          sh scripts/rust.sh clippy-windows
-
-  # The deny check (bans, licences and sources) fails on any crate not allowlisted in rust/deny.toml, on a licence outside its list and on a source outside crates.io and the sibling project's repository, and a second run confines each third-party crate to the workspace crates that may use it. Advisories are left out on purpose: the database changes without any change here, so a required check that read it would turn every open pull request red at once; .github/workflows/advisories.yml runs them on a schedule and when the lock file changes. The job name contains cargo-deny on purpose: it is how a check on main's head is recognised as the one enforcing the allowlist. The tool is pinned to an exact release and installed as a prebuilt binary, so a new cargo-deny cannot change what passes without a change here.
-  cargo-deny:
-    name: cargo-deny
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install the pinned toolchain
-        working-directory: rust
-        run: rustup toolchain install
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-deny@0.22.3
-      - name: Check the dependency allowlist
-        run: sh scripts/rust.sh deny
-      - name: Check each third-party crate stays inside the crates that may use it
-        run: sh scripts/rust.sh deny-boundaries
-      # cargo-deny cannot fail on an allowed crate nothing uses, so the allowlist is compared with the graph cargo-deny itself reports, separately.
-      - name: Check the allowlist lists exactly the dependency graph
-        run: python3 -I scripts/check-deny-allowlist.py
-      - name: Test that check against a platform-gated crate
-        run: python3 -I scripts/test_check_deny_allowlist.py
-
-  # The corpus under conformance/ is public and holds cases written from real tests and recorded traffic, so every file in it is searched for what a real credential, identifier, address or home-directory path looks like. The check knows shapes and not values, and the xtask tests prove it on made-up values of each shape.
-  conformance-scrub:
-    name: conformance-scrub
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install the pinned toolchain
-        working-directory: rust
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-      - name: Search the corpus for real-shaped values
-        run: sh scripts/rust.sh xtask corpus scrub-check
-
-  # Fails a pull request that deletes a test no case and no row of conformance/README.md's dropped table accounts for, one account per deleted test (scripts/deleted-tests.mts). It runs the head's tests, as the `test` job does, and holds no credential: the token is read-only and no secret is passed. It compares the suite's own listing at the base of the merge commit the run checks out (its first parent) with the listing at the head, so it needs the whole history and runs only where there is a base: a push to main has none and the job is skipped, which the aggregate takes as passing.
-  deleted-tests:
-    name: Deleted tests (${{ matrix.os }})
-    if: github.event_name == 'pull_request'
-    # On both platforms the suite runs on: a title built from the platform, a path or a value that differs between them is unaccounted on one of them, and only a run there sees it.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    # Longer than the script's listings can take, each at the budget its number of test files gives (src/conformance/keptTests.ts, listingBudgetMs) together with the call that finds the files, plus the setup around them; src/ciRequiredChecks.repo.test.ts derives the least this can be from the number of test files and fails when the suite has outgrown it. It bounds a hung vitest, which would otherwise hold the runner for the default limit.
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: deleted-tests
-          command: node scripts/deleted-tests.mts --base HEAD^1
-
-  # One aggregate check for merge-when-green to wait on: it passes only when every other job succeeded or was skipped (the publishing jobs skip on a pull request). A job missing from `needs` would be ignored by the merge, so `src/ciRequiredChecks.repo.test.ts` fails when this list drifts from the jobs above.
+  # One aggregate check for merge-when-green to wait on: it passes only when every other job succeeded or was skipped (the publishing jobs skip on a pull request). A job missing from `needs` would be ignored by the merge, so `xtask check-repo` fails when this list drifts from the jobs above.
   required-checks:
     name: Required checks
     if: always()
-    needs: [lint, typecheck, test, test-macos, audit, knip, wasm-conformance, rust, cargo-deny, conformance-scrub, deleted-tests, semantic-release, build-arm64, build-x64-best-effort, build-linux-x64, build-linux-arm64, build-windows-x64, build-windows-arm64, smoke-test-macos-arm64, smoke-test-macos-x64-best-effort, smoke-test-linux-x64, smoke-test-linux-arm64, smoke-test-windows-x64, smoke-test-windows-arm64, publish-npm, publish-npm-alias, publish-github-packages, release, update-tap, update-scoop, verify-tap-macos, verify-tap-macos-x64, verify-tap-linux, verify-scoop, verify-npm, verify-install-script, verify-install-script-macos-x64]
+    needs: [rust, test-macos, cargo-deny, conformance-scrub, semantic-release, build-arm64, build-macos-x64, build-linux-x64, build-linux-arm64, build-windows-x64, build-windows-arm64, smoke-test-macos-arm64, smoke-test-macos-x64, smoke-test-linux-x64, smoke-test-linux-arm64, smoke-test-windows-x64, smoke-test-windows-arm64, publish-npm, publish-github-packages, release, update-tap, update-scoop, verify-tap-macos, verify-tap-macos-x64, verify-tap-linux, verify-scoop, verify-npm, verify-install-script]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded or was skipped

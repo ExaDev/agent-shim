@@ -1,11 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
-# Downloads the latest GitHub Release SEA binary for the running platform and installs it as `agent-shim` in ~/.local/bin (or $AGENT_SHIM_INSTALL_DIR, if set). That's the only thing this script ever does to your PATH -- it never touches the `claude` command. `agent-shim run [args...]` reaches the exact same launcher pipeline a `claude`-named binary would, so nothing further is needed to use every feature this tool has. If you'd also like the shorter `claude @<name>` form, run `agent-shim shim enable` yourself afterward -- an explicit, separate, reversible step (`agent-shim shim disable` undoes it), not something installation does for you.
+# Downloads the latest GitHub Release binary for the running platform and installs it as `agent-shim` in ~/.local/bin (or $AGENT_SHIM_INSTALL_DIR, if set). That is the only thing this script does to your PATH: it never touches the `claude` command. `agent-shim run [args...]` reaches the same launcher a `claude`-named binary would, so nothing further is needed to use every feature. For the shorter `claude @<name>` form, run `agent-shim shim enable` afterwards, a separate and reversible step (`agent-shim shim disable` undoes it).
 #
-# macOS and Linux only: this is a POSIX shell script, and Windows has no `sh` to pipe it into. Windows users get the same two commands via Scoop instead — see the README's Install section.
-#
-# One exception to "downloads a self-contained SEA binary": macOS x64's SEA binary segfaults on every invocation, a known and deliberately unfixed upstream Node bug (see https://github.com/ExaDev/agent-shim#build-node-sea for the confirmed root cause and citations). This script installs via npm instead on that one architecture, matching the Homebrew formula's own workaround for the same problem -- which means it needs Node.js already available there, unlike every other platform/architecture this script supports.
+# macOS and Linux only: this is a POSIX shell script, and Windows has no `sh` to pipe it into. Windows users get the same two commands through Scoop (see the README's Install section).
 
 repo="ExaDev/agent-shim"
 
@@ -23,48 +21,11 @@ link_legacy_name() {
 os=$(uname -s)
 arch=$(uname -m)
 
-if [ "$os" = "Darwin" ] && [ "$arch" = "x86_64" ]; then
-  if ! command -v npm >/dev/null 2>&1; then
-    echo "error: agent-shim's macOS x64 binary is currently broken (a known, unfixed upstream Node bug -- see https://github.com/ExaDev/agent-shim#build-node-sea)." >&2
-    echo "Install Node.js first (nodejs.org, or a version manager), then re-run this script -- or use Homebrew instead, which handles this automatically:" >&2
-    echo "  brew install ExaDev/agent-shim/agent-shim" >&2
-    exit 1
-  fi
-  npm_prefix=$(mktemp -d)
-  trap 'rm -rf "$npm_prefix"' EXIT
-  echo "macOS x64's SEA binary is currently broken upstream (see https://github.com/ExaDev/agent-shim#build-node-sea) -- installing via npm instead..."
-  # Every other platform installs the release GitHub calls latest, so this one installs exactly that version rather than npm's `latest` dist-tag: right after a publish the registry's metadata can still name the previous release as latest, and a bare `npm install agent-shim` then installs it (confirmed in this project's own post-release verification, which installed the previous version). Naming the version also lets the retry below cover the version not being resolvable yet.
-  release_url=$(curl -fsSIL --retry 3 -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest")
-  version="${release_url##*/v}"
-  case "$version" in
-    [0-9]*) ;;
-    *) echo "error: could not read the latest release version from $release_url" >&2; exit 1 ;;
-  esac
-  # The npm registry's own package metadata (what `npm install` resolves a version against) and the tarball blob it then fetches are served from different backing stores, and the metadata can go live before the tarball does -- confirmed directly: right after this project's own CI published a release, the registry already listed and resolved the new version, but downloading its tarball kept 404ing for several minutes. A user running this script in that same window would otherwise see a hard, unrecoverable failure for a release that is, from every other angle, already fully published. Retry rather than fail on the first attempt.
-  npm_install_attempt=1
-  until npm install --global --silent --no-fund --no-audit --prefix="$npm_prefix" "agent-shim@$version"; do
-    if [ "$npm_install_attempt" -ge 40 ]; then
-      echo "error: npm still can't fetch agent-shim@$version after $npm_install_attempt attempts -- this is likely a genuine npm registry problem, not a transient propagation delay. Try again shortly, or use Homebrew instead: brew install ExaDev/agent-shim/agent-shim" >&2
-      exit 1
-    fi
-    echo "npm registry not ready yet, retrying in 15s... ($npm_install_attempt/40)"
-    npm_install_attempt=$((npm_install_attempt + 1))
-    sleep 15
-  done
-  rm -f "$target"
-  cp -L "$npm_prefix/bin/agent-shim" "$target"
-  chmod +x "$target"
-  link_legacy_name
-  echo "installed $target"
-  echo
-  echo "Want a \`claude\` command too? Run: $target shim enable"
-  exit 0
-fi
-
 case "$os" in
   Darwin)
     case "$arch" in
       arm64) asset="agent-shim-macos-arm64" ;;
+      x86_64) asset="agent-shim-macos-x64" ;;
       *) echo "error: unsupported macOS architecture '$arch'" >&2; exit 1 ;;
     esac
     ;;

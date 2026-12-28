@@ -1,4 +1,4 @@
-//! What the CI workflow must keep true: the aggregate check the merge waits on needs every job, Homebrew is installed one way, the Windows smoke jobs dial, the release step runs no git hook, and every download retries without feeding a shell.
+//! What the CI workflow must keep true: the aggregate check the merge waits on needs every job, Homebrew is installed one way, the Windows smoke jobs dial, there is one release step, a commit a bot merged is released, and every download retries without feeding a shell.
 
 use std::path::{Path, PathBuf};
 
@@ -26,8 +26,12 @@ const BREW_JOBS: [&str; 3] = [
 const DIAL_ACTION: &str = "./.github/actions/dial-smoke";
 const DIAL_JOBS: [&str; 2] = ["smoke-test-windows-x64", "smoke-test-windows-arm64"];
 
-/// The commands that release, in the TypeScript form and the Rust one.
-const RELEASE_COMMANDS: [&str; 2] = ["npx semantic-release", "xtask release --execute"];
+/// The command that releases.
+const RELEASE_COMMAND: &str = "xtask release --execute";
+
+/// The workflow that merges dependency updates with the workflow token, and the command it releases them with: such a merge starts no push run, so it is released only if the merge dispatches the workflow that releases.
+const AUTO_MERGE_WORKFLOW: &str = ".github/workflows/dependabot-auto-merge.yml";
+const DISPATCH_COMMAND: &str = "gh workflow run ci.yml --ref main";
 
 fn steps(job: &Value) -> &[Value] {
     job["steps"].as_array().map_or(&[], Vec::as_slice)
@@ -149,7 +153,7 @@ fn job_problems(jobs: &serde_json::Map<String, Value>) -> Vec<String> {
         .filter(|step| {
             step["run"]
                 .as_str()
-                .is_some_and(|run| RELEASE_COMMANDS.iter().any(|command| run.contains(command)))
+                .is_some_and(|run| run.contains(RELEASE_COMMAND))
         })
         .collect();
     if releases.len() != 1 {
@@ -158,16 +162,32 @@ fn job_problems(jobs: &serde_json::Map<String, Value>) -> Vec<String> {
             releases.len()
         ));
     }
-    if releases
-        .iter()
-        .any(|step| step["env"]["HUSKY"].as_str() != Some("0"))
-    {
-        problems.push(
-            "the release step does not set HUSKY to 0, so a git hook would outlast the push"
-                .to_owned(),
-        );
-    }
     problems
+}
+
+/// What keeps a commit merged by a bot from being released, given the two workflows' text.
+fn dispatch_problems(auto_merge: &str, ci: &str) -> Vec<String> {
+    let line = |text: &str, wanted: &str| {
+        text.lines()
+            .any(|line| line.trim_start().starts_with(wanted))
+    };
+    [
+        (
+            auto_merge.contains(DISPATCH_COMMAND),
+            format!("{AUTO_MERGE_WORKFLOW} does not run `{DISPATCH_COMMAND}` after a merge"),
+        ),
+        (
+            line(auto_merge, "actions: write"),
+            format!("{AUTO_MERGE_WORKFLOW} lacks `actions: write`, which the dispatch needs"),
+        ),
+        (
+            line(ci, "workflow_dispatch:"),
+            "ci.yml does not accept a dispatch".to_owned(),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(kept, problem)| (!kept).then_some(problem))
+    .collect()
 }
 
 /// The commands of a workflow that run `curl`, continuation lines joined, each with the line it starts on.
@@ -317,6 +337,10 @@ pub fn problems(root: &Path) -> Result<Vec<String>, TaskError> {
     let mut problems = gate_problems(jobs);
     problems.extend(job_problems(jobs));
     problems.extend(download_problems(&workflow));
+    problems.extend(dispatch_problems(
+        &super::read(&root.join(AUTO_MERGE_WORKFLOW))?,
+        &workflow,
+    ));
     for (file, run) in run_steps(root)? {
         if runs_brew(&run) {
             problems.push(format!(
@@ -372,6 +396,16 @@ mod tests {
         let problems = gate_problems(jobs.as_object().unwrap());
         assert_eq!(problems.len(), 1);
         assert!(problems[0].contains("stray"));
+    }
+
+    #[test]
+    fn a_bot_merge_must_dispatch_the_release() {
+        let auto_merge =
+            "permissions:\n    actions: write # why\nrun: gh workflow run ci.yml --ref main\n";
+        let ci = "on:\n  workflow_dispatch:\n";
+        assert!(dispatch_problems(auto_merge, ci).is_empty());
+        assert_eq!(dispatch_problems("run: gh pr merge", ci).len(), 2);
+        assert_eq!(dispatch_problems(auto_merge, "on:\n  push:\n").len(), 1);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 name: Claude Code versions
 
-# Keeps the goal, compaction and turn verbs' verified versions (`RC_SESSION_COMMAND_VERIFIED_VERSIONS`) up with Claude Code's releases: each run verifies, with `pnpm verify:claude-code verify`, every published release newer than the newest verified one on each platform in `PLATFORMS`, then opens a pull request adding the releases that passed on every platform and an issue naming what differed, and where, for each that did not. A pull request that changes the verification, the lab or the list verifies the newest listed release, which a change to any of them must keep passing. A dispatch with a version verifies that version alone and proposes nothing.
+# Keeps the goal, compaction and turn verbs' verified versions (`RC_SESSION_COMMAND_VERIFIED_VERSIONS`) up with Claude Code's releases: each run verifies, with `agent-shim-dev verify-claude-code verify`, every published release newer than the newest verified one on each platform in `PLATFORMS`, then opens a pull request adding the releases that passed on every platform and an issue naming what differed, and where, for each that did not. A pull request that changes the verification, the lab or the list verifies the newest listed release, which a change to any of them must keep passing. A dispatch with a version verifies that version alone and proposes nothing.
 on:
   schedule:
     - cron: "37 5 * * *"
@@ -8,10 +8,8 @@ on:
     paths:
       - .github/workflows/claude-code-versions.yml
       - .github/actions/brew-install/**
-      - scripts/verify-claude-code*
-      - scripts/rc-self-host-lab*
-      - scripts/rc-mock-provider.mts
-      - src/supervise/verifiedVersions.ts
+      - tools/agent-shim-dev/**
+      - crates/agent-shim-core/src/version_discovery.rs
   workflow_dispatch:
     inputs:
       version:
@@ -38,17 +36,19 @@ jobs:
       propose: ${{ steps.versions.outputs.propose }}
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: claude-code-candidates
-          cache-turbo: "false"
-          command: |
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the developer tools
+        run: sh scripts/rust.sh build -p agent-shim-dev
+      - name: Choose the releases to verify
+        run: |
             if [ "$EVENT" = pull_request ]; then
-              pnpm --silent verify:claude-code newest > "$RUNNER_TEMP/versions.json"
+              target/release/agent-shim-dev verify-claude-code newest > "$RUNNER_TEMP/versions.json"
             elif [ -n "$REQUESTED" ]; then
               jq -cn --arg version "$REQUESTED" '[$version]' > "$RUNNER_TEMP/versions.json"
             else
-              pnpm --silent verify:claude-code candidates > "$RUNNER_TEMP/versions.json"
+              target/release/agent-shim-dev verify-claude-code candidates > "$RUNNER_TEMP/versions.json"
             fi
         env:
           EVENT: ${{ github.event_name }}
@@ -109,14 +109,16 @@ jobs:
         with:
           tap: ""
           formula: tmux
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: claude-code-verify
-          cache-turbo: "false"
-          command: |
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the developer tools
+        run: sh scripts/rust.sh build -p agent-shim-dev
+      - name: Verify the release
+        run: |
             mkdir -p "$RUNNER_TEMP/report"
             set +e
-            pnpm --silent verify:claude-code verify "$VERSION" --dir "$RUNNER_TEMP/verify-claude-code" 2>&1 | tee "$RUNNER_TEMP/report/$VERSION.$PLATFORM.txt"
+            target/release/agent-shim-dev verify-claude-code verify "$VERSION" --dir "$RUNNER_TEMP/verify-claude-code" 2>&1 | tee "$RUNNER_TEMP/report/$VERSION.$PLATFORM.txt"
             echo "${PIPESTATUS[0]}" > "$RUNNER_TEMP/report/$VERSION.$PLATFORM.status"
       - name: Summarise
         run: |
@@ -152,13 +154,13 @@ jobs:
           pattern: claude-code-*
           path: ${{ runner.temp }}/report
           merge-multiple: true
-      - uses: ./.github/actions/setup-and-run
-        with:
-          task: claude-code-propose
-          cache-turbo: "false"
-          github-token: ${{ github.token }}
-          command: |
-            export GH_TOKEN="$GITHUB_TOKEN"
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the developer tools
+        run: sh scripts/rust.sh build -p agent-shim-dev
+      - name: Propose the releases that passed and report those that did not
+        run: |
             run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             passed=""
             for version in $(jq -r '.[]' <<< "$VERSIONS"); do
@@ -181,7 +183,7 @@ jobs:
 
               names="${failed# }"
               {
-                echo "\`pnpm verify:claude-code verify $version\` did not pass on ${names// /, }, so it stays off the verified list: the goal, compaction and turn verbs run on it with a warning that it is unverified if it is a patch release of a verified minor, and are refused on it otherwise ([run]($run_url))."
+                echo "\`agent-shim-dev verify-claude-code verify $version\` did not pass on ${names// /, }, so it stays off the verified list: the goal, compaction and turn verbs run on it with a warning that it is unverified if it is a patch release of a verified minor, and are refused on it otherwise ([run]($run_url))."
                 for platform in $failed; do
                   report="$RUNNER_TEMP/report/$version.$platform"
                   echo
@@ -208,12 +210,12 @@ jobs:
               echo "$branch already exists"
               exit 0
             fi
-            pnpm --silent verify:claude-code record $passed
+            target/release/agent-shim-dev verify-claude-code record $passed
             git switch -c "$branch"
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "feat(rc): verify the goal, compaction and turn verbs on Claude Code$passed" -- src/supervise/verifiedVersions.ts docs/rc-slash-commands.md
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "feat(rc): verify the goal, compaction and turn verbs on Claude Code$passed" -- crates/agent-shim-core/src/version_discovery.rs docs/rc-slash-commands.md
             git push origin "$branch"
             {
-              echo "\`pnpm verify:claude-code verify\` passed every check on Claude Code$passed on the launched, supervised and self-hosted routes, on every platform the workflow verifies ([run]($run_url)), so this adds them to \`RC_SESSION_COMMAND_VERIFIED_VERSIONS\`."
+              echo "\`agent-shim-dev verify-claude-code verify\` passed every check on Claude Code$passed on the launched, supervised and self-hosted routes, on every platform the workflow verifies ([run]($run_url)), so this adds them to \`RC_SESSION_COMMAND_VERIFIED_VERSIONS\`."
               echo
               echo "A push made with the workflow's token starts no workflow, so CI was dispatched on the branch; its checks appear here when it finishes, and the pull request merges itself once they pass."
             } > "$RUNNER_TEMP/pr.md"
@@ -221,5 +223,6 @@ jobs:
             gh pr create --base main --head "$branch" --title "feat(rc): verify the goal, compaction and turn verbs on Claude Code$passed" --body-file "$RUNNER_TEMP/pr.md" --label automerge
             gh workflow run ci.yml --ref "$branch"
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSIONS: ${{ needs.candidates.outputs.versions }}
           PLATFORMS: ${{ needs.candidates.outputs.platforms }}
