@@ -3241,5 +3241,383 @@
    "home/.claude/.credentials.json": "secret\n",
    "home/.claude/skills/a/SKILL.md": "a\n"
   }
- }
+ },
+  {
+    "name": "launch pool policy with matches conditions",
+    "tools": "client",
+    "env": {
+      "AGENT_SHIM_TRACK_USAGE": "0"
+    },
+    "steps": [
+      [
+        "run",
+        "@pool:cases",
+        "--explain"
+      ]
+    ],
+    "files": {
+      "home/.claude/CLAUDE.md": "knowledge\n",
+      "home/.agent-shim/identities/dot-true/identity.json": {
+        "name": "dot-true"
+      },
+      "home/.agent-shim/identities/dot-false/identity.json": {
+        "name": "dot-false"
+      },
+      "home/.agent-shim/identities/space-true/identity.json": {
+        "name": "space-true"
+      },
+      "home/.agent-shim/identities/space-false/identity.json": {
+        "name": "space-false"
+      },
+      "home/.agent-shim/identities/lookahead-true/identity.json": {
+        "name": "lookahead-true"
+      },
+      "home/.agent-shim/identities/lookahead-false/identity.json": {
+        "name": "lookahead-false"
+      },
+      "home/.agent-shim/identities/backreference-true/identity.json": {
+        "name": "backreference-true"
+      },
+      "home/.agent-shim/identities/backreference-false/identity.json": {
+        "name": "backreference-false"
+      },
+      "home/.agent-shim/config.json": {
+        "pools": {
+          "cases": {
+            "identities": [
+              {
+                "identity": "dot-true",
+                "when": {
+                  "kind": "textCompare",
+                  "op": "matches",
+                  "left": {
+                    "kind": "textLiteral",
+                    "value": "claude-opus-4"
+                  },
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "^claude-.*$"
+                  }
+                }
+              },
+              {
+                "identity": "dot-false",
+                "when": {
+                  "kind": "textCompare",
+                  "op": "matches",
+                  "left": {
+                    "kind": "textLiteral",
+                    "value": "a\nc"
+                  },
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "^a.c$"
+                  }
+                }
+              },
+              {
+                "identity": "space-true",
+                "when": {
+                  "kind": "textCompare",
+                  "op": "matches",
+                  "left": {
+                    "kind": "textLiteral",
+                    "value": "a\u00a0b"
+                  },
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "^a\\sb$"
+                  }
+                }
+              },
+              {
+                "identity": "space-false",
+                "when": {
+                  "kind": "textCompare",
+                  "op": "matches",
+                  "left": {
+                    "kind": "textLiteral",
+                    "value": "ab"
+                  },
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "^a\\sb$"
+                  }
+                }
+              },
+              {
+                "identity": "lookahead-true",
+                "when": {
+                  "kind": "textCompare",
+                  "op": "matches",
+                  "left": {
+                    "kind": "textLiteral",
+                    "value": "claude-opus-4"
+                  },
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "^(?=claude)"
+                  }
+                }
+              },
+              {
+                "identity": "lookahead-false",
+                "when": {
+                  "kind": "textCompare",
+                  "op": "matches",
+                  "left": {
+                    "kind": "textLiteral",
+                    "value": "claude-opus-4"
+                  },
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "^(?!claude)"
+                  }
+                }
+              },
+              {
+                "identity": "backreference-true",
+                "when": {
+                  "kind": "textCompare",
+                  "op": "matches",
+                  "left": {
+                    "kind": "textLiteral",
+                    "value": "aa"
+                  },
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "^(a)\\1$"
+                  }
+                }
+              },
+              {
+                "identity": "backreference-false",
+                "when": {
+                  "kind": "textCompare",
+                  "op": "matches",
+                  "left": {
+                    "kind": "textLiteral",
+                    "value": "ab"
+                  },
+                  "right": {
+                    "kind": "textLiteral",
+                    "value": "^(a)\\1$"
+                  }
+                }
+              }
+            ],
+            "preference": "listed"
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/dot-true.json": {
+        "schemaVersion": 1,
+        "identity": "dot-true",
+        "updatedAt": "2099-01-01T00:00:00.000Z",
+        "providers": {
+          "anthropic": {
+            "rateLimit": {
+              "observedAt": "2099-01-01T00:00:00.000Z",
+              "headers": {},
+              "unified": {
+                "status": "allowed",
+                "fiveHour": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                },
+                "sevenDay": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/dot-false.json": {
+        "schemaVersion": 1,
+        "identity": "dot-false",
+        "updatedAt": "2099-01-01T00:00:00.000Z",
+        "providers": {
+          "anthropic": {
+            "rateLimit": {
+              "observedAt": "2099-01-01T00:00:00.000Z",
+              "headers": {},
+              "unified": {
+                "status": "allowed",
+                "fiveHour": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                },
+                "sevenDay": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/space-true.json": {
+        "schemaVersion": 1,
+        "identity": "space-true",
+        "updatedAt": "2099-01-01T00:00:00.000Z",
+        "providers": {
+          "anthropic": {
+            "rateLimit": {
+              "observedAt": "2099-01-01T00:00:00.000Z",
+              "headers": {},
+              "unified": {
+                "status": "allowed",
+                "fiveHour": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                },
+                "sevenDay": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/space-false.json": {
+        "schemaVersion": 1,
+        "identity": "space-false",
+        "updatedAt": "2099-01-01T00:00:00.000Z",
+        "providers": {
+          "anthropic": {
+            "rateLimit": {
+              "observedAt": "2099-01-01T00:00:00.000Z",
+              "headers": {},
+              "unified": {
+                "status": "allowed",
+                "fiveHour": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                },
+                "sevenDay": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/lookahead-true.json": {
+        "schemaVersion": 1,
+        "identity": "lookahead-true",
+        "updatedAt": "2099-01-01T00:00:00.000Z",
+        "providers": {
+          "anthropic": {
+            "rateLimit": {
+              "observedAt": "2099-01-01T00:00:00.000Z",
+              "headers": {},
+              "unified": {
+                "status": "allowed",
+                "fiveHour": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                },
+                "sevenDay": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/lookahead-false.json": {
+        "schemaVersion": 1,
+        "identity": "lookahead-false",
+        "updatedAt": "2099-01-01T00:00:00.000Z",
+        "providers": {
+          "anthropic": {
+            "rateLimit": {
+              "observedAt": "2099-01-01T00:00:00.000Z",
+              "headers": {},
+              "unified": {
+                "status": "allowed",
+                "fiveHour": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                },
+                "sevenDay": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/backreference-true.json": {
+        "schemaVersion": 1,
+        "identity": "backreference-true",
+        "updatedAt": "2099-01-01T00:00:00.000Z",
+        "providers": {
+          "anthropic": {
+            "rateLimit": {
+              "observedAt": "2099-01-01T00:00:00.000Z",
+              "headers": {},
+              "unified": {
+                "status": "allowed",
+                "fiveHour": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                },
+                "sevenDay": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "home/.agent-shim/usage/snapshots/backreference-false.json": {
+        "schemaVersion": 1,
+        "identity": "backreference-false",
+        "updatedAt": "2099-01-01T00:00:00.000Z",
+        "providers": {
+          "anthropic": {
+            "rateLimit": {
+              "observedAt": "2099-01-01T00:00:00.000Z",
+              "headers": {},
+              "unified": {
+                "status": "allowed",
+                "fiveHour": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                },
+                "sevenDay": {
+                  "utilization": 0.5,
+                  "resetsAt": "2099-01-02T00:00:00.000Z",
+                  "status": "allowed"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 ]
