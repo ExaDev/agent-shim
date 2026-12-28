@@ -417,6 +417,52 @@
           "type": "object",
           "properties": {
             "kind": {
+              "const": "anyMatch"
+            },
+            "operand": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression evaluating to a list value."
+            },
+            "item": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The predicate evaluated for each element."
+            }
+          },
+          "required": [
+            "kind",
+            "operand",
+            "item"
+          ],
+          "additionalProperties": false,
+          "description": "Whether some element of a list expression satisfies a predicate (with `item` bound to each element)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "allMatch"
+            },
+            "operand": {
+              "$ref": "#/$defs/ExpressionNode",
+              "description": "The expression evaluating to a list value."
+            },
+            "item": {
+              "$ref": "#/$defs/PredicateNode",
+              "description": "The predicate evaluated for each element."
+            }
+          },
+          "required": [
+            "kind",
+            "operand",
+            "item"
+          ],
+          "additionalProperties": false,
+          "description": "Whether every element of a list expression satisfies a predicate (with `item` bound to each element)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
               "const": "treeReference"
             },
             "key": {
@@ -759,6 +805,19 @@
           "type": "object",
           "properties": {
             "kind": {
+              "const": "item"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "The current element of the innermost enclosing `anyMatch` or `allMatch` predicate."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
               "const": "delegate"
             },
             "system": {
@@ -1021,7 +1080,10 @@
         "matches",
         "notMatches",
         "portableMatches",
-        "portableNotMatches"
+        "portableNotMatches",
+        "startsWith",
+        "endsWith",
+        "pathMatches"
       ],
       "description": "How two texts are compared."
     },
