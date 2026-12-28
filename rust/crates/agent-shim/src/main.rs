@@ -45,9 +45,11 @@ fn main() -> ExitCode {
             ExitCode::from(u8::try_from(code).unwrap_or(1))
         }
         Outcome::Command(parsed)
-            if matches!(parsed.path.as_slice(), [_, "statusline"]) && parsed.args.is_empty() =>
+            if native::requested(&env)
+                && matches!(parsed.path.as_slice(), [_, "statusline"])
+                && parsed.args.is_empty() =>
         {
-            statusline::run(&args)
+            statusline::run()
         }
         Outcome::Command(parsed) => {
             if native::requested(&env)

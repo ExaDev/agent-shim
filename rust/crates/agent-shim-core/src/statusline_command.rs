@@ -1,14 +1,13 @@
-//! The `statusline` command: reads the client's payload, adds what the door knows, and draws the line, deciding for itself which of the cases the TypeScript handles it can answer exactly.
+//! The `statusline` command: reads the client's payload, adds what the door knows, and draws the line or hands the enriched payload to the renderer the environment names.
 
 use std::collections::BTreeMap;
 
 use serde_json::Value;
 
 use crate::cascade_loader::{
-    read_global_models_over_ports, statusline_settings_from_cascade,
-    statusline_settings_from_cascade_tolerant,
+    read_global_models_over_ports, statusline_settings_from_cascade_tolerant,
 };
-use crate::config_parse::{UrlParser, parse_identity, parse_provider};
+use crate::config_parse::parse_identity;
 use crate::config_store::strip_unknown_keys_and_parse;
 use crate::cost::{prices_from_models_config, read_door_cost_usd_from_ports};
 use crate::enrich::{EnrichParams, enrich_statusline_payload, identity_of};
@@ -16,31 +15,23 @@ use crate::headroom::{
     HeadroomGet, SocketTrust, fetch_headroom_session_stats, headroom_session_id_of,
     headroom_socket_target, headroom_target_of,
 };
-use crate::identity_store::{IdentityRead, read_identity_name_and_label};
 use crate::names::is_stored_name;
 use crate::path_join::join_path;
 use crate::paths::LayoutPaths;
 use crate::payload::parse_client_payload;
 use crate::ports::Ports;
-use crate::provider_files::{legacy_provider_conversion, provider_names};
 use crate::render::{RenderInput, render_statusline_block, widths_of};
-use crate::statusline_settings::{check_layer, resolve_statusline};
+use crate::statusline_settings::{check_layer_issues, resolve_statusline};
 use crate::usage_store::{
     is_identity_directory_id, last_main_loop_record, read_account_metadata,
     read_account_metadata_file, read_usage_snapshot,
 };
 
+/// The variable whose value is a layer of settings that replaces the files'.
+const STATUSLINE_VARIABLE: &str = "AGENT_SHIM_STATUSLINE";
+
 /// How far back the statusline looks for the session's last served target: long enough that an idle session still shows its last routing, short enough that the records read stay few.
 const ROUTED_TARGET_LOOKBACK_MS: f64 = 3_600_000.0;
-
-/// What the command did.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Outcome {
-    /// The line to print, without its final newline.
-    Print(String),
-    /// This case is one the command does not answer itself: the TypeScript implementation must.
-    Delegate(&'static str),
-}
 
 /// What the command needs from the machine beyond reading files.
 pub struct Machine<'a> {
@@ -53,6 +44,8 @@ pub struct Machine<'a> {
     pub memory_use: &'a dyn Fn() -> Option<(f64, f64)>,
     /// Whether a text names a time zone the machine knows.
     pub is_time_zone: &'a dyn Fn(&str) -> bool,
+    /// The registered name of the provider whose display name is given, saying on standard error which provider files cannot be used.
+    pub provider_name_of: &'a dyn Fn(&str) -> Option<String>,
 }
 
 /// The session id the launcher put in the custom headers, as `x-agent-shim-session: <id>` anywhere in the value, matched without regard to case.
@@ -76,202 +69,6 @@ fn session_header_of(env: &BTreeMap<String, String>) -> Option<String> {
         from = start;
     }
     None
-}
-
-/// Runs the command over the payload the client wrote to standard input.
-pub fn run_statusline(
-    stdin: &str,
-    env: &BTreeMap<String, String>,
-    machine: &Machine<'_>,
-    paths: &LayoutPaths,
-    now_ms: f64,
-    cwd: &str,
-    home: &str,
-) -> Outcome {
-    let payload: Value = serde_json::from_str(stdin).unwrap_or(Value::Null);
-    let non_empty = |name: &str| env.get(name).is_some_and(|value| !value.is_empty());
-    if non_empty("AGENT_SHIM_STATUSLINE_CMD") {
-        return Outcome::Delegate("a renderer is named in AGENT_SHIM_STATUSLINE_CMD");
-    }
-    if payload.get("product").and_then(Value::as_str) == Some("antigravity") {
-        return Outcome::Delegate("the payload is the Antigravity CLI's");
-    }
-    if non_empty("AGENT_SHIM_PROVIDER") {
-        return Outcome::Delegate(
-            "a provider is selected, whose registered name is read from the provider files",
-        );
-    }
-    if env
-        .get("HEADROOM_PROXY_URL")
-        .is_some_and(|url| !url.trim_matches(crate::sanitise::is_js_space).is_empty())
-    {
-        return Outcome::Delegate("headroom is reached over the network");
-    }
-    let ports = machine.ports;
-    let settings = if let Some(raw) = env
-        .get("AGENT_SHIM_STATUSLINE")
-        .filter(|raw| !raw.is_empty())
-    {
-        let Some(parsed) = serde_json::from_str::<Value>(raw)
-            .ok()
-            .and_then(|value| check_layer(&value).ok())
-        else {
-            return Outcome::Delegate("AGENT_SHIM_STATUSLINE does not hold valid settings");
-        };
-        match resolve_statusline(Some(&parsed)) {
-            Ok(resolved) => resolved,
-            Err(_) => {
-                return Outcome::Delegate(
-                    "AGENT_SHIM_STATUSLINE holds settings that cannot be drawn",
-                );
-            }
-        }
-    } else {
-        let from_files = match statusline_settings_from_cascade(
-            ports,
-            paths,
-            env,
-            cwd,
-            home,
-            machine.is_time_zone,
-        ) {
-            Ok(settings) => settings,
-            Err(_) => {
-                return Outcome::Delegate(
-                    "the configuration files are read through the TypeScript, which reports what is wrong with them",
-                );
-            }
-        };
-        match resolve_statusline(from_files.as_ref()) {
-            Ok(resolved) => resolved,
-            Err(_) => return Outcome::Delegate("the configured settings cannot be drawn"),
-        }
-    };
-    let header_names: Vec<&str> = settings["layout"]["header"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .collect();
-    let row_names: Vec<&str> = settings["layout"]["rows"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .collect();
-    if header_names
-        .iter()
-        .any(|name| matches!(*name, "cost" | "dailyCost"))
-    {
-        return Outcome::Delegate("a cost is drawn, which is priced from the models file");
-    }
-    let identity = identity_of(env);
-    let mut identity_name = None;
-    let mut identity_label = None;
-    let mut snapshot = None;
-    let account;
-    if let Some(id) = &identity {
-        match read_identity_name_and_label(ports, &paths.identities_dir, id, machine.is_time_zone) {
-            IdentityRead::Found { name, label } => {
-                identity_name = Some(name);
-                identity_label = label;
-            }
-            IdentityRead::Absent => {}
-            IdentityRead::Unchecked => {
-                return Outcome::Delegate(
-                    "the identity file holds settings this build does not check",
-                );
-            }
-        }
-        snapshot = read_usage_snapshot(ports, &paths.usage_snapshots_dir, id);
-        account = read_account_metadata(ports, &paths.identities_dir, id);
-    } else {
-        // A session outside agent-shim keeps its profile where Claude Code does: in the pinned configuration directory, else the home directory.
-        let file = match env.get("CLAUDE_CONFIG_DIR").filter(|dir| !dir.is_empty()) {
-            Some(dir) => join_path(dir, ".claude.json"),
-            None => join_path(home, ".claude.json"),
-        };
-        account = read_account_metadata_file(ports, &file);
-    }
-    let supervised = headroom_socket_target(ports, machine.socket_trust, paths);
-    let target = headroom_target_of(env, supervised.as_deref());
-    let session_id = headroom_session_id_of(&payload, env);
-    let headroom = match (&target, &session_id) {
-        (Some(target), Some(session)) => {
-            fetch_headroom_session_stats(machine.headroom, target, session)
-                .map(|stats| stats.to_json())
-        }
-        _ => None,
-    };
-    let mut routed_target: Option<String> = None;
-    let mut model_choice: Option<Value> = None;
-    if let Some(session) = session_header_of(env)
-        && let Some(last) = last_main_loop_record(
-            ports,
-            &paths.usage_log_dir,
-            now_ms - ROUTED_TARGET_LOOKBACK_MS,
-            &session,
-        )
-        && let (Some(model), Some(provider)) = (last["model"].as_str(), last["provider"].as_str())
-    {
-        routed_target = Some(format!("{provider}/{model}"));
-        if let Some(requested) = last["requestedModel"]
-            .as_str()
-            .filter(|requested| *requested != model)
-        {
-            model_choice = Some(serde_json::json!({
-                "requested": requested,
-                "served": model,
-                "provider": provider,
-                "providers": last.get("candidateProviders").cloned().unwrap_or_else(|| serde_json::json!([])),
-            }));
-        }
-    }
-    let params = EnrichParams {
-        payload: &payload,
-        env,
-        snapshot: snapshot.as_ref(),
-        identity_name: identity_name.as_deref(),
-        identity_label: identity_label.as_deref(),
-        account: account.as_ref(),
-        provider_name: None,
-        now_ms,
-        headroom: headroom.as_ref(),
-        routed_target: routed_target.as_deref(),
-        model_choice: model_choice.as_ref(),
-        door_cost_usd: None,
-    };
-    let (_, summary) = enrich_statusline_payload(&params);
-    let client_payload = parse_client_payload(&payload);
-    let max_width = settings["layout"]["maxWidth"]
-        .as_u64()
-        .and_then(|width| usize::try_from(width).ok())
-        .unwrap_or(0);
-    let widths = widths_of(
-        &payload,
-        env,
-        max_width,
-        settings["layout"]["forceMaxWidth"].as_bool() == Some(true),
-    );
-    let memory_use = if row_names.contains(&"memory") {
-        (machine.memory_use)()
-    } else {
-        None
-    };
-    let input = RenderInput {
-        summary: &summary,
-        payload: &client_payload,
-        terminal_width: widths.terminal,
-        line_width: Some(widths.line),
-        now_ms,
-        settings: &settings,
-        ports,
-        env,
-        wall_clock: machine.wall_clock,
-        memory_use,
-        stacked_under_default: false,
-    };
-    Outcome::Print(render_statusline_block(&input))
 }
 
 /// Whether `payload` originated from the Antigravity CLI (`product == "antigravity"`).
@@ -302,41 +99,6 @@ pub fn antigravity_stacks_with_default(ports: &dyn Ports, home_dir: &str) -> Res
         == Some(true))
 }
 
-/// Maps `AGENT_SHIM_PROVIDER` (`displayName`) to the registered provider filename under `providers/`.
-#[must_use]
-pub fn resolve_provider_name_by_display_name(
-    ports: &dyn Ports,
-    providers_dir: &str,
-    display_name: &str,
-    parse_url: UrlParser<'_>,
-) -> Option<String> {
-    let entries = ports.list_directory(providers_dir)?;
-    for name in provider_names(&entries) {
-        if !is_stored_name(&name) {
-            continue;
-        }
-        let Some(raw_text) = ports.read_text(&join_path(providers_dir, &format!("{name}.json")))
-        else {
-            continue;
-        };
-        if legacy_provider_conversion(&raw_text).is_some() {
-            continue;
-        }
-        let Ok(parsed) = serde_json::from_str::<Value>(&raw_text) else {
-            continue;
-        };
-        let Ok((validated, _)) =
-            strip_unknown_keys_and_parse(&parsed, &|v| parse_provider(v, parse_url))
-        else {
-            continue;
-        };
-        if validated.get("displayName").and_then(Value::as_str) == Some(display_name) {
-            return Some(name);
-        }
-    }
-    None
-}
-
 /// Resolved layer settings or non-fatal cascade warning produced by [`statusline_settings_for_render`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct StatuslineRenderSettings {
@@ -344,11 +106,11 @@ pub struct StatuslineRenderSettings {
     pub problem: Option<String>,
 }
 
-/// Resolves live statusline settings from `AGENT_SHIM_STATUSLINE` (strict) or cascade files (tolerant).
+/// Resolves live statusline settings from `AGENT_SHIM_STATUSLINE` (strict) or the cascade files (tolerant: a cascade that cannot be used gives no settings and says why).
 ///
 /// # Errors
 ///
-/// Returns an error string when `AGENT_SHIM_STATUSLINE` is set to invalid JSON or invalid settings.
+/// Returns the refusal when `AGENT_SHIM_STATUSLINE` is set to text that is not JSON, or to settings that are not a layer or cannot be drawn.
 pub fn statusline_settings_for_render(
     ports: &dyn Ports,
     paths: &LayoutPaths,
@@ -357,28 +119,57 @@ pub fn statusline_settings_for_render(
     home: &str,
     is_time_zone: &dyn Fn(&str) -> bool,
 ) -> Result<StatuslineRenderSettings, String> {
-    if let Some(raw) = env.get("AGENT_SHIM_STATUSLINE").filter(|v| !v.is_empty()) {
-        let parsed: Value = serde_json::from_str(raw)
-            .map_err(|_| "AGENT_SHIM_STATUSLINE is not valid JSON.".to_owned())?;
-        let checked = check_layer(&parsed).map_err(|e| e.message())?;
+    if let Some(raw) = env.get(STATUSLINE_VARIABLE).filter(|v| !v.is_empty()) {
         return Ok(StatuslineRenderSettings {
-            settings: Some(checked),
+            settings: Some(settings_from_variable(raw)?),
             problem: None,
         });
     }
-    match statusline_settings_from_cascade_tolerant(ports, paths, env, cwd, home, is_time_zone) {
-        Ok(settings) => Ok(StatuslineRenderSettings {
+    let found =
+        statusline_settings_from_cascade_tolerant(ports, paths, env, cwd, home, is_time_zone)
+            .and_then(|settings| {
+                resolve_statusline(settings.as_ref())
+                    .map(|_| settings)
+                    .map_err(|error| format!("launch.statusline: {}.", error.message()))
+            });
+    Ok(match found {
+        Ok(settings) => StatuslineRenderSettings {
             settings,
             problem: None,
-        }),
-        Err(problem) => Ok(StatuslineRenderSettings {
+        },
+        Err(problem) => StatuslineRenderSettings {
             settings: None,
             problem: Some(problem),
-        }),
-    }
+        },
+    })
 }
 
-/// Outcome of the pure native statusline command pipeline.
+/// The layer `raw`, the value of `AGENT_SHIM_STATUSLINE`, holds, or why it cannot be used.
+fn settings_from_variable(raw: &str) -> Result<Value, String> {
+    let refused = |reason: String| format!("{STATUSLINE_VARIABLE}: {reason}.");
+    let parsed: Value =
+        serde_json::from_str(raw).map_err(|_| refused("not valid JSON".to_owned()))?;
+    let checked = check_layer_issues(&parsed).map_err(|issues| {
+        refused(
+            issues
+                .iter()
+                .map(|(keys, reason)| {
+                    let place = if keys.is_empty() {
+                        "(root)".to_owned()
+                    } else {
+                        keys.join(".")
+                    };
+                    format!("{place}: {reason}")
+                })
+                .collect::<Vec<_>>()
+                .join("; "),
+        )
+    })?;
+    resolve_statusline(Some(&checked)).map_err(|error| refused(error.message()))?;
+    Ok(checked)
+}
+
+/// What the command did.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NativeStatuslineOutcome {
     Print {
@@ -423,7 +214,7 @@ fn read_identity_name_and_label_tolerant(
     (name, label)
 }
 
-/// Full native statusline evaluation covering providers, door cost, Antigravity stacking,
+/// Runs the command over the payload the client wrote to standard input, covering providers, door cost, Antigravity stacking,
 /// non-fatal cascade fallback warnings, and external renderer hand-off.
 ///
 /// # Errors
@@ -438,7 +229,6 @@ pub fn run_statusline_native(
     now_ms: f64,
     cwd: &str,
     home: &str,
-    parse_url: UrlParser<'_>,
 ) -> Result<NativeStatuslineOutcome, String> {
     let payload: Value = serde_json::from_str(stdin).unwrap_or(Value::Null);
     let ports = machine.ports;
@@ -467,14 +257,7 @@ pub fn run_statusline_native(
     let provider_name = env
         .get("AGENT_SHIM_PROVIDER")
         .filter(|name| !name.is_empty())
-        .and_then(|display_name| {
-            resolve_provider_name_by_display_name(
-                ports,
-                &paths.providers_dir,
-                display_name,
-                parse_url,
-            )
-        });
+        .and_then(|display_name| (machine.provider_name_of)(display_name));
 
     let supervised = headroom_socket_target(ports, machine.socket_trust, paths);
     let target = headroom_target_of(env, supervised.as_deref());
@@ -651,7 +434,6 @@ mod tests {
 
     use serde_json::json;
 
-    use crate::config_parse::ParsedUrl;
     use crate::headroom::{HeadroomGet, SocketPathStat, SocketTrust};
     use crate::paths::LayoutPaths;
     use crate::ports::{EntryKind, FileRange};
@@ -744,13 +526,6 @@ mod tests {
         }
     }
 
-    fn ok_url(_: &str) -> Option<ParsedUrl> {
-        Some(ParsedUrl {
-            scheme: "https".to_owned(),
-            port: String::new(),
-        })
-    }
-
     #[test]
     fn native_statusline_handles_providers_antigravity_renderer_and_broken_config() {
         let paths = LayoutPaths::build("/home/u/.agent-shim");
@@ -786,30 +561,13 @@ mod tests {
             wall_clock: &wall_clock,
             memory_use: &mem,
             is_time_zone: &tz,
+            provider_name_of: &|shown| (shown == "Z.AI").then(|| "zai".to_owned()),
         };
 
-        assert_eq!(
-            resolve_provider_name_by_display_name(&ports, &paths.providers_dir, "Z.AI", &ok_url),
-            Some("zai".to_owned())
-        );
         assert!(antigravity_stacks_with_default(&ports, "/home/u").unwrap());
 
         let mut env = BTreeMap::new();
         env.insert("AGENT_SHIM_PROVIDER".to_owned(), "Z.AI".to_owned());
-
-        // Legacy run_statusline must still delegate as tested in integration tests.
-        assert!(matches!(
-            run_statusline(
-                "{}",
-                &env,
-                &machine,
-                &paths,
-                1_700_000_000_000.0,
-                "/home/u",
-                "/home/u"
-            ),
-            Outcome::Delegate(_)
-        ));
 
         // Native statusline resolves Z.AI and warns non-fatally on broken config.json.
         let native = run_statusline_native(
@@ -820,7 +578,6 @@ mod tests {
             1_700_000_000_000.0,
             "/home/u",
             "/home/u",
-            &ok_url,
         )
         .expect("native fallback");
         match native {
@@ -845,7 +602,6 @@ mod tests {
             1_700_000_000_000.0,
             "/home/u",
             "/home/u",
-            &ok_url,
         )
         .expect("external renderer");
         match ext {
