@@ -736,5 +736,200 @@
         "--json"
       ]
     ]
+  },
+  {
+    "name": "check with matches conditions",
+    "env": {
+      "PARITY_MODEL": "claude-opus-4",
+      "PARITY_LINES": "a\nc",
+      "PARITY_NBSP": "a b",
+      "PARITY_PAIR": "ab",
+      "PARITY_DOUBLE": "aa"
+    },
+    "files": {
+      "home/.claude/skills/dot-true/SKILL.md": "x\n",
+      "home/.claude/skills/dot-false/SKILL.md": "x\n",
+      "home/.claude/skills/space-true/SKILL.md": "x\n",
+      "home/.claude/skills/space-false/SKILL.md": "x\n",
+      "home/.claude/skills/lookahead-true/SKILL.md": "x\n",
+      "home/.claude/skills/lookahead-false/SKILL.md": "x\n",
+      "home/.claude/skills/backreference-true/SKILL.md": "x\n",
+      "home/.claude/skills/backreference-false/SKILL.md": "x\n",
+      "home/.claude/skills/negated-dot/SKILL.md": "x\n",
+      "home/.claude/skills/invalid/SKILL.md": "x\n",
+      "project/.agent-shim.json": {
+        "entries": {
+          "knowledge/skills/dot-true": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "matches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_MODEL"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "^claude-.*$"
+              }
+            }
+          },
+          "knowledge/skills/dot-false": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "matches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_LINES"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.c$"
+              }
+            }
+          },
+          "knowledge/skills/space-true": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "matches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_NBSP"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a\\sb$"
+              }
+            }
+          },
+          "knowledge/skills/space-false": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "matches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_PAIR"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a\\sb$"
+              }
+            }
+          },
+          "knowledge/skills/lookahead-true": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "matches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_MODEL"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "^(?=claude)"
+              }
+            }
+          },
+          "knowledge/skills/lookahead-false": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "matches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_MODEL"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "^(?!claude)"
+              }
+            }
+          },
+          "knowledge/skills/backreference-true": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "matches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_DOUBLE"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "^(a)\\1$"
+              }
+            }
+          },
+          "knowledge/skills/backreference-false": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "matches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_PAIR"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "^(a)\\1$"
+              }
+            }
+          },
+          "knowledge/skills/negated-dot": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "notMatches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_PAIR"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "^a.$"
+              }
+            }
+          },
+          "knowledge/skills/invalid": {
+            "value": false,
+            "when": {
+              "kind": "textCompare",
+              "op": "matches",
+              "left": {
+                "kind": "reference",
+                "key": "env.PARITY_PAIR"
+              },
+              "right": {
+                "kind": "textLiteral",
+                "value": "("
+              }
+            }
+          }
+        }
+      },
+      "home/.claude/skills/dot-true/SKILL.md": "x\n",
+      "home/.claude/skills/dot-false/SKILL.md": "x\n",
+      "home/.claude/skills/space-true/SKILL.md": "x\n",
+      "home/.claude/skills/space-false/SKILL.md": "x\n",
+      "home/.claude/skills/lookahead-true/SKILL.md": "x\n",
+      "home/.claude/skills/lookahead-false/SKILL.md": "x\n",
+      "home/.claude/skills/backreference-true/SKILL.md": "x\n",
+      "home/.claude/skills/backreference-false/SKILL.md": "x\n",
+      "home/.claude/skills/negated-dot/SKILL.md": "x\n",
+      "home/.claude/skills/invalid/SKILL.md": "x\n"
+    },
+    "steps": [
+      [
+        "check"
+      ],
+      [
+        "check",
+        "--json"
+      ]
+    ]
   }
 ]

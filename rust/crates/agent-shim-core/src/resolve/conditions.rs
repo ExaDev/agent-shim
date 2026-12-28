@@ -2,7 +2,7 @@
 
 use serde_json::{Map, Value, json};
 use trilean_eval::evaluate::{
-    EcmaScriptRegex, EcmaScriptSubset, Evaluation, Evaluator, Resolution, SyncResolvers,
+    EcmaScript, EcmaScriptRegex, Evaluation, Evaluator, Resolution, SyncResolvers,
 };
 use trilean_eval::{ComputedValue, IndeterminateReason, JsonValue, PredicateNode, schemas};
 use trilean_json_shape::Value as ShapeValue;
@@ -337,10 +337,10 @@ fn field_predicate(field: &str, when: &Map<String, Value>, context: &ConditionCo
 
 /// Evaluates a `when`, in either form. The object form needs every field it has to hold, in the order `newerThan`, `olderThan`, `maxSizeBytes`, `branch`, `env`, and stops at the first field that cannot be decided. The predicate form is a trilean tree, evaluated over the same facts.
 pub fn evaluate_when(when: Option<&Value>, context: &ConditionContext) -> WhenEvaluation {
-    evaluate_when_using(when, context, &EcmaScriptSubset)
+    evaluate_when_using(when, context, &EcmaScript)
 }
 
-/// The regular-expression engine of a host that has a full one, as a condition's `matches` and `notMatches` read it: `new RegExp(pattern)` with no flags, tested with `.test(text)`. The portable subset the default engine reads refuses `.` and `\s`, which an engine of the host's own answers.
+/// The regular-expression engine of a host that has its own, as a condition's `matches` and `notMatches` read it: `new RegExp(pattern)` with no flags, tested with `.test(text)`. The wasm build uses the host's `RegExp`; `evaluate_when` reads the same language with trilean's engine.
 pub trait HostRegExp {
     /// Whether `pattern` matches somewhere in `text`, or None when the host cannot compile `pattern`.
     fn test(&self, pattern: &str, text: &str) -> Option<bool>;

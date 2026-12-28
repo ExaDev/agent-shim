@@ -3568,8 +3568,6 @@
       "from": "recorded: src/resolve/conditions.ts (the host's regular expression reads . as any character but a line terminator, so .* matches a model name)",
       "id": "conditions.matches.dot-star-matches-any-model",
       "kind": "function",
-      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a dot and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
@@ -3637,8 +3635,6 @@
       "from": "recorded: src/resolve/conditions.ts (a dot does not match a line feed, so a pattern anchored round one fails on a text that holds it)",
       "id": "conditions.matches.dot-stops-at-a-line-terminator",
       "kind": "function",
-      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a dot and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
@@ -3706,8 +3702,6 @@
       "from": "recorded: src/resolve/conditions.ts (a carriage return, U+2028 and U+2029 are line terminators as well)",
       "id": "conditions.matches.dot-stops-at-every-line-terminator",
       "kind": "function",
-      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a dot and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
@@ -3895,8 +3889,6 @@
       "from": "recorded: src/resolve/conditions.ts (a dot matches one UTF-16 code unit, not one code point, so it does not match an astral character on its own)",
       "id": "conditions.matches.dot-is-one-code-unit",
       "kind": "function",
-      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a dot and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
@@ -3964,8 +3956,6 @@
       "from": "recorded: src/resolve/conditions.ts (a lookahead is part of the host's regular expression language)",
       "id": "conditions.matches.lookahead-is-read",
       "kind": "function",
-      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a lookahead and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
@@ -4033,8 +4023,6 @@
       "from": "recorded: src/resolve/conditions.ts (a backreference is part of the host's regular expression language)",
       "id": "conditions.matches.backreference-is-read",
       "kind": "function",
-      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses a backreference and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
@@ -4102,8 +4090,6 @@
       "from": "recorded: src/resolve/conditions.ts (\\s is every white-space character of the host's language, including a no-break space)",
       "id": "conditions.matches.space-class-is-read",
       "kind": "function",
-      "reason": "The native evaluator reads a `matches` pattern with trilean's portable subset of ECMAScript, which refuses the \\s class and leaves the condition undecided, where the host's own `RegExp` answers. A skip holds in every build, so the wasm build skips it too. Revisit when the native evaluator reads the host's patterns in full.",
-      "skip": "rust",
       "steps": [
         {
           "args": [
