@@ -1,15 +1,4 @@
-node_modules/
-dist/
-wasm/
-coverage/
-*.local.json
-.playwright-mcp/
-*.tsbuildinfo
-.eslintcache
-.turbo
-# pnpm audit transiently writes an npm-format lockfile translation to query npm's advisory API.
-package-lock.json
-
-node_modules
 rust/target/
 __pycache__/
+*.local.json
+.playwright-mcp/

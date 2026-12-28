@@ -5,7 +5,7 @@
 //! - agent-shim sends a model request only from the sites that are configured to.
 //! - The CI workflow keeps the properties the merge and the release depend on.
 //!
-//! `--zero-js` also fails on any tracked JavaScript, TypeScript or package manifest, and `--tool-pins` checks the one tool version Dependabot cannot bump, which needs the network.
+//! It also fails on any tracked JavaScript, TypeScript or package manifest. `--tool-pins` checks the one tool version Dependabot cannot bump, which needs the network.
 
 mod ci;
 mod sources;
@@ -15,9 +15,6 @@ use std::path::Path;
 
 use crate::error::TaskError;
 use crate::git;
-
-/// Whether the zero-JavaScript guard runs without being asked for. The change that removes the TypeScript sets it.
-const ZERO_JS_REQUIRED: bool = false;
 
 fn read(path: &Path) -> Result<String, TaskError> {
     std::fs::read_to_string(path).map_err(|source| TaskError::Io {
@@ -52,16 +49,14 @@ fn javascript(files: &[String]) -> Vec<String> {
         .collect()
 }
 
-pub fn run(zero_js: bool) -> Result<Vec<String>, TaskError> {
+pub fn run() -> Result<Vec<String>, TaskError> {
     let root = git::root()?;
     let files = tracked(&root)?;
     let mut problems = sources::cargo_entry(&root, &files)?;
     problems.extend(tools::unused_allowances(&root)?);
     problems.extend(sources::inference_sites(&root, &files)?);
     problems.extend(ci::problems(&root)?);
-    if zero_js || ZERO_JS_REQUIRED {
-        problems.extend(javascript(&files));
-    }
+    problems.extend(javascript(&files));
     Ok(problems)
 }
 

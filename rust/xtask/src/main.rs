@@ -9,7 +9,7 @@
 //! - `dist-npm --version <version> --binaries-dir <directory> --out <directory> [--pack]` writes the npm packages of a release.
 //! - `release [--dry-run | --execute]` reports, or performs, the release the commits since the last tag call for; `release replay <from> <to>` prints the notes between two tags.
 //! - `hook commit-msg <file> | pre-commit | pre-push | filter-clean <path>` runs a git hook or the clean filter.
-//! - `check-repo [--zero-js | --tool-pins]` fails when the repository's own files break a rule no compiler sees.
+//! - `check-repo [--tool-pins]` fails when the repository's own files break a rule no compiler sees.
 //! - `width-tables [--check] [--ucd <directory>]` writes, or compares, the Unicode tables of the display width.
 
 mod check_repo;
@@ -57,8 +57,7 @@ fn main() -> ExitCode {
         // git passes the remote's name and address, which no check needs.
         ["hook", "pre-push", ..] => hook::pre_push(),
         ["hook", "filter-clean", path] => hook::filter_clean(path),
-        ["check-repo"] => check_repo::run(false),
-        ["check-repo", "--zero-js"] => check_repo::run(true),
+        ["check-repo"] => check_repo::run(),
         ["check-repo", "--tool-pins"] => check_repo::tool_pins(),
         ["width-tables"] => width_tables::run(false, None),
         ["width-tables", "--check"] => width_tables::run(true, None),
@@ -106,7 +105,7 @@ const USAGE: &str = "usage: sh scripts/rust.sh xtask <task> [arguments]
 
 checks:
   lint-config                      every workspace member takes the shared lints
-  check-repo [--zero-js | --tool-pins]
+  check-repo [--tool-pins]
                                    rules about the repository's own files
   schema [--check | --out <directory> | --stamp [<tag>] [--out <directory>]]
                                    the published schema files

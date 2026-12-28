@@ -5,16 +5,13 @@
 # config names: `just install-hooks` sets it, and a fresh clone must run that,
 # since git config is never committed.
 *.md     filter=secrets merge=text
-*.ts     filter=secrets merge=text
-*.tsx    filter=secrets merge=text
-*.mts    filter=secrets merge=text
-*.mjs    filter=secrets merge=text
 *.txt    filter=secrets merge=text
 *.json   filter=secrets merge=text
 *.jsonc  filter=secrets merge=text
 *.yaml   filter=secrets merge=text
 *.yml    filter=secrets merge=text
 *.toml   filter=secrets merge=text
+*.rs     filter=secrets merge=text
 *.sql    filter=secrets merge=text
 *.sh     filter=secrets merge=text
 *.bash   filter=secrets merge=text

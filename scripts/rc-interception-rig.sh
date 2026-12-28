@@ -3,13 +3,13 @@
 #
 # Two modes, selected by RC_RIG_MODE (proxy or door, default proxy). Both write the same /etc/hosts entries and the same exempt-port iptables redirect; only the listener the redirect points at differs.
 #
-#   proxy (default): the standalone SNI proxy (scripts/rc-sni-proxy-core.mts, the script preserved in issue #182) terminates each of the four intercepted hosts with its own leaf and records every chunk both ways. Raw bidirectional capture the door's tap does not expose.
+#   proxy (default): the standalone SNI proxy (`agent-shim-dev rc-sni-proxy`, ported from the script preserved in issue #182) terminates each of the four intercepted hosts with its own leaf and records every chunk both ways. Raw bidirectional capture the door's tap does not expose.
 #
 #   door: the real front door from the published agent-shim release, started in the container with its transparent surface on the interception port, and the redirect aimed at that surface. This live-verifies the per-host SNI transparent surface (#182, released in 8.0.2) in the field and is the harness the Remote Control injection work (#136, #137) is proven end to end on: the door terminates, attributes and admits each host's traffic where the standalone proxy only records it.
 #
 # Subcommands:
 #
-#   up: create/start the container if needed, then converge it in the selected mode. Proxy mode installs the packages, bundles and starts the SNI proxy, writes the hosts entries, installs Claude Code, adds the redirect, prints the manual login step. Door mode installs the packages, Claude Code (linked into the launcher's versions directory so the launcher discovers it) and the published agent-shim release (all before the redirect exists, like every install), initialises an agent-shim home and identity in the container, starts the door through a detached agent-shim run whose environment names the transparent surface, then writes the same hosts entries and the same redirect aimed at the door's transparent port, and prints the manual login step for that path.
+#   up: create/start the container if needed, then converge it in the selected mode. Proxy mode installs the packages, copies in and starts the SNI proxy, writes the hosts entries, installs Claude Code, adds the redirect, prints the manual login step. Door mode installs the packages, Claude Code (linked into the launcher's versions directory so the launcher discovers it) and the published agent-shim release (all before the redirect exists, like every install), initialises an agent-shim home and identity in the container, starts the door through a detached agent-shim run whose environment names the transparent surface, then writes the same hosts entries and the same redirect aimed at the door's transparent port, and prints the manual login step for that path.
 #
 #   down: stop and remove the container this script created. Mode-agnostic: everything either mode sets up lives inside that container, so one teardown serves both and no mode needs stating.
 #
@@ -17,7 +17,7 @@
 #
 #   verify: prove per-host TLS inside the container, through the redirect, against the CA of whichever listener terminates it. Proxy mode: for every intercepted host, openssl s_client against 127.0.0.1:443 must present a leaf whose SAN matches that host and verify against the rig's CA. Door mode: the same proof against the door's CA for the door's intercept hosts (api.anthropic.com, platform.claude.com), and the opposite proof for the other two redirected hosts: the door serves only its intercept set, so claude.ai and bridge.claudeusercontent.com must be refused with no certificate at all. A verify pass proves the door's termination; a full RC session additionally needs the manual login.
 #
-# Run from a checkout of this repo. Proxy mode bundles from the checkout and needs dependencies installed (pnpm install); door mode never touches the checkout, so it runs without them. Every docker call honours DOCKER_HOST, so DOCKER_HOST=ssh://<host> brings the rig up on a remote Docker host; the esbuild bundling always happens on the machine running this script and only the finished bundle is copied in.
+# Run from a checkout of this repo. Proxy mode needs a Linux build of agent-shim-dev for the container's architecture: RC_RIG_DEV_BINARY names one, and on a Linux machine of that architecture the script builds it from the checkout. Door mode never touches the checkout. Every docker call honours DOCKER_HOST, so DOCKER_HOST=ssh://<host> brings the rig up on a remote Docker host; the binary is built or read on the machine running this script and copied in.
 #
 # The container this script owns defaults to rc-intercept-rig and carries the label below; it refuses to adopt a container without that label. rc-capture is the live reference rig on the Docker host and is never touched: that name is rejected outright. The container records its mode at /opt/rc-rig/mode, and "up" refuses to converge a container brought up in the other mode: both modes listen on the same interception port, so a mixed bring-up would find a listener and mistake it for its own.
 #
@@ -38,18 +38,18 @@ esac
 CONTAINER_NAME=${RC_RIG_CONTAINER:-rc-intercept-rig}
 IMAGE=${RC_RIG_IMAGE:-node:24-slim}
 RIG_LABEL=org.exadev.agent-shim.rc-interception-rig
-PROXY_BUNDLE="$REPO_ROOT/dist/rc-sni-proxy.mjs"
+PROXY_BINARY=${RC_RIG_DEV_BINARY:-}
 
-# The interception port: the standalone SNI proxy's listen port in proxy mode (scripts/rc-sni-proxy-core.mts names the same port) and the door's transparent-surface port in door mode (AGENT_SHIM_TRANSPARENT_SURFACE names it on the launch that starts the door). One port keeps the redirect rule single-source: whichever mode converged the container, the rule is the same one.
+# The interception port: the standalone SNI proxy's listen port in proxy mode (rust/tools/agent-shim-dev/src/sni_proxy.rs names the same port) and the door's transparent-surface port in door mode (AGENT_SHIM_TRANSPARENT_SURFACE names it on the launch that starts the door). One port keeps the redirect rule single-source: whichever mode converged the container, the rule is the same one.
 INTERCEPT_PORT=47472
 
-# Source ports the terminating listener's own upstream dials leave through, excluded from the redirect so the dial cannot be captured and looped back through the same listener. This is the door's own upstream dial range (src/frontdoor/connectEffects.ts); the standalone proxy borrows it, so one rule serves both modes.
+# Source ports the terminating listener's own upstream dials leave through, excluded from the redirect so the dial cannot be captured and looped back through the same listener. This is the door's own upstream dial range (SourcePortRange::default_door_range in agent-shim-net); the standalone proxy borrows it, so one rule serves both modes.
 EXEMPT_SOURCE_PORTS=47900:48899
 
-# The four Anthropic hosts that share one address; scripts/rc-sni-proxy-core.mts mints one leaf per host from the same list. The door terminates only its own intercept set (DOOR_INTERCEPT_HOSTS below) and refuses the rest.
+# The four Anthropic hosts that share one address; the proxy mints one leaf per host from the same list. The door terminates only its own intercept set (DOOR_INTERCEPT_HOSTS below) and refuses the rest.
 INTERCEPT_HOSTS="api.anthropic.com platform.claude.com bridge.claudeusercontent.com claude.ai"
 
-# Door mode: the door's intercept set (CONNECT_INTERCEPT_HOSTS in src/frontdoor/connect.ts), the agent-shim home initialised in the container, the identity the rig creates in it, and the detached launch's combined output. The door's own CA and logs live under the home: frontdoor/ca/ca.pem and logs/frontdoor.log.
+# Door mode: the door's intercept set (the hosts the door's CONNECT surface intercepts), the agent-shim home initialised in the container, the identity the rig creates in it, and the detached launch's combined output. The door's own CA and logs live under the home: frontdoor/ca/ca.pem and logs/frontdoor.log.
 DOOR_INTERCEPT_HOSTS="api.anthropic.com platform.claude.com"
 DOOR_HOME=/tmp/agent-shim-rig
 DOOR_CA="$DOOR_HOME/frontdoor/ca/ca.pem"
@@ -183,21 +183,24 @@ ensure_npm_global() {
 }
 
 ensure_proxy() {
-  info "bundling the SNI proxy from this checkout into $PROXY_BUNDLE"
-  command -v pnpm >/dev/null 2>&1 || die "pnpm is required on the machine running this script (it bundles scripts/rc-sni-proxy-core.mts with esbuild)"
-  (cd "$REPO_ROOT" && pnpm exec esbuild scripts/rc-sni-proxy-core.mts --bundle --platform=node --format=esm --outfile="$PROXY_BUNDLE" --log-level=warning)
-  [ -f "$PROXY_BUNDLE" ] || die "esbuild produced no bundle at $PROXY_BUNDLE"
+  if [ -z "$PROXY_BINARY" ]; then
+    [ "$(uname -s)" = Linux ] || die "RC_RIG_DEV_BINARY must name a Linux build of agent-shim-dev for the container"
+    info "building agent-shim-dev from this checkout"
+    sh "$REPO_ROOT/scripts/rust.sh" build -p agent-shim-dev
+    PROXY_BINARY="$REPO_ROOT/rust/target/release/agent-shim-dev"
+  fi
+  [ -f "$PROXY_BINARY" ] || die "no agent-shim-dev binary at $PROXY_BINARY"
 
   docker exec "$CONTAINER_NAME" mkdir -p /opt/rc-rig "$RIG_HOME/ca" "$RIG_HOME/logs"
-  # Always refreshed: the bundle is reproducible from the checkout, so the container's copy tracks the source it was brought up from.
-  docker cp "$PROXY_BUNDLE" "$CONTAINER_NAME:/opt/rc-rig/rc-sni-proxy.mjs" >/dev/null
+  # Always refreshed, so the container's copy tracks the source it was brought up from.
+  docker cp "$PROXY_BINARY" "$CONTAINER_NAME:/opt/rc-rig/agent-shim-dev" >/dev/null
 
   if port_listening; then
     info "proxy already listening on 127.0.0.1:$INTERCEPT_PORT (left running so a live capture session is not cut; pick up proxy code changes with down + up)"
     return
   fi
   info "starting the SNI proxy on 127.0.0.1:$INTERCEPT_PORT"
-  docker exec -d "$CONTAINER_NAME" sh -c "node /opt/rc-rig/rc-sni-proxy.mjs >>$RIG_HOME/logs/proxy.log 2>&1"
+  docker exec -d "$CONTAINER_NAME" sh -c "/opt/rc-rig/agent-shim-dev rc-sni-proxy >>$RIG_HOME/logs/proxy.log 2>&1"
   wait_until "the SNI proxy did not start listening on 127.0.0.1:$INTERCEPT_PORT" 15 port_listening
   wait_until "the SNI proxy did not write its CA to $RIG_HOME/ca/sni-ca.pem" 10 \
     docker exec "$CONTAINER_NAME" sh -c "test -s $RIG_HOME/ca/sni-ca.pem"
@@ -290,7 +293,7 @@ print_next_steps() {
     printf '  claude\n'
     printf 'then complete the browser login it opens on a machine with a browser.\n'
     printf 'Captured frames accumulate in %s/logs/frontdoor-capture.jsonl;\n' "$RIG_HOME"
-    printf 'decode websocket frames offline with scripts/decode-stream-capture.mts.\n'
+    printf 'decode websocket frames offline with agent-shim-dev decode-stream.\n'
     printf 'The capture can contain credential material: read it, then delete it.\n'
   fi
 }
