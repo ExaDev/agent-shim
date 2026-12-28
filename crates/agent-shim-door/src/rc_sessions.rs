@@ -3051,4 +3051,140 @@ mod tests {
         assert_eq!(frames[0].opcode, WsOpcode::Text);
         assert_eq!(frames[0].payload, b"hello");
     }
+
+    /// A dial that accepts every write and keeps what was written.
+    #[derive(Default)]
+    struct RecordingDial(Mutex<Vec<String>>);
+
+    impl crate::rc_writes::RcEventDial for RecordingDial {
+        fn write_events<'a>(
+            &'a self,
+            _s: &'a str,
+            _h: &'a BTreeMap<String, String>,
+            body: &'a str,
+        ) -> crate::rc_writes::BoxFuture<'a, Result<RcDialAnswer, String>> {
+            self.0.lock().expect("lock").push(body.to_owned());
+            Box::pin(async {
+                Ok(RcDialAnswer {
+                    status: 200,
+                    body: r#"{"results":[{"sequence_num":1}]}"#.to_owned(),
+                })
+            })
+        }
+        fn write_teleport_events<'a>(
+            &'a self,
+            _s: &'a str,
+            _h: &'a BTreeMap<String, String>,
+            _b: &'a str,
+        ) -> crate::rc_writes::BoxFuture<'a, Result<RcDialAnswer, String>> {
+            unreachable!("an answer never teleports")
+        }
+        fn read_session<'a>(
+            &'a self,
+            _s: &'a str,
+            _h: &'a BTreeMap<String, String>,
+        ) -> crate::rc_writes::BoxFuture<'a, Result<RcDialAnswer, String>> {
+            unreachable!("an answer reads no status")
+        }
+        fn post_session_lifecycle<'a>(
+            &'a self,
+            _s: &'a str,
+            _a: crate::rc_writes::RcSessionLifecycleAction,
+            _h: &'a BTreeMap<String, String>,
+        ) -> crate::rc_writes::BoxFuture<'a, Result<RcDialAnswer, String>> {
+            unreachable!("an answer writes no lifecycle")
+        }
+        fn put_session_title<'a>(
+            &'a self,
+            _s: &'a str,
+            _h: &'a BTreeMap<String, String>,
+            _b: &'a str,
+        ) -> crate::rc_writes::BoxFuture<'a, Result<RcDialAnswer, String>> {
+            unreachable!("an answer writes no title")
+        }
+    }
+
+    /// The question exchange captured from a real Claude Code 2.1.319 session: what the CLI sends when its agent asks, the answer it accepted and continued on, and what it emits when the question is dismissed in its terminal.
+    fn captured() -> Value {
+        serde_json::from_str(include_str!("../tests/fixtures/rc-question-2.1.319.json"))
+            .expect("the captured exchange")
+    }
+
+    fn tracker_holding(sid: &str) -> Arc<RcSessionTracker> {
+        let tracker = RcSessionTracker::new(RcTrackerConfig::default());
+        drive_exchange(
+            &tracker,
+            "POST",
+            "/v1/code/sessions",
+            Some(concat!("Bearer sk-", "ant-oat-captured")),
+            &[],
+            None,
+            200,
+            &json!({"session": {"id": sid}}).to_string(),
+            &[],
+        );
+        tracker
+    }
+
+    #[tokio::test]
+    async fn the_captured_questions_are_listed_and_answered_in_the_captured_bytes() {
+        let captured = captured();
+        let sid = "cse_00000000-0000-4000-8000-000000000000";
+        for (question, answer, choices) in [
+            ("question", "answer", json!([["SQLite"], ["lint", "test"]])),
+            (
+                "freeTextQuestion",
+                "freeTextAnswer",
+                json!([[{"text": "CockroachDB"}], ["lint", {"text": "fmt check"}]]),
+            ),
+        ] {
+            let tracker = tracker_holding(sid);
+            tracker.file_stream_event(sid, &captured[question]);
+            let payload = &captured[question]["payload"];
+            let pending = tracker.pending_of(Some(sid));
+            assert_eq!(
+                pending[0]["questions"], payload["request"]["input"]["questions"],
+                "{question}"
+            );
+            let dial = RecordingDial::default();
+            let result = answer_rc_control_request(
+                &TrackerWritePort(Arc::clone(&tracker)),
+                &dial,
+                sid,
+                payload["request_id"].as_str().expect("an id"),
+                &crate::control_api::RcAnswerDecision {
+                    approve: true,
+                    message: None,
+                    choices: Some(choices),
+                },
+            )
+            .await;
+            assert!(matches!(
+                result,
+                crate::control_api::RcWriteResult::Ok { .. }
+            ));
+            // The service stamps its own receipt time on what it relays, so the comparison is with what the client wrote: the type and the response.
+            let written: Value =
+                serde_json::from_str(&dial.0.lock().expect("lock")[0]).expect("a body");
+            let accepted = &captured[answer]["payload"];
+            assert_eq!(
+                written,
+                json!({"events": [{"payload": {"type": accepted["type"], "response": accepted["response"]}}]}),
+                "{answer}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_captured_dismissal_retires_the_question() {
+        let captured = captured();
+        let sid = "cse_00000000-0000-4000-8000-000000000000";
+        for dismissal in ["dismissalCancel", "dismissalResponse"] {
+            let tracker = tracker_holding(sid);
+            tracker.file_stream_event(sid, &captured["dismissedQuestion"]);
+            assert_eq!(tracker.pending_of(Some(sid)).len(), 1);
+            tracker.file_stream_event(sid, &captured[dismissal]);
+            assert!(tracker.pending_of(Some(sid)).is_empty(), "{dismissal}");
+        }
+    }
 }
