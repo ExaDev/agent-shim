@@ -300,7 +300,7 @@ pub fn run(check: bool, ucd: Option<&Path>) -> Result<Vec<String>, TaskError> {
         .unwrap_or(workspace)
         .join("crates/agent-shim-core/src/unicode_tables.rs");
     let current = std::fs::read_to_string(&output).map_err(io(&output))?;
-    // The first line says who wrote the file, and both generators write the same data under it.
+    // The first line, which says who wrote the file, is kept as it stands.
     let header = current.lines().next().unwrap_or_default();
     let body = body(header, &data(ucd)?);
     if !check {
