@@ -27,7 +27,8 @@ use agent_shim_core::doctor::HEADROOM_ALLOWLIST_FILE_FLAG;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_door::headroom_routing::{
     HeadroomSocketTrustPorts, RealHeadroomSocketTrust, SocketKind, SocketPathStat,
-    headroom_socket_path, verify_allowlist_file,
+    UNIX_SOCKET_PATH_MAX_BYTES, headroom_socket_path, prepare_headroom_socket,
+    prune_stale_headroom_sockets, verify_allowlist_file,
 };
 use agent_shim_door::keepers::read_headroom_state;
 use agent_shim_door::real_port::real_is_process_running;
@@ -162,6 +163,33 @@ fn real_socket_trust_refuses_tmp_rooted_allowlist_as_unrepairable() {
     );
     let p = problem.expect("shared /tmp should make allowlist unrepairable");
     assert!(!p.repairable);
+}
+
+#[test]
+fn a_state_root_too_long_for_a_socket_address_gets_a_short_owner_only_socket() {
+    let temp = TempRoot::new("long-root");
+    let paths = LayoutPaths::build(&temp.dir.join("d".repeat(120)).to_string_lossy());
+    let pid = std::process::id();
+
+    let target = prepare_headroom_socket(&RealDoorFs, &RealHeadroomSocketTrust, &paths, pid);
+    let socket = PathBuf::from(target.socket_path().expect("a socket, not a refusal"));
+    let short_dir = socket.parent().expect("a directory").to_path_buf();
+    assert!(socket.as_os_str().len() <= UNIX_SOCKET_PATH_MAX_BYTES);
+    assert!(!socket.starts_with(&temp.dir));
+    for directory in [&short_dir, &PathBuf::from(&paths.headroom_socket_dir)] {
+        let mode = std::fs::metadata(directory).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700, "{}", directory.display());
+    }
+
+    // A socket a dead generation left behind is pruned from the short directory, and this one's is kept.
+    let _listener = std::os::unix::net::UnixListener::bind(&socket).expect("bind the short socket");
+    let stale = short_dir.join("1.sock");
+    std::fs::write(&stale, "").unwrap();
+    prune_stale_headroom_sockets(&RealDoorFs, &paths, &socket, &|candidate| candidate == pid);
+    assert!(!stale.exists());
+    assert!(socket.exists());
+
+    let _ = std::fs::remove_dir_all(short_dir);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

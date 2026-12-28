@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { HEADROOM_DEFAULT_IDLE_SHUTDOWN_MINUTES, HEADROOM_DEFAULT_SOURCE } from "../config/schema";
@@ -384,14 +386,15 @@ describe("runSupervisor", () => {
     }
   });
 
-  it("refuses a state root so deep that the socket path cannot fit in a unix socket address", async () => {
+  it("serves on a short owner-only socket when the state root is too deep for one under it", async () => {
     const deepPaths = buildLayoutPaths(`/home/testuser/${"d".repeat(UNIX_SOCKET_PATH_MAX_BYTES)}`);
+    const socketPath = headroomSocketPath(deepPaths, OWN_PID);
+    expect(Buffer.byteLength(socketPath, "utf8")).toBeLessThanOrEqual(UNIX_SOCKET_PATH_MAX_BYTES);
+    expect(path.dirname(path.dirname(socketPath))).toBe("/tmp");
     const world = makeWorld();
-    const code = await runSupervisor(config, { ...world.ports, paths: deepPaths });
-    expect(code).toBe(1);
-    expect(world.spawns).toHaveLength(0);
-    const state = JSON.parse(world.fs.readFileUtf8(deepPaths.headroomStateFile) ?? "{}") as Record<string, unknown>;
-    expect(String(state.lastError)).toContain(`longer than the ${String(UNIX_SOCKET_PATH_MAX_BYTES)} a unix socket path can hold`);
+    await runSupervisor(config, { ...world.ports, paths: deepPaths });
+    expect(world.spawns.map((spawn) => spawn.socketPath)).toContain(socketPath);
+    expect(world.fs.modeOf(path.dirname(socketPath))).toBe(HEADROOM_SOCKET_DIR_MODE);
   });
 
   it("gives up after the retry budget when the daemon never becomes ready, recording lastError", async () => {

@@ -73,7 +73,7 @@ describe("pruneStaleHeadroomSockets", () => {
     for (const name of ["10.sock", "11.sock", "keep.txt"]) {
       fs.writeFileUtf8(`${paths.headroomSocketDir}/${name}`, "");
     }
-    expect(pruneStaleHeadroomSockets(fs, paths, (pid) => pid === LIVE_SUPERVISOR_PID)).toEqual(["10.sock"]);
+    expect(pruneStaleHeadroomSockets(fs, paths, SOCKET_PATH, (pid) => pid === LIVE_SUPERVISOR_PID)).toEqual(["10.sock"]);
     expect(fs.readdir(paths.headroomSocketDir)).toEqual(["11.sock", "keep.txt"]);
   });
 });

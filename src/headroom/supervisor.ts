@@ -378,7 +378,7 @@ export async function runSupervisor(
     return fail(socket.refused);
   }
   const { socketPath } = socket;
-  pruneStaleHeadroomSockets(fs, paths, ports.isRunning);
+  pruneStaleHeadroomSockets(fs, paths, socket.socketPath, ports.isRunning);
   pruneStaleAllowlistTemporaries(fs, paths.headroomAllowlistFile, ports.isRunning);
 
   const installFailure = ensureInstalled();

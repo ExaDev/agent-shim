@@ -28,6 +28,7 @@ use agent_shim_core::config_store::{
 };
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::runtime_shapes::routing_setting_result;
+use agent_shim_core::sha256::{hex, sha256};
 use agent_shim_core::usage::pick::PROMPT_CACHE_TTL_MS;
 #[cfg(unix)]
 use agent_shim_net::error::NetError;
@@ -65,6 +66,12 @@ const STICKY_BIT: u32 = 0o1000;
 const ROOT_UID: u32 = 0;
 const MAX_SYMLINK_HOPS: usize = 40;
 const HEADROOM_SOCKET_SUFFIX: &str = ".sock";
+/// Where the socket goes when a path under the state root is too long for a unix socket address: a short fixed path. Only the socket moves, never the allowlist, which headroom refuses under a shared directory such as this.
+const SHORT_SOCKET_PARENT: &str = "/tmp";
+/// Starts the name of a short socket directory, before the digest of the directory it stands in for.
+const SHORT_SOCKET_DIR_PREFIX: &str = "agent-shim-headroom-";
+/// Hex digits of the digest in a short socket directory's name, enough that two state roots do not share one.
+const SHORT_SOCKET_DIGEST_DIGITS: usize = 16;
 
 /// Single headroom routing rule (`viaHeadroom` + optional `--now` force token).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -526,10 +533,51 @@ pub struct AllowlistFileProblem {
     pub repairable: bool,
 }
 
-/// Socket path for supervisor `supervisor_pid` (`<headroomSocketDir>/<pid>.sock`).
+/// Socket path for supervisor `supervisor_pid`: `<headroomSocketDir>/<pid>.sock`, or the same name in a short directory named after `headroomSocketDir` when that path is longer than [`UNIX_SOCKET_PATH_MAX_BYTES`].
 #[must_use]
 pub fn headroom_socket_path(paths: &LayoutPaths, supervisor_pid: u32) -> PathBuf {
-    Path::new(&paths.headroom_socket_dir).join(format!("{supervisor_pid}{HEADROOM_SOCKET_SUFFIX}"))
+    let name = format!("{supervisor_pid}{HEADROOM_SOCKET_SUFFIX}");
+    let under_root = Path::new(&paths.headroom_socket_dir).join(&name);
+    if under_root.as_os_str().len() <= UNIX_SOCKET_PATH_MAX_BYTES {
+        return under_root;
+    }
+    let digest = hex(&sha256(paths.headroom_socket_dir.as_bytes()));
+    Path::new(SHORT_SOCKET_PARENT)
+        .join(format!(
+            "{SHORT_SOCKET_DIR_PREFIX}{}",
+            &digest[..SHORT_SOCKET_DIGEST_DIGITS]
+        ))
+        .join(name)
+}
+
+/// Makes `directory` mode `0700` and holds it to the owner-only rules, returning why it cannot hold a socket.
+fn private_socket_dir_refusal(
+    fs: &dyn DoorFs,
+    ports: &dyn HeadroomSocketTrustPorts,
+    directory: &Path,
+) -> Option<String> {
+    if ports
+        .lstat(directory)
+        .is_some_and(|s| s.kind == SocketKind::Symlink)
+    {
+        return Some(format!(
+            "the headroom socket directory {} is a symlink; it must be the real directory",
+            directory.display()
+        ));
+    }
+    if let Err(err) = fs.mkdir_private(directory) {
+        return Some(format!(
+            "could not prepare headroom socket directory {}: {err}",
+            directory.display()
+        ));
+    }
+    owner_only_refusal(
+        "socket directory",
+        directory,
+        ports.lstat(directory),
+        SocketKind::Dir,
+        ports.current_uid(),
+    )
 }
 
 fn platform_refusal(platform: &str) -> Option<String> {
@@ -809,8 +857,7 @@ pub fn reportable_allowlist_file_problem(
     (!problem.repairable || served).then_some(problem)
 }
 
-/// Ensures `headroom_socket_dir` exists with mode `0700` and returns the authenticated socket path
-/// for `supervisor_pid` (`prepareHeadroomSocket`).
+/// Ensures `headroom_socket_dir` (which holds the allowlist) and the directory of the socket for `supervisor_pid` exist with mode `0700`, and returns the authenticated socket path (`prepareHeadroomSocket`).
 #[must_use]
 pub fn prepare_headroom_socket(
     fs: &dyn DoorFs,
@@ -822,64 +869,43 @@ pub fn prepare_headroom_socket(
         return HeadroomSocketTarget::Refused(reason);
     }
     let socket_path = headroom_socket_path(paths, supervisor_pid);
-    let sock_str = socket_path.to_string_lossy();
-    let len = sock_str.len();
-    if len > UNIX_SOCKET_PATH_MAX_BYTES {
-        return HeadroomSocketTarget::Refused(format!(
-            "the headroom socket path {sock_str} is {len} bytes, longer than the {UNIX_SOCKET_PATH_MAX_BYTES} a unix socket path can hold; set AGENT_SHIM_HOME to a shorter directory"
-        ));
+    let root_dir = Path::new(&paths.headroom_socket_dir);
+    let short_dir = socket_path.parent().filter(|dir| *dir != root_dir);
+    for directory in std::iter::once(root_dir).chain(short_dir) {
+        if let Some(reason) = private_socket_dir_refusal(fs, ports, directory) {
+            return HeadroomSocketTarget::Refused(reason);
+        }
     }
-    let socket_dir = Path::new(&paths.headroom_socket_dir);
-    if ports
-        .lstat(socket_dir)
-        .is_some_and(|s| s.kind == SocketKind::Symlink)
-    {
-        return HeadroomSocketTarget::Refused(format!(
-            "the headroom socket directory {} is a symlink; it must be the real directory",
-            socket_dir.display()
-        ));
-    }
-    if let Err(err) = fs.mkdir_private(socket_dir) {
-        return HeadroomSocketTarget::Refused(format!(
-            "could not prepare headroom socket directory {}: {err}",
-            socket_dir.display()
-        ));
-    }
-    match owner_only_refusal(
-        "socket directory",
-        socket_dir,
-        ports.lstat(socket_dir),
-        SocketKind::Dir,
-        ports.current_uid(),
-    ) {
-        Some(r) => HeadroomSocketTarget::Refused(r),
-        None => HeadroomSocketTarget::SocketPath(sock_str.into_owned()),
-    }
+    HeadroomSocketTarget::SocketPath(socket_path.to_string_lossy().into_owned())
 }
 
-/// Removes stale `<pid>.sock` sockets whose supervisor PIDs are no longer live (`pruneStaleHeadroomSockets`).
+/// Removes stale `<pid>.sock` sockets whose supervisor PIDs are no longer live from the directory under the state root and from the one holding `socket_path`, the socket just prepared (`pruneStaleHeadroomSockets`).
 pub fn prune_stale_headroom_sockets(
     fs: &dyn DoorFs,
     paths: &LayoutPaths,
+    socket_path: &Path,
     is_running: &dyn Fn(u32) -> bool,
 ) -> Vec<String> {
-    let dir = Path::new(&paths.headroom_socket_dir);
-    let Ok(entries) = fs.readdir(dir) else {
-        return Vec::new();
-    };
+    let root_dir = Path::new(&paths.headroom_socket_dir);
+    let short_dir = socket_path.parent().filter(|dir| *dir != root_dir);
     let mut removed = Vec::new();
-    for name in entries {
-        let Some(stem) = name.strip_suffix(HEADROOM_SOCKET_SUFFIX) else {
+    for dir in std::iter::once(root_dir).chain(short_dir) {
+        let Ok(entries) = fs.readdir(dir) else {
             continue;
         };
-        if stem.is_empty()
-            || !stem.bytes().all(|b| b.is_ascii_digit())
-            || stem.parse::<u32>().ok().is_none_or(is_running)
-        {
-            continue;
+        for name in entries {
+            let Some(stem) = name.strip_suffix(HEADROOM_SOCKET_SUFFIX) else {
+                continue;
+            };
+            if stem.is_empty()
+                || !stem.bytes().all(|b| b.is_ascii_digit())
+                || stem.parse::<u32>().ok().is_none_or(is_running)
+            {
+                continue;
+            }
+            let _ = fs.remove_recursive(&dir.join(&name));
+            removed.push(name);
         }
-        let _ = fs.remove_recursive(&dir.join(&name));
-        removed.push(name);
     }
     removed
 }

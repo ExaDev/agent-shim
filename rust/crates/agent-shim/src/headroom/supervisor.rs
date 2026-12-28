@@ -620,7 +620,12 @@ pub async fn run_supervisor(
         HeadroomSocketTarget::SocketPath(s) => s,
     };
 
-    prune_stale_headroom_sockets(fs.as_ref(), paths, ports.is_running.as_ref());
+    prune_stale_headroom_sockets(
+        fs.as_ref(),
+        paths,
+        Path::new(&socket_path),
+        ports.is_running.as_ref(),
+    );
     prune_stale_allowlist_temporaries(fs.as_ref(), allowlist_file, ports.is_running.as_ref());
 
     let ensure_installed =

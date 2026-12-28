@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 import type { LayoutPaths } from "../paths";
@@ -20,11 +21,18 @@ const MODE_DIGITS = 4;
 /** The suffix of every daemon socket under the socket directory, after the owning supervisor's pid. */
 const HEADROOM_SOCKET_SUFFIX = ".sock";
 
+/** Where the socket goes when a path under the state root is too long for a unix socket address: a short fixed path. Only the socket moves, never the allowlist, which headroom refuses under a shared directory such as this. */
+const SHORT_SOCKET_PARENT = "/tmp";
+/** Starts the name of a short socket directory, before the digest of the directory it stands in for. */
+const SHORT_SOCKET_DIR_PREFIX = "agent-shim-headroom-";
+/** Hex digits of the digest in a short socket directory's name, enough that two state roots do not share one. */
+const SHORT_SOCKET_DIGEST_DIGITS = 16;
+
 /** Matches a socket name this layout produces, capturing the owning supervisor's pid. */
 const HEADROOM_SOCKET_NAME = /^(\d+)\.sock$/;
 
 /**
- * The longest socket path, in bytes, every platform agent-shim runs headroom on can bind: `sockaddr_un.sun_path` is 104 bytes on macOS and the BSDs (108 on Linux), and the path is stored NUL-terminated, so 103 bytes is the portable maximum. A longer path fails inside headroom's bind with an error the supervisor would only see as a daemon that never became ready, so it is refused up front with the reason.
+ * The longest socket path, in bytes, every platform agent-shim runs headroom on can bind: `sockaddr_un.sun_path` is 104 bytes on macOS and the BSDs (108 on Linux), and the path is stored NUL-terminated, so 103 bytes is the portable maximum.
  */
 export const UNIX_SOCKET_PATH_MAX_BYTES = 103;
 
@@ -57,9 +65,15 @@ export interface HeadroomSocketTrustPorts {
 /** Either a socket path the hop may dial, or the reason it must not: the two never appear together. */
 export type HeadroomSocketTarget = { readonly socketPath: string; readonly refused?: never } | { readonly refused: string; readonly socketPath?: never };
 
-/** The socket one supervisor generation's daemon serves on: named by the supervisor's pid, so two supervisors alive at once (a superseded one draining its sessions beside its replacement) never contend for one path. */
+/** The socket one supervisor generation's daemon serves on: named by the supervisor's pid, so two supervisors alive at once (a superseded one draining its sessions beside its replacement) never contend for one path. It lies under the state root, or in a short directory named after that one when the path under the root is longer than {@link UNIX_SOCKET_PATH_MAX_BYTES}. */
 export function headroomSocketPath(paths: LayoutPaths, supervisorPid: number): string {
-  return path.join(paths.headroomSocketDir, `${String(supervisorPid)}${HEADROOM_SOCKET_SUFFIX}`);
+  const name = `${String(supervisorPid)}${HEADROOM_SOCKET_SUFFIX}`;
+  const underRoot = path.join(paths.headroomSocketDir, name);
+  if (Buffer.byteLength(underRoot, "utf8") <= UNIX_SOCKET_PATH_MAX_BYTES) {
+    return underRoot;
+  }
+  const digest = createHash("sha256").update(paths.headroomSocketDir).digest("hex").slice(0, SHORT_SOCKET_DIGEST_DIGITS);
+  return path.join(SHORT_SOCKET_PARENT, `${SHORT_SOCKET_DIR_PREFIX}${digest}`, name);
 }
 
 /** Why headroom cannot serve on a unix socket on `platform`, or undefined when it can. */
@@ -231,8 +245,22 @@ export function verifyAllowlistFile(allowlistFile: string, ports: HeadroomSocket
   return { message: refusal, repairable: replaceable };
 }
 
+/** Makes `directory` mode 0700 and holds it to the owner-only rules, returning why it cannot hold a socket. A symlink there is refused before anything is created, since creating or narrowing through it would act on whatever it points at. */
+function privateSocketDirRefusal(fs: Pick<HeadroomFs, "mkdirPrivate">, ports: HeadroomSocketTrustPorts, directory: string): string | undefined {
+  if (ports.lstat(directory)?.kind === "symlink") {
+    return `the headroom socket directory ${directory} is a symlink; it must be the real directory`;
+  }
+  fs.mkdirPrivate(directory);
+  return ownerOnlyRefusal("socket directory", directory, ports.lstat(directory), "dir", ports.currentUid());
+}
+
+/** The socket directory under the state root, which holds the allowlist, and the directory of `socketPath` when it is another. */
+function socketDirectories(paths: LayoutPaths, socketPath: string): readonly string[] {
+  return [...new Set([paths.headroomSocketDir, path.dirname(socketPath)])];
+}
+
 /**
- * Prepares the socket one supervisor generation will start its daemon on, returning its path or the reason headroom cannot be served here. The directory is created mode 0700 (and narrowed when it already existed wider, which only its owner can do), then checked exactly as the door checks it, so a directory the door would refuse is refused before any daemon starts. A symlink at the directory's path is refused before anything is created, since creating or narrowing through it would act on whatever it points at.
+ * Prepares the socket one supervisor generation will start its daemon on, returning its path or the reason headroom cannot be served here. Each directory is created mode 0700 (and narrowed when it already existed wider, which only its owner can do), then checked exactly as the door checks it, so a directory the door would refuse is refused before any daemon starts.
  */
 export function prepareHeadroomSocket(fs: Pick<HeadroomFs, "mkdirPrivate">, ports: HeadroomSocketTrustPorts, paths: LayoutPaths, supervisorPid: number): HeadroomSocketTarget {
   const unsupported = platformRefusal(ports.platform);
@@ -240,32 +268,29 @@ export function prepareHeadroomSocket(fs: Pick<HeadroomFs, "mkdirPrivate">, port
     return { refused: unsupported };
   }
   const socketPath = headroomSocketPath(paths, supervisorPid);
-  const length = Buffer.byteLength(socketPath, "utf8");
-  if (length > UNIX_SOCKET_PATH_MAX_BYTES) {
-    return {
-      refused: `the headroom socket path ${socketPath} is ${String(length)} bytes, longer than the ${String(UNIX_SOCKET_PATH_MAX_BYTES)} a unix socket path can hold; set AGENT_SHIM_HOME to a shorter directory`,
-    };
+  for (const directory of socketDirectories(paths, socketPath)) {
+    const refusal = privateSocketDirRefusal(fs, ports, directory);
+    if (refusal !== undefined) {
+      return { refused: refusal };
+    }
   }
-  if (ports.lstat(paths.headroomSocketDir)?.kind === "symlink") {
-    return { refused: `the headroom socket directory ${paths.headroomSocketDir} is a symlink; it must be the real directory` };
-  }
-  fs.mkdirPrivate(paths.headroomSocketDir);
-  const refusal = ownerOnlyRefusal("socket directory", paths.headroomSocketDir, ports.lstat(paths.headroomSocketDir), "dir", ports.currentUid());
-  return refusal === undefined ? { socketPath } : { refused: refusal };
+  return { socketPath };
 }
 
 /**
- * Removes the sockets of supervisor generations that are no longer running. Headroom removes its socket on a clean shutdown, but a daemon stopped by SIGKILL (the escalation a stuck proxy gets) leaves its socket behind, and nothing else would ever clear it. A running supervisor's socket, this one's included, is left alone; anything not named by this layout is not this function's to touch.
+ * Removes the sockets of supervisor generations that are no longer running, from the directory under the state root and from the one holding `socketPath`, the socket just prepared. Headroom removes its socket on a clean shutdown, but a daemon stopped by SIGKILL (the escalation a stuck proxy gets) leaves its socket behind, and nothing else would ever clear it. A running supervisor's socket, this one's included, is left alone; anything not named by this layout is not this function's to touch.
  */
-export function pruneStaleHeadroomSockets(fs: Pick<HeadroomFs, "readdir" | "removeRecursive">, paths: LayoutPaths, isRunning: (pid: number) => boolean): readonly string[] {
+export function pruneStaleHeadroomSockets(fs: Pick<HeadroomFs, "readdir" | "removeRecursive">, paths: LayoutPaths, socketPath: string, isRunning: (pid: number) => boolean): readonly string[] {
   const removed: string[] = [];
-  for (const name of fs.readdir(paths.headroomSocketDir)) {
-    const pid = HEADROOM_SOCKET_NAME.exec(name)?.[1];
-    if (pid === undefined || isRunning(Number.parseInt(pid, 10))) {
-      continue;
+  for (const directory of socketDirectories(paths, socketPath)) {
+    for (const name of fs.readdir(directory)) {
+      const pid = HEADROOM_SOCKET_NAME.exec(name)?.[1];
+      if (pid === undefined || isRunning(Number.parseInt(pid, 10))) {
+        continue;
+      }
+      fs.removeRecursive(path.join(directory, name));
+      removed.push(name);
     }
-    fs.removeRecursive(path.join(paths.headroomSocketDir, name));
-    removed.push(name);
   }
   return removed;
 }
