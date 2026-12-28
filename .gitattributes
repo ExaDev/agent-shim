@@ -1,9 +1,9 @@
 # Secret-redaction filter drivers.
 # Applied to every text file class that could carry a pasted secret in a code
 # snippet or config example. Binaries are excluded so the text filter never
-# mangles them. Requires the local git config from .githooks/git-filter-clean
-# (see README) — a fresh clone must re-run that setup step, git config is
-# never committed.
+# mangles them. The filter is `xtask hook filter-clean`, which the clone's own git
+# config names: `just install-hooks` sets it, and a fresh clone must run that,
+# since git config is never committed.
 *.md     filter=secrets merge=text
 *.ts     filter=secrets merge=text
 *.tsx    filter=secrets merge=text

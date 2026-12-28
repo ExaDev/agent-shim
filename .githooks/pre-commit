@@ -1,0 +1,2 @@
+#!/bin/sh
+exec sh scripts/rust.sh xtask hook pre-commit
