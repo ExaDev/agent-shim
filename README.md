@@ -19,7 +19,7 @@ Keeping these separate matters because they answer different questions. "Which l
 
 ## Install
 
-[Claude Code](https://claude.com/claude-code) must already be installed; agent-shim launches it rather than bundling it.
+Prerequisites: [Claude Code](https://claude.com/claude-code) (agent-shim launches it rather than bundling it), and for Codex identities the [Codex CLI](https://developers.openai.com/codex/cli/). The install script needs macOS or Linux with `curl`; building from source needs `rustup`.
 
 ```bash
 curl -fsSL https://github.com/ExaDev/agent-shim/releases/latest/download/install.sh | sh
