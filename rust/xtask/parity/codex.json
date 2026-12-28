@@ -2883,7 +2883,7 @@
    "home/.codex/unknown.txt": "private\n",
    "project/.agent-shim.json": {
     "entries": {
-     "auth.json": true
+     "secret/auth.json": true
     },
     "categories": {
      "secret": true

@@ -7,7 +7,7 @@
           "history": false
         },
         "entries": {
-          "skills/secret": false
+          "knowledge/skills/secret": false
         }
       },
       "project/sub/.agent-shim.local.json": {
