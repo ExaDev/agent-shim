@@ -17,9 +17,11 @@ Claude Code keeps everything it knows in one place: `~/.claude`. Skills, memory,
 
 Keeping these separate matters because they answer different questions. "Which login am I using?" and "What should this login see right now?" don't have to have the same answer every time, and forcing them to share one concept (as most ad hoc setups do) means you can't express "one login, several different sharing postures depending on where I am" — which turns out to be the common case.
 
-## Install
+## Prerequisites
 
-Prerequisites: [Claude Code](https://claude.com/claude-code) (agent-shim launches it rather than bundling it), and for Codex identities the [Codex CLI](https://developers.openai.com/codex/cli/). The install script needs macOS or Linux with `curl`; building from source needs `rustup`.
+[Claude Code](https://claude.com/claude-code) (agent-shim launches it rather than bundling it), and for Codex identities the [Codex CLI](https://developers.openai.com/codex/cli/). The install script needs macOS or Linux with `curl`; building from source needs `rustup`.
+
+## Install
 
 ```bash
 curl -fsSL https://github.com/ExaDev/agent-shim/releases/latest/download/install.sh | sh
