@@ -2,6 +2,7 @@
 //!
 //! A value a command parses further (a duration, a pair, an anchor) is not checked here: the option or argument is marked `custom_parser` in the table and the command that runs reads the value itself.
 
+use crate::cli::parsers::check_option_value;
 use std::collections::BTreeMap;
 
 use crate::help::{output_help, visible_options};
@@ -439,6 +440,16 @@ impl Parser<'_> {
                 ),
             };
             return Err(self.error(&message));
+        }
+        if let Some(value) = value
+            && source == OptSource::Cli
+            && option.custom_parser
+            && let [.., noun, verb] = self.levels.as_slice()
+            && let Some(long) = option.long
+            && let Err(error) =
+                check_option_value((noun.cmd.name, verb.cmd.name), long, option.flags, value)
+        {
+            return Err(self.error(&error.to_string()));
         }
         if let Some(level) = self.levels.last_mut() {
             let attr = option.attribute_name();

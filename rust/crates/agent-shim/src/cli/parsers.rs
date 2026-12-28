@@ -32,6 +32,38 @@ pub fn invalid_argument(flags: &str, value: &str, detail: &str) -> CliError {
     }
 }
 
+/// Refuses `value` for an option whose command reads it further, as commander does while it reads the command line: before it looks for a required option that is missing. `command` is the command's noun and verb. An option not named here is checked by the command that reads it.
+///
+/// # Errors
+///
+/// Returns [`CliError::InvalidOptionArgument`] naming `flags` and `value` when the option's parser rejects it.
+pub fn check_option_value(
+    command: (&str, &str),
+    long: &str,
+    flags: &str,
+    value: &str,
+) -> Result<(), CliError> {
+    match (command, long) {
+        (("identity", "grant" | "revoke"), "--feature") => {
+            parse_value(flags, value, parse_grant_feature).map(drop)
+        }
+        (("identity", "grant" | "revoke"), "--session") => {
+            parse_value(flags, value, parse_session_id).map(drop)
+        }
+        (("provider", "add" | "set"), "--connect-timeout") => {
+            parse_value(flags, value, parse_duration_option).map(drop)
+        }
+        (("provider", "add" | "set"), "--credential") => {
+            parse_value(flags, value, parse_credential_source).map(drop)
+        }
+        (
+            ("provider", "add" | "set"),
+            "--env" | "--picker-model" | "--codex-model" | "--antigravity-model",
+        ) => ordered_string_pairs(flags, &[value.to_owned()]).map(drop),
+        _ => Ok(()),
+    }
+}
+
 /// Runs `parse` over each value of a repeatable option in the order given, as commander runs the option's collector while it reads the command line, and reports the first value `parse` refuses in commander's form (see [`invalid_argument`]).
 ///
 /// # Errors

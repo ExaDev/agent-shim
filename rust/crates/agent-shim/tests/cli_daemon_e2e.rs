@@ -292,3 +292,66 @@ fn a_successor_door_serves_under_the_token_of_the_door_it_replaces() {
 
     assert_eq!(inherited.expect("a token"), token);
 }
+
+#[test]
+fn a_command_line_that_is_itself_wrong_exits_with_the_usage_status() {
+    for (args, expected) in [
+        (&["--help"][..], 0),
+        (&["--version"], 0),
+        (&["--no-such-option"], 2),
+        (&["identity"], 2),
+        (&["identity", "no-such-word"], 2),
+        (&["configure", "--no-such-option"], 2),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_agent-shim"))
+            .args(args)
+            .env_clear()
+            .output()
+            .expect("the binary runs");
+        assert_eq!(output.status.code(), Some(expected), "{args:?}");
+    }
+}
+
+#[test]
+fn a_value_an_option_refuses_is_reported_before_a_required_option_that_is_missing() {
+    for (args, refused) in [
+        (
+            &["identity", "grant", "x", "--feature", "!!"][..],
+            "--feature <feature>",
+        ),
+        (
+            &["identity", "revoke", "x", "--session", "!!"],
+            "--session <id>",
+        ),
+        (
+            &["provider", "add", "x", "--connect-timeout", "!!"],
+            "--connect-timeout <duration>",
+        ),
+        (
+            &["provider", "add", "x", "--credential", "!!"],
+            "--credential <source>",
+        ),
+        (
+            &["provider", "add", "x", "--env", "!!"],
+            "--env <KEY=VALUE>",
+        ),
+        (
+            &["provider", "add", "x", "--picker-model", "!!"],
+            "--picker-model <model=tier>",
+        ),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_agent-shim"))
+            .args(args)
+            .env_clear()
+            .output()
+            .expect("the binary runs");
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(2), "{args:?}: {said}");
+        assert!(
+            said.starts_with(&format!(
+                "error: option '{refused}' argument '!!' is invalid. "
+            )),
+            "{args:?}: {said}"
+        );
+    }
+}
