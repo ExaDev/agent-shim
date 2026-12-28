@@ -13,7 +13,7 @@ agent-shim-core = { path = "../agent-shim-core" }
 agent-shim-os = { path = "../agent-shim-os" }
 icu_calendar = "=2.4.0"
 icu_datetime = { version = "=2.4.0", features = ["compiled_data"] }
-icu_locale = { version = "=2.4.0", features = ["compiled_data"] }
+icu_locale = { version = "=2.4.1", features = ["compiled_data"] }
 icu_time = "=2.4.0"
 url = { version = "2", default-features = false, features = ["std"] }
 jiff = { version = "=1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-bundle-always"] }
