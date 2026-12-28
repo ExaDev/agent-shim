@@ -1,5 +1,4 @@
-//! Self-update binary replacement, channel detection, launch-time background checks,
-//! and CLI handlers matching `src/update/{update,launchHook,commands}.ts`.
+//! Self-update binary replacement, channel detection, launch-time background checks, and CLI handlers.
 
 pub mod commands;
 pub mod launch_hook;

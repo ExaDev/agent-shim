@@ -1,6 +1,4 @@
-//! Remote Control client stream attachment (`SseParser`, `RcStreamDial`, `RcStreamHub`) and
-//! upstream worker client (`RcUpstreamPorts`, `RcUpstreamWorker`) matching
-//! `src/frontdoor/{rcStream,rcUpstreamPorts,rcUpstreamWorker}.ts`.
+//! Remote Control client stream attachment (`SseParser`, `RcStreamDial`, `RcStreamHub`) and upstream worker client (`RcUpstreamPorts`, `RcUpstreamWorker`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -905,7 +903,7 @@ async fn run_session_attachment(
 }
 
 // ===========================================================================
-// 4. Upstream Worker Client (src/frontdoor/rcUpstream{Ports,Worker}.ts)
+// 4. Upstream Worker Client
 // ===========================================================================
 
 /// HTTP response returned by [`RcUpstreamPorts::request`].

@@ -968,7 +968,7 @@ where
 }
 
 // ===========================================================================
-// Frontdoor RC local command target & lookup resolvers (doorSessionCommands.ts)
+// Frontdoor RC local command target & lookup resolvers
 // ===========================================================================
 
 struct LocalControlTarget {

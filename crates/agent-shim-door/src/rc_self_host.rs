@@ -1,6 +1,4 @@
-//! Self-hosted Remote Control CCR v2 service, minting/backfill/doctor facts, launch & peer
-//! ownership attribution, local non-`/v1/` & OAuth host answers, and offline guard matching
-//! `src/frontdoor/{rcSelfHost,rcSelfHostEndpoints,rcSelfHostConversations,rcSelfHostLocal,rcSelfHostMint,rcSelfHostLaunches,rcSelfHostOffline}.ts`.
+//! Self-hosted Remote Control CCR v2 service, minting/backfill/doctor facts, launch & peer ownership attribution, local non-`/v1/` & OAuth host answers, and offline guard.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::future::Future;
@@ -110,7 +108,7 @@ pub fn rc_self_host_from_value(value: Option<&str>) -> bool {
 }
 
 // ---------------------------------------------------------------------------
-// Offline Guard Table (rcSelfHostOffline.ts)
+// Offline Guard Table
 // ---------------------------------------------------------------------------
 
 /// Offline JSON answer returned when a self-hosted session hits an unhandled Anthropic endpoint.
@@ -182,7 +180,7 @@ pub fn rc_self_host_offline_answer(pathname: &str) -> RcSelfHostOfflineAnswer {
 }
 
 // ---------------------------------------------------------------------------
-// Credential Minting, Reading, Backfill & Doctor Facts (rcSelfHostMint.ts)
+// Credential Minting, Reading, Backfill & Doctor Facts
 // ---------------------------------------------------------------------------
 
 /// Persisted self-hosted credential record under `<frontdoorDir>/rc-selfhost/credential.json`.
@@ -536,7 +534,7 @@ pub fn mint_rc_self_host_credential(
 }
 
 // ---------------------------------------------------------------------------
-// Launch & Peer Ownership Attribution (rcSelfHostLaunches.ts)
+// Launch & Peer Ownership Attribution
 // ---------------------------------------------------------------------------
 
 pub(crate) struct DoorFarmFs<'a>(pub(crate) &'a dyn DoorFs);
@@ -812,7 +810,7 @@ pub fn create_rc_self_host_launch_check(deps: RcSelfHostLaunchCheckDeps) -> RcSe
 }
 
 // ---------------------------------------------------------------------------
-// Local Surface (rcSelfHostLocal.ts)
+// Local Surface
 // ---------------------------------------------------------------------------
 
 /// Result of [`RcSelfHostLocal::serve`], returning an unconsumed [`Request`] on pass-through so
@@ -1077,7 +1075,7 @@ fn body_too_large_response() -> Response<BoxBody> {
 }
 
 // ---------------------------------------------------------------------------
-// CCR v2 Self-Hosted Surface (rcSelfHost.ts, rcSelfHostEndpoints.ts, rcSelfHostConversations.ts)
+// CCR v2 Self-Hosted Surface
 // ---------------------------------------------------------------------------
 
 /// Classification of an unauthenticated Authorization presentation without disclosing credentials.

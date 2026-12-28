@@ -1,5 +1,4 @@
-//! Full front door daemon assembly, production adapters, report builders, background keepers,
-//! and supervisor runtime (`src/frontdoor/{commands,assembly,server,connect}.ts`).
+//! Full front door daemon assembly, production adapters, report builders, background keepers, and supervisor runtime.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::future::Future;

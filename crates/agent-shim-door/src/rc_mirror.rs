@@ -1,6 +1,4 @@
-//! Upstream Remote Control mirroring relay, multi-controller hub, bounded shutdown, and
-//! production wiring for self-hosted & real-login tap sessions matching
-//! `src/frontdoor/{rcMirrorRelay,rcMirrorHub,rcMirrorShutdown,rcMirrorWiring,rcTapMirror,rcSelfHostWiring}.ts`.
+//! Upstream Remote Control mirroring relay, multi-controller hub, bounded shutdown, and production wiring for self-hosted & real-login tap sessions.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
@@ -68,7 +66,7 @@ const ANTHROPIC_VERSION_HEADER: (&str, &str) = ("anthropic-version", "2023-06-01
 const ANTHROPIC_BETA_OAUTH: (&str, &str) = ("anthropic-beta", "oauth-2025-04-20");
 
 // ---------------------------------------------------------------------------
-// Shared Pending Claim Guard (rcMirrorRelay.ts)
+// Shared Pending Claim Guard
 // ---------------------------------------------------------------------------
 
 /// First-answer claim tracker shared across every mirrored view of one session so a pending
@@ -95,7 +93,7 @@ impl RcPendingClaims {
 }
 
 // ---------------------------------------------------------------------------
-// Relay Loop (rcMirrorRelay.ts)
+// Relay Loop
 // ---------------------------------------------------------------------------
 
 /// Terminal reason reported once an [`RcMirrorHandle`] settles.
@@ -466,7 +464,7 @@ pub fn start_rc_mirror(deps: RcMirrorDeps) -> RcMirrorHandle {
 }
 
 // ---------------------------------------------------------------------------
-// Mirror Hub (rcMirrorHub.ts) & Shutdown Budget (rcMirrorShutdown.ts)
+// Mirror Hub & Shutdown Budget
 // ---------------------------------------------------------------------------
 
 /// Configured identity entry evaluated for `remote-control` controller grants.
@@ -1020,7 +1018,7 @@ pub async fn stop_mirrors_within(
 }
 
 // ---------------------------------------------------------------------------
-// Tap Mirror (rcTapMirror.ts)
+// Tap Mirror
 // ---------------------------------------------------------------------------
 
 /// Feeds [`RcMirrorHub`] from the session tracker's wire observations for real-login sessions
@@ -1088,7 +1086,7 @@ impl RcTapMirror {
 }
 
 // ---------------------------------------------------------------------------
-// Production Wiring (rcMirrorWiring.ts, rcSelfHostWiring.ts)
+// Production Wiring
 // ---------------------------------------------------------------------------
 
 /// Attributes a pre-identity self-hosted mint record to its single holding identity if possible

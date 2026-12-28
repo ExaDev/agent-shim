@@ -2,7 +2,6 @@
 //! agent-tree reads, live event streams, OpenAPI 3.2.0 specification, and
 //! bespoke Remote Control HTTP routes.
 //!
-//! Mirrors `src/frontdoor/{status,rcApi,rcControl,rcEventLogApi,controlApi,configApi,launchApi,lifecycleApi,codexApi,agentTreesApi,eventsApi}.ts`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::future::Future;

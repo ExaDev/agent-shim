@@ -1,6 +1,4 @@
-//! Headroom routing settings (`routingSetting.ts`), Unix domain socket & allowlist verification
-//! (`socket.ts`), per-session warm-cache decision (`headroomDecision.ts`), and UDS hop forwarding
-//! with credential custody and pre-response reset replay (`headroomHop.ts`).
+//! Headroom routing: its settings, the unix socket and allowlist checks, the per-session warm-cache decision, and the hop over the socket with credential custody and pre-response reset replay.
 
 use std::collections::{BTreeMap, HashMap};
 use std::future::Future;

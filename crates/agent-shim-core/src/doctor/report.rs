@@ -181,7 +181,7 @@ pub struct DoctorFinding {
 }
 
 impl DoctorFinding {
-    /// Serializes one finding into JSON matching `doctorReport.ts`.
+    /// Serializes one finding into JSON.
     #[must_use]
     pub fn to_json(&self) -> Value {
         let mut obj = Map::new();

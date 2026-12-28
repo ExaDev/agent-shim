@@ -1,4 +1,4 @@
-//! CLI handler for `agent-shim frontdoor rc`, `rcEventsCommand.ts` and `rcControl.ts`: the flag refusals, the door's two client surfaces and the lines each answer prints.
+//! CLI handler for `agent-shim frontdoor rc`: the flag refusals, the door's two client surfaces and the lines each answer prints.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

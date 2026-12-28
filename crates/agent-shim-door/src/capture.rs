@@ -1,5 +1,4 @@
-//! Frontdoor self-identity tracking, best-effort log writing, credential redaction, and
-//! diagnostic JSONL capture matching `src/frontdoor/{selfIdentity,doorLog,capture}.ts`.
+//! Frontdoor self-identity tracking, best-effort log writing, credential redaction, and diagnostic JSONL capture.
 
 use std::collections::BTreeMap;
 use std::io::Write;

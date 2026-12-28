@@ -1,7 +1,4 @@
-//! Remote Control session commands (`goal`, `compact`, `turn`), transcript goal/plugin-turn
-//! tracking, version-gated route selection, loopback self-host delivery, and live runtime wiring
-//! matching `src/frontdoor/{doorSessionCommands,rcSelfHostCommands,rcSessionCommands}.ts` and
-//! `src/supervise/{sessionGoal,sessionPluginTurns}.ts`.
+//! Remote Control session commands (`goal`, `compact`, `turn`), transcript goal/plugin-turn tracking, version-gated route selection, loopback self-host delivery, and live runtime wiring.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
@@ -62,7 +59,7 @@ fn utf16_len(s: &str) -> usize {
 }
 
 // ===========================================================================
-// 1. Transcript Goal & Plugin Turn Readers (sessionGoal.ts, sessionPluginTurns.ts)
+// 1. Transcript Goal & Plugin Turn Readers
 // ===========================================================================
 
 /// Structured goal state persisted inside a Claude Code transcript (`goal_status` attachment).
@@ -152,7 +149,7 @@ pub fn active_goal_of_transcript(transcript_utf8: &str) -> Option<TranscriptGoal
     state
 }
 
-/// One user message row recorded in a Claude Code transcript (`sessionPluginTurns.ts`).
+/// One user message row recorded in a Claude Code transcript.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PluginTurnEntry {
     pub uuid: String,
@@ -230,7 +227,7 @@ pub fn plugin_turns_after_line(mut current: PluginTurns, raw_line: &str) -> Plug
 }
 
 // ===========================================================================
-// 2. Version Resolver & Self-Host Loopback Guard (rcSelfHostCommands.ts)
+// 2. Version Resolver & Self-Host Loopback Guard
 // ===========================================================================
 
 /// Why the door's own self-hosted surface is not bound, from the one input that decides whether it ever will be: `AGENT_SHIM_TRANSPARENT_SURFACE` as the door started with it. Unset or not a port, it never binds; set to a port, the listener has not bound it yet or could not (`selfHostSurfaceUnboundReason`).
@@ -446,7 +443,7 @@ pub fn create_self_hosted_session_versions(
 }
 
 // ===========================================================================
-// 3. Self-Hosted Output Parsers & Command Engine (rcSelfHostCommands.ts)
+// 3. Self-Hosted Output Parsers & Command Engine
 // ===========================================================================
 
 /// Parses Claude Code's `/goal` response text (`"No goal set..."` or
@@ -861,7 +858,7 @@ pub async fn run_self_hosted_turn(
 }
 
 // ===========================================================================
-// 4. Unified Command Router with Per-Session Serialization (rcSessionCommands.ts)
+// 4. Unified Command Router with Per-Session Serialization
 // ===========================================================================
 
 /// Compaction report returned by a supervised/launched session target.

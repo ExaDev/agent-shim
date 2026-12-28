@@ -856,7 +856,7 @@ async fn deliver_rc_client_payload(
 // Public typed operations
 // ---------------------------------------------------------------------------
 
-/// Delivers one client-half payload verbatim (`injectRcClientPayload` in `rcWrites.ts`).
+/// Delivers one client-half payload verbatim.
 pub async fn inject_rc_client_payload(
     state: &dyn RcWriteStatePort,
     dial: &dyn RcEventDial,

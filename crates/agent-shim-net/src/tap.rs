@@ -1,4 +1,4 @@
-//! Byte-level stream tap, passthrough observer traits, capture seam, and bidirectional stream pump and `capture.ts`.
+//! Byte-level stream tap, passthrough observer traits, capture seam, and bidirectional stream pump.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

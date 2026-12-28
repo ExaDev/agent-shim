@@ -1,4 +1,4 @@
-//! Real host wiring for headroom status, supervisor, trust bundle resolution, and routing commands (`src/headroom/{commands,routingCommands}.ts`).
+//! Real host wiring for headroom status, supervisor, trust bundle resolution, and routing commands.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fmt;

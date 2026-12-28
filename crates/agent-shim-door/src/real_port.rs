@@ -1,6 +1,4 @@
-//! Production OS ports, safe sync-to-async network probes, listener readings, Keychain hooks,
-//! and real `FrontDoorPort` coordination matching
-//! `src/frontdoor/{listenerReadings,realFrontDoorPort,keychainProbe}.ts`.
+//! Production OS ports, safe sync-to-async network probes, listener readings, Keychain hooks, and real `FrontDoorPort` coordination.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::ffi::{OsStr, OsString};

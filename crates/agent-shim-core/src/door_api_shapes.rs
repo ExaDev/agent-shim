@@ -137,7 +137,7 @@ pub enum DoorToolSurface {
 }
 
 // ===========================================================================
-// Remote Control schemas (rcSchemas.ts & rcSlashCommandSchemas.ts)
+// Remote Control schemas
 // ===========================================================================
 
 /// SDK `set_permission_mode` values.
@@ -820,7 +820,7 @@ pub struct RcCompactOutput {
 }
 
 // ===========================================================================
-// RC session event log schemas (rcEventLog.ts)
+// RC session event log schemas
 // ===========================================================================
 
 /// Reason a tracked session ended.
@@ -968,7 +968,7 @@ pub enum RcSessionEventsReadOutput {
 }
 
 // ===========================================================================
-// Control plane schemas (controlSchemas.ts, launchSchemas.ts, agentTreesApi.ts, eventSchemas.ts)
+// Control plane schemas
 // ===========================================================================
 
 /// `usage.list` output.
@@ -1427,7 +1427,7 @@ pub struct DoorEventShape {
 }
 
 // ===========================================================================
-// Configuration API schemas (configSchemas.ts)
+// Configuration API schemas
 // ===========================================================================
 
 /// Credential sources allowed over the remote control API (excludes `command`).

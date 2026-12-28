@@ -209,7 +209,7 @@ pub struct CompactRequest {
     pub cwd: String,
 }
 
-/// Asynchronous compactor closure matching `realCompact.ts` / `SupervisorDeps`.
+/// Asynchronous compactor closure.
 pub type CompactorFn = Arc<
     dyn Fn(
             CompactRequest,

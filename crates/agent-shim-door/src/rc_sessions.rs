@@ -1,6 +1,4 @@
-//! Remote Control session tracker, owner-only credential store, live usage state,
-//! Claude Code session registry reader, and WebSocket frame reader matching
-//! `src/frontdoor/{rcCredentialStore,rcLiveUsage,rcSessionRegistry,rcSessionRegistryFs,rcSessions,rcTapMirror,wsFrames}.ts`.
+//! Remote Control session tracker, owner-only credential store, live usage state, Claude Code session registry reader, and WebSocket frame reader.
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::future::Future;
@@ -2400,7 +2398,7 @@ fn summarize_tool_request(tool_name: &str, inner_req: Option<&Map<String, Value>
 }
 
 // ===========================================================================
-// 6. FrontDoorRoute Observation Adapter + Tap Mirror (rcSessions.ts / rcTapMirror.ts)
+// 6. FrontDoorRoute Observation Adapter + Tap Mirror
 // ===========================================================================
 
 fn header_map_to_btree(headers: &HeaderMap) -> BTreeMap<String, String> {

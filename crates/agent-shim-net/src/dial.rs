@@ -1,4 +1,4 @@
-//! Reserved source-port rotation, bind/connect failure classification, and outbound TCP/TLS dialer and `connectEffects.ts`.
+//! Reserved source-port rotation, bind/connect failure classification, and outbound TCP/TLS dialer.
 
 use std::collections::BTreeSet;
 use std::io::{self, ErrorKind};

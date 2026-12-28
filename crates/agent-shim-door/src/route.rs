@@ -1,4 +1,4 @@
-//! Front-door routing primitives, internal header identification & stripping, `Content-Length` / `Content-Encoding` / 128 MiB Messages limit guards, buffered response transforms, and request-class parsing, `contentLength.ts`, `messagesBodyLimit.ts`, `requestEncoding.ts`, `bufferingRoutedResponse.ts`, and `mainLoopRoute.ts::requestClassOf`.
+//! Front-door routing primitives, internal header identification & stripping, `Content-Length` / `Content-Encoding` / 128 MiB Messages limit guards, buffered response transforms, and request-class parsing.
 
 use std::collections::{BTreeMap, HashSet};
 use std::future::Future;

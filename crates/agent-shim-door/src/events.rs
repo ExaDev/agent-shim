@@ -1,6 +1,4 @@
-//! Frontdoor event backbone (`eventHub.ts`), launch lifecycle publisher (`launchEvents.ts`),
-//! door health publisher (`doorHealthEvents.ts`), expiring-quota publisher (`quotaExpiringEvents.ts`),
-//! Remote Control fan-out (`rcStream.ts`), and supervised session event log (`rcEventLog.ts`).
+//! The front door's events: the hub, the launch lifecycle, door health and expiring-quota publishers, the Remote Control fan-out and the supervised session event log.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;

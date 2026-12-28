@@ -1683,7 +1683,7 @@ pub fn keeper_catalogue_readers(
 }
 
 // ===========================================================================
-// 2. Provider quota adapters & refresher (providerQuota.ts, quotaRefresh.ts)
+// 2. Provider quota adapters & refresher
 // ===========================================================================
 
 /// Returned when a provider's usage endpoint refuses or returns unexpected JSON. Never contains the key.
@@ -2976,7 +2976,7 @@ pub const fn default_anthropic_probe_timeout() -> Duration {
 }
 
 // ===========================================================================
-// 4. Window keeper & job keeper (windowKeeper.ts, jobKeeper.ts, runners)
+// 4. Window keeper & job keeper
 // ===========================================================================
 
 /// Why `identity` cannot currently be served, or `None` when eligible (`refusalReason`).
@@ -3736,7 +3736,7 @@ pub fn resolve_identity_storage_id(
 }
 
 // ===========================================================================
-// 5. Headroom coordination state & keeper (headroom/state.ts, ensure.ts, keeper.ts)
+// 5. Headroom coordination state & keeper
 // ===========================================================================
 
 /// Paths to the current and legacy headroom supervisor state files.
@@ -4368,7 +4368,7 @@ impl HeadroomKeeper {
 }
 
 // ===========================================================================
-// 6. Expiring quota tracker (quotaExpiringEvents.ts)
+// 6. Expiring quota tracker
 // ===========================================================================
 
 /// Window category for [`QuotaExpiringEvent`].

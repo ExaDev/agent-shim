@@ -756,7 +756,7 @@ where
     )
 }
 
-/// Resolves the live context size in tokens from a session's transcript when known (`launch.ts`).
+/// Resolves the live context size in tokens from a session's transcript when known.
 #[must_use]
 pub fn read_supervised_context_tokens(
     fs: &dyn FarmFs,

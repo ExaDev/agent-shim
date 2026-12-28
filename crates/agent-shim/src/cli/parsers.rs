@@ -1,5 +1,4 @@
-//! Shared CLI argument/environment parsers and validation helpers matching
-//! `src/cli/{bool,envBool,pairs,parsers,credentialOption}.ts`.
+//! Shared CLI argument/environment parsers and validation helpers.
 
 use std::collections::BTreeMap;
 

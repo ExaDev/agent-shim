@@ -1,4 +1,4 @@
-//! Launcher-side headroom daemon coordination: exclusive supervisor startup, allowlist gate, and session registration (`src/headroom/{ensure,earlierRelease}.ts`).
+//! Launcher-side headroom daemon coordination: exclusive supervisor startup, allowlist gate, and session registration.
 
 use std::collections::HashMap;
 use std::fmt;
