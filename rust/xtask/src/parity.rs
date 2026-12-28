@@ -45,6 +45,9 @@ const UUID_GROUPS: [usize; 5] = [8, 4, 4, 4, 12];
 /// The directory a binary extracts the TypeScript executable to, which only one of the two runs does.
 const DELEGATE_DIRECTORY: &str = "delegate";
 
+/// The name a step runs this tool under unless it names the client's.
+const OWN_NAME: &str = "agent-shim";
+
 /// The first word of a step run under the client's own name instead of this tool's, in a scenario that names its `tools`.
 const CLIENT_NAME: &str = "claude";
 
@@ -392,20 +395,28 @@ fn observe(
         .iter()
         .map(|step| {
             let parent = std::process::id().to_string();
-            let mut command = Command::new(binary);
-            let words = step.as_slice();
-            #[cfg(unix)]
-            let words = match step.split_first() {
+            // The other side is the TypeScript itself, never the binary in front of it: the binary answers help and usage errors before it hands anything over.
+            let mut command = Command::new(if native { binary } else { delegate });
+            let (words, invoked) = match step.split_first() {
                 Some((first, rest)) if scenario.tools.is_some() && first == CLIENT_NAME => {
+                    #[cfg(unix)]
                     std::os::unix::process::CommandExt::arg0(&mut command, CLIENT_NAME);
-                    rest
+                    (rest, CLIENT_NAME)
                 }
-                _ => words,
+                _ => (step.as_slice(), OWN_NAME),
             };
+            if !native {
+                // What the binary tells the TypeScript when it hands a call over.
+                command
+                    .env_clear()
+                    .env("AGENT_SHIM_ENTRY", binary)
+                    .env("AGENT_SHIM_INVOKED_AS", invoked);
+            }
+            command.args(words).current_dir(&project);
+            if native {
+                command.env_clear();
+            }
             command
-                .args(words)
-                .current_dir(&project)
-                .env_clear()
                 .env("HOME", root.join("home"))
                 .env("PATH", &path)
                 .env("TZ", "UTC")
