@@ -38,7 +38,7 @@ The identity's stable directory, `<AGENT_SHIM_HOME>/identities/<id>`, becomes it
 
 Codex's canonical sharing source is `~/.codex`. Set `AGENT_SHIM_CODEX_HOME` to select another canonical source. This is deliberately separate from `CODEX_HOME`, which can be inherited from the session launching another identity.
 
-Codex has its own classification map in `src/codex/categories.ts`; the Claude classification and `categories.local.json` overlay do not apply:
+Codex has its own classification map in `crates/agent-shim-core/src/codex_core/identity.rs`; the Claude classification and `categories.local.json` overlay do not apply:
 
 | Category | Default shared? | Codex entries |
 |---|---|---|

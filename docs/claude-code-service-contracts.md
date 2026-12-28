@@ -6,7 +6,7 @@ What the Anthropic services that Claude Code reaches accept and answer, for the 
 
 Each section names its evidence:
 
-- **Capture**: the traffic of a real signed-in session through the interception rig (`docs/rc-interception-rig.md`), read with `scripts/decode-http-capture.mts --contract`, which folds every sample of an endpoint into one shape. Optional keys carry a `?`, a type list means samples disagreed, and an object keyed by names collapses to `<key>`. Nothing in a shape comes from a single sample's value except an enumeration seen to vary across several.
+- **Capture**: the traffic of a real signed-in session through the interception rig (`docs/rc-interception-rig.md`), read with `agent-shim-dev decode-http <capture> --contract`, which folds every sample of an endpoint into one shape. Optional keys carry a `?`, a type list means samples disagreed, and an object keyed by names collapses to `<key>`. Nothing in a shape comes from a single sample's value except an enumeration seen to vary across several.
 - **Client**: the bundled client code of the Claude Code CLI, read where a feature could not be exercised on the account used (a plan the account lacks, hardware, an organisation policy, or a submission that would reach Anthropic as real data). A client contract says what the client sends and validates; it cannot say what the server does beyond that.
 
 Shapes are of the contract the server presented to one account on one client version, so a field absent here may exist for another plan, and a field present may be absent for another. The `anthropic-beta` header values are part of each contract: a request without the named beta is a different request.
@@ -90,7 +90,7 @@ Values seen on the session records across the runs: `session_status` `pending` o
 
 ## Remote Control and session workers
 
-A Remote Control session registers a code session and a worker, then streams. Evidence: capture of one enabled and ended session. The shapes below match what the front door already serves (`src/frontdoor/rcSelfHostLocal.ts`); `docs/rc-agent-events.md` covers the event payloads.
+A Remote Control session registers a code session and a worker, then streams. Evidence: capture of one enabled and ended session. The shapes below match what the front door already serves (`crates/agent-shim-door/src/rc_self_host.rs`); `docs/rc-agent-events.md` covers the event payloads.
 
 | Call | Request | Answer |
 |---|---|---|
@@ -109,7 +109,7 @@ A Remote Control session id starts `cse_` and a cloud session id starts `session
 
 ### What a self-hosted session needs from the other calls
 
-A session running against the front door's self-hosted Remote Control mode (no Anthropic login, the minted credential) still makes the start-up and feature calls of an ordinary session on the intercepted hosts, all carrying the minted bearer except the connector directory, which is unauthenticated: `GET /api/claude_cli/bootstrap`, `GET /api/claude_code_penguin_mode`, `GET /api/claude_code_grove`, `GET /api/frame/contract/latest`, `POST /api/artifacts/mcp`, `GET /api/oauth/organizations/{org}/referral/eligibility`, `GET /api/oauth/organizations/{org}/sync/github/auth`, `GET /api/directory/plugins`, `GET /v1/mcp_servers` and `GET /mcp-registry/v0/servers`. None of them is needed for Remote Control to activate or for a provider turn to complete. Evidence: an isolated lab run (`scripts/rc-self-host-lab.mts` and its predecessor with every upstream dial sent to a loopback sink) answering every one of these calls with a 401, a 404 and an empty `200 {}` in turn, with the client's debug log read after each.
+A session running against the front door's self-hosted Remote Control mode (no Anthropic login, the minted credential) still makes the start-up and feature calls of an ordinary session on the intercepted hosts, all carrying the minted bearer except the connector directory, which is unauthenticated: `GET /api/claude_cli/bootstrap`, `GET /api/claude_code_penguin_mode`, `GET /api/claude_code_grove`, `GET /api/frame/contract/latest`, `POST /api/artifacts/mcp`, `GET /api/oauth/organizations/{org}/referral/eligibility`, `GET /api/oauth/organizations/{org}/sync/github/auth`, `GET /api/directory/plugins`, `GET /v1/mcp_servers` and `GET /mcp-registry/v0/servers`. None of them is needed for Remote Control to activate or for a provider turn to complete. Evidence: an isolated lab run (`agent-shim-dev rc-self-host-lab` and its predecessor with every upstream dial sent to a loopback sink) answering every one of these calls with a 401, a 404 and an empty `200 {}` in turn, with the client's debug log read after each.
 
 | Answer | How the client treats it |
 |---|---|
@@ -117,7 +117,7 @@ A session running against the front door's self-hosted Remote Control mode (no A
 | `404` | a plain failure of that call, with no refresh and no stale-login retry; the connector list is asked once more without `include_additional_installs` |
 | `200 {}` | parsed against each reader's schema: the bootstrap (every field optional) is cached, the fast-mode status reads as disabled by preference, and the grove, connector list and artifacts MCP server reject it |
 
-The door therefore answers each of these itself, never with a 401: a feature's off state where the client parses one (`{}` for the bootstrap, `{enabled: false, disabled_reason: "preference"}` for fast mode, `{is_authenticated: false}` for the GitHub sync check, an empty `data` list for the connector list and an empty `servers` list for the directory), and a 404 naming the mode for everything else. The local profile answer carries `account.email`, which the client's profile schema requires. See `src/frontdoor/rcSelfHostOffline.ts`. A self-hosted session's blind tunnels (the updater and plugin marketplace dial `downloads.claude.ai`, `raw.githubusercontent.com` and `github.com` at start) are refused with a 403 and dial nothing; observed in an isolated lab run, the CLI gives up on a refused dial after a few attempts with no tight retry, and neither Remote Control nor a provider turn depends on them.
+The door therefore answers each of these itself, never with a 401: a feature's off state where the client parses one (`{}` for the bootstrap, `{enabled: false, disabled_reason: "preference"}` for fast mode, `{is_authenticated: false}` for the GitHub sync check, an empty `data` list for the connector list and an empty `servers` list for the directory), and a 404 naming the mode for everything else. The local profile answer carries `account.email`, which the client's profile schema requires. See `crates/agent-shim-door/src/rc_self_host.rs`. A self-hosted session's blind tunnels (the updater and plugin marketplace dial `downloads.claude.ai`, `raw.githubusercontent.com` and `github.com` at start) are refused with a 403 and dial nothing; observed in an isolated lab run, the CLI gives up on a refused dial after a few attempts with no tight retry, and neither Remote Control nor a provider turn depends on them.
 
 ## Artifacts
 

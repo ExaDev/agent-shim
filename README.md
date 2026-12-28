@@ -27,7 +27,7 @@ curl -fsSL https://github.com/ExaDev/agent-shim/releases/latest/download/install
 
 This installs `agent-shim` alone into `~/.local/bin`; your existing `claude` command is left untouched. Add `~/.local/bin` to `PATH` if a shell's default doesn't already include it (`export PATH="$HOME/.local/bin:$PATH"`), since the commands below run `agent-shim` by bare name. `agent-shim run [args...]` reaches the same identity-resolve, farm-resync, spawn pipeline a `claude`-named binary would, so every feature already works with no further setup. Run `agent-shim shim enable` once for the shorter `claude @<name>` form (`shim disable` reverses it).
 
-Also available: npm (`npm install -g agent-shim`, needs Node 22.18 or later, or 24 and above), Homebrew (`brew install ExaDev/agent-shim/agent-shim`), Scoop on Windows, a scoped GitHub Packages alias, and installing straight from the git repository with no registry at all. Each channel's exact commands, the platform support matrix, and the one architecture (macOS x64) that needs a different install path are in [docs/installation.md](docs/installation.md).
+Also available: npm (`npm install -g agent-shim`), Homebrew (`brew install ExaDev/agent-shim/agent-shim`), Scoop on Windows and GitHub Packages. Each channel's commands and the platform support matrix are in [docs/installation.md](docs/installation.md).
 
 ## Renamed from claude-use
 
@@ -71,7 +71,7 @@ Each Codex identity gets its own `CODEX_HOME`, credentials and databases, with C
 
 A third, optional thing sits on top of identities: **a pool** is a named list of them. Select `pool:<name>` where an identity name goes (`claude @pool:subs`) and agent-shim picks the member whose unused quota is closest to expiring, skipping any that are refused right now, using the usage it already records. A pool can instead declare `--preference listed`, which tries the members in the order the pool lists them, skipping only one that is refused right now. A member entry may itself name another pool (`pool:<name>`), which is ranked with its own policy and contributes its pick at that position, so "this identity first, then the fleet" nests the fleet rather than copying its member list; cycles are refused. Members that hold the same login (the same account in the same organisation) share one quota window, so a pool ranks them as one candidate and never fails over from one to the other; `pool add`, `pool set` and `doctor` warn when a pool lists two of them. See [docs/configuration-model.md](docs/configuration-model.md#pools-picking-an-account-at-launch). On a terminal, `agent-shim run` asks which identity to run as when none resolves, when a pool pick would change account, or when the identity is refused right now (`--pick` forces the question, `--no-pick` never asks); see [docs/configuration-model.md](docs/configuration-model.md#choosing-the-identity-at-launch-the-picker).
 
-Every top-level entry in `~/.claude` is classified into one of five categories, shipped as a default map (`config/categories.default.json`):
+Every top-level entry in `~/.claude` is classified into one of five categories, shipped as a default map (`crates/agent-shim-core/data/categories.default.json`):
 
 | Category | Default shared? | Example entries |
 |---|---|---|
@@ -93,7 +93,7 @@ The full mechanics, including the credential block, the merge algorithm, conditi
 
 Every command is `agent-shim <noun> <verb> [name] [options]`, over the nouns `identity`, `profile`, `pool`, `provider`, `model`, `route`, `rule` and `job`, plus the top-level `run`, `configure`, `check`, `doctor`, `usage`, `update` and the others; `claude @<identity>` is the same as `agent-shim run @<identity>` once `agent-shim shim enable` has run. The full list of commands with every flag is in [docs/cli-reference.md](docs/cli-reference.md#full-command-list), and `agent-shim --help` and `agent-shim <noun> --help` print it from the installed version.
 
-Every `list`, `show`, `check`, `doctor` and `headroom status` prints text by default and JSON with `--json`, and so do the mutating commands (`add`, `set`, `remove` and `use` on identities, profiles, providers, pools, routes and rules), which print one object naming the `action`, the `kind`, the `name` and, for a creation or update, the stored `value`; `route remove` also names each key it took as `removed`. `identity rename` prints its report of what it rewrote (and with `--move` moved) as the `value`, with the `action` `planned` under `--dry-run`. Prompts appear only when standard input is a terminal; without one, a command that needs input fails with the option that supplies it (a `remove` needs `--yes`). Failures print as `agent-shim: <message>` and exit 1, usage errors exit 2, a selected provider or identity whose credential block yields no token exits 64, and `AGENT_SHIM_DEBUG=1` adds stack traces to unexpected errors. `agent-shim completion <bash|zsh|fish>` prints a shell completion script.
+Every `list`, `show`, `check`, `doctor` and `headroom status` prints text by default and JSON with `--json`, and so do the mutating commands (`add`, `set`, `remove` and `use` on identities, profiles, providers, pools, routes and rules), which print one object naming the `action`, the `kind`, the `name` and, for a creation or update, the stored `value`; `route remove` also names each key it took as `removed`. `identity rename` prints its report of what it rewrote (and with `--move` moved) as the `value`, with the `action` `planned` under `--dry-run`. Prompts appear only when standard input is a terminal; without one, a command that needs input fails with the option that supplies it (a `remove` needs `--yes`). Failures print as `agent-shim: <message>` and exit 1, usage errors exit 2, a selected provider or identity whose credential block yields no token exits 64. `agent-shim completion <bash|zsh|fish>` prints a shell completion script.
 
 `agent-shim check [path]` resolves the full cascade for a directory without touching the farm, and is the primary way to answer "why is X shared or hidden here". `agent-shim doctor` audits the whole `~/.agent-shim` config graph at once: every identity (and every link in its farm that leads nowhere, which `agent-shim identity resync <name>` repairs without launching), profile, `extends` chain, provider (naming the exact replacement for a file still in the format before the credential block) and directory rule, plus whether the right `agent-shim` is the one actually on `PATH`.
 
@@ -101,74 +101,37 @@ The per-setting flag and environment-variable table (global, one-off, and direct
 
 ## Architecture
 
-One compiled binary backs both `claude` and `agent-shim`; the entrypoint dispatches on `path.basename(process.argv[1])`, so installation just needs two differently-named copies (or hardlinks) of the same executable on `PATH`.
+One binary backs both `claude` and `agent-shim` and dispatches on the name it was run under. The repository is a Cargo workspace:
 
 ```
-src/
-  cli.ts                 # entrypoint: dispatches on invoked name to launcher vs identity/profile-manager subcommands
-  launcher.ts             # runLauncher: thin orchestration over launcher/*
-  launcher/               # argv parsing, the ambient-credential guard, identity/profile resolution, farm resync
-  identityManager.ts, configProfiles.ts, providers.ts, directoryRules.ts   # the `identity`/`profile`/`provider`/`rule` nouns' commands
-  identityStore.ts, configProfilesStore.ts, providersStore.ts, directoryRulesStore.ts, poolStore.ts   # their data layers, free of command-line dependencies and exported by the library
-  program.ts, completion.ts # buildProgram (the whole command tree, side-effect free) and generated shell completion
-  configure.ts, check.ts, doctor.ts, claudeShim.ts           # interactive picker, the check and doctor commands, `claude` shim
-  checkReport.ts, checkReportSchema.ts, doctorReport.ts, poolPickReport.ts   # the dry-run inspector, the Zod schema of its JSON form, the whole-tree audit and the pool ranking as data, free of command-line dependencies and exported by the library
-  resolve/                # the pure cascade resolver: flatten, decide, extends, walk, plan, reconcile
-  agents/                 # the agent tree reader: a session's subagents, forks, workflow runs and task list from the transcripts on disk, over an injected filesystem
-  config/                 # Zod schemas, cosmiconfig loading, category classification, atomic JSON store
-  index.ts                # the library surface (see below): resolver, farm sync, headroom routing, the ambient-credential guard
-schema/                   # published JSON Schemas: the configuration files' written by `sh scripts/rust.sh xtask schema` from the Rust types that read them, the others generated by `pnpm schema`
-conformance/              # language-neutral cases every implementation runs; the format is in conformance/README.md
-rust/                     # the Rust workspace, built and checked through scripts/rust.sh
-scripts/build.mts          # esbuild bundle, then `node --build-sea`
-install.sh                 # downloads, verifies, and installs the latest release binary
+crates/          # the binary, the pure domain logic, the front door, networking and the platform layers
+tests/           # the conformance runner
+tools/           # developer tools that are never published
+xtask/           # schemas, width tables, repository checks, git hooks, releases and npm packaging
+schema/          # the published JSON Schemas, written from the types that read the files
+conformance/     # language-neutral cases for the pure behaviour
+install.sh       # downloads, verifies and installs the latest release binary
 ```
 
-Every custom error extends `CliError`; `main()`'s top-level catch prints its message alone for an expected failure and a full stack trace for anything else. Config validation is Zod throughout, with `categories` a closed shape and `entries` an open, glob-capable record, since the two fields have opposite key cardinality. The resolver itself is pure: it takes filesystem, git, and environment facts as an injected parameter rather than reading them itself, which is what makes it unit-testable with fakes.
+The crates and their modules, error reporting and how the front door, headroom and the resolver work are in [docs/architecture.md](docs/architecture.md).
 
-The package also publishes a library surface alongside the binary: `import { resolveDecisions, resyncFarm, startConnectServer, runFrontDoorSupervisor, runSupervisor, detectAmbientCredential } from "agent-shim"` (ES modules, with type declarations). It re-exports only the pure, port-injected modules, so another tool can resolve identities, sync a farm, run the front door's CONNECT surface and supervisor and the headroom supervisor, or check the ambient-credential guard in process without the CLI installed. Nothing reachable from it imports `commander` or `@clack/prompts`, and the build fails if that stops being true. Its dependencies stay external, installed through the package's own `dependencies`.
+## Releases
 
-The full source layout with per-file responsibilities, the schema design rationale, why config loading uses cosmiconfig's `load()` rather than `search()`, and the resolver's merge and materialisation mechanics are in [docs/architecture.md](docs/architecture.md).
-
-## Releases and builds
-
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (enforced by commitlint); every push to `main` runs semantic-release, which decides whether a release is warranted, bumps the version, updates `CHANGELOG.md`, and tags it. `pnpm build` bundles the CLI and then runs Node's single-executable-application step, which needs Node 25.5.0 or later with SEA support: a Homebrew-installed Node has this compiled out, so use a build from nodejs.org or a version manager instead.
-
-macOS x64 is the one target Node core does not verify SEA against, and the resulting binary segfaults on that architecture: a known, unfixed upstream Node limitation, not a bug in this project. Homebrew and `install.sh` both work around it by installing through npm and a real Node on that one platform instead of the broken binary.
-
-The full CI pipeline (why the six platform builds also run on every PR, the semantic-release quirks, npm OIDC trusted publishing, and the root-cause investigation behind the macOS x64 crash) is in [docs/release-process.md](docs/release-process.md).
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/); every push to `main` that passes the required jobs decides from them whether to release, then builds each platform's native binary and publishes it. See [docs/release-process.md](docs/release-process.md).
 
 ## Testing
 
-The resolver's cascade and materialisation logic is pure, taking filesystem, git, and environment facts as an injected parameter, so it is unit-tested extensively with fakes rather than a real filesystem, `git`, or `~/.agent-shim`. `launcher.ts`, `check.ts`, and `doctor.ts` each get their own coverage for the real side effects the resolver's purity does not reach: symlink and materialised-directory writes, spawning the real `claude` binary, and the ambient-credential guard.
-
-The pure helpers' tests are cases of the JSON corpus in [conformance/](conformance/README.md), which `pnpm test` runs through the TypeScript runner in `conformance/runner/`; a new test for a module whose tests have moved there is a case, not a unit test. The Rust workspace is checked by `sh scripts/rust.sh fmt|clippy|test` and `sh scripts/rust.sh xtask lint-config`, the dependency allowlist by `sh scripts/rust.sh deny`, and `sh scripts/rust.sh xtask corpus scrub-check` searches the corpus for anything shaped like a real credential, identifier or personal path.
-
-The full list of test cases, including the two-phase merge algorithm, conditional entries, farm reconciliation, and every command's own edge cases, is in [docs/testing.md](docs/testing.md).
+`just test` runs the workspace's tests against a throwaway agent-shim home. The pure behaviour is held to the language-neutral corpus in [conformance/](conformance/README.md); the rest is covered by unit and end-to-end tests. See [docs/testing.md](docs/testing.md).
 
 ## Development
 
 ```bash
-pnpm install     # install dependencies
-pnpm typecheck   # tsc --noEmit
-pnpm lint        # eslint . --max-warnings 0
-pnpm test        # vitest run
-pnpm build       # bundle src/cli.ts with esbuild, then node --build-sea (needs Node >= v25.5.0 with SEA support, not Homebrew's build; see docs/release-process.md)
-pnpm schema      # regenerate the schema/*.schema.json files generated from Zod; CI fails if this drifts from what's committed (the configuration files' schemas are written by `sh scripts/rust.sh xtask schema`, which `xtask schema --check` holds to the types)
+just install-hooks   # once per clone: git hooks and the secret-redaction filter
+just check           # everything a change must pass
+just build           # target/release/agent-shim
 ```
 
-Run a single test file directly with `pnpm exec vitest run <path>`. Tests never touch a real identity: `vitest.config.ts` sets `AGENT_SHIM_HOME` to a throwaway directory, and a setup file refuses to run at all if that variable is unset or resolves to the real `~/.agent-shim`.
-
-Commits are gated by Husky hooks: `commit-msg` enforces conventional-commit format, `pre-commit` runs `eslint --fix` on staged files and rejects merge/squash commits and mass deletions on `main`, and `pre-push` runs typecheck, the schema drift check, knip, the tests related to what the push changes and the tests that read the repository's own files (`*.repo.test.ts`, except the kept-tests guard, which runs only when the push changes `conformance/`, `src/conformance/` or a test file; CI runs the full suite) and also rejects a push that would delete more than 100 files on the remote.
-
-A fresh clone needs one extra step before committing anything, since git stores filter definitions in `.git/config` rather than in the repository:
-
-```sh
-git config filter.secrets.clean 'python3 .githooks/git-filter-clean %f'
-git config filter.secrets.smudge cat
-```
-
-Without this, the secret-redaction clean filter `.gitattributes` declares resolves to nothing and content reaches the object store unredacted. Never add a `diff.secrets.textconv` pointing at the same script: it is a stream filter expecting stdin, not a path, and would hang forever under lint-staged. Full rationale for the `%f` argument, plus the test-isolation and commit-hook details above, is in [docs/development.md](docs/development.md).
+The toolchain is pinned by `rust-toolchain.toml` and cargo is only run from `scripts/rust.sh`. Recipes, test isolation, the hooks and the filter are in [docs/development.md](docs/development.md).
 
 ## Schemas & Identity Environment Contract
 
@@ -180,7 +143,7 @@ All generated configuration schemas in [`schema/`](schema/) carry canonical raw 
 - [`ConfigProfile.schema.json`](https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/ConfigProfile.schema.json)
 - [`DirectoryRules.schema.json`](https://raw.githubusercontent.com/ExaDev/agent-shim/main/schema/DirectoryRules.schema.json)
 
-Downstream session tools such as [`ExaDev/agent-session`](https://github.com/ExaDev/agent-session) discover active multi-identity storage roots without moving Keychain-sensitive directories via the exported environment contract in [`rust/crates/agent-shim-core/src/paths.rs`](rust/crates/agent-shim-core/src/paths.rs):
+Downstream session tools such as [`ExaDev/agent-session`](https://github.com/ExaDev/agent-session) discover active multi-identity storage roots without moving Keychain-sensitive directories via the exported environment contract in [`crates/agent-shim-core/src/paths.rs`](crates/agent-shim-core/src/paths.rs):
 
 | Variable | Role |
 | --- | --- |
@@ -198,12 +161,11 @@ Issues and pull requests are welcome. Please keep the tool itself free of assump
 - [docs/configuration-model.md](docs/configuration-model.md): identities, configuration profiles, category-based sharing, the cascade merge algorithm, directory rules, conditional matching, portable `.agent-shim.json`, `~/.claude/projects/` pattern matching, providers, headroom routing, and launch flags.
 - [docs/cli-reference.md](docs/cli-reference.md): the full flag and environment-variable table, `configure`'s file-write precedence, and the `check`/`doctor` debugging commands.
 - [docs/examples.md](docs/examples.md): worked configuration examples and a permutation reference.
-- [docs/architecture.md](docs/architecture.md): the source layout file by file, error reporting design, schema rationale, and resolver mechanics.
-- [docs/release-process.md](docs/release-process.md): the semantic-release pipeline, the Node SEA build, its macOS x64 limitation, and npm/GitHub Packages publishing.
-- [docs/testing.md](docs/testing.md): the full list of cases the test suites cover.
-- [docs/library.md](docs/library.md): using agent-shim in process: what the library exposes, and what stays CLI-only.
+- [docs/architecture.md](docs/architecture.md): the crates and their modules, error reporting, the front door, headroom and the resolver.
+- [docs/release-process.md](docs/release-process.md): how commits become releases, what is built and published, and how pull requests merge.
+- [docs/testing.md](docs/testing.md): the conformance corpus, unit and end-to-end tests.
 - [docs/installation.md](docs/installation.md): every install channel in full, with the platform support matrix.
-- [docs/development.md](docs/development.md): test isolation, commit hooks, and the secret-redaction filter rationale.
+- [docs/development.md](docs/development.md): commands, test isolation, git hooks and the secret-redaction filter.
 - [docs/headroom-measurement.md](docs/headroom-measurement.md): measuring what headroom's transforms are worth on real conversations, offline: the replay method, the cache-weighted cost model and its limits.
 - [docs/rc-interception-rig.md](docs/rc-interception-rig.md): the Remote Control interception rig: bring-up, per-host TLS proof, teardown, and the manual login step.
 - [docs/rc-web-client.md](docs/rc-web-client.md): the self-hosted Remote Control web client: the page the door serves behind its control token for browser control of its sessions, how it authenticates and speaks the typed API, and how it is tested.

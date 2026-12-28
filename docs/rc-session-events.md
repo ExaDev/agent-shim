@@ -14,7 +14,7 @@ Every event has `kind`, `session` (the `cse_` id), `at` (when the door filed it,
 | `pending-born` | `requestId`, `type`, `summary` | A control request (a `can_use_tool` approval above all) began awaiting an answer. The same request seen on the worker's event write and on the client read stream is one birth. |
 | `pending-retired` | `requestId`, `reason`: `answered`, `withdrawn`, `worker-stopped` or `session-ended` | A `control_response` answered it (whoever sent it), the worker withdrew it with a `control_cancel_request` (it was resolved in the session's own terminal), a worker registration reported the worker no longer waiting on it, or its session ended. The worker sets no answer deadline, so a request is never retired by time alone; see [rc-questions.md](rc-questions.md). |
 
-The events are fed from the session tracker (`src/frontdoor/rcSessions.ts`) through an injected sink as it files each fact, never by polling, so their order is the order the door observed things in. A session's expiry is noticed by the tracker's sweep, which runs at the session liveness bound, and by every status read.
+The events are fed from the session tracker (`crates/agent-shim-door/src/rc_sessions.rs`) through an injected sink as it files each fact, never by polling, so their order is the order the door observed things in. A session's expiry is noticed by the tracker's sweep, which runs at the session liveness bound, and by every status read.
 
 ## Cursors, resume and expiry
 
@@ -41,7 +41,7 @@ A Remote Control session reaches the door in one of three ways, and the stream i
 2. **An Anthropic OAuth login, inference on a provider.** The door routes inference by the provider header and leaves Remote Control on the same pass-through as kind 1, so the tracker sees what it sees for kind 1. This is inferred from the routing, not tested: no test drives a provider-routed session's Remote Control traffic.
 3. **A third-party provider with no Anthropic login (self-hosted mode).** With `AGENT_SHIM_FRONTDOOR_RC_SELF_HOST=1` the door serves the CCR session family itself (see [rc-interception-rig.md](rc-interception-rig.md#the-self-hosted-proof-no-login-at-all)), mounted as a route on the same resolver the tracker wraps, so its exchanges are observed as the real service's are.
 
-What covers each event, per backend. "Connect surface" is `src/frontdoor/connect.rc.test.ts`, a session against a stand-in for the real service. "Self-hosted" is `src/frontdoor/rcSelfHost.e2e.test.ts`, a session through the self-hosted surface's real assembly. "Tracker" is `src/frontdoor/rcEventLog.test.ts`, exchanges driven straight into the tracker, which does not depend on the backend.
+What covers each event, per backend. "Connect surface" is `crates/agent-shim-door/tests/rc_runtime.rs`, a session against a stand-in for the real service. "Self-hosted" is `crates/agent-shim-door/tests/rc_self_host_mirror.rs`, a session through the self-hosted surface's real assembly. "Tracker" is the tests of `rc_sessions.rs`, exchanges driven straight into the tracker, which does not depend on the backend.
 
 | Event | Real service (kinds 1 and 2) | Self-hosted (kind 3) |
 |---|---|---|

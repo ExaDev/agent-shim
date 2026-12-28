@@ -1,16 +1,16 @@
 # Measuring headroom
 
-Headroom compresses requests before they reach the provider. Whether that is worth its cost depends on three things its own statistics do not combine: how many tokens each transform removes, whether it keeps the earlier turns of a conversation byte-for-byte unchanged so the provider's prefix cache still hits, and how long it adds to every request. `scripts/headroom-measure.mts` measures all three on real conversations, offline, for every setting the `headroom` config block can express.
+Headroom compresses requests before they reach the provider. Whether that is worth its cost depends on three things its own statistics do not combine: how many tokens each transform removes, whether it keeps the earlier turns of a conversation byte-for-byte unchanged so the provider's prefix cache still hits, and how long it adds to every request. `agent-shim-dev headroom-measure` measures all three on real conversations, offline, for every setting the `headroom` config block can express.
 
 Results are point-in-time (they depend on the installed headroom build, the workload and the machine), so they are recorded on the tracking issue and not here. This page describes the method and its limits.
 
 ## Running it
 
 ```bash
-node scripts/headroom-measure.mts --sessions 6 --requests 25 --out ./results
-node scripts/headroom-measure.mts --dry-run                       # print the workload shape and stop
-node scripts/headroom-measure.mts --variant "cache (default)" --variant token
-node scripts/headroom-measure.mts --transcript ./session.jsonl    # replay a chosen transcript (repeatable)
+agent-shim-dev headroom-measure --sessions 6 --requests 25 --out ./results
+agent-shim-dev headroom-measure --dry-run                       # print the workload shape and stop
+agent-shim-dev headroom-measure --variant "cache (default)" --variant token
+agent-shim-dev headroom-measure --transcript ./session.jsonl    # replay a chosen transcript (repeatable)
 ```
 
 `--projects-dir` (repeatable) names where to look for transcripts, `~/.claude/projects` by default; add an identity's own `projects` directory to include sessions kept outside the shared history. Without `--transcript`, the largest transcript of each project is used, up to `--sessions`, and the last `--requests` consecutive requests of each conversation are replayed. The headroom binary is the one `uv tool install` put under `~/.local/share/uv/tools/headroom-ai`.
@@ -19,7 +19,7 @@ node scripts/headroom-measure.mts --transcript ./session.jsonl    # replay a cho
 
 **The workload** is rebuilt from the transcripts. The main conversation (the parent chain from the last entry, which drops abandoned branches and sidechains) becomes alternating Messages-API messages: the per-block lines Claude Code writes are merged, thinking blocks and images are dropped, and a tool result keeps only its text items (a `tool_reference` item names a deferred tool the placeholder tool block cannot define, which headroom would repair in a way a live request never needs). A request is made after every user-side message, and each request begins with exactly the messages of the one before, so replaying them in order gives headroom the same growing prefix a live session does.
 
-**Each variant gets its own scratch daemon**, started with the arguments and environment `src/headroom/settings.ts` produces for that settings object, so a variant is exactly what the matching `headroom` config block would run. The daemon is offline (`HEADROOM_OFFLINE=1`, `HF_HUB_OFFLINE=1`), stateless, without telemetry, in a throwaway workspace and with an environment that carries none of this process's credentials. It forwards only to a loopback fake upstream that answers every request with a canned reply, so nothing about your conversations leaves the machine and no provider is called. Its local rate limiter is off for the replay, since a measurement must not be throttled.
+**Each variant gets its own scratch daemon**, started with the arguments and environment `crates/agent-shim/src/headroom/settings.rs` produces for that settings object, so a variant is exactly what the matching `headroom` config block would run. The daemon is offline (`HEADROOM_OFFLINE=1`, `HF_HUB_OFFLINE=1`), stateless, without telemetry, in a throwaway workspace and with an environment that carries none of this process's credentials. It forwards only to a loopback fake upstream that answers every request with a canned reply, so nothing about your conversations leaves the machine and no provider is called. Its local rate limiter is off for the replay, since a measurement must not be throttled.
 
 **Each request is scored** from headroom's own response headers (`x-headroom-tokens-before`, `-after` and `-transforms`) and from the body the fake upstream actually received:
 
