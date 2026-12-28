@@ -31,7 +31,7 @@ const VERB_WAIT_MS: &str = "120000";
 /// How often the run looks for a permission request to deny while a verb waits: the mock's first answer in a conversation is a tool call that asks for one.
 const DENY_POLL: Duration = Duration::from_secs(1);
 
-const RUST_VERSIONS: &str = "rust/crates/agent-shim-core/src/version_discovery.rs";
+const RUST_VERSIONS: &str = "crates/agent-shim-core/src/version_discovery.rs";
 const DOCUMENT: &str = "docs/rc-slash-commands.md";
 
 /// The checkout the run is made from.
@@ -193,7 +193,7 @@ fn build_candidate(repository: &Path, version: &str, copy: &Path) -> Result<Path
         ));
     }
     Ok(copy
-        .join("rust/target/release")
+        .join("target/release")
         .join(format!("agent-shim{}", std::env::consts::EXE_SUFFIX)))
 }
 
@@ -635,7 +635,7 @@ mod tests {
     #[test]
     fn recording_writes_the_gate_and_the_document_or_neither() {
         let checkout = scratch("record");
-        let real = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        let real = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         for name in [RUST_VERSIONS, DOCUMENT] {
             let target = checkout.join(name);
             std::fs::create_dir_all(target.parent().unwrap()).unwrap();

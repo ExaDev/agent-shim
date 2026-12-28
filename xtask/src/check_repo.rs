@@ -1,7 +1,7 @@
 //! `check-repo`: the rules about the repository's own files that no compiler sees.
 //!
 //! - Only `scripts/rust.sh` runs cargo.
-//! - `rust/deny.toml` allows no crate the dependency graph lacks.
+//! - `deny.toml` allows no crate the dependency graph lacks.
 //! - agent-shim sends a model request only from the sites that are configured to.
 //! - The CI workflow keeps the properties the merge and the release depend on.
 //!
@@ -75,7 +75,7 @@ mod tests {
             "docs/a.md",
             "x/package.json",
             "pnpm-lock.yaml",
-            "rust/a.rs",
+            "crates/a.rs",
             "a.json",
         ]
         .map(str::to_owned);

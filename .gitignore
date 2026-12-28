@@ -1,4 +1,4 @@
-rust/target/
+target/
 __pycache__/
 *.local.json
 .playwright-mcp/

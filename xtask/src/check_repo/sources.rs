@@ -68,23 +68,23 @@ pub fn cargo_entry(root: &Path, files: &[String]) -> Result<Vec<String>, TaskErr
 /// Where agent-shim starts a client that can spend tokens or start a window, and what a person configured that justifies it.
 const CLIENT_SITES: [(&str, &str); 5] = [
     (
-        "rust/crates/agent-shim/src/cli/job.rs",
+        "crates/agent-shim/src/cli/job.rs",
         "opens a window or sends a job's prompt: only for what the person added",
     ),
     (
-        "rust/crates/agent-shim/src/launcher/pool.rs",
+        "crates/agent-shim/src/launcher/pool.rs",
         "asks for usage and sends no model request",
     ),
     (
-        "rust/crates/agent-shim/src/supervise/compaction.rs",
+        "crates/agent-shim/src/supervise/compaction.rs",
         "sends one summarisation request: only for a pool set to compact",
     ),
     (
-        "rust/crates/agent-shim-door/src/keepers.rs",
+        "crates/agent-shim-door/src/keepers.rs",
         "the door's own calls of the client, made for its keepers",
     ),
     (
-        "rust/crates/agent-shim-door/src/runtime.rs",
+        "crates/agent-shim-door/src/runtime.rs",
         "the keepers: usage queries, and windows and jobs the person configured",
     ),
 ];
@@ -127,8 +127,8 @@ pub fn inference_sites(root: &Path, files: &[String]) -> Result<Vec<String>, Tas
     let mut problems = Vec::new();
     let mut starting = Vec::new();
     for path in files {
-        let library = path.starts_with("rust/crates/agent-shim-claude-print/");
-        if !path.starts_with("rust/crates/")
+        let library = path.starts_with("crates/agent-shim-claude-print/");
+        if !path.starts_with("crates/")
             || !path.contains("/src/")
             || !path.ends_with(".rs")
             || path.ends_with("/tests.rs")
@@ -143,8 +143,8 @@ pub fn inference_sites(root: &Path, files: &[String]) -> Result<Vec<String>, Tas
             starting.push(path.as_str());
         }
         // The door and the Codex translation serve the routes a person's own requests take.
-        let serves = path.starts_with("rust/crates/agent-shim-door/")
-            || path.starts_with("rust/crates/agent-shim-core/src/codex_core/");
+        let serves = path.starts_with("crates/agent-shim-door/")
+            || path.starts_with("crates/agent-shim-core/src/codex_core/");
         if !serves && builds_messages_request(code) {
             problems.push(format!(
                 "check-repo: {path} builds a messages request outside the routes the door serves"

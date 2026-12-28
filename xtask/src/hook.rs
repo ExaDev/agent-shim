@@ -335,7 +335,7 @@ mod tests {
     fn pre_commit_checks_rust_only_when_rust_is_staged() {
         assert!(pre_commit_checks(&paths(&["docs/a.md"])).is_empty());
         assert_eq!(
-            lines(&pre_commit_checks(&paths(&["rust/crates/a/src/lib.rs"]))),
+            lines(&pre_commit_checks(&paths(&["crates/a/src/lib.rs"]))),
             ["sh scripts/rust.sh fmt", "sh scripts/rust.sh clippy"]
         );
     }
@@ -356,7 +356,7 @@ mod tests {
                 "xtask lint-config"
             ]
         );
-        assert!(names(&["rust/xtask/src/main.rs"]).contains(&"test".to_owned()));
+        assert!(names(&["xtask/src/main.rs"]).contains(&"test".to_owned()));
         assert!(names(&["conformance/a.json"]).contains(&"xtask corpus scrub-check".to_owned()));
         assert!(names(&["schema/a.schema.json"]).contains(&"test".to_owned()));
     }

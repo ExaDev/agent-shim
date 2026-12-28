@@ -287,7 +287,7 @@ pub fn suggest() -> Result<Vec<String>, TaskError> {
 }
 
 fn corpus_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../conformance")
 }
 
 fn check_tree(root: &Path) -> Result<Vec<String>, TaskError> {

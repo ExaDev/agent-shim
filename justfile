@@ -37,7 +37,7 @@ build *args:
     sh scripts/rust.sh build -p agent-shim {{args}}
 
 # Writes the npm packages of `version` to `out` from the binaries in `binaries`.
-dist-npm version out binaries="rust/target/release":
+dist-npm version out binaries="target/release":
     sh scripts/rust.sh xtask dist-npm --version "{{version}}" --binaries-dir "{{absolute_path(binaries)}}" --out "{{absolute_path(out)}}"
 
 # Points this clone's git hooks and clean filter at xtask.
@@ -51,9 +51,9 @@ install-hooks:
 # Runs the Remote Control self-host lab against the agent-shim built here.
 lab *args:
     sh scripts/rust.sh build -p agent-shim -p agent-shim-dev
-    rust/target/release/agent-shim-dev rc-self-host-lab {{args}}
+    target/release/agent-shim-dev rc-self-host-lab {{args}}
 
 # Verifies the Claude Code versions the Remote Control verbs are recorded against.
 verify-claude-code *args:
     sh scripts/rust.sh build -p agent-shim-dev
-    rust/target/release/agent-shim-dev verify-claude-code {{args}}
+    target/release/agent-shim-dev verify-claude-code {{args}}

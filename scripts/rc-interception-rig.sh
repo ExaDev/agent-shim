@@ -40,7 +40,7 @@ IMAGE=${RC_RIG_IMAGE:-node:24-slim}
 RIG_LABEL=org.exadev.agent-shim.rc-interception-rig
 PROXY_BINARY=${RC_RIG_DEV_BINARY:-}
 
-# The interception port: the standalone SNI proxy's listen port in proxy mode (rust/tools/agent-shim-dev/src/sni_proxy.rs names the same port) and the door's transparent-surface port in door mode (AGENT_SHIM_TRANSPARENT_SURFACE names it on the launch that starts the door). One port keeps the redirect rule single-source: whichever mode converged the container, the rule is the same one.
+# The interception port: the standalone SNI proxy's listen port in proxy mode (tools/agent-shim-dev/src/sni_proxy.rs names the same port) and the door's transparent-surface port in door mode (AGENT_SHIM_TRANSPARENT_SURFACE names it on the launch that starts the door). One port keeps the redirect rule single-source: whichever mode converged the container, the rule is the same one.
 INTERCEPT_PORT=47472
 
 # Source ports the terminating listener's own upstream dials leave through, excluded from the redirect so the dial cannot be captured and looped back through the same listener. This is the door's own upstream dial range (SourcePortRange::default_door_range in agent-shim-net); the standalone proxy borrows it, so one rule serves both modes.
@@ -187,7 +187,7 @@ ensure_proxy() {
     [ "$(uname -s)" = Linux ] || die "RC_RIG_DEV_BINARY must name a Linux build of agent-shim-dev for the container"
     info "building agent-shim-dev from this checkout"
     sh "$REPO_ROOT/scripts/rust.sh" build -p agent-shim-dev
-    PROXY_BINARY="$REPO_ROOT/rust/target/release/agent-shim-dev"
+    PROXY_BINARY="$REPO_ROOT/target/release/agent-shim-dev"
   fi
   [ -f "$PROXY_BINARY" ] || die "no agent-shim-dev binary at $PROXY_BINARY"
 

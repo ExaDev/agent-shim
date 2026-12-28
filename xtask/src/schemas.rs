@@ -11,7 +11,6 @@ use crate::error::TaskError;
 fn published_directory() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
-        .join("..")
         .join("schema")
 }
 

@@ -72,7 +72,7 @@ use serde_json::{Value, json};
 const VERSION_PLACEHOLDER: &str = "<version>";
 
 fn corpus_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../conformance")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance")
 }
 
 /// What the command line did for `args`, in the shape the cases record: what it printed, its status, and the arguments `run` forwarded to the launcher.
