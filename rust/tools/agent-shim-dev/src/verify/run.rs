@@ -32,7 +32,6 @@ const VERB_WAIT_MS: &str = "120000";
 const DENY_POLL: Duration = Duration::from_secs(1);
 
 const RUST_VERSIONS: &str = "rust/crates/agent-shim-core/src/version_discovery.rs";
-const TYPESCRIPT_VERSIONS: &str = "src/supervise/verifiedVersions.ts";
 const DOCUMENT: &str = "docs/rc-slash-commands.md";
 
 /// The checkout the run is made from.
@@ -439,13 +438,12 @@ fn candidates(registry: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Writes `versions` into the verified list of the checkout at `repository`, the Rust and TypeScript gates and the document.
+/// Writes `versions` into the verified list of the checkout at `repository`, the gate and the document.
 fn record(repository: &Path, versions: &[String]) -> Result<(), String> {
     let all = with_versions(&verified(), versions);
     type Rewrite = fn(&str, &[String]) -> Result<String, String>;
-    let files: [(&str, Rewrite); 3] = [
+    let files: [(&str, Rewrite); 2] = [
         (RUST_VERSIONS, pure::rust_source),
-        (TYPESCRIPT_VERSIONS, pure::typescript_source),
         (DOCUMENT, pure::document_with_versions),
     ];
     // Every file is rewritten before any is written, so one that no longer has its shape leaves them all alone.
@@ -635,16 +633,16 @@ mod tests {
     }
 
     #[test]
-    fn recording_writes_both_gates_and_the_document_or_none() {
+    fn recording_writes_the_gate_and_the_document_or_neither() {
         let checkout = scratch("record");
         let real = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        for name in [RUST_VERSIONS, TYPESCRIPT_VERSIONS, DOCUMENT] {
+        for name in [RUST_VERSIONS, DOCUMENT] {
             let target = checkout.join(name);
             std::fs::create_dir_all(target.parent().unwrap()).unwrap();
             std::fs::copy(real.join(name), target).unwrap();
         }
         record(&checkout, &["9.9.9".to_owned()]).unwrap();
-        for name in [RUST_VERSIONS, TYPESCRIPT_VERSIONS, DOCUMENT] {
+        for name in [RUST_VERSIONS, DOCUMENT] {
             assert!(
                 read(&checkout.join(name)).unwrap().contains("9.9.9"),
                 "{name}"

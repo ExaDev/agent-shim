@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::resolve::matching::CATEGORY_NAMES;
 
 /// The shipped classification of the names `~/.claude` holds, one list of patterns per category.
-const SHIPPED: &str = include_str!("../../../../src/config/categories.default.json");
+const SHIPPED: &str = include_str!("../data/categories.default.json");
 
 const GLOB_METACHARACTERS: [char; 9] = ['*', '?', '[', ']', '{', '}', '!', '(', ')'];
 

@@ -608,23 +608,4 @@ export const DEFAULT_CONFIG: HudConfig = {
             ]
         );
     }
-
-    /// While the TypeScript statusline's parity map holds its own copy of the inventory, the two must not drift.
-    #[test]
-    fn the_held_inventory_is_the_one_the_typescript_parity_map_accounts_for() {
-        let typescript = include_str!("../../../../src/statusline/parity/inventory.ts");
-        for (name, held) in [
-            ("settings", &SETTINGS[..]),
-            ("elements", &ELEMENTS[..]),
-            ("firstLineSegments", &FIRST_LINE_SEGMENTS[..]),
-        ] {
-            let list = typescript
-                .split(&format!("  {name}: ["))
-                .nth(1)
-                .and_then(|rest| rest.split("\n  ],").next())
-                .unwrap();
-            let listed: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
-            assert_eq!(listed, held, "{name}");
-        }
-    }
 }

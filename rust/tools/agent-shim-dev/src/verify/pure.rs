@@ -132,17 +132,6 @@ fn quoted(versions: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// The source of `src/supervise/verifiedVersions.ts` with `versions` as the list.
-pub fn typescript_source(current: &str, versions: &[String]) -> Result<String, String> {
-    replace_between(
-        current,
-        "export const RC_SESSION_COMMAND_VERIFIED_VERSIONS: readonly string[] = [",
-        "];",
-        &quoted(versions).join(", "),
-    )
-    .ok_or_else(|| "src/supervise/verifiedVersions.ts no longer declares RC_SESSION_COMMAND_VERIFIED_VERSIONS as one array literal".to_owned())
-}
-
 /// The widest line rustfmt writes, and the widest array it keeps on one line.
 const LINE_WIDTH: usize = 100;
 const ARRAY_WIDTH: usize = 60;
@@ -543,17 +532,7 @@ mod tests {
     }
 
     #[test]
-    fn the_typescript_list_and_the_document_name_the_versions() {
-        let source = "/** doc */\nexport const RC_SESSION_COMMAND_VERIFIED_VERSIONS: readonly string[] = [\"2.1.319\"];\n";
-        assert_eq!(
-            typescript_source(source, &owned(&["2.1.319", "2.1.326"])).unwrap(),
-            source.replace("\"2.1.319\"", "\"2.1.319\", \"2.1.326\"")
-        );
-        assert!(
-            typescript_source("export const OTHER = [];", &owned(&["1.0.0"]))
-                .unwrap_err()
-                .contains("array literal")
-        );
+    fn the_document_names_the_versions() {
         let document = "# Title\n\n## Supported versions\n\nThe goal, compaction and turn verbs are verified on Claude Code 2.1.319 and 2.1.325 (`X`). More.\n";
         assert_eq!(
             document_with_versions(document, &owned(&["2.1.319", "2.1.325", "2.1.326"])).unwrap(),
