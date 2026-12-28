@@ -6742,7 +6742,7 @@ pub static ROOT: Cmd = Cmd {
             before_all: &[],
             before: &[],
             after: &[
-                "\nExamples:\n  $ $ agent-shim statusline  # a client's statusline setting names this; it renders or delegates\n",
+                "\nExamples:\n  $ $ agent-shim statusline  # a client's statusline setting names this; it renders the line, or hands the payload to the renderer you name\n",
             ],
             after_all: &[],
             children: &[Cmd {

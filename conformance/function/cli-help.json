@@ -1195,7 +1195,7 @@
               "code": 0,
               "forwarded": null,
               "stderr": "",
-              "stdout": "Usage: agent-shim statusline [options] [command]\n\nServe as a statusline entrypoint: read the client's stdin payload, add the\nidentity's live provider, account and usage windows under an agent_shim key,\nthen run the renderer named in AGENT_SHIM_STATUSLINE_CMD or print the built-in\nline.\n\nOptions:\n  -h, --help      display help for command\n\nCommands:\n  keys [options]  List every setting of the built-in statusline with its kind,\n                  its default (if it has one) and what it does.\n\nExamples:\n  $ $ agent-shim statusline  # a client's statusline setting names this; it renders or delegates\n"
+              "stdout": "Usage: agent-shim statusline [options] [command]\n\nServe as a statusline entrypoint: read the client's stdin payload, add the\nidentity's live provider, account and usage windows under an agent_shim key,\nthen run the renderer named in AGENT_SHIM_STATUSLINE_CMD or print the built-in\nline.\n\nOptions:\n  -h, --help      display help for command\n\nCommands:\n  keys [options]  List every setting of the built-in statusline with its kind,\n                  its default (if it has one) and what it does.\n\nExamples:\n  $ $ agent-shim statusline  # a client's statusline setting names this; it renders the line, or hands the payload to the renderer you name\n"
             }
           },
           "fn": "commandHelp"

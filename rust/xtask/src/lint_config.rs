@@ -5,15 +5,10 @@
 //! licence. The members come from the workspace metadata that cargo reports, which lists every crate in the workspace including path
 //! dependencies outside the `members` globs.
 //!
-//! Exactly two crates may allow `unsafe_code`, and a crate that does restates the workspace lint table instead of
-//! inheriting it:
-//!
-//! - `agent-shim-win`, the Windows-only crate that wraps the operating system's own calls by hand. Its table is the
-//!   workspace's with `unsafe_code` allowed and two clippy lints that make each `unsafe` block carry a safety comment
-//!   and hold one operation, and no other difference is accepted.
-//! - `agent-shim-wasm`, the binding crate, whose only `unsafe` is the code the `wasm-bindgen` macro generates. Its
-//!   table differs from the workspace's only in `unsafe_code = "allow"`, and the word `unsafe` must appear nowhere in
-//!   its hand-written source, so no hand-written `unsafe` hides behind the allowance.
+//! Exactly one crate may allow `unsafe_code`, and it restates the workspace lint table instead of inheriting it:
+//! `agent-shim-win`, the Windows-only crate that wraps the operating system's own calls by hand. Its table is the
+//! workspace's with `unsafe_code` allowed and two clippy lints that make each `unsafe` block carry a safety comment
+//! and hold one operation, and no other difference is accepted.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -28,9 +23,6 @@ const INHERITED: [&str; 3] = ["edition", "rust-version", "license"];
 
 /// The Windows-only member that may allow `unsafe_code`, by package name.
 const WINDOWS_CRATE: &str = "agent-shim-win";
-
-/// The binding member that may allow `unsafe_code` for macro-generated code only, by package name.
-const WASM_CRATE: &str = "agent-shim-wasm";
 
 /// The lints the Windows crate adds to the workspace table: each `unsafe` block carries a safety comment and holds
 /// one operation.
@@ -73,7 +65,6 @@ pub fn run() -> Result<Vec<String>, TaskError> {
         .and_then(Value::as_array)
         .ok_or_else(|| TaskError::Metadata("no packages in the output".to_owned()))?;
     let mut members = BTreeMap::new();
-    let mut wasm_sources = Vec::new();
     for package in packages {
         let name = package
             .get("name")
@@ -84,67 +75,9 @@ pub fn run() -> Result<Vec<String>, TaskError> {
             .and_then(Value::as_str)
             .ok_or_else(|| TaskError::Metadata("a package has no manifest_path".to_owned()))?;
         members.insert(name.to_owned(), read(Path::new(manifest))?);
-        if name == WASM_CRATE
-            && let Some(directory) = Path::new(manifest).parent()
-        {
-            rust_sources(directory, true, &mut wasm_sources)?;
-        }
     }
     let workspace = read(&Path::new(root).join("Cargo.toml"))?;
-    Ok(problems_in(&workspace, &members, &wasm_sources))
-}
-
-/// Every `.rs` file under `directory`, as its path and text, leaving out the crate's own `target` directory of build
-/// output (`top` is true for the crate directory itself, so a hand-written module that happens to be called `target` is
-/// still read).
-fn rust_sources(
-    directory: &Path,
-    top: bool,
-    found: &mut Vec<(String, String)>,
-) -> Result<(), TaskError> {
-    let mut entries: Vec<_> = std::fs::read_dir(directory)
-        .and_then(|listing| {
-            listing
-                .map(|entry| entry.map(|entry| entry.path()))
-                .collect()
-        })
-        .map_err(|source| TaskError::Io {
-            path: directory.to_path_buf(),
-            source,
-        })?;
-    entries.sort();
-    for entry in entries {
-        if entry.is_dir() {
-            let build_output = top && entry.file_name().is_some_and(|name| name == "target");
-            if !build_output {
-                rust_sources(&entry, false, found)?;
-            }
-        } else if entry.extension().is_some_and(|extension| extension == "rs") {
-            found.push((entry.display().to_string(), read(&entry)?));
-        }
-    }
-    Ok(())
-}
-
-/// Whether `text` pulls in source this check does not read: `include!`, or a `#[path = "..."]` module, whatever the
-/// spacing.
-fn pulls_in_other_source(text: &str) -> bool {
-    let compact: String = text
-        .chars()
-        .filter(|character| !character.is_whitespace())
-        .collect();
-    compact.contains("include!(") || compact.contains("#[path=") || compact.contains("#![path=")
-}
-
-/// Whether `text` holds the word `unsafe`, as a whole word and in any case of context (code, comment or string).
-fn mentions_unsafe(text: &str) -> bool {
-    text.match_indices("unsafe").any(|(index, word)| {
-        let before = text[..index].chars().next_back();
-        let after = text[index + word.len()..].chars().next();
-        let part_of_word =
-            |character: Option<char>| character.is_some_and(|c| c.is_alphanumeric() || c == '_');
-        !part_of_word(before) && !part_of_word(after)
-    })
+    Ok(problems_in(&workspace, &members))
 }
 
 fn read(path: &Path) -> Result<String, TaskError> {
@@ -154,13 +87,8 @@ fn read(path: &Path) -> Result<String, TaskError> {
     })
 }
 
-/// What is wrong with the workspace manifest, with each member's manifest text by member name, and with the
-/// hand-written source of the binding crate as file and text pairs.
-fn problems_in(
-    workspace: &str,
-    members: &BTreeMap<String, String>,
-    wasm_sources: &[(String, String)],
-) -> Vec<String> {
+/// What is wrong with the workspace manifest and with each member's manifest text, by member name.
+fn problems_in(workspace: &str, members: &BTreeMap<String, String>) -> Vec<String> {
     let mut problems = Vec::new();
     let shared = table(workspace, "workspace.package");
     for key in INHERITED {
@@ -196,16 +124,6 @@ fn problems_in(
                 &workspace_lints,
                 &WINDOWS_EXTRA_LINTS,
             ));
-        } else if name == WASM_CRATE {
-            problems.extend(exception_problems(name, manifest, &workspace_lints, &[]));
-            for (file, text) in wasm_sources {
-                if pulls_in_other_source(text) {
-                    problems.push(format!("{name}: {file} pulls in source with include! or #[path], which this check does not read"));
-                }
-                if mentions_unsafe(text) {
-                    problems.push(format!("{name}: {file} holds the word unsafe, which only the macro's generated code may"));
-                }
-            }
         } else if !takes_lints(manifest) {
             problems.push(format!("{name}: [lints] workspace = true is missing"));
         }
@@ -368,23 +286,8 @@ undocumented_unsafe_blocks = \"deny\"
 multiple_unsafe_ops_per_block = \"deny\"
 ";
 
-    const WASM: &str = "\
-[package]
-name = \"agent-shim-wasm\"
-edition.workspace = true
-rust-version.workspace = true
-license.workspace = true
-
-[lints.rust]
-unsafe_code = \"allow\"
-
-[lints.clippy]
-dbg_macro = \"deny\"
-";
-
-    /// The check with no hand-written binding source, which is every case but the source ones.
     fn check(workspace: &str, members: &BTreeMap<String, String>) -> Vec<String> {
-        problems_in(workspace, members, &[])
+        problems_in(workspace, members)
     }
 
     fn members(entries: &[(&str, &str)]) -> BTreeMap<String, String> {
@@ -526,142 +429,5 @@ dbg_macro = \"deny\"
             check(WORKSPACE, &members(&[("agent-shim-other", &member)])),
             ["agent-shim-other: [lints] workspace = true is missing"]
         );
-    }
-
-    fn source(text: &str) -> Vec<(String, String)> {
-        vec![("src/lib.rs".to_owned(), text.to_owned())]
-    }
-
-    #[test]
-    fn the_binding_crate_may_restate_the_table_with_unsafe_allowed_and_no_hand_written_unsafe() {
-        let members = members(&[("a", MEMBER), ("agent-shim-wasm", WASM)]);
-        let sources = source("use wasm_bindgen::prelude::*;\n#[wasm_bindgen]\npub fn f() {}\n");
-        assert_eq!(
-            problems_in(WORKSPACE, &members, &sources),
-            Vec::<String>::new()
-        );
-    }
-
-    #[test]
-    fn the_binding_crate_fails_on_hand_written_unsafe_in_code_comment_or_string() {
-        let members = members(&[("agent-shim-wasm", WASM)]);
-        for text in [
-            "unsafe { x() }",
-            "// unsafe",
-            "let s = \"an unsafe word\";",
-            "pub unsafe fn f() {}",
-        ] {
-            assert_eq!(
-                problems_in(WORKSPACE, &members, &source(text)),
-                [
-                    "agent-shim-wasm: src/lib.rs holds the word unsafe, which only the macro's generated code may"
-                ],
-                "{text}"
-            );
-        }
-    }
-
-    #[test]
-    fn the_word_unsafe_inside_a_longer_identifier_is_not_the_word() {
-        let members = members(&[("agent-shim-wasm", WASM)]);
-        for text in [
-            "fn is_unsafely() {}",
-            "let unsafe_code_count = 0;",
-            "fn notunsafe() {}",
-        ] {
-            assert_eq!(
-                problems_in(WORKSPACE, &members, &source(text)),
-                Vec::<String>::new(),
-                "{text}"
-            );
-        }
-    }
-
-    #[test]
-    fn the_binding_crate_may_not_inherit_or_differ_beyond_unsafe_code() {
-        let inheriting = format!("{WASM}\n[lints]\nworkspace = true\n");
-        assert_eq!(
-            check(WORKSPACE, &members(&[("agent-shim-wasm", &inheriting)])),
-            [
-                "agent-shim-wasm: it restates the lint table instead of inheriting it, since it allows unsafe_code"
-            ]
-        );
-        let extra = format!("{WASM}undocumented_unsafe_blocks = \"deny\"\n");
-        assert_eq!(
-            check(WORKSPACE, &members(&[("agent-shim-wasm", &extra)])),
-            [
-                "agent-shim-wasm: [lints.clippy] undocumented_unsafe_blocks = \"deny\" is not in the workspace table or the exception"
-            ]
-        );
-    }
-
-    #[test]
-    fn a_third_crate_that_opts_out_fails_whatever_it_is_named() {
-        let third = WASM.replace("agent-shim-wasm", "agent-shim-third");
-        assert_eq!(
-            problems_in(
-                WORKSPACE,
-                &members(&[("agent-shim-third", &third)]),
-                &source("unsafe")
-            ),
-            ["agent-shim-third: [lints] workspace = true is missing"]
-        );
-    }
-
-    #[test]
-    fn the_binding_crate_may_not_pull_in_source_the_check_does_not_read() {
-        let members = members(&[("agent-shim-wasm", WASM)]);
-        for text in [
-            "include!(\"../shared.rs\");",
-            "include ! (\"gen.inc\")",
-            "#[path = \"../x.rs\"]\nmod x;",
-            "#[ path=\"x.rs\" ] mod x;",
-        ] {
-            assert_eq!(
-                problems_in(WORKSPACE, &members, &source(text)),
-                [
-                    "agent-shim-wasm: src/lib.rs pulls in source with include! or #[path], which this check does not read"
-                ],
-                "{text}"
-            );
-        }
-        assert_eq!(
-            problems_in(
-                WORKSPACE,
-                &members,
-                &source("mod path;\n// include the file\nuse a::path;")
-            ),
-            Vec::<String>::new()
-        );
-    }
-
-    #[test]
-    fn only_the_crates_own_target_directory_is_left_unread() {
-        let root =
-            std::env::temp_dir().join(format!("agent-shim-lint-sources-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        for file in [
-            "src/lib.rs",
-            "src/target/mod.rs",
-            "target/debug/build.rs",
-            "build.rs",
-            "notes.txt",
-        ] {
-            let path = root.join(file);
-            std::fs::create_dir_all(path.parent().expect("a parent")).expect("create");
-            std::fs::write(path, "x").expect("write");
-        }
-        let mut found = Vec::new();
-        rust_sources(&root, true, &mut found).expect("reads");
-        let mut names: Vec<String> = found
-            .iter()
-            .map(|(file, _)| {
-                file.trim_start_matches(&root.display().to_string())
-                    .to_owned()
-            })
-            .collect();
-        names.sort();
-        let _ = std::fs::remove_dir_all(&root);
-        assert_eq!(names, ["/build.rs", "/src/lib.rs", "/src/target/mod.rs"]);
     }
 }

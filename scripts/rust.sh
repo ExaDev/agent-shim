@@ -13,8 +13,7 @@
 #   deny-bans <manifest> <config>        the bans check of another workspace with its own configuration (absolute paths)
 #   deny-bans-json <manifest> <config>   the same, with cargo-deny's diagnostics as JSON lines on stderr
 #   metadata [manifest]         the workspace members as cargo metadata JSON on stdout
-#   xtask <task> [arguments]    a repository task: lint-config, corpus scrub-check, npm
-#   install-wasm-bindgen        installs the wasm-bindgen command line tool at the version Cargo.lock pins, unless that version is already installed
+#   xtask <task> [arguments]    a repository task: lint-config, corpus scrub-check, check-repo
 set -eu
 
 cd "$(dirname "$0")/../rust"
@@ -65,15 +64,8 @@ case "$check" in
     ;;
   # Replaces this shell, so a task started by git sees git as its parent, which the clean filter watches.
   xtask) exec cargo run --locked --quiet --package xtask -- "$@" ;;
-  install-wasm-bindgen)
-    version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)
-    [ -n "$version" ] || { echo "Cargo.lock does not pin wasm-bindgen" >&2; exit 1; }
-    if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen $version" ]; then
-      cargo install --locked --version "$version" wasm-bindgen-cli
-    fi
-    ;;
   *)
-    echo "usage: rust.sh fmt|clippy|clippy-windows|test|build|deny|deny-boundaries|advisories|deny-bans|deny-bans-json|metadata|xtask|install-wasm-bindgen [arguments]" >&2
+    echo "usage: rust.sh fmt|clippy|clippy-windows|test|build|deny|deny-boundaries|advisories|deny-bans|deny-bans-json|metadata|xtask [arguments]" >&2
     exit 2
     ;;
 esac

@@ -232,10 +232,6 @@ pub fn resolve_own_executable_path(
     env: &BTreeMap<String, String>,
     find_exec: &dyn Fn(&Path, &str) -> Option<PathBuf>,
 ) -> String {
-    if let Some(entry) = env.get("AGENT_SHIM_ENTRY").filter(|s| !s.is_empty()) {
-        return entry.clone();
-    }
-
     let path_dirs: Vec<PathBuf> = env
         .get("PATH")
         .map(|s| std::env::split_paths(s).collect())
@@ -294,11 +290,7 @@ pub fn handle_shim(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliE
         .next()
         .map(|s| s.to_string_lossy().into_owned());
     let exec_path = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("agent-shim"));
-    let content_source_path = env
-        .get("AGENT_SHIM_ENTRY")
-        .filter(|s| !s.is_empty())
-        .cloned()
-        .unwrap_or_else(|| exec_path.to_string_lossy().into_owned());
+    let content_source_path = exec_path.to_string_lossy().into_owned();
     let find_exec = |dir: &Path, name: &str| find_executable_in_dir(dir, name, &env);
     let own_executable_path =
         resolve_own_executable_path(argv0.as_deref(), &exec_path, &ctx.cwd, &env, &find_exec);

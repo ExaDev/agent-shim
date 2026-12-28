@@ -265,20 +265,6 @@ pub fn claude_target_filename(own_exec: &str, is_windows: bool) -> String {
     command_filename(own_exec, "claude", is_windows)
 }
 
-/// Invocation basename determined from `AGENT_SHIM_INVOKED_AS` (if non-empty) or `argv0`.
-#[must_use]
-pub fn invoked_name_of(argv0: Option<&str>, env_invoked_as: Option<&str>) -> String {
-    if let Some(given) = env_invoked_as.filter(|s| !s.is_empty()) {
-        return given.to_owned();
-    }
-    let raw = argv0.unwrap_or("agent-shim");
-    raw.rsplit(['/', '\\'])
-        .next()
-        .filter(|s| !s.is_empty())
-        .unwrap_or("agent-shim")
-        .to_owned()
-}
-
 /// Returns `true` when `invoked_name` selects the `claude` launcher mode (`claude` or `claude.exe`,
 /// ASCII case-insensitive for Windows executables).
 #[must_use]
@@ -811,14 +797,6 @@ mod tests {
         assert_eq!(
             command_filename("C:\\bin\\agent-shim.exe", "agent-shim", true),
             "agent-shim.exe"
-        );
-        assert_eq!(
-            invoked_name_of(Some("/usr/local/bin/claude"), None),
-            "claude"
-        );
-        assert_eq!(
-            invoked_name_of(Some("C:\\app\\agent-shim.exe"), Some("claude.exe")),
-            "claude.exe"
         );
         assert!(is_invoked_as_claude("claude"));
         assert!(is_invoked_as_claude("Claude.EXE"));

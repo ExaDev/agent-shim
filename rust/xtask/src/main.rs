@@ -6,8 +6,6 @@
 //! - `corpus scrub-suggest` prints the exceptions the current findings of an allowable class would need.
 //! - `corpus scrub-classes` prints the list of classes the corpus README holds between its markers.
 //! - `schema` writes the published `schema/*.schema.json` files from the types that read the configuration; `schema --check` fails when the files held in the repository are not what the types write, and `schema --out <directory>` writes them elsewhere.
-//! - `parity <binary> <typescript executable> [<part of a scenario name>]` fails when a command the binary runs itself answers or leaves behind anything the TypeScript does not.
-//! - `npm` builds the wasm files of the package from the binding crate, into `wasm/` at the repository root.
 //! - `dist-npm --version <version> --binaries-dir <directory> --out <directory> [--pack]` writes the npm packages of a release.
 //! - `release [--dry-run | --execute]` reports, or performs, the release the commits since the last tag call for; `release replay <from> <to>` prints the notes between two tags.
 //! - `hook commit-msg <file> | pre-commit | pre-push | filter-clean <path>` runs a git hook or the clean filter.
@@ -21,12 +19,9 @@ mod error;
 mod git;
 mod hook;
 mod lint_config;
-mod npm;
 mod numbers;
-mod parity;
 mod release;
 mod schemas;
-mod schemas_module;
 mod scrub;
 mod sha256;
 mod width_tables;
@@ -50,7 +45,6 @@ fn main() -> ExitCode {
         ["corpus", "scrub-check"] => scrub::run(),
         ["corpus", "scrub-suggest"] => return print_lines(scrub::suggest()),
         ["corpus", "scrub-classes"] => return print_lines(Ok(scrub::class_lines())),
-        ["npm"] => npm::run(),
         ["dist-npm", rest @ ..] => match dist_npm::options(rest) {
             Some(options) => dist_npm::run(&options),
             None => return usage(),
@@ -73,12 +67,6 @@ fn main() -> ExitCode {
         }
         ["width-tables", "--check", "--ucd", directory] => {
             width_tables::run(true, Some(Path::new(directory)))
-        }
-        ["parity", binary, typescript] => {
-            parity::run(Path::new(binary), Path::new(typescript), None)
-        }
-        ["parity", binary, typescript, only] => {
-            parity::run(Path::new(binary), Path::new(typescript), Some(only))
         }
         ["schema"] => schemas::run(&schemas::Mode::Write),
         ["schema", "--check"] => schemas::run(&schemas::Mode::Check),
@@ -126,15 +114,12 @@ checks:
                                    the Unicode tables of the display width
   corpus scrub-check | scrub-suggest | scrub-classes
                                    no secrets in the conformance corpus
-  parity <binary> <typescript executable> [<part of a scenario name>]
-                                   the binary answers as the TypeScript does
 
 releases:
   release [--dry-run | --execute]  the next version and its notes; writes only with --execute
   release replay <from> <to>       the notes between two tags
   dist-npm --version <version> --binaries-dir <directory> --out <directory> [--pack]
                                    the npm packages of a release
-  npm                              the wasm files of the package
 
 git:
   hook commit-msg <file> | pre-commit | pre-push

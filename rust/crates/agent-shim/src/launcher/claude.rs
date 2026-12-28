@@ -2498,7 +2498,7 @@ pub async fn run_claude(
 
     let default_update_hook = crate::update::launch_hook::real_update_check_hook(
         paths.clone(),
-        env!("AGENT_SHIM_VERSION").to_owned(),
+        env!("CARGO_PKG_VERSION").to_owned(),
     );
     let effective_update_hook = options.update_hook.as_ref().unwrap_or(&default_update_hook);
 

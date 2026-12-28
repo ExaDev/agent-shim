@@ -1,4 +1,4 @@
-//! Running a command in this process instead of handing it to the TypeScript executable. Nothing reaches this unless [`NATIVE_VARIABLE`] asks for it, so what a user runs is unchanged until the two implementations are shown to agree; the parity task (`xtask parity`) sets it on one side of every comparison.
+//! Running the command a command line names: the launch of a client, the `@<name>` shortcut and every configuration command.
 
 use std::collections::BTreeMap;
 use std::io::IsTerminal as _;
@@ -16,15 +16,6 @@ use crate::launcher::LaunchError;
 use crate::launcher::claude::{RunClaudeOptions, run_claude};
 use crate::launcher::codex::run_codex;
 use crate::parse::Parsed;
-
-/// The environment variable that turns the native commands on: `1` runs every command this build implements in this process, and any other value or none hands them all over as before.
-pub const NATIVE_VARIABLE: &str = "AGENT_SHIM_NATIVE";
-
-/// Whether `env` asks for the native commands.
-#[must_use]
-pub fn requested(env: &BTreeMap<String, String>) -> bool {
-    env.get(NATIVE_VARIABLE).is_some_and(|value| value == "1")
-}
 
 /// The context the commands run in: the state root `env` names, the working directory and the terminal.
 fn context<'a>(
@@ -127,28 +118,31 @@ fn launch_client(target: &RunTarget<'_>, env: &BTreeMap<String, String>) -> Exit
     }
 }
 
-/// Runs `parsed` here and returns its exit status, or `None` when this build has no implementation of it and it is to be handed over.
-#[must_use]
-pub fn run(parsed: &Parsed, env: &BTreeMap<String, String>, version: &str) -> Option<ExitCode> {
+/// Runs `parsed` and returns its exit status.
+pub fn run(parsed: &Parsed, env: &BTreeMap<String, String>, version: &str) -> ExitCode {
     if matches!(parsed.path.as_slice(), [_, "run"]) {
-        return Some(match run_target(&parsed.args) {
+        return match run_target(&parsed.args) {
             Ok(target) => launch_client(&target, env),
             Err(error) => report(&error),
-        });
+        };
     }
     let mut prompts = TtyPrompts;
     let mut ctx = match context(env, version, &mut prompts) {
         Ok(ctx) => ctx,
-        Err(code) => return Some(code),
+        Err(code) => return code,
     };
     match dispatch_config_command(parsed, &mut ctx) {
-        Ok(true) => Some(ExitCode::SUCCESS),
-        Ok(false) => None,
-        Err(error) => Some(report(&error)),
+        Ok(true) => ExitCode::SUCCESS,
+        // The table names a command no handler answers, which is a defect to report and never a success.
+        Ok(false) => report(&CliError::Failure(format!(
+            "`{}` has no implementation",
+            parsed.path.join(" ")
+        ))),
+        Err(error) => report(&error),
     }
 }
 
-/// The identity `args` selects when they are the `@<name>` shortcut for `identity use <name>` and nothing else, which the TypeScript answers before it reads any command.
+/// The identity `args` selects when they are the `@<name>` shortcut for `identity use <name>` and nothing else.
 #[must_use]
 pub fn shortcut_name(args: &[String]) -> Option<&str> {
     let [token] = args else {
@@ -157,7 +151,7 @@ pub fn shortcut_name(args: &[String]) -> Option<&str> {
     token.strip_prefix('@').filter(|name| !name.is_empty())
 }
 
-/// Runs the `@<name>` shortcut here and returns its exit status.
+/// Runs the `@<name>` shortcut and returns its exit status.
 pub fn shortcut(name: &str, env: &BTreeMap<String, String>, version: &str) -> ExitCode {
     let mut prompts = TtyPrompts;
     let mut ctx = match context(env, version, &mut prompts) {
@@ -170,7 +164,7 @@ pub fn shortcut(name: &str, env: &BTreeMap<String, String>, version: &str) -> Ex
     }
 }
 
-/// Prints a failure as the TypeScript does and gives its exit status.
+/// Prints a failure and gives its exit status.
 fn report(error: &CliError) -> ExitCode {
     ExitCode::from(report_fatal_error(error, &mut |line| eprintln!("{line}")))
 }
@@ -190,22 +184,6 @@ mod tests {
         assert_eq!(run_target(&joined), Ok(RunTarget::Codex(&joined[1..])));
         for refused in [words(&["--agent"]), words(&["--agent=other"])] {
             assert!(matches!(run_target(&refused), Err(CliError::Usage(_))));
-        }
-    }
-
-    #[test]
-    fn only_the_value_one_turns_the_native_commands_on() {
-        let asked = |value: Option<&str>| {
-            requested(
-                &value
-                    .map(|value| (NATIVE_VARIABLE.to_owned(), value.to_owned()))
-                    .into_iter()
-                    .collect(),
-            )
-        };
-        assert!(asked(Some("1")));
-        for value in [None, Some(""), Some("0"), Some("true")] {
-            assert!(!asked(value), "{value:?}");
         }
     }
 }

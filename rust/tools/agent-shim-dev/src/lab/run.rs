@@ -525,7 +525,7 @@ impl Lab<'_> {
             state.door_pid, state.cli_pid, state.mock_pid
         );
         println!(
-            "agent-shim:     env -u CLAUDE_CONFIG_DIR AGENT_SHIM_NATIVE=1 AGENT_SHIM_HOME={} {} frontdoor rc ...",
+            "agent-shim:     env -u CLAUDE_CONFIG_DIR AGENT_SHIM_HOME={} {} frontdoor rc ...",
             shell_quote(&state.home),
             shell_quote(&self.agent_shim)
         );
