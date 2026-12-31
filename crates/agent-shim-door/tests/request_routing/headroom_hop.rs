@@ -1,6 +1,5 @@
 //! The hop through the headroom daemon when the daemon, its answer or the client fails: what the client is told, what the log says, and that no request is sent more than twice or left running for nobody.
 
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
@@ -12,59 +11,17 @@ use agent_shim_door::headroom_routing::{
     HeadroomDecision, HeadroomHopDeps, HeadroomSocketTarget, ObservedResponse, apply_headroom_hop,
     empty_routing_setting,
 };
-use agent_shim_door::route::{ModelChoice, RoutedRequest, RoutedResponse, SessionIdentity};
+use agent_shim_door::route::{RoutedRequest, SessionIdentity};
 use agent_shim_net::http_client::full_body;
-use bytes::Bytes;
 use http::{HeaderMap, Method};
 use serde_json::Value;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::watch;
 
+use crate::kept::Kept;
+
 static SOCKETS: AtomicU32 = AtomicU32::new(0);
-
-/// A response that keeps what it is given.
-#[derive(Default)]
-struct Kept {
-    head: Mutex<Option<(u16, BTreeMap<String, String>)>>,
-    body: Mutex<Vec<u8>>,
-    ended: Mutex<Option<&'static str>>,
-}
-
-impl RoutedResponse for Kept {
-    fn headers_sent(&self) -> bool {
-        self.head.lock().unwrap().is_some()
-    }
-    fn start(&self, status: u16, headers: BTreeMap<String, String>) {
-        *self.head.lock().unwrap() = Some((status, headers));
-    }
-    fn flush(&self) {}
-    fn write(&self, chunk: Bytes) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
-        self.body.lock().unwrap().extend_from_slice(&chunk);
-        Box::pin(async {})
-    }
-    fn end(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
-        *self.ended.lock().unwrap() = Some("ended");
-        Box::pin(async {})
-    }
-    fn destroy(&self) {
-        *self.ended.lock().unwrap() = Some("destroyed");
-    }
-    fn note_model_choice(&self, _: ModelChoice) {}
-}
-
-impl Kept {
-    fn status(&self) -> Option<u16> {
-        self.head
-            .lock()
-            .unwrap()
-            .as_ref()
-            .map(|(status, _)| *status)
-    }
-    fn text(&self) -> String {
-        String::from_utf8_lossy(&self.body.lock().unwrap()).into_owned()
-    }
-}
 
 /// How a daemon treats one connection once it has read the request.
 #[derive(Clone, Copy)]
@@ -240,7 +197,7 @@ async fn an_answer_the_daemon_breaks_off_is_cut_short_for_the_client_and_logged(
     )]);
     let kept = hop.send().await;
     assert_eq!((kept.status(), kept.text().as_str()), (Some(200), "half"));
-    assert_eq!(*kept.ended.lock().unwrap(), Some("destroyed"));
+    assert_eq!(kept.ended(), Some("destroyed"));
     assert_eq!(hop.received.load(Ordering::SeqCst), 1);
     assert!(hop.logged()[0].contains("ended mid-stream (POST /v1/messages)"));
 }

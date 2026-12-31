@@ -138,6 +138,13 @@ impl PassthroughRoute {
     }
 }
 
+async fn bad_gateway(response: &Arc<dyn RoutedResponse>, message: &str) {
+    let head = BTreeMap::from([("content-type".to_owned(), "application/json".to_owned())]);
+    response.start(502, head);
+    response.write(Bytes::from(error_body(502, message))).await;
+    response.end().await;
+}
+
 /// Constructs a passthrough route (`createPassthroughRoute`).
 #[must_use]
 pub fn create_passthrough_route(
@@ -176,11 +183,7 @@ impl FrontDoorRoute for PassthroughRoute {
                         &err,
                     );
                     (self.target.could_not_connect)(&msg);
-                    let mut h = BTreeMap::new();
-                    h.insert("content-type".to_owned(), "application/json".to_owned());
-                    response.start(502, h);
-                    response.write(Bytes::from(error_body(502, &msg))).await;
-                    response.end().await;
+                    bad_gateway(&response, &msg).await;
                     return;
                 }
             };
@@ -243,11 +246,7 @@ impl FrontDoorRoute for PassthroughRoute {
                             (self.target.could_not_connect)(&m);
                             m
                         };
-                        let mut h = BTreeMap::new();
-                        h.insert("content-type".to_owned(), "application/json".to_owned());
-                        response.start(502, h);
-                        response.write(Bytes::from(error_body(502, &msg))).await;
-                        response.end().await;
+                        bad_gateway(&response, &msg).await;
                         return;
                     }
                 },
@@ -261,6 +260,13 @@ impl FrontDoorRoute for PassthroughRoute {
                         }
                     }
                 } => {
+                    // Nobody reads this, but the observers are told how the request ended.
+                    let msg = format!(
+                        "the client left before {} at {} answered",
+                        self.target.subject,
+                        display_base_url(&self.target.base_url)
+                    );
+                    bad_gateway(&response, &msg).await;
                     return;
                 }
             };
@@ -287,11 +293,7 @@ impl FrontDoorRoute for PassthroughRoute {
                                 self.target.subject,
                                 display_base_url(&self.target.base_url)
                             );
-                            let mut h = BTreeMap::new();
-                            h.insert("content-type".to_owned(), "application/json".to_owned());
-                            response.start(502, h);
-                            response.write(Bytes::from(error_body(502, &msg))).await;
-                            response.end().await;
+                            bad_gateway(&response, &msg).await;
                             return;
                         }
                         None => {
