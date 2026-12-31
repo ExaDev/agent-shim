@@ -1,8 +1,8 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use agent_shim_core::agents::live_tasks::LiveTask;
@@ -31,7 +31,8 @@ use agent_shim_door::headroom_routing::RealHeadroomSocketTrust;
 use agent_shim_door::listeners::build_frontdoor_http_handler;
 use agent_shim_door::rc_client_page::{RC_CLIENT_PAGE_HTML, RC_CLIENT_PATH, create_rc_client_page};
 use agent_shim_door::state::{
-    FRONT_DOOR_PROTOCOL, FrontDoorState, RealDoorFs, write_front_door_state,
+    FRONT_DOOR_PROTOCOL, FrontDoorSession, FrontDoorState, RealDoorFs, write_front_door_session,
+    write_front_door_state,
 };
 use agent_shim_net::dial::{DoorDialer, SourcePortRange};
 use agent_shim_net::dns::DoorLookup;
@@ -575,6 +576,15 @@ struct TestDoorHarness {
 
 impl TestDoorHarness {
     async fn start(label: &str, event_log_capacity: usize) -> Self {
+        Self::start_with(label, event_log_capacity, |_| {}).await
+    }
+
+    /// A door over its usual dependencies, changed by `adjust` before it serves.
+    async fn start_with(
+        label: &str,
+        event_log_capacity: usize,
+        adjust: impl FnOnce(&mut DoorApiDeps),
+    ) -> Self {
         let temp = TempDir::new(label);
         let paths = LayoutPaths::build(&temp.path.to_string_lossy());
         let fs = RealDoorFs;
@@ -616,7 +626,7 @@ impl TestDoorHarness {
         }))
         .expect("valid sample snapshot");
 
-        let deps = Arc::new(DoorApiDeps {
+        let mut deps = DoorApiDeps {
             version: "19.0.0".to_owned(),
             expected_token: CONTROL_TOKEN.to_owned(),
             paths: paths.clone(),
@@ -804,7 +814,9 @@ impl TestDoorHarness {
             }),
             usage_snapshots_override: Some(Arc::new(move || vec![sample_snap.clone()])),
             frontdoor_status_override: None,
-        });
+        };
+        adjust(&mut deps);
+        let deps = Arc::new(deps);
 
         let rc_deps = Arc::new(RcControlDeps {
             expected_token: CONTROL_TOKEN.to_owned(),
@@ -2286,4 +2298,87 @@ async fn bespoke_rc_control_routes_and_rc_client_page() {
     assert_eq!(bad_method.status(), StatusCode::METHOD_NOT_ALLOWED);
 
     h.close().await;
+}
+
+/// Runs a read that finishes only once the event loop has turned, as a slow read of the process table would hold it up, and says whether it did.
+fn waits_for_the_event_loop(turned: &Arc<(Mutex<bool>, Condvar)>) -> bool {
+    let (seen, told) = &**turned;
+    let (seen, _) = told
+        .wait_timeout_while(seen.lock().unwrap(), Duration::from_secs(5), |seen| !*seen)
+        .unwrap();
+    *seen
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn status_reads_leave_the_event_loop_free_and_tell_live_processes_from_gone_ones() {
+    const GONE_PID: u32 = LIVE_PID + 1;
+    let turned = Arc::new((Mutex::new(false), Condvar::new()));
+    let blocked = Arc::new(AtomicBool::new(false));
+    let h = TestDoorHarness::start_with("status-reads", 8, |deps| {
+        for (pid, token) in [(LIVE_PID, "live"), (GONE_PID, "gone")] {
+            write_front_door_session(
+                &RealDoorFs,
+                Path::new(&deps.paths.frontdoor_sessions_dir),
+                &FrontDoorSession {
+                    pid,
+                    started_at: 0,
+                    token: token.to_owned(),
+                    supervisor_pid: None,
+                    session_id: None,
+                    identity: None,
+                    models: None,
+                    config_dir: None,
+                    claude_version: None,
+                },
+            )
+            .unwrap();
+        }
+        let held = {
+            let (turned, blocked) = (Arc::clone(&turned), Arc::clone(&blocked));
+            move || {
+                if !waits_for_the_event_loop(&turned) {
+                    blocked.store(true, Ordering::SeqCst);
+                }
+            }
+        };
+        let codex_held = held.clone();
+        deps.is_running = Arc::new(move |pid| {
+            held();
+            pid == LIVE_PID
+        });
+        deps.codex_status = Arc::new(move || {
+            codex_held();
+            json!({ "signIn": { "state": "none" }, "codexProviders": [] })
+        });
+    })
+    .await;
+    for method in ["frontdoor/status", "frontdoor/sessions", "codex/status"] {
+        *turned.0.lock().unwrap() = false;
+        let turning = Arc::clone(&turned);
+        // One thread runs everything here, so this runs while the read waits only if the read is on another.
+        let turn = async {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            *turning.0.lock().unwrap() = true;
+            turning.1.notify_all();
+        };
+        let (answer, ()) = tokio::join!(h.client.call_rpc(method, None), turn);
+        let answer = answer.unwrap_or_else(|error| panic!("{method}: {error:?}"));
+        assert!(
+            !blocked.load(Ordering::SeqCst),
+            "{method} held the event loop"
+        );
+        if method != "codex/status" {
+            let alive: BTreeMap<u64, bool> = answer["sessions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|session| (session["pid"].as_u64().unwrap(), session["alive"] == true))
+                .collect();
+            assert_eq!(
+                alive,
+                BTreeMap::from([(u64::from(LIVE_PID), true), (u64::from(GONE_PID), false)]),
+                "{method}"
+            );
+        }
+    }
 }

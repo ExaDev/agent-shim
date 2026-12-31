@@ -2195,3 +2195,129 @@ fn codex_launch_argv_checks_guards_and_farm_sync() {
     assert!(plan.args[3].contains("sqlite_home"));
     assert_eq!(&plan.args[4..], &["exec".to_owned(), "--status".to_owned()]);
 }
+
+/// Refusals at each point a launch can be turned down once it holds something.
+#[test]
+fn a_refused_launch_leaves_no_names_lock_or_launch_record() {
+    struct Refusal {
+        name: &'static str,
+        argv: &'static [&'static str],
+        identity: Option<Value>,
+        env: Option<(&'static str, &'static str)>,
+        frontdoor: bool,
+    }
+    let refusal = |name, argv| Refusal {
+        name,
+        argv,
+        identity: None,
+        env: None,
+        frontdoor: true,
+    };
+    let refusals = [
+        refusal("an identity that does not exist", &["@ghost"][..]),
+        Refusal {
+            identity: Some(json!({ "name": "work", "agent": "codex" })),
+            ..refusal("a Codex identity", &["@work"][..])
+        },
+        refusal(
+            "a configuration profile that does not exist",
+            &["@work", "--config-profile", "missing"][..],
+        ),
+        refusal(
+            "a provider that does not exist",
+            &["@work", "--provider", "missing"][..],
+        ),
+        Refusal {
+            identity: Some(
+                json!({ "name": "work", "credential": { "sources": [{ "env": "WORK_TOKEN_NOT_SET" }], "target": "oauthToken" } }),
+            ),
+            ..refusal("an identity credential with no token", &["@work"][..])
+        },
+        Refusal {
+            env: Some(("ANTHROPIC_API_KEY", "placeholder")),
+            ..refusal("an ambient credential", &["@work"][..])
+        },
+        Refusal {
+            frontdoor: false,
+            ..refusal(
+                "a routed launch with no front door wired",
+                &["@work", "--headroom"][..],
+            )
+        },
+    ];
+    for refused in refusals {
+        let root = TempRoot::new("refused");
+        let farm_fs = RealFarmFs::new();
+        let id = seeded_work_identity(&root);
+        if let Some(identity) = &refused.identity {
+            std::fs::write(
+                Path::new(&root.paths.identities_dir)
+                    .join(&id)
+                    .join("identity.json"),
+                identity.to_string(),
+            )
+            .expect("write the identity");
+        }
+        let fake_bin = root.make_fake_binary("claude");
+        let mut env = root.base_env();
+        env.extend(
+            refused
+                .env
+                .map(|(name, value)| (name.to_owned(), value.to_owned())),
+        );
+        let now = fixed_now(1_700_000_000_000.0);
+        let farm = make_farm_runtime(&root, &farm_fs, &now, &no_sleep_f64);
+        let resolve_bin = |_: Option<&str>| {
+            Ok(DiscoveredClaudeBinary {
+                path: fake_bin.clone(),
+                source: VersionSource::Path,
+                version: Some("2.1.335".to_owned()),
+            })
+        };
+        let frontdoor = FakeFrontDoor::new(root.paths.frontdoor_ca_cert_file.clone());
+        let argv: Vec<String> = refused.argv.iter().map(|arg| (*arg).to_owned()).collect();
+        let error = prepare_launch(&PrepareLaunchParams {
+            paths: &root.paths,
+            fs: &RealConfigFs,
+            env: &env,
+            argv: &argv,
+            is_pid_alive: &never_running,
+            log: &RecordingLogPort::new(),
+            resolve_claude_binary: &resolve_bin,
+            picked_identity: None,
+            directory_pinned_identity: None,
+            directory_rule_config_profile: None,
+            cli_flag_config_profile: None,
+            global_default_config_profile: None,
+            pools: None,
+            farm: Some(&farm),
+            names_lock: None,
+            frontdoor: refused.frontdoor.then_some(&frontdoor as _),
+            headroom: None,
+            credentials: None,
+            probe_reachability: false,
+            allow_missing_config_profile: false,
+            update_mode: Some("off"),
+            update_hook: None,
+            supervised: None,
+            hold: None,
+            has_stored_login: None,
+            has_usable_login: None,
+            stage_control_plugin: None,
+            provider_targets: None,
+            session_id_override: None,
+        })
+        .expect_err(refused.name);
+        assert_ne!(error.exit_code(), 0, "{}", refused.name);
+        let left: Vec<String> = dir_entries(Path::new(&root.paths.root))
+            .into_iter()
+            .filter(|entry| entry.contains("identity-names"))
+            .collect();
+        assert_eq!(left, Vec::<String>::new(), "{}", refused.name);
+        assert!(
+            dir_entries(Path::new(&root.paths.launches_dir)).is_empty(),
+            "{}",
+            refused.name
+        );
+    }
+}
