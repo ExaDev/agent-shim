@@ -102,6 +102,55 @@ pub fn channel_body(rx: tokio::sync::mpsc::Receiver<Result<Bytes, io::Error>>) -
     BoxBody::new(ChannelBody { rx })
 }
 
+/// A streamed body that ends only when its producer says it is complete. When every sender has gone without `ended` having been set, the body fails instead of ending, so the peer sees a truncated response as broken and never as whole.
+struct EndedBody {
+    chunks: ChannelBody,
+    ended: Arc<AtomicBool>,
+    on_drop: Option<Box<dyn FnOnce() + Send + Sync>>,
+}
+
+impl Body for EndedBody {
+    type Data = Bytes;
+    type Error = io::Error;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        match Pin::new(&mut self.chunks).poll_frame(cx) {
+            Poll::Ready(None) if !self.ended.swap(true, Ordering::SeqCst) => {
+                Poll::Ready(Some(Err(io::Error::new(
+                    io::ErrorKind::ConnectionAborted,
+                    "the response was cut short",
+                ))))
+            }
+            polled => polled,
+        }
+    }
+}
+
+impl Drop for EndedBody {
+    fn drop(&mut self) {
+        if let Some(on_drop) = self.on_drop.take() {
+            on_drop();
+        }
+    }
+}
+
+/// A [`channel_body`] that ends only once `ended` is set, and otherwise fails when its senders have gone. `on_drop` runs when nothing reads the body any more, whether it was read to its end or the peer went away.
+#[must_use]
+pub fn ended_body(
+    rx: tokio::sync::mpsc::Receiver<Result<Bytes, io::Error>>,
+    ended: Arc<AtomicBool>,
+    on_drop: Box<dyn FnOnce() + Send + Sync>,
+) -> BoxBody {
+    BoxBody::new(EndedBody {
+        chunks: ChannelBody { rx },
+        ended,
+        on_drop: Some(on_drop),
+    })
+}
+
 struct SegmentsBody {
     segments: VecDeque<Bytes>,
 }

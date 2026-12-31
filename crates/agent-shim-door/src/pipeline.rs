@@ -11,10 +11,10 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 use http::header::{CONTENT_TYPE, HeaderName, HeaderValue};
 use http::{HeaderMap, Response, StatusCode};
-use tokio::sync::{Mutex as AsyncMutex, mpsc, oneshot, watch};
+use tokio::sync::{mpsc, oneshot, watch};
 
 use agent_shim_core::headroom::encode_uri_component;
-use agent_shim_net::http_client::{BoxBody, channel_body, full_body};
+use agent_shim_net::http_client::{BoxBody, ended_body, full_body};
 
 use crate::capability::is_live_capability;
 use crate::custody::{CredentialCustody, restore_credentials};
@@ -218,15 +218,19 @@ struct ResponseMeta {
     log: Arc<dyn Fn(&str) + Send + Sync>,
 }
 
-/// Channel-backed [`RoutedResponse`] streaming response heads/chunks directly to hyper while
-/// dispatching observer callbacks cleanly (`createRoutedResponse`).
+/// Chunks a route may write ahead of what the client has read.
+const RESPONSE_CHUNKS_IN_FLIGHT: usize = 32;
+
+/// The client's side of one request: a response head sent once, then chunks through a bounded channel, so a write waits for a slow client. Observers are told of the head before it is sent and of each chunk once the channel has it, then once how the response ended: completed when the route ended it, aborted when the route destroyed or abandoned it or the client went away.
 pub struct ChannelRoutedResponse {
     meta: ResponseMeta,
     headers_sent: AtomicBool,
     client_gone: AtomicBool,
     finished: AtomicBool,
     headers_tx: Mutex<Option<oneshot::Sender<Response<BoxBody>>>>,
-    body_tx: AsyncMutex<Option<mpsc::Sender<Result<Bytes, io::Error>>>>,
+    /// Set when the route ended the response itself: a body whose sender goes without it is cut short.
+    ended: Arc<AtomicBool>,
+    body_tx: Mutex<Option<mpsc::Sender<Result<Bytes, io::Error>>>>,
     body_observers: Mutex<Vec<Box<dyn ResponseBodyObserver>>>,
 }
 
@@ -240,33 +244,17 @@ impl std::fmt::Debug for ChannelRoutedResponse {
 }
 
 impl ChannelRoutedResponse {
-    fn new(meta: ResponseMeta) -> (Arc<Self>, oneshot::Receiver<Response<BoxBody>>) {
+    fn new(meta: ResponseMeta) -> ChannelResponseParts {
         let (h_tx, h_rx) = oneshot::channel();
-        let (b_tx, b_rx) = mpsc::channel(32);
+        let (b_tx, b_rx) = mpsc::channel(RESPONSE_CHUNKS_IN_FLIGHT);
         let me = Arc::new(Self {
             meta,
             headers_sent: AtomicBool::new(false),
             client_gone: AtomicBool::new(false),
             finished: AtomicBool::new(false),
+            ended: Arc::new(AtomicBool::new(false)),
             headers_tx: Mutex::new(Some(h_tx)),
-            body_tx: AsyncMutex::new(Some(b_tx)),
-            body_observers: Mutex::new(Vec::new()),
-        });
-        // Preserve receiver alive until start() builds the HTTP response carrying channel_body(b_rx).
-        drop(b_rx);
-        (me, h_rx)
-    }
-
-    fn new_with_channel(meta: ResponseMeta) -> ChannelResponseParts {
-        let (h_tx, h_rx) = oneshot::channel();
-        let (b_tx, b_rx) = mpsc::channel(32);
-        let me = Arc::new(Self {
-            meta,
-            headers_sent: AtomicBool::new(false),
-            client_gone: AtomicBool::new(false),
-            finished: AtomicBool::new(false),
-            headers_tx: Mutex::new(Some(h_tx)),
-            body_tx: AsyncMutex::new(Some(b_tx)),
+            body_tx: Mutex::new(Some(b_tx)),
             body_observers: Mutex::new(Vec::new()),
         });
         (me, h_rx, Mutex::new(Some(b_rx)))
@@ -285,8 +273,9 @@ struct ManagedRoutedResponse {
 }
 
 impl Drop for ManagedRoutedResponse {
+    // A route that lets its response go without ending it has left it unfinished.
     fn drop(&mut self) {
-        self.inner.finish(ResponseOutcome::Aborted);
+        self.inner.cut_short();
     }
 }
 
@@ -315,6 +304,15 @@ impl ChannelRoutedResponse {
             }
         }
         *g = kept;
+    }
+
+    /// Closes a response its route did not end, which the client then sees as broken off.
+    fn cut_short(&self) {
+        self.client_gone.store(true, Ordering::SeqCst);
+        if let Ok(mut sender) = self.body_tx.lock() {
+            *sender = None;
+        }
+        self.finish(ResponseOutcome::Aborted);
     }
 
     fn finish(&self, outcome: ResponseOutcome) {
@@ -426,7 +424,17 @@ impl RoutedResponse for ManagedRoutedResponse {
             .lock()
             .ok()
             .and_then(|mut g| g.take())
-            .map_or_else(|| full_body(Bytes::new()), channel_body);
+            .map_or_else(
+                || full_body(Bytes::new()),
+                |chunks| {
+                    let response = Arc::clone(&self.inner);
+                    ended_body(
+                        chunks,
+                        Arc::clone(&self.inner.ended),
+                        Box::new(move || response.cut_short()),
+                    )
+                },
+            );
 
         let mut builder = Response::builder()
             .status(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR));
@@ -451,7 +459,7 @@ impl RoutedResponse for ManagedRoutedResponse {
             {
                 return;
             }
-            let sender = { self.inner.body_tx.lock().await.as_ref().cloned() };
+            let sender = self.inner.body_tx.lock().ok().and_then(|g| g.clone());
             let Some(tx) = sender else {
                 self.inner.client_gone.store(true, Ordering::SeqCst);
                 return;
@@ -466,30 +474,21 @@ impl RoutedResponse for ManagedRoutedResponse {
 
     fn end(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
         Box::pin(async {
-            let outcome = if self.inner.client_gone.load(Ordering::SeqCst) {
-                ResponseOutcome::Aborted
-            } else {
-                ResponseOutcome::Completed
-            };
-            {
-                let mut g = self.inner.body_tx.lock().await;
-                *g = None;
+            if self.inner.client_gone.load(Ordering::SeqCst) {
+                self.inner.cut_short();
+                return;
             }
-            self.inner.finish(outcome);
+            // Told before the body may end, which is when the client's side lets it go.
+            self.inner.finish(ResponseOutcome::Completed);
+            self.inner.ended.store(true, Ordering::SeqCst);
+            if let Ok(mut sender) = self.inner.body_tx.lock() {
+                *sender = None;
+            }
         })
     }
 
     fn destroy(&self) {
-        self.inner.client_gone.store(true, Ordering::SeqCst);
-        if let Ok(mut g) = self.inner.body_tx.try_lock()
-            && let Some(tx) = g.take()
-        {
-            let _ = tx.try_send(Err(io::Error::new(
-                io::ErrorKind::ConnectionAborted,
-                "response destroyed",
-            )));
-        }
-        self.inner.finish(ResponseOutcome::Aborted);
+        self.inner.cut_short();
     }
 
     fn note_model_choice(&self, choice: ModelChoice) {
@@ -505,9 +504,17 @@ fn create_routed_response(
     Arc<dyn RoutedResponse>,
     oneshot::Receiver<Response<BoxBody>>,
 ) {
-    let _ = ChannelRoutedResponse::new;
-    let (inner, h_rx, rx_slot) = ChannelRoutedResponse::new_with_channel(meta);
+    let (inner, h_rx, rx_slot) = ChannelRoutedResponse::new(meta);
     (Arc::new(ManagedRoutedResponse { inner, rx_slot }), h_rx)
+}
+
+/// Answers a request whose route failed: an error when no head has gone, else a response cut short, since no status can be sent any more.
+async fn fail_response(response: &Arc<dyn RoutedResponse>) {
+    if response.headers_sent() {
+        response.destroy();
+    } else {
+        write_simple_error(response, 500, "internal error in the agent-shim front door").await;
+    }
 }
 
 async fn write_simple_error(response: &Arc<dyn RoutedResponse>, status: u16, message: &str) {
@@ -611,10 +618,12 @@ pub async fn serve_routed(
         }
     };
 
-    if identified.session.identity.is_none() {
-        identified.session.identity = admitted_identity.clone();
+    // The route is told whose launch admitted the request; the observers see the session as the request stated it.
+    let mut routed_session = identified.session.clone();
+    if routed_session.identity.is_none() {
+        routed_session.identity.clone_from(&admitted_identity);
     }
-    identified.session.launch = admitted_launch;
+    routed_session.launch = admitted_launch;
 
     let unlent = RoutedRequest {
         method: method.clone(),
@@ -622,7 +631,7 @@ pub async fn serve_routed(
         headers: admitted_headers,
         body,
         abort: abort.clone(),
-        session: identified.session.clone(),
+        session: routed_session,
         door_scoped: false,
     };
 
@@ -634,58 +643,50 @@ pub async fn serve_routed(
     .await;
 
     let resolution = (deps.resolve_route)(routed).await;
-    let (route, resolved_req, res_choice, res_req_model, res_served_model, res_report) =
-        match resolution {
-            RouteResolution::Err { status, message } => {
-                let (resp, h_rx) = create_routed_response(ResponseMeta {
-                    observers: deps.response_observers.clone(),
-                    session: identified.session,
-                    route: "(unrouted)".to_owned(),
-                    method: method.as_str().to_owned(),
-                    path: path_only.clone(),
-                    served_path: path_only,
-                    received_at,
-                    via_headroom: false,
-                    client_session_id,
-                    request_class,
-                    answers_headroom_hop: deps.answers_headroom_hop,
-                    slots,
-                    log: Arc::clone(&deps.log),
-                });
-                write_simple_error(&resp, status, &message).await;
-                return h_rx.await.unwrap_or_else(|_| {
-                    Response::builder()
-                        .status(status)
-                        .body(full_body(""))
-                        .unwrap()
-                });
-            }
-            RouteResolution::Ok(resolved) => (
-                resolved.route,
-                resolved.request,
-                resolved.model_choice,
-                resolved.requested_model,
-                resolved.served_model,
-                resolved.served_model_report,
-            ),
-        };
+    let (route, resolved_req, res_choice, res_req_model, res_report) = match resolution {
+        RouteResolution::Err { status, message } => {
+            let (resp, h_rx) = create_routed_response(ResponseMeta {
+                observers: deps.response_observers.clone(),
+                session: identified.session,
+                route: "(unrouted)".to_owned(),
+                method: method.as_str().to_owned(),
+                path: path_only.clone(),
+                served_path: path_only,
+                received_at,
+                via_headroom: false,
+                client_session_id,
+                request_class,
+                answers_headroom_hop: deps.answers_headroom_hop,
+                slots,
+                log: Arc::clone(&deps.log),
+            });
+            write_simple_error(&resp, status, &message).await;
+            return h_rx.await.unwrap_or_else(|_| {
+                Response::builder()
+                    .status(status)
+                    .body(full_body(""))
+                    .unwrap()
+            });
+        }
+        RouteResolution::Ok(resolved) => (
+            resolved.route,
+            resolved.request,
+            resolved.model_choice,
+            resolved.requested_model,
+            resolved.served_model_report,
+        ),
+    };
 
-    if deps.answers_headroom_hop {
-        if let Some(sm) = res_served_model
-            && let Ok(mut g) = slots.served_model.lock()
-        {
-            *g = Some(sm);
-        }
-        if let Some(ref report) = res_report {
-            let sm_slot = Arc::clone(&slots.served_model);
-            if let Ok(mut g) = report.listener.lock() {
-                *g = Some(Arc::new(move |m| {
-                    if let Ok(mut s) = sm_slot.lock() {
-                        *s = Some(m.to_owned());
-                    }
-                }));
+    if deps.answers_headroom_hop
+        && let Some(ref report) = res_report
+        && let Ok(mut listener) = report.listener.lock()
+    {
+        let served_model = Arc::clone(&slots.served_model);
+        *listener = Some(Arc::new(move |model| {
+            if let Ok(mut sent) = served_model.lock() {
+                *sent = Some(model.to_owned());
             }
-        }
+        }));
     }
     if let Some(choice) = res_choice
         && let Ok(mut g) = slots.model_choice.lock()
@@ -752,16 +753,7 @@ pub async fn serve_routed(
         if let Err(err) = route.observe_dispatch(&effective_req) {
             if !*abort.borrow() {
                 (deps_clone.log)(&format!("front door: route {} failed: {err}", route.name()));
-                if !response.headers_sent() {
-                    write_simple_error(
-                        &response,
-                        500,
-                        "internal error in the agent-shim front door",
-                    )
-                    .await;
-                } else {
-                    response.destroy();
-                }
+                fail_response(&response).await;
             }
             return;
         }
@@ -817,19 +809,24 @@ pub async fn serve_routed(
                 && !*abort.borrow()
             {
                 (deps_clone.log)(&format!("front door: route {} failed: {err}", route.name()));
-                if !response.headers_sent() {
-                    write_simple_error(
-                        &response,
-                        500,
-                        "internal error in the agent-shim front door",
-                    )
-                    .await;
-                } else {
-                    response.destroy();
-                }
+                fail_response(&response).await;
             }
         } else {
-            route.serve(effective_req, served_response).await;
+            // A route that panics has failed as one that returned an error would: the request is answered, or its response cut short, and the log says why.
+            let serving = Arc::clone(&route);
+            let served = tokio::spawn(async move {
+                serving.serve(effective_req, served_response).await;
+            })
+            .await;
+            if let Err(failed) = served
+                && !*abort.borrow()
+            {
+                (deps_clone.log)(&format!(
+                    "front door: route {} failed: {failed}",
+                    route.name()
+                ));
+                fail_response(&response).await;
+            }
         }
     });
 
@@ -976,7 +973,7 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 
-    struct TestRoute(&'static str);
+    struct TestRoute(&'static str, ServedModelReport);
     impl FrontDoorRoute for TestRoute {
         fn name(&self) -> &str {
             self.0
@@ -992,6 +989,10 @@ mod tests {
             req: RoutedRequest,
             response: Arc<dyn RoutedResponse>,
         ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+            let listener = self.1.listener.lock().unwrap().clone();
+            if let Some(listener) = listener {
+                listener("real-served/1");
+            }
             Box::pin(async move {
                 // Ensure internal headers were stripped before route saw request!
                 assert!(req.headers.get(AUTH_HEADER).is_none());
@@ -1072,13 +1073,8 @@ mod tests {
                 seen_urls_c.lock().unwrap().push(req.url.clone());
                 Box::pin(async move {
                     let report = ServedModelReport::default();
-                    if let Ok(g) = report.listener.lock()
-                        && let Some(ref cb) = *g
-                    {
-                        cb("real-served/1");
-                    }
                     RouteResolution::Ok(Box::new(ResolvedRoute {
-                        route: Arc::new(TestRoute("provider:a")),
+                        route: Arc::new(TestRoute("provider:a", report.clone())),
                         request: Some(req),
                         model_choice: None,
                         requested_model: Some("sonnet".to_owned()),
