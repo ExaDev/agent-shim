@@ -204,5 +204,3 @@ deny = [
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-# The sibling project the predicate and schema crates come from, taken by git revision and not from a registry.
-allow-git = ["https://github.com/ExaDev/trilean"]

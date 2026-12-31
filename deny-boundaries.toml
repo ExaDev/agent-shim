@@ -18,7 +18,7 @@ deny = [
     { crate = "brotli-decompressor", wrappers = ["agent-shim-door", "agent-shim-dev"] },
     { crate = "jiff", wrappers = ["agent-shim-host"] },
     { crate = "icu_datetime", wrappers = ["agent-shim-host"] },
-    { crate = "icu_locale", wrappers = ["agent-shim-host", "icu_datetime"] },
+    { crate = "icu_locale", wrappers = ["agent-shim-host"] },
     { crate = "icu_calendar", wrappers = ["agent-shim-host", "icu_datetime", "icu_time"] },
     { crate = "icu_time", wrappers = ["agent-shim-host", "icu_datetime"] },
     { crate = "globset", wrappers = ["agent-shim-core"] },

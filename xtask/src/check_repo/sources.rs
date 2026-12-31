@@ -4,12 +4,8 @@ use std::path::Path;
 
 use crate::error::TaskError;
 
-/// The files that define or test the rule about cargo, which therefore hold what it refuses.
-const CARGO_ENTRY_FILES: [&str; 3] = [
-    "scripts/rust.sh",
-    "scripts/check-cargo-entry.sh",
-    "scripts/test-check-cargo-entry.sh",
-];
+/// The one file that runs cargo.
+const CARGO_ENTRY_FILE: &str = "scripts/rust.sh";
 
 /// Whether a line starts cargo as a command: cargo as a command word, or first in a list of arguments. Indirect forms such as `sh -c` are not detected.
 fn runs_cargo(line: &str) -> bool {
@@ -43,7 +39,7 @@ pub fn cargo_entry(root: &Path, files: &[String]) -> Result<Vec<String>, TaskErr
             || path.ends_with(".lock")
             || path.ends_with("Cargo.toml")
             || path.starts_with("conformance/fixtures/")
-            || CARGO_ENTRY_FILES.contains(&path.as_str())
+            || path == CARGO_ENTRY_FILE
         {
             continue;
         }
