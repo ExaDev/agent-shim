@@ -140,6 +140,7 @@ fn world(rename: RenameModelFn) -> World {
             defines_provider: Arc::new(|_| Ok(false)),
             rename,
             body_limit_bytes: 1_000_000,
+            log: Arc::new(|_| {}),
         },
     );
     World {

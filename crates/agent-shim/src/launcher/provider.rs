@@ -25,10 +25,10 @@ use agent_shim_core::stores::providers::{
     list_provider_names, list_providers, read_provider, selected_provider_name,
 };
 use agent_shim_door::keepers::{
-    CatalogueOwner, OnUnreadable, StoredCatalogue, TolerantReader, parse_catalogue_binding,
-    saved_catalogue_fingerprint,
+    CatalogueOwner, FingerprintError, OnUnreadable, StoredCatalogue, TolerantReader,
+    UnreadableCatalogueError, parse_catalogue_binding, saved_catalogue_fingerprint,
 };
-use agent_shim_door::provider_route::{DoorConfigFs, parse_credential_block};
+use agent_shim_door::provider_route::{DoorConfigFs, LocalStateFault, parse_credential_block};
 use agent_shim_door::real_port::real_is_process_alive;
 use agent_shim_door::state::{
     DoorFs, RealDoorFs, read_front_door_codex_record, read_front_door_state,
@@ -552,18 +552,51 @@ pub fn provider_models_real(
     env: &BTreeMap<String, String>,
     home: &str,
 ) -> Vec<(String, String)> {
+    offered_models(paths, env, home, OnUnreadable::Skip).unwrap_or_default()
+}
+
+/// Every `<provider>/<model>` ref the defined providers offer, for a request the front door routes by them.
+///
+/// # Errors
+///
+/// Returns the fault of a read that failed for the moment, or of a providers directory that cannot be read, so the targets a request is routed by never narrow silently.
+pub fn offered_target_refs(
+    paths: &LayoutPaths,
+    env: &BTreeMap<String, String>,
+    home: &str,
+) -> Result<Vec<String>, LocalStateFault> {
+    Ok(
+        offered_models(paths, env, home, OnUnreadable::RaiseTransient)?
+            .into_iter()
+            .map(|(provider, model)| format!("{provider}/{model}"))
+            .collect(),
+    )
+}
+
+/// Every `(provider, model)` pair offered on this machine. A stored file that cannot be read is skipped or raised as `on_unreadable` says.
+fn offered_models(
+    paths: &LayoutPaths,
+    env: &BTreeMap<String, String>,
+    home: &str,
+    on_unreadable: OnUnreadable,
+) -> Result<Vec<(String, String)>, LocalStateFault> {
+    let raises = on_unreadable != OnUnreadable::Skip;
+    let unread = |error: UnreadableCatalogueError| match error.code {
+        Some(code) => LocalStateFault::Transient(code),
+        None => LocalStateFault::Config(error.fault),
+    };
     let door_fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
     let cfg_fs = DoorConfigFs(Arc::clone(&door_fs));
-    let reader = TolerantReader::new(Arc::clone(&door_fs), OnUnreadable::Skip);
+    let reader = TolerantReader::new(Arc::clone(&door_fs), on_unreadable);
     let files = StoredCatalogue::new(paths.clone(), reader.clone());
 
     let door = read_front_door_state(
         door_fs.as_ref(),
         Path::new(&paths.frontdoor_state_file),
-        true,
+        raises,
     )
-    .ok()
-    .flatten();
+    .map_err(|error| LocalStateFault::from_io(&error))
+    .or_else(|fault| if raises { Err(fault) } else { Ok(None) })?;
     let recorded_pid = door.as_ref().and_then(|d| {
         if d.port.is_some() {
             d.supervisor_pid
@@ -572,11 +605,17 @@ pub fn provider_models_real(
         }
     });
     let supervisor_pid = recorded_pid.filter(|&pid| real_is_process_alive(pid));
-    let door_record = supervisor_pid.and_then(|pid| {
-        read_front_door_codex_record(door_fs.as_ref(), Path::new(&paths.frontdoor_dir), pid, true)
-            .ok()
-            .flatten()
-    });
+    let door_record = match supervisor_pid {
+        Some(pid) => read_front_door_codex_record(
+            door_fs.as_ref(),
+            Path::new(&paths.frontdoor_dir),
+            pid,
+            raises,
+        )
+        .map_err(|error| LocalStateFault::from_io(&error))
+        .or_else(|fault| if raises { Err(fault) } else { Ok(None) })?,
+        None => None,
+    };
     let mut codex_env = env.clone();
     if let Some(ref rec) = door_record {
         codex_env.insert("CODEX_HOME".to_owned(), rec.codex_home.clone());
@@ -585,7 +624,8 @@ pub fn provider_models_real(
     let entries = list_providers(&cfg_fs, paths, &parse_url, &mut |name, message| {
         eprintln!("agent-shim: providers/{name}.json is invalid and was skipped: {message}");
     })
-    .unwrap_or_default();
+    .map_err(|error| LocalStateFault::from_config_error(&error))
+    .or_else(|fault| if raises { Err(fault) } else { Ok(Vec::new()) })?;
     let mut models = Vec::new();
     for entry in entries {
         let kind = provider_kind(&entry.provider);
@@ -601,15 +641,13 @@ pub fn provider_models_real(
         };
         let stored = files
             .cache_text(&entry.name, owner.as_ref())
-            .ok()
-            .flatten()
+            .map_err(unread)?
             .and_then(|raw| parse_catalogue_cache(Some(&raw)));
         let catalogue = match stored {
             Some(c) if kind == "http" => {
                 let digest = files
                     .digest_text(&entry.name)
-                    .ok()
-                    .flatten()
+                    .map_err(unread)?
                     .and_then(|raw| parse_catalogue_settings(Some(&raw)));
                 if catalogue_matches_settings(digest.as_ref(), c.fetched_at, &entry.provider) {
                     Some(c)
@@ -625,10 +663,17 @@ pub fn provider_models_real(
             {
                 continue;
             }
-            let Ok(fp) =
-                saved_catalogue_fingerprint(&entry.provider, paths, &codex_env, home, &reader)
-            else {
-                continue;
+            let fp = match saved_catalogue_fingerprint(
+                &entry.provider,
+                paths,
+                &codex_env,
+                home,
+                &reader,
+            ) {
+                Ok(fp) => fp,
+                Err(FingerprintError::Unreadable(error)) => return Err(unread(error)),
+                // A login no request can use offers nothing, and no other provider is affected.
+                Err(FingerprintError::Invalid(_)) => continue,
             };
             if fp.is_none()
                 || catalogue
@@ -644,7 +689,7 @@ pub fn provider_models_real(
             models.push((entry.name.clone(), row.model));
         }
     }
-    models
+    Ok(models)
 }
 
 /// Convenience over [`ConfigFs`] returning every `<provider>/<model>` ref offered on this machine.

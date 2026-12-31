@@ -563,6 +563,30 @@ pub fn cli_catalogue_fingerprint(raw: Option<&str>) -> Result<Option<String>, St
     )))
 }
 
+/// Why a Codex provider's saved login gave no fingerprint.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FingerprintError {
+    /// Its file could not be read.
+    Unreadable(UnreadableCatalogueError),
+    /// Its file was read and is no login this release understands.
+    Invalid(String),
+}
+
+impl fmt::Display for FingerprintError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Unreadable(error) => error.fmt(f),
+            Self::Invalid(message) => f.write_str(message),
+        }
+    }
+}
+
+impl From<UnreadableCatalogueError> for FingerprintError {
+    fn from(error: UnreadableCatalogueError) -> Self {
+        Self::Unreadable(error)
+    }
+}
+
 /// Computes the saved login binding for a Codex provider through `reader`.
 ///
 /// # Errors
@@ -574,19 +598,18 @@ pub fn saved_catalogue_fingerprint(
     env: &BTreeMap<String, String>,
     home: &str,
     reader: &TolerantReader,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, FingerprintError> {
     let login = provider
         .get("codex")
         .and_then(|c| c.get("login"))
         .and_then(Value::as_str);
     if login == Some("chatgpt-sign-in") {
-        let raw = reader
-            .read(Path::new(&paths.chatgpt_sign_in_file))
-            .map_err(|e| e.to_string())?;
+        let raw = reader.read(Path::new(&paths.chatgpt_sign_in_file))?;
         let Some(raw) = raw else {
             return Ok(None);
         };
-        let siwc = parse_siwc_file(&raw, &paths.chatgpt_sign_in_file)?;
+        let siwc = parse_siwc_file(&raw, &paths.chatgpt_sign_in_file)
+            .map_err(FingerprintError::Invalid)?;
         return Ok(siwc
             .grant
             .map(|g| catalogue_credential_fingerprint(false, &g.access_token, None)));
@@ -596,8 +619,8 @@ pub fn saved_catalogue_fingerprint(
         .filter(|s| !s.is_empty())
         .map_or_else(|| PathBuf::from(home).join(".codex"), PathBuf::from);
     let auth_path = codex_home.join("auth.json");
-    let raw = reader.read(&auth_path).map_err(|e| e.to_string())?;
-    cli_catalogue_fingerprint(raw.as_deref())
+    let raw = reader.read(&auth_path)?;
+    cli_catalogue_fingerprint(raw.as_deref()).map_err(FingerprintError::Invalid)
 }
 
 /// Writes `<name>.status.json` within `owner`.
@@ -1678,6 +1701,7 @@ pub fn keeper_catalogue_readers(
             return Ok(None);
         }
         saved_catalogue_fingerprint(provider, &paths, &env, &home, &reader)
+            .map_err(|error| error.to_string())
     });
     (read_cache, read_settings, cred_fp)
 }

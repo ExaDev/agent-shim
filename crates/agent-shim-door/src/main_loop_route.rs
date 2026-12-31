@@ -46,6 +46,8 @@ pub struct MainLoopRoutingDeps {
     pub rename: RenameModelFn,
     /// A body that declares more than this is left to the resolver, which refuses it before reading any of it.
     pub body_limit_bytes: usize,
+    /// Told why a request was refused for local state that could not be read.
+    pub log: Arc<dyn Fn(&str) + Send + Sync>,
 }
 
 /// The provider of the route a session itself chose: the one it was launched on, else the one its context names, else, for a context a route override made, the one chosen before the override moved it.
@@ -75,16 +77,6 @@ fn refusal(status: u16, message: impl Into<String>) -> RouteResolution {
     RouteResolution::Err {
         status,
         message: message.into(),
-    }
-}
-
-fn fault(fault: LocalStateFault) -> RouteResolution {
-    match fault {
-        LocalStateFault::Transient(code) => refusal(
-            503,
-            format!("the front door could not read local configuration ({code}); try again"),
-        ),
-        LocalStateFault::Config(message) => refusal(400, message),
     }
 }
 
@@ -173,6 +165,10 @@ struct Following {
 }
 
 impl Following {
+    fn fault(&self, fault: &LocalStateFault) -> RouteResolution {
+        fault.refusal(&*self.deps.log)
+    }
+
     /// Records the context of a main-loop request under its ticket, and again with the model the route reports sending. A late report or a request that finishes late never overwrites the context of a request that arrived after it.
     fn record_serving(
         &self,
@@ -262,7 +258,7 @@ impl Following {
             Ok(mapping) => mapping,
             Err(error) => {
                 abandon_body(base.body);
-                return Placed::refused(fault(error));
+                return Placed::refused(self.fault(&error));
             }
         };
         let (mut scoped, served) = match choice {
@@ -358,7 +354,7 @@ impl Following {
         match (self.deps.rename)(&asked, &request, main, &route_provider) {
             Err(error) => {
                 abandon_body(request.body);
-                Err(fault(error))
+                Err(self.fault(&error))
             }
             Ok(RenameOutcome::Refusal(message)) => {
                 abandon_body(request.body);
@@ -409,7 +405,7 @@ impl Following {
         match self.chooses_anthropic(model.as_deref()) {
             Err(error) => {
                 abandon_body(request.body);
-                return fault(error);
+                return self.fault(&error);
             }
             Ok(true) => {
                 return self
@@ -482,7 +478,7 @@ impl Following {
             // The resolver left the request on the Anthropic route, which one that chose it by name is entitled to. Any other goes where the context says and never to the launch's account, whatever it names.
             let chose = match self.chooses_anthropic(requested.as_deref()) {
                 Ok(chose) => chose,
-                Err(error) => return fault(error),
+                Err(error) => return self.fault(&error),
             };
             let bare_claude = requested.as_deref().is_some_and(is_bare_claude_name);
             // A context an override made lasts only while an override applies: a bare Claude name none covers now goes back to the route the session itself chose.
@@ -552,7 +548,7 @@ impl Following {
                 let credential =
                     match (self.deps.provider_mapping)(&provider, session_id.as_deref(), "") {
                         Ok((_, credential)) => credential,
-                        Err(error) => return fault(error),
+                        Err(error) => return self.fault(&error),
                     };
                 let facts = ContextFacts {
                     kind: LaunchRouteKind::Provider { provider },

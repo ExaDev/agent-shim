@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use agent_shim_core::config_parse::parse_global_config;
+use agent_shim_core::config_store::{is_file_fault_code, system_error_code};
 use serde_json::{Map, Value, json};
 
 /// Launcher-to-door wire protocol spoken by this release (`FRONT_DOOR_PROTOCOL`).
@@ -48,6 +49,12 @@ pub trait DoorFs: Send + Sync {
     fn remove_recursive(&self, path: &Path) -> io::Result<()>;
     /// Inspects `path` without following symlinks (`lstat`). Returns `Ok(None)` when absent.
     fn lstat_fingerprint(&self, path: &Path) -> io::Result<Option<FileFingerprint>>;
+    /// What names the contents of `path`, following symlinks, as they are now: two reads under one revision read the same file. `Ok(None)` when absent.
+    fn revision(&self, path: &Path) -> io::Result<Option<String>> {
+        Ok(self
+            .lstat_fingerprint(path)?
+            .map(|stat| format!("{}:{}", stat.mtime_ms, stat.size_bytes)))
+    }
     /// Returns `true` iff `path` exists and is a directory without following symlinks (`lstat`).
     fn is_dir(&self, path: &Path) -> bool;
 }
@@ -185,31 +192,35 @@ impl DoorFs for RealDoorFs {
         }
     }
 
+    #[cfg(unix)]
+    fn revision(&self, path: &Path) -> io::Result<Option<String>> {
+        use std::os::unix::fs::MetadataExt;
+        match std::fs::metadata(path) {
+            // The change time and inode tell apart two writes of one size within a clock tick, and a permission change that makes a file readable.
+            Ok(meta) => Ok(Some(format!(
+                "{}.{}:{}.{}:{}:{}",
+                meta.mtime(),
+                meta.mtime_nsec(),
+                meta.ctime(),
+                meta.ctime_nsec(),
+                meta.ino(),
+                meta.size()
+            ))),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(err),
+        }
+    }
+
     fn is_dir(&self, path: &Path) -> bool {
         std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_dir())
     }
 }
 
-/// Whether `err` represents a transient OS error worth retrying (`EMFILE`, `ENFILE`, `EAGAIN`,
-/// `EWOULDBLOCK`, `EBUSY`, `EINTR`, `ETIMEDOUT`), matching `isTransientReadError`.
+/// Whether the system refused the read for a reason of the moment, one that says nothing about the file as it stands: any system error but a fault of the file itself.
 #[must_use]
 pub fn is_transient_read_error(err: &io::Error) -> bool {
-    if matches!(
-        err.kind(),
-        io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted | io::ErrorKind::TimedOut
-    ) {
-        return true;
-    }
-    #[cfg(unix)]
-    if let Some(code) = err.raw_os_error() {
-        // Common POSIX transient codes: EINTR(4), EAGAIN/EWOULDBLOCK(11/35), EBUSY(16), ENFILE(23), EMFILE(24).
-        if matches!(code, 4 | 11 | 16 | 23 | 24 | 35) {
-            return true;
-        }
-    }
-    false
+    system_error_code(err).is_some_and(|code| !is_file_fault_code(code))
 }
-
 fn check_allowed_keys(obj: &Map<String, Value>, allowed: &[&str]) -> bool {
     obj.keys().all(|k| allowed.contains(&k.as_str()))
 }

@@ -929,6 +929,7 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
         assert!(
             request_account_move(
                 &farm_fs,
+                &RealConfigFs,
                 &paths,
                 &mut run_set,
                 &id_lookup,
@@ -938,6 +939,7 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
                 "acct:beta:claude-opus"
             )
             .await
+            .expect("the request is written")
         );
         let mm = read_model_move(&farm_fs, &paths, &sid).expect("model move written");
         assert_eq!(mm.to, "id-b");
@@ -947,6 +949,7 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
         assert!(
             !request_account_move(
                 &farm_fs,
+                &RealConfigFs,
                 &paths,
                 &mut run_set,
                 &id_lookup,
@@ -956,7 +959,32 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
                 "acct:missing:claude"
             )
             .await
+            .expect("nothing to write")
         );
+
+        // A request that cannot be written is an error naming the system's code, never an answer that the session is moving.
+        std::fs::write(&paths.model_moves_dir, "not a directory").unwrap_or_else(|_| {
+            std::fs::remove_dir_all(&paths.model_moves_dir).expect("clear the moves directory");
+            std::fs::write(&paths.model_moves_dir, "not a directory").expect("block the directory");
+        });
+        let unwritten = request_account_move(
+            &farm_fs,
+            &RealConfigFs,
+            &paths,
+            &mut run_set,
+            &id_lookup,
+            &|| t_now + 500.0,
+            &sid,
+            "beta",
+            "acct:beta:claude-opus",
+        )
+        .await
+        .expect_err("a file stands where the moves directory belongs");
+        assert!(
+            matches!(unwritten.io_code(), Some("ENOTDIR" | "EEXIST")),
+            "{unwritten:?}"
+        );
+        std::fs::remove_file(&paths.model_moves_dir).expect("unblock the directory");
 
         let follower = TranscriptFollower::new(Arc::new(RealTranscriptReadPort));
         match supervised_session_of_bridge(&farm_fs, &paths, "cse_sup_1", &mut run_set, &follower)

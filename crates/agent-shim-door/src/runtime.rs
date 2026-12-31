@@ -20,6 +20,7 @@ use agent_shim_core::agents::sessions::{
 };
 use agent_shim_core::check_report::{CheckReport, PoolPickReport};
 use agent_shim_core::claude_shim::{ShimFs, ShimLinkError, is_own_binary};
+use agent_shim_core::config_store::is_file_fault_code;
 use agent_shim_core::credentials::lending::{ConnectorOwnersMemo, LenderLoginPort};
 use agent_shim_core::doctor::report::DoctorReport;
 use agent_shim_core::identity_records::{
@@ -28,24 +29,21 @@ use agent_shim_core::identity_records::{
 use agent_shim_core::numbers::js_number;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::selection::{Observation, ObservedRecord, observation_of};
-use agent_shim_core::selectors::Lookup;
-use agent_shim_core::stores::identities::{grants_from_value, list_identities, read_identity};
+use agent_shim_core::stores::identities::{IdentityNameReader, grants_from_value, list_identities};
 use agent_shim_core::stores::jobs::list_jobs;
+use agent_shim_core::stores::models::read_models;
 use agent_shim_core::stores::pools::read_pools;
-use agent_shim_core::stores::profiles::read_profile;
 use agent_shim_core::stores::providers::{
     canonical_provider_name, list_providers, read_provider, read_provider_aliases,
 };
-use agent_shim_core::stores::route_overrides::{
-    RouteOverridesRead, read_canonical_route_overrides,
-};
+use agent_shim_core::stores::route_overrides::RouteOverridesCache;
 use agent_shim_core::usage::ANTHROPIC_PROVIDER;
 use agent_shim_core::usage::pool_pick::{
     PoolDefinition, RankPoolGraphInput, rank_pool_graph, read_sticky_pick,
 };
 use agent_shim_core::usage::store::{
-    AccountMetadataError, UsageStore, list_usage_snapshots, read_account_metadata_strict,
-    read_recent_usage_records, read_usage_snapshot,
+    AccountMetadataError, UsageSnapshotError, UsageStore, list_usage_snapshots,
+    read_account_metadata_strict, read_recent_usage_records, read_usage_snapshot,
 };
 use agent_shim_core::usage::windows::{
     AccountMetadata, ProviderQuota, RateLimitState, RequestOutcome, UsageRecord, UsageSnapshot,
@@ -116,10 +114,11 @@ use crate::lending::{
 use crate::listeners::{FrontDoorListenerHandle, build_frontdoor_http_handler};
 use crate::pipeline::{DoorPipelineDeps, create_door_pipelines, serve_routed};
 use crate::provider_route::{
-    CachingCatalogueModels, DoorConfigFs, MainLoopRouteRecord, ModelsForFn, ObservationOfFn,
-    ProviderRouteResolverDeps, RealAsyncCredentialPort, SelectorStateLookup,
-    SharedCredentialResolver, UsageSnapshotOfFn, catalogue_fetch_from_upstream,
-    create_provider_route_resolver, refusing_local_state_faults,
+    CachingCatalogueModels, DoorConfigFs, IdentityNameOfFn, LocalStateFault, MainLoopRouteRecord,
+    ModelTargetsFn, ModelsForFn, ObservationOfFn, ProviderRouteResolverDeps,
+    RealAsyncCredentialPort, RouteOverridesFn, SelectorStateLookup, SharedCredentialResolver,
+    UsageSnapshotOfFn, catalogue_fetch_from_upstream, create_provider_route_resolver,
+    refusing_local_state_faults,
 };
 use crate::rc_client_page::create_rc_client_page;
 use crate::rc_mirror::{
@@ -151,6 +150,7 @@ use crate::replacement::{
     DoorExitFacts, already_handing_over_line, already_retiring_line, exit_now_line, handover_line,
     retire_line,
 };
+use crate::selector_state::ConfigSelectorState;
 use crate::state::{
     DoorFs, FrontDoorLaunch, FrontDoorSession, FsMainLoopRouteStore, RealDoorFs,
     remove_front_door_session, write_front_door_session,
@@ -194,9 +194,6 @@ pub type CheckReportFn = Arc<
 /// Collects the `doctor` report: the command's own collector.
 pub type DoctorReportFn =
     Arc<dyn Fn() -> BoxFuture<'static, Result<DoctorReport, String>> + Send + Sync>;
-
-/// Every target the defined providers offer, as `<provider>/<model>`.
-pub type ModelTargetsFn = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
 
 /// Refreshes the usage of stale pool members, called on the cadence at which a fresh answer could differ from the recorded one.
 pub type RefreshPoolUsageFn = Arc<dyn Fn() -> BoxFuture<'static, ()> + Send + Sync>;
@@ -806,122 +803,6 @@ impl DoorUsageStore {
 // Selector state lookup
 // ---------------------------------------------------------------------------
 
-struct DoorSelectorStateLookup {
-    fs: Arc<dyn DoorFs>,
-    paths: LayoutPaths,
-    accounts: Arc<CachedAccountReader>,
-    now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
-}
-
-impl DoorSelectorStateLookup {
-    fn pool_definitions(&self) -> Result<BTreeMap<String, PoolDefinition>, String> {
-        let cfg_fs = DoorConfigFs(Arc::clone(&self.fs));
-        let raw_pools =
-            read_pools(&cfg_fs, &self.paths, &is_time_zone).map_err(|e| e.to_string())?;
-        let mut parsed = BTreeMap::new();
-        for (name, val) in raw_pools {
-            if let Some(def) = PoolDefinition::from_json(&val) {
-                parsed.insert(name, def);
-            }
-        }
-        Ok(parsed)
-    }
-}
-
-impl SelectorStateLookup for DoorSelectorStateLookup {
-    fn profile(&self, name: &str) -> Lookup<Option<String>> {
-        let cfg_fs = DoorConfigFs(Arc::clone(&self.fs));
-        match read_profile(&cfg_fs, &self.paths, name) {
-            Ok(Some(v)) => {
-                let route = v
-                    .get("launch")
-                    .and_then(|l| l.get("route"))
-                    .and_then(Value::as_str)
-                    .map(str::to_owned);
-                Lookup::Found(route)
-            }
-            Ok(None) => Lookup::Absent,
-            Err(err) => Lookup::Invalid(err.to_string()),
-        }
-    }
-
-    fn identity(&self, name: &str) -> Lookup<Option<String>> {
-        let cfg_fs = DoorConfigFs(Arc::clone(&self.fs));
-        match read_identity(&cfg_fs, &self.paths, name, &is_time_zone) {
-            Ok(Some(v)) => {
-                Lookup::Found(v.get("provider").and_then(Value::as_str).map(str::to_owned))
-            }
-            Ok(None) => Lookup::Absent,
-            Err(err) => Lookup::Invalid(err.to_string()),
-        }
-    }
-
-    fn pool(&self, name: &str) -> Lookup<()> {
-        let cfg_fs = DoorConfigFs(Arc::clone(&self.fs));
-        match read_pools(&cfg_fs, &self.paths, &is_time_zone) {
-            Ok(pools) => match pools.get(name) {
-                Some(def) if PoolDefinition::from_json(def).is_some() => Lookup::Found(()),
-                Some(_) => Lookup::Invalid(format!("Pool \"{name}\" is invalid.")),
-                None => Lookup::Absent,
-            },
-            Err(err) => Lookup::Invalid(err.to_string()),
-        }
-    }
-
-    fn pool_pick(&self, name: &str) -> Result<String, String> {
-        let cfg_fs = DoorConfigFs(Arc::clone(&self.fs));
-        let pools = self.pool_definitions()?;
-        let now_ms = (self.now_ms)();
-        let records = read_identity_records(&StdCorePorts, &self.paths.identities_dir);
-        let id_of = |ident_name: &str| identity_id_in(&records, ident_name).ok().flatten();
-        let ranking = rank_pool_graph(&RankPoolGraphInput {
-            fs: &cfg_fs,
-            paths: &self.paths,
-            pools: &pools,
-            pool_name: name,
-            now_ms,
-            sticky: None,
-            resuming: false,
-            resume_context_tokens: None,
-            committed_context_tokens: None,
-            identity_id_of: &id_of,
-            provider_of: None,
-        })
-        .map_err(|e| e.to_string())?;
-        ranking
-            .ranking
-            .pick
-            .map(|c| c.identity)
-            .ok_or_else(|| format!("Pool \"{name}\" has no available candidate right now."))
-    }
-
-    fn same_login(&self, identity: &str, session_identity_id: &str) -> Result<bool, String> {
-        let records = read_identity_records(&StdCorePorts, &self.paths.identities_dir);
-        let target_id = identity_id_in(&records, identity)
-            .ok()
-            .flatten()
-            .unwrap_or_else(|| identity.to_owned());
-        if target_id == session_identity_id {
-            return Ok(true);
-        }
-        let left = self.accounts.read(&target_id).map_err(|e| e.detail)?;
-        let right = self
-            .accounts
-            .read(session_identity_id)
-            .map_err(|e| e.detail)?;
-        let (Some(l), Some(r)) = (left, right) else {
-            return Ok(false);
-        };
-        if let (Some(lu), Some(ru)) = (l.account_uuid.as_deref(), r.account_uuid.as_deref()) {
-            return Ok(lu == ru);
-        }
-        if let (Some(le), Some(re)) = (l.email_address.as_deref(), r.email_address.as_deref()) {
-            return Ok(le.eq_ignore_ascii_case(re));
-        }
-        Ok(false)
-    }
-}
-
 // ---------------------------------------------------------------------------
 // ConnectLocalSurface adapter bridging RcSelfHostSurface
 // ---------------------------------------------------------------------------
@@ -1448,6 +1329,48 @@ impl std::fmt::Debug for AssembledFrontDoor {
             .field("pid", &self.pid)
             .field("generation", &self.generation)
             .finish_non_exhaustive()
+    }
+}
+
+/// The route overrides as they stand at each call, read again only when the file changed. A fault of the file is logged once for each state of it.
+fn route_overrides_reader(
+    fs: &Arc<dyn DoorFs>,
+    paths: &LayoutPaths,
+    log: &Arc<dyn Fn(&str) + Send + Sync>,
+) -> RouteOverridesFn {
+    let fs = DoorConfigFs(Arc::clone(fs));
+    let file = PathBuf::from(&paths.route_overrides_file);
+    let log = Arc::clone(log);
+    let cache = Mutex::new(RouteOverridesCache::new());
+    Arc::new(move || {
+        cache
+            .lock()
+            .expect("the overrides cache is held by no panicking reader")
+            .read(&fs, &file, &mut |line| log(line))
+            .map_err(|error| LocalStateFault::from_config_error(&error))
+    })
+}
+
+/// The name of the identity a session's header names by its directory id, read again only when its record changed. An identity whose record cannot be read is an error, since the overrides that name it cannot be told apart from those that do not.
+fn identity_name_reader(fs: &Arc<dyn DoorFs>, paths: &LayoutPaths) -> IdentityNameOfFn {
+    let fs = DoorConfigFs(Arc::clone(fs));
+    let paths = paths.clone();
+    let reader = Mutex::new(IdentityNameReader::new());
+    Arc::new(move |id| {
+        reader
+            .lock()
+            .expect("the identity names are held by no panicking reader")
+            .require_name_of(&fs, &paths, id)
+            .map_err(|error| LocalStateFault::from_config_error(&error))
+    })
+}
+
+/// A snapshot the system would not read fails by its code; one that is no snapshot of this release is a file the person has to look at.
+fn usage_snapshot_fault(error: &UsageSnapshotError) -> LocalStateFault {
+    match error.code.as_deref() {
+        Some(code) if !is_file_fault_code(code) => LocalStateFault::Transient(code.to_owned()),
+        Some(code) => LocalStateFault::Config(code.to_owned()),
+        None => LocalStateFault::Config("UsageSnapshotError".to_owned()),
     }
 }
 
@@ -2167,43 +2090,42 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
 
     let models_for: ModelsForFn = {
         let reg = Arc::clone(&registry);
-        Arc::new(move |session_id| session_id.and_then(|sid| reg.models_of(sid)))
+        let fs = DoorConfigFs(Arc::clone(&fs));
+        let paths = paths.clone();
+        // The block the session launched with when its own files added definitions, else the global one, read live so an edit reaches the next request.
+        Arc::new(
+            move |session_id| match session_id.and_then(|sid| reg.models_of(sid)) {
+                Some(models) => Ok(Some(models)),
+                None => read_models(&fs, &paths, &is_time_zone)
+                    .map_err(|error| LocalStateFault::from_config_error(&error)),
+            },
+        )
     };
     let usage_snapshot_of: UsageSnapshotOfFn = {
         let f = Arc::clone(&fs);
         let p = paths.clone();
         Arc::new(move |identity_id| {
-            identity_id.and_then(|id| {
-                let cfg_fs = DoorConfigFs(Arc::clone(&f));
-                read_usage_snapshot(&cfg_fs, Path::new(&p.usage_snapshots_dir), id)
-                    .ok()
-                    .flatten()
-            })
+            let Some(id) = identity_id else {
+                return Ok(None);
+            };
+            let cfg_fs = DoorConfigFs(Arc::clone(&f));
+            read_usage_snapshot(&cfg_fs, Path::new(&p.usage_snapshots_dir), id)
+                .map_err(|error| usage_snapshot_fault(&error))
         })
     };
     let observations_fn: ObservationOfFn = {
         let obs = Arc::clone(&observations);
         Arc::new(move |identity_id| Some(obs.observe(identity_id)))
     };
-    let selector_state: Arc<dyn SelectorStateLookup> = Arc::new(DoorSelectorStateLookup {
-        fs: Arc::clone(&fs),
+    let selector_state: Arc<dyn SelectorStateLookup> = Arc::new(ConfigSelectorState {
+        fs: Arc::new(DoorConfigFs(Arc::clone(&fs))),
         paths: paths.clone(),
-        accounts: Arc::clone(&accounts),
         now_ms: Arc::clone(&now_f64),
+        home: home_dir.to_string_lossy().into_owned(),
     });
     let sel_for_jobs = Arc::clone(&selector_state);
 
-    let route_overrides_fn: Arc<dyn Fn() -> RouteOverridesRead + Send + Sync> = {
-        let f = Arc::clone(&fs);
-        let p = paths.clone();
-        Arc::new(move || {
-            let cfg_fs = DoorConfigFs(Arc::clone(&f));
-            match read_canonical_route_overrides(&cfg_fs, &p) {
-                Ok(v) => RouteOverridesRead::Table(v),
-                Err(err) => RouteOverridesRead::Fault(err.to_string()),
-            }
-        })
-    };
+    let route_overrides_fn = route_overrides_reader(&fs, &paths, &log);
 
     let capture = capture_from_env(&clean_env, Path::new(&paths.logs_dir));
     let inner_resolve = create_provider_route_resolver(Arc::new(ProviderRouteResolverDeps {
@@ -2238,7 +2160,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             });
             observe
         }),
-        identity_name_of: Some(Arc::clone(&name_lookup)),
+        identity_name_of: Some(identity_name_reader(&fs, &paths)),
         route_overrides: Some(route_overrides_fn),
         selector_state: Some(selector_state),
         messages_body_limit_bytes: None,
@@ -2889,6 +2811,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                     JobTargetDef::Pool(pool) => Ok(sel
                         .pool_pick(pool)
                         .ok()
+                        .and_then(Result::ok)
                         .and_then(|picked| identity_id_in(&records, &picked).ok().flatten())),
                 }
             }

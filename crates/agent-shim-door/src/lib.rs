@@ -38,6 +38,7 @@ pub mod request_scan;
 mod rest_query;
 pub mod route;
 pub mod runtime;
+pub mod selector_state;
 pub mod splice;
 pub mod state;
 pub mod supervisor;

@@ -1,5 +1,6 @@
 //! Async provider credential resolution, live `auto` model discovery, cached catalogue reads, revision-cached provider reads, main-loop route tracking & rewriting, local-state fault refusal boundary, and full multi-kind route resolution.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::future::Future;
@@ -18,7 +19,9 @@ use tokio::sync::watch;
 use agent_shim_core::antigravity_core::translate::{AUTO_ALIAS, resolve_antigravity_config};
 use agent_shim_core::check_report::provider_connect_timeout_ms;
 use agent_shim_core::codex_core::translate::resolve_codex_config;
-use agent_shim_core::config_store::{ConfigFs, ConfigStoreError, FsEntryKind, config_fault_of};
+use agent_shim_core::config_store::{
+    ConfigFs, ConfigStoreError, FsEntryKind, config_fault_of, is_file_fault_code, system_error_code,
+};
 use agent_shim_core::credentials::cache::{
     CredentialCacheConfig, CredentialCacheEnv, CredentialCacheStore,
 };
@@ -30,7 +33,7 @@ use agent_shim_core::credentials::{
 use agent_shim_core::doctor::checks::expand_members;
 use agent_shim_core::elapsed_window::{hold_from, within};
 use agent_shim_core::families::{
-    FAMILY_PREFIX, build_families, expand_family_members, family_capabilities, family_mode,
+    FAMILY_PREFIX, Family, build_families, expand_family_members, family_capabilities, family_mode,
     family_named, family_of_ref,
 };
 use agent_shim_core::launcher_core::catalogue::{
@@ -61,7 +64,7 @@ use agent_shim_core::stores::models::parse_models_config;
 use agent_shim_core::stores::providers::{list_provider_names, read_provider};
 use agent_shim_core::stores::reserved_provider_name_reason;
 use agent_shim_core::stores::route_overrides::{
-    OverrideScopeIds, RouteOverridesRead, override_matches,
+    OverrideScopeIds, RouteOverridesRead, identity_scope_could_apply, override_matches,
 };
 use agent_shim_core::usage::windows::{PoolWindowFacts, QuotaFacts, UsageSnapshot, quota_facts_of};
 use agent_shim_net::connect::{CONNECT_INTERCEPT_HOST, ConnectLimits, HTTPS_PORT};
@@ -83,16 +86,15 @@ use crate::pipeline::{ResolveRouteFn, RouteResolution, ServedModelReport};
 use crate::request_scan::{RequestScan, abandon_body, scan_request_head};
 use crate::route::{
     FrontDoorRoute, IDENTITY_HEADER, MESSAGES_BODY_LIMIT_BYTES, ModelChoice, PROVIDER_PATH_PREFIX,
-    RoutedRequest, RoutedResponse, encoded_request_message, error_body, is_messages_request,
-    parse_provider_path, without_content_length,
+    RoutedRequest, RoutedResponse, body_too_large_message, encoded_request_message, error_body,
+    is_messages_request, parse_provider_path, without_content_length,
 };
 use crate::splice::{
     DroppedLogCache, HttpRequestEditDeps, ServedModelResolution, ServedModels, TextEdit,
     edited_segments, editing_http_request,
 };
 use crate::state::{
-    DoorFs, FrontDoorLaunch, MainLoopRouteStore, RouteContext, direct_origin,
-    is_transient_read_error, launch_key_of,
+    DoorFs, FrontDoorLaunch, MainLoopRouteStore, RouteContext, direct_origin, launch_key_of,
 };
 use crate::top_level_json::{AMBIGUOUS_MODEL_MESSAGE, top_level_model};
 
@@ -107,17 +109,21 @@ pub const SERVED_MODEL_MAX_AGE_MS: f64 = 60_000.0;
 pub const DEFAULT_PROVIDER_CONNECT_TIMEOUT_MS: u64 = 5_000;
 
 /// Looks up active `models` configuration for an optional session id.
-pub type ModelsForFn = Arc<dyn Fn(Option<&str>) -> Option<Value> + Send + Sync>;
+pub type ModelsForFn =
+    Arc<dyn Fn(Option<&str>) -> Result<Option<Value>, LocalStateFault> + Send + Sync>;
 /// Reads current stored `UsageSnapshot` for an optional identity id.
-pub type UsageSnapshotOfFn = Arc<dyn Fn(Option<&str>) -> Option<UsageSnapshot> + Send + Sync>;
+pub type UsageSnapshotOfFn =
+    Arc<dyn Fn(Option<&str>) -> Result<Option<UsageSnapshot>, LocalStateFault> + Send + Sync>;
 /// Looks up recorded observation facts for a canonical model reference.
 pub type ObservationOfFn = Arc<dyn Fn(&str) -> Option<Observation> + Send + Sync>;
 /// Dispatch observer invoked on Anthropic passthrough requests.
 pub type AnthropicObserveFn = Arc<dyn Fn(&RoutedRequest) -> Result<(), String> + Send + Sync>;
 /// Resolves an identity id to its current human name.
-pub type IdentityNameOfFn = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+pub type IdentityNameOfFn =
+    Arc<dyn Fn(&str) -> Result<Option<String>, LocalStateFault> + Send + Sync>;
 /// Reads runtime route-override tables or transient read faults.
-pub type RouteOverridesFn = Arc<dyn Fn() -> RouteOverridesRead + Send + Sync>;
+pub type RouteOverridesFn =
+    Arc<dyn Fn() -> Result<RouteOverridesRead, LocalStateFault> + Send + Sync>;
 
 const CHARS_PER_TOKEN: usize = 4;
 const AUTO_MODEL_LITERAL: &str = "auto";
@@ -199,10 +205,12 @@ impl ConfigFs for DoorConfigFs {
     }
 
     fn list_dir(&self, path: &Path) -> io::Result<Option<Vec<String>>> {
-        if !self.0.is_dir(path) {
+        // The door's listing reads a directory that is not there as one with no entries, so an empty one is looked at again. Anything else in its place is the listing's own error.
+        let entries = self.0.readdir(path)?;
+        if entries.is_empty() && self.0.lstat_fingerprint(path)?.is_none() {
             return Ok(None);
         }
-        self.0.readdir(path).map(Some)
+        Ok(Some(entries))
     }
 
     fn lstat_kind(&self, path: &Path) -> io::Result<Option<FsEntryKind>> {
@@ -225,6 +233,10 @@ impl ConfigFs for DoorConfigFs {
 
     fn write_exclusive(&self, path: &Path, text: &str) -> io::Result<bool> {
         self.0.write_file_exclusive(path, text)
+    }
+
+    fn file_revision(&self, path: &Path) -> io::Result<Option<String>> {
+        self.0.revision(path)
     }
 
     fn create_dir_private(&self, path: &Path) -> io::Result<()> {
@@ -995,12 +1007,9 @@ impl CachingCatalogueModels {
     }
 
     fn revision_of(&self, name: &str) -> Option<String> {
-        let a = self.fs.lstat_fingerprint(&self.cache_path(name)).ok()??;
-        let b = self.fs.lstat_fingerprint(&self.digest_path(name)).ok()??;
-        Some(format!(
-            "{}:{}|{}:{}",
-            a.mtime_ms, a.size_bytes, b.mtime_ms, b.size_bytes
-        ))
+        let cache = self.fs.revision(&self.cache_path(name)).ok()??;
+        let digest = self.fs.revision(&self.digest_path(name)).ok()??;
+        Some(format!("{cache}|{digest}"))
     }
 
     fn filtered(
@@ -1089,26 +1098,59 @@ pub enum LocalStateFault {
 }
 
 impl LocalStateFault {
+    /// The fault of a read or write the system refused: of the moment unless its code is one of the file's own, and named by that code, never by a path.
     #[must_use]
     pub fn from_io(err: &io::Error) -> Self {
-        if is_transient_read_error(err) {
-            Self::Transient(format!("{:?}", err.kind()))
-        } else {
-            Self::Config(format!("{:?}", err.kind()))
+        match system_error_code(err) {
+            Some(code) if !is_file_fault_code(code) => Self::Transient(code.to_owned()),
+            Some(code) => Self::Config(code.to_owned()),
+            None => Self::Config("Error".to_owned()),
         }
     }
 
     #[must_use]
     pub fn from_config_error(err: &ConfigStoreError) -> Self {
-        match err {
-            ConfigStoreError::Io { code, message, .. } => {
-                if ConfigStoreError::is_transient_io_code(code.as_deref()) {
-                    Self::Transient(code.clone().unwrap_or_else(|| message.clone()))
-                } else {
-                    Self::Config(config_fault_of(err))
+        let fault = config_fault_of(err);
+        if ConfigStoreError::is_transient_io_code(err.io_code()) {
+            Self::Transient(fault)
+        } else {
+            Self::Config(fault)
+        }
+    }
+
+    /// The code or class of the fault, which names no path.
+    #[must_use]
+    pub fn detail(&self) -> &str {
+        match self {
+            Self::Transient(detail) | Self::Config(detail) => detail,
+        }
+    }
+
+    /// What a request is answered with when the local state it is routed by could not be read: retryable for a failure of the moment, the person's to fix otherwise.
+    pub(crate) fn refusal(&self, log: &dyn Fn(&str)) -> RouteResolution {
+        match self {
+            Self::Transient(code) => {
+                log(&format!(
+                    "front door: a request could not be routed because a local read failed for the moment ({code}); it was answered as retryable"
+                ));
+                RouteResolution::Err {
+                    status: 503,
+                    message: format!(
+                        "the front door could not read the local configuration this request is routed by just now ({code}); try the request again"
+                    ),
                 }
             }
-            other => Self::Config(config_fault_of(other)),
+            Self::Config(fault) => {
+                log(&format!(
+                    "front door: a request could not be routed because a local file could not be used ({fault})"
+                ));
+                RouteResolution::Err {
+                    status: 400,
+                    message: format!(
+                        "the front door could not read the local configuration this request is routed by ({fault}): agent-shim doctor says what is wrong"
+                    ),
+                }
+            }
         }
     }
 }
@@ -1191,8 +1233,7 @@ impl ProviderReads {
     }
 
     fn rev_of(&self, path: &Path) -> Option<String> {
-        let fp = self.fs.lstat_fingerprint(path).ok()??;
-        Some(format!("{}:{}", fp.mtime_ms, fp.size_bytes))
+        self.fs.revision(path).ok()?
     }
 
     fn provider_names_listed(&self) -> Result<BTreeSet<String>, LocalStateFault> {
@@ -1236,8 +1277,12 @@ impl ProviderReads {
                     message: "transient providers dir read error".to_owned(),
                 });
             }
-            Err(LocalStateFault::Config(msg)) => {
-                return Err(ConfigStoreError::Usage(msg));
+            Err(LocalStateFault::Config(code)) => {
+                return Err(ConfigStoreError::Io {
+                    path: PathBuf::from(&self.paths.providers_dir),
+                    message: code.clone(),
+                    code: Some(code),
+                });
             }
         };
         if !names.contains(name) {
@@ -1341,8 +1386,10 @@ impl ProviderReads {
         };
         match reader.read_models(name, definition) {
             Ok(models) => Ok((models, None)),
-            Err(ioe) if is_transient_read_error(&ioe) => Err(LocalStateFault::from_io(&ioe)),
-            Err(ioe) => Ok((Vec::new(), Some(format!("{:?}", ioe.kind())))),
+            Err(error) => match LocalStateFault::from_io(&error) {
+                transient @ LocalStateFault::Transient(_) => Err(transient),
+                LocalStateFault::Config(code) => Ok((Vec::new(), Some(code))),
+            },
         }
     }
 
@@ -1470,7 +1517,7 @@ impl ProviderReads {
         if kind != "router" {
             return Ok((MappedModel::AsIs, credential));
         }
-        let pointer = (self.models_for)(session_id).and_then(|m| {
+        let pointer = (self.models_for)(session_id)?.and_then(|m| {
             m.get("tiers")
                 .and_then(|t| t.get(tier))
                 .and_then(Value::as_str)
@@ -1934,19 +1981,28 @@ pub fn refusing_local_state_faults(
 // Provider Route Resolver
 // ---------------------------------------------------------------------------
 
+/// Leaves the request to move a session (its id, the identity to move it to, and the model it asked for) for its supervisor. False when none can move it; an error when the request could not be left.
 pub type AccountMovesFn = Arc<
-    dyn Fn(String, String, String) -> Pin<Box<dyn Future<Output = Result<bool, String>> + Send>>
+    dyn Fn(
+            String,
+            String,
+            String,
+        ) -> Pin<Box<dyn Future<Output = Result<bool, LocalStateFault>> + Send>>
         + Send
         + Sync,
 >;
 
-/// Selector-state ports reading profiles, identities, and pools cleanly for `auto/<selector>`.
+/// The person's configuration a selector (`auto/<selector>`) names besides providers and families: profiles, identities, pools and logins. An outer error is a read that failed for the moment, which fails the request as retryable; a file that cannot be used is the lookup's own `Invalid` or refusal.
 pub trait SelectorStateLookup: Send + Sync {
-    fn profile(&self, name: &str) -> Lookup<Option<String>>;
-    fn identity(&self, name: &str) -> Lookup<Option<String>>;
-    fn pool(&self, name: &str) -> Lookup<()>;
-    fn pool_pick(&self, name: &str) -> Result<String, String>;
-    fn same_login(&self, identity: &str, session_identity_id: &str) -> Result<bool, String>;
+    fn profile(&self, name: &str) -> Result<Lookup<Option<String>>, LocalStateFault>;
+    fn identity(&self, name: &str) -> Result<Lookup<Option<String>>, LocalStateFault>;
+    fn pool(&self, name: &str) -> Result<Lookup<()>, LocalStateFault>;
+    fn pool_pick(&self, name: &str) -> Result<Result<String, String>, LocalStateFault>;
+    fn same_login(
+        &self,
+        identity: &str,
+        session_identity_id: &str,
+    ) -> Result<Result<bool, String>, LocalStateFault>;
 }
 
 /// The identity and model an `acct:` target names, when the model a session asked for is one: `acct:work/opus` directly, or a virtual model with such a member. One login per process, so only a relaunch under the identity can serve another login's.
@@ -1972,13 +2028,13 @@ fn account_target_of(model: &str, models: Option<&Value>) -> Option<(String, Str
 fn own_login_account(
     name: &str,
     models: Option<&Value>,
-    state: Option<&dyn SelectorStateLookup>,
+    knows_identities: bool,
     session_identity: Option<&str>,
     ports: &dyn SelectorPorts,
 ) -> Option<Expansion> {
     let (identity, model) = account_target_of(name, models)?;
     // An account target naming no identity can be served by no relaunch, so it is refused as the selector naming it is.
-    match state.map(|state| state.identity(&identity)) {
+    match knows_identities.then(|| ports.identity(&identity)) {
         Some(Lookup::Invalid(reason)) => return Some(Expansion::Refusal(reason)),
         Some(Lookup::Absent) => {
             return Some(Expansion::Refusal(format!(
@@ -2001,6 +2057,9 @@ fn own_login_account(
     }
 }
 
+/// Every target the defined providers offer, which a model family is built from.
+pub type ModelTargetsFn = Arc<dyn Fn() -> Result<Vec<String>, LocalStateFault> + Send + Sync>;
+
 /// Live runtime state read by [`create_provider_route_resolver`].
 pub struct ProviderRouteResolverDeps {
     pub fs: Arc<dyn DoorFs>,
@@ -2015,7 +2074,7 @@ pub struct ProviderRouteResolverDeps {
     pub log: Arc<dyn Fn(&str) + Send + Sync>,
     pub main_loop_routes: Arc<MainLoopRouteRecord>,
     pub models_for: Option<ModelsForFn>,
-    pub targets: Option<Arc<dyn Fn() -> Vec<String> + Send + Sync>>,
+    pub targets: Option<ModelTargetsFn>,
     pub usage_snapshot_of: Option<UsageSnapshotOfFn>,
     pub observations: Option<ObservationOfFn>,
     pub account_moves: Option<AccountMovesFn>,
@@ -2037,88 +2096,108 @@ impl fmt::Debug for ProviderRouteResolverDeps {
     }
 }
 
-struct BridgedSelectorPorts {
-    reads: Arc<ProviderReads>,
+/// The state one request's selector is expanded against. The expansion's ports answer without failing, so the first read that failed for the moment is kept here, where the caller refuses the request by it instead of trusting the expansion.
+struct BridgedSelectorPorts<'a> {
+    reads: &'a ProviderReads,
     models: Option<Value>,
-    targets: Vec<String>,
-    state: Option<Arc<dyn SelectorStateLookup>>,
+    targets: Option<&'a ModelTargetsFn>,
+    state: Option<&'a dyn SelectorStateLookup>,
     launch: Option<FrontDoorLaunch>,
-    record: Arc<MainLoopRouteRecord>,
-    session_id: Option<String>,
-    route_prov: Option<String>,
+    record: &'a MainLoopRouteRecord,
+    session_id: Option<&'a str>,
+    route_provider: &'a dyn Fn() -> Option<String>,
+    fault: RefCell<Option<LocalStateFault>>,
 }
 
-impl SelectorPorts for BridgedSelectorPorts {
+impl BridgedSelectorPorts<'_> {
+    fn or_fault<T>(&self, read: Result<T, LocalStateFault>, failed: T) -> T {
+        read.unwrap_or_else(|fault| {
+            self.fault.borrow_mut().get_or_insert(fault);
+            failed
+        })
+    }
+}
+
+impl SelectorPorts for BridgedSelectorPorts<'_> {
     fn profile(&self, name: &str) -> Lookup<Option<String>> {
-        self.state
-            .as_ref()
-            .map_or(Lookup::Absent, |s| s.profile(name))
+        self.state.map_or(Lookup::Absent, |state| {
+            self.or_fault(state.profile(name), Lookup::Absent)
+        })
     }
 
     fn identity(&self, name: &str) -> Lookup<Option<String>> {
-        self.state
-            .as_ref()
-            .map_or(Lookup::Absent, |s| s.identity(name))
+        self.state.map_or(Lookup::Absent, |state| {
+            self.or_fault(state.identity(name), Lookup::Absent)
+        })
     }
 
     fn pool(&self, name: &str) -> Lookup<()> {
-        self.state.as_ref().map_or(Lookup::Absent, |s| s.pool(name))
+        self.state.map_or(Lookup::Absent, |state| {
+            self.or_fault(state.pool(name), Lookup::Absent)
+        })
     }
 
     fn pool_pick(&self, name: &str) -> Result<String, String> {
-        self.state.as_ref().map_or_else(
+        self.state.map_or_else(
             || Err(format!("no pool named \"{name}\"")),
-            |s| s.pool_pick(name),
+            |state| self.or_fault(state.pool_pick(name), Err(String::new())),
         )
     }
 
     fn provider(&self, name: &str) -> Lookup<()> {
-        match self.reads.lookup_provider(name) {
-            Ok(ProviderLookup::Found(_)) => Lookup::Found(()),
-            Ok(ProviderLookup::Invalid(r)) => Lookup::Invalid(r),
-            Ok(ProviderLookup::Absent) | Err(_) => Lookup::Absent,
+        match self.or_fault(self.reads.lookup_provider(name), ProviderLookup::Absent) {
+            ProviderLookup::Found(_) => Lookup::Found(()),
+            ProviderLookup::Invalid(reason) => Lookup::Invalid(reason),
+            ProviderLookup::Absent => Lookup::Absent,
         }
     }
 
     fn provider_target(&self, provider: &str, target: &Target) -> Result<String, String> {
-        self.reads
-            .selector_target(provider, target, self.session_id.as_deref())
-            .unwrap_or_else(|e| Err(format!("provider read fault: {e:?}")))
+        self.or_fault(
+            self.reads
+                .selector_target(provider, target, self.session_id),
+            Err(String::new()),
+        )
     }
 
     fn family(&self, key: &str) -> bool {
-        let assertions = self
-            .models
-            .as_ref()
-            .map(assertions_from_models)
-            .unwrap_or_else(|| IdentityAssertions {
-                same: Vec::new(),
-                distinct: Vec::new(),
-            });
-        let fam_settings = self
-            .models
-            .as_ref()
-            .map(family_settings_from_models)
-            .unwrap_or_default();
-        let fams = build_families(&self.targets, &assertions, &fam_settings);
-        family_named(&fams, &format!("{FAMILY_PREFIX}{key}")).is_some()
+        let targets = self
+            .targets
+            .map_or_else(Vec::new, |targets| self.or_fault(targets(), Vec::new()));
+        let families = families_of(&targets, self.models.as_ref());
+        family_named(&families, &format!("{FAMILY_PREFIX}{key}")).is_some()
     }
 
     fn same_login(&self, identity: &str, session_identity_id: &str) -> Result<bool, String> {
-        self.state.as_ref().map_or_else(
+        self.state.map_or_else(
             || Ok(identity == session_identity_id),
-            |s| s.same_login(identity, session_identity_id),
+            |state| self.or_fault(state.same_login(identity, session_identity_id), Ok(false)),
         )
     }
 
     fn claude_name_of(&self, tier: &str) -> Option<String> {
         self.launch
-            .and_then(|l| self.record.claude_name_of(l, tier))
+            .and_then(|launch| self.record.claude_name_of(launch, tier))
     }
 
     fn route_provider(&self) -> Option<String> {
-        self.route_prov.clone()
+        (self.route_provider)()
     }
+}
+
+/// The families `targets` form under a session's models block.
+fn families_of(targets: &[String], models: Option<&Value>) -> Vec<Family> {
+    let assertions = models
+        .map(assertions_from_models)
+        .unwrap_or_else(|| IdentityAssertions {
+            same: Vec::new(),
+            distinct: Vec::new(),
+        });
+    build_families(
+        targets,
+        &assertions,
+        &models.map(family_settings_from_models).unwrap_or_default(),
+    )
 }
 
 struct AttachingCredRoute {
@@ -2365,7 +2444,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
         deps.paths.clone(),
         deps.models_for
             .clone()
-            .unwrap_or_else(|| Arc::new(|_| None)),
+            .unwrap_or_else(|| Arc::new(|_| Ok(None))),
         deps.catalogue_models.clone(),
     ));
     let shared_cred = Arc::new(SharedCredentialResolver::new());
@@ -2787,15 +2866,11 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                 shared: Arc::clone(&shared_cred),
             });
 
-            let compat = definition.get("compatibility").and_then(Value::as_object);
-            let server_tools_drop = compat
-                .and_then(|c| c.get("serverTools"))
-                .and_then(Value::as_str)
-                == Some("drop");
-            let tool_references_text = compat
-                .and_then(|c| c.get("toolReferences"))
-                .and_then(Value::as_str)
-                == Some("text");
+            let set_to = |field: &str, value: &str| {
+                definition.get(field).and_then(Value::as_str) == Some(value)
+            };
+            let server_tools_drop = set_to("serverTools", "drop");
+            let tool_references_text = set_to("toolReferences", "text");
 
             let served: Option<Arc<dyn ServedModels>> = served_models_reg.as_ref().map(|reg| {
                 let sc = Arc::clone(&shared_cred);
@@ -2876,7 +2951,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                 && is_bare_claude_name(model)
                 && let Some(ref ro_fn) = deps.route_overrides
             {
-                match ro_fn() {
+                match ro_fn()? {
                     RouteOverridesRead::Fault(msg) => {
                         return Ok(RenameOutcome::Refusal(format!(
                             "{msg}, so the door cannot tell where to route {}; fix or remove the file (agent-shim doctor names what is wrong)",
@@ -2884,11 +2959,16 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                         )));
                     }
                     RouteOverridesRead::Table(table) => {
-                        let identity = request
-                            .session
-                            .identity
-                            .as_deref()
-                            .and_then(|id| deps.identity_name_of.as_ref().and_then(|f| f(id)));
+                        let session_id = request.session.session_id.as_deref();
+                        // The name is read only when an identity scope could decide this request, so one no such scope covers never depends on the identity.json it is read from.
+                        let identity = match (&request.session.identity, &deps.identity_name_of) {
+                            (Some(id), Some(name_of))
+                                if identity_scope_could_apply(&table, session_id, model) =>
+                            {
+                                name_of(id)?
+                            }
+                            _ => None,
+                        };
                         let provider = if table.get("providers").is_some() {
                             route_prov()
                         } else {
@@ -2911,23 +2991,27 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
 
             let working_name = overridden.as_deref().unwrap_or(model);
             let selector_ports = BridgedSelectorPorts {
-                reads: Arc::clone(&reads),
-                models: deps
-                    .models_for
-                    .as_ref()
-                    .and_then(|f| f(request.session.session_id.as_deref())),
-                targets: deps.targets.as_ref().map_or_else(Vec::new, |t| t()),
-                state: deps.selector_state.clone(),
+                reads: &reads,
+                models: match deps.models_for {
+                    Some(ref models_for) => models_for(request.session.session_id.as_deref())?,
+                    None => None,
+                },
+                targets: deps.targets.as_ref(),
+                state: deps.selector_state.as_deref(),
                 launch: request.session.launch,
-                record: Arc::clone(&deps.main_loop_routes),
-                session_id: request.session.session_id.clone(),
-                route_prov: route_prov(),
+                record: &deps.main_loop_routes,
+                session_id: request.session.session_id.as_deref(),
+                route_provider: route_prov,
+                fault: RefCell::new(None),
             };
             let exp = expand_selector_name(
                 working_name,
                 &selector_ports,
                 request.session.identity.as_deref(),
             );
+            if let Some(fault) = selector_ports.fault.take() {
+                return Err(fault);
+            }
             let outcome = match exp {
                 Expansion::Expanded {
                     name, on_anthropic, ..
@@ -2950,7 +3034,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                 Expansion::NotSelector => match own_login_account(
                     working_name,
                     selector_ports.models.as_ref(),
-                    deps.selector_state.as_deref(),
+                    deps.selector_state.is_some(),
                     request.session.identity.as_deref(),
                     &selector_ports,
                 ) {
@@ -2973,6 +3057,9 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                 },
             };
 
+            if let Some(fault) = selector_ports.fault.take() {
+                return Err(fault);
+            }
             if let RenameOutcome::Renamed {
                 ref name,
                 on_anthropic,
@@ -3023,7 +3110,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
             let mut requested_model: Option<String> = None;
             let mut served_model: Option<String> = None;
             let report = ServedModelReport::default();
-            let mut visited = BTreeSet::new();
+            let mut visited: Vec<String> = Vec::new();
 
             loop {
                 let path = extract_pathname(&current.url).to_owned();
@@ -3032,16 +3119,18 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                     .as_ref()
                     .map(|(p, _)| p.clone())
                     .or_else(|| current.session.provider.clone());
-                if let Some(ref pn) = prov_name
-                    && !visited.insert(pn.clone())
-                {
-                    return RouteResolution::Err {
-                        status: 500,
-                        message: format!(
-                            "provider routing cycle: {} -> {pn}",
-                            visited.iter().cloned().collect::<Vec<_>>().join(" -> ")
-                        ),
-                    };
+                if let Some(ref pn) = prov_name {
+                    if !visited.contains(pn) {
+                        visited.push(pn.clone());
+                    } else {
+                        return RouteResolution::Err {
+                            status: 500,
+                            message: format!(
+                                "provider routing cycle: {} -> {pn}",
+                                visited.join(" -> ")
+                            ),
+                        };
+                    }
                 }
 
                 let is_inf = is_messages_request(&current.method, &path);
@@ -3063,9 +3152,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                         abandon_body(scan.replayed.body);
                         return RouteResolution::Err {
                             status: 413,
-                            message: format!(
-                                "request body too large (limit {body_limit_bytes} bytes)"
-                            ),
+                            message: body_too_large_message(body_limit_bytes, prov_name.as_deref()),
                         };
                     }
                     if requested_model.is_none() {
@@ -3084,22 +3171,51 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                     current = scan.replayed;
 
                     if let Some(ref asked) = scan_model {
-                        let models_val = deps
+                        let models_val = match deps
                             .models_for
                             .as_ref()
-                            .and_then(|f| f(current.session.session_id.as_deref()));
+                            .map_or(Ok(None), |f| f(current.session.session_id.as_deref()))
+                        {
+                            Ok(models) => models,
+                            Err(fault) => {
+                                abandon_body(current.body);
+                                return fault.refusal(&*deps.log);
+                            }
+                        };
                         let acct_target = (!chose_path)
                             .then(|| account_target_of(asked, models_val.as_ref()))
                             .flatten();
                         if let Some((acct_id, acct_model)) = acct_target {
-                            let moved = if let (Some(moves), Some(sid)) =
-                                (&deps.account_moves, &current.session.session_id)
-                            {
-                                moves(sid.clone(), acct_id.clone(), acct_model.clone())
-                                    .await
-                                    .unwrap_or(false)
-                            } else {
-                                false
+                            let asked_to_move =
+                                match (&deps.account_moves, &current.session.session_id) {
+                                    (Some(moves), Some(sid)) => {
+                                        moves(sid.clone(), acct_id.clone(), acct_model.clone())
+                                            .await
+                                    }
+                                    _ => Ok(false),
+                                };
+                            abandon_body(current.body);
+                            // The move request is the door's own to write: a failure is never the person's configuration being wrong, and either answer names the relaunch that can be made instead.
+                            let moved = match asked_to_move {
+                                Ok(moved) => moved,
+                                Err(fault) => {
+                                    let detail = fault.detail();
+                                    (deps.log)(&format!(
+                                        "front door: could not leave a session's move request ({detail})"
+                                    ));
+                                    let (status, retry) = match fault {
+                                        LocalStateFault::Transient(_) => {
+                                            (503, "; try the request again, or")
+                                        }
+                                        LocalStateFault::Config(_) => (500, ";"),
+                                    };
+                                    return RouteResolution::Err {
+                                        status,
+                                        message: format!(
+                                            "the front door could not leave the request to move this session to identity \"{acct_id}\" ({detail}){retry} start it there with: claude @{acct_id} --resume"
+                                        ),
+                                    };
+                                }
                             };
                             let msg = if moved {
                                 format!(
@@ -3165,7 +3281,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                                     let targets_m: Vec<String> = deps
                                         .targets
                                         .as_ref()
-                                        .map_or_else(Vec::new, |t| t())
+                                        .map_or_else(|| Ok(Vec::new()), |targets| targets())?
                                         .into_iter()
                                         .filter_map(|r| {
                                             r.strip_prefix(&format!("{pn}/")).map(str::to_owned)
@@ -3209,20 +3325,11 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                                 } else {
                                     expand_members(asked, models_val.as_ref()).unwrap_or_default()
                                 };
-                                let all_targets =
-                                    deps.targets.as_ref().map_or_else(Vec::new, |t| t());
-                                let assertions = models_val
+                                let all_targets = deps
+                                    .targets
                                     .as_ref()
-                                    .map(assertions_from_models)
-                                    .unwrap_or_else(|| IdentityAssertions {
-                                        same: Vec::new(),
-                                        distinct: Vec::new(),
-                                    });
-                                let fam_settings = models_val
-                                    .as_ref()
-                                    .map(family_settings_from_models)
-                                    .unwrap_or_default();
-                                let fams = build_families(&all_targets, &assertions, &fam_settings);
+                                    .map_or_else(|| Ok(Vec::new()), |targets| targets())?;
+                                let fams = families_of(&all_targets, models_val.as_ref());
                                 let members: Vec<String> = expand_family_members(&declared, &fams)
                                     .into_iter()
                                     .filter(|m| !m.starts_with("acct:"))
@@ -3247,7 +3354,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                                 let snapshot = deps
                                     .usage_snapshot_of
                                     .as_ref()
-                                    .and_then(|f| f(current.session.identity.as_deref()));
+                                    .map_or(Ok(None), |f| f(current.session.identity.as_deref()))?;
                                 let now = (deps.now_ms)();
                                 let cur_ref = routing_memory.lock().ok().and_then(|g| {
                                     current
@@ -3337,20 +3444,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                             })();
 
                         match resolved_model {
-                            Err(LocalStateFault::Transient(code)) => {
-                                return RouteResolution::Err {
-                                    status: 503,
-                                    message: format!(
-                                        "the front door could not read local configuration ({code}); try again"
-                                    ),
-                                };
-                            }
-                            Err(LocalStateFault::Config(msg)) => {
-                                return RouteResolution::Err {
-                                    status: 400,
-                                    message: msg,
-                                };
-                            }
+                            Err(fault) => return fault.refusal(&*deps.log),
                             Ok(Some(res)) if res.requested.as_deref() == Some("__REFUSAL__") => {
                                 return RouteResolution::Err {
                                     status: 400,
@@ -3420,20 +3514,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                 let Some(route_entries) = routes else {
                     let sync_res = match sync_resolve(&current, &report) {
                         Ok(r) => r,
-                        Err(LocalStateFault::Transient(code)) => {
-                            return RouteResolution::Err {
-                                status: 503,
-                                message: format!(
-                                    "the front door could not read local configuration ({code}); try again"
-                                ),
-                            };
-                        }
-                        Err(LocalStateFault::Config(msg)) => {
-                            return RouteResolution::Err {
-                                status: 400,
-                                message: msg,
-                            };
-                        }
+                        Err(fault) => return fault.refusal(&*deps.log),
                     };
                     return match sync_res {
                         RouteResolution::Ok(mut res) => {
@@ -3465,7 +3546,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                     abandon_body(scan.replayed.body);
                     return RouteResolution::Err {
                         status: 413,
-                        message: format!("request body too large (limit {body_limit_bytes} bytes)"),
+                        message: body_too_large_message(body_limit_bytes, prov_name.as_deref()),
                     };
                 }
                 if requested_model.is_none() {
@@ -3473,11 +3554,15 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                 }
                 let mut named_facts = whole_body_fact_entries(&scan);
                 let now = (deps.now_ms)();
-                if let Some(snap) = deps
+                let snapshot = match deps
                     .usage_snapshot_of
                     .as_ref()
-                    .and_then(|f| f(scan.replayed.session.identity.as_deref()))
+                    .map_or(Ok(None), |f| f(scan.replayed.session.identity.as_deref()))
                 {
+                    Ok(snapshot) => snapshot,
+                    Err(fault) => return fault.refusal(&*deps.log),
+                };
+                if let Some(snap) = snapshot {
                     for entry in &route_entries {
                         if let Some(target_prov) = entry.get("provider").and_then(Value::as_str) {
                             let unified = snap
@@ -3526,20 +3611,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                 let Some((target_prov, target_model)) = matched else {
                     let sync_res = match sync_resolve(&current, &report) {
                         Ok(r) => r,
-                        Err(LocalStateFault::Transient(code)) => {
-                            return RouteResolution::Err {
-                                status: 503,
-                                message: format!(
-                                    "the front door could not read local configuration ({code}); try again"
-                                ),
-                            };
-                        }
-                        Err(LocalStateFault::Config(msg)) => {
-                            return RouteResolution::Err {
-                                status: 400,
-                                message: msg,
-                            };
-                        }
+                        Err(fault) => return fault.refusal(&*deps.log),
                     };
                     return match sync_res {
                         RouteResolution::Ok(mut res) => {
@@ -3598,6 +3670,7 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                 },
                 defines_provider: Arc::new(move |name| reads.defines_provider(name)),
                 rename: rename_fn,
+                log: Arc::clone(&deps.log),
                 body_limit_bytes,
             },
         ),
@@ -3849,10 +3922,10 @@ mod tests {
             observe_anthropic_passthrough: None,
             identity_name_of: None,
             route_overrides: Some(Arc::new(|| {
-                RouteOverridesRead::Table(json!({
+                Ok(RouteOverridesRead::Table(json!({
                     "schemaVersion": 1,
                     "global": { "haiku": "cx/gpt-5.6-luna" }
-                }))
+                })))
             })),
             selector_state: None,
             messages_body_limit_bytes: None,

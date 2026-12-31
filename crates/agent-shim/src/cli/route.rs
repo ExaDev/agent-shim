@@ -1,23 +1,18 @@
 //! CLI handlers for `agent-shim route <list|set|remove>`.
 
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::collections::BTreeSet;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use agent_shim_core::families::{FAMILY_PREFIX, Family, build_families, family_named};
-use agent_shim_core::iso_time::iso_of;
-use agent_shim_core::launcher_core::identity::{
-    LoadCascadeSourcesParams, load_cascade_sources, read_directory_selections,
-};
 use agent_shim_core::models::IdentityAssertions;
 use agent_shim_core::paths::LayoutPaths;
-use agent_shim_core::resolve::extends::{ProfileSource, linearise_profile};
 use agent_shim_core::selectors::{Lookup, SelectorPorts, Target};
-use agent_shim_core::stores::identities::{identity_id_of, list_identities, read_identity};
+use agent_shim_core::stores::identities::list_identities;
 use agent_shim_core::stores::models::read_models;
 use agent_shim_core::stores::pools::read_pools;
-use agent_shim_core::stores::profiles::{list_profiles, read_profile};
+use agent_shim_core::stores::profiles::list_profiles;
 use agent_shim_core::stores::providers::list_provider_names;
 use agent_shim_core::stores::route_overrides::{
     OverrideNames, RouteOverrideScope, describe_scope, json_quoted, override_key_of,
@@ -25,17 +20,13 @@ use agent_shim_core::stores::route_overrides::{
     read_route_overrides_for_repair, require_named_scope, stored_override_keys,
     with_route_override, write_route_overrides,
 };
-use agent_shim_core::usage::pick::PoolReturnTarget;
-use agent_shim_core::usage::pool_pick::{
-    PoolGraphError, RankPoolGraphInput, rank_pool_graph, read_sticky_pick,
+use agent_shim_door::provider_route::{
+    CachingCatalogueModels, LocalStateFault, ProviderLookup, ProviderReads, SelectorStateLookup,
 };
-use agent_shim_core::usage::store::read_account_metadata_strict;
-use agent_shim_core::usage::windows::login_key_of;
-use agent_shim_door::provider_route::{CachingCatalogueModels, ProviderLookup, ProviderReads};
+use agent_shim_door::selector_state::ConfigSelectorState;
 use agent_shim_door::state::{DoorFs, RealDoorFs};
 use serde_json::{Map, Value, json};
 
-use crate::launcher::pool::{member_provider_resolver, parse_pool_definitions};
 use crate::launcher::provider::target_refs_real;
 use crate::launcher::real_ports::{RealConfigFs, next_token, now_epoch_ms, resolve_home_dir};
 use crate::parse::Parsed;
@@ -100,7 +91,7 @@ pub(crate) struct CliSelectorPorts {
     /// Whether the facts a running session supplies are taken as a running session supplies them (`staticSelectorPorts`): a class on the Anthropic route has an id, the selected identity is another login, and a pool whose members are all refused still names its first member. What a check made outside any session reads; `model explain` reads the live ones.
     static_view: bool,
     paths: LayoutPaths,
-    home: String,
+    state: ConfigSelectorState,
     reads: ProviderReads,
     families: Vec<Family>,
     route_provider: Option<String>,
@@ -140,7 +131,7 @@ impl CliSelectorPorts {
         let reads = ProviderReads::new(
             door_fs,
             ctx.paths.clone(),
-            Arc::new(move |_| models_clone.clone()),
+            Arc::new(move |_| Ok(models_clone.clone())),
             Some(cat),
         );
 
@@ -191,7 +182,12 @@ impl CliSelectorPorts {
         Self {
             static_view,
             paths: ctx.paths.clone(),
-            home,
+            state: ConfigSelectorState {
+                fs: Arc::new(RealConfigFs),
+                paths: ctx.paths.clone(),
+                now_ms: Arc::new(now_epoch_ms),
+                home,
+            },
             reads,
             families,
             route_provider,
@@ -199,144 +195,35 @@ impl CliSelectorPorts {
     }
 }
 
-impl CliSelectorPorts {
-    /// The identity a pool's ranking picks right now, or why it picks none.
-    fn live_pool_pick(&self, name: &str) -> Result<String, String> {
-        let pools_map = read_pools(&RealConfigFs, &self.paths, &is_time_zone).map_err(|e| {
-            format!("the pool \"{name}\" cannot be read ({e}), or run agent-shim pool pick {name}")
-        })?;
-        let pools = parse_pool_definitions(Some(&Value::Object(pools_map)));
-        if !pools.contains_key(name) {
-            return Err(format!("no pool named \"{name}\""));
-        }
-        let empty_env = BTreeMap::new();
-        let is_readable = |dir: &str| std::fs::read_dir(dir).is_ok();
-        let loaded = load_cascade_sources(&LoadCascadeSourcesParams {
-            fs: &RealConfigFs,
-            paths: &self.paths,
-            home: &self.home,
-            cwd: &self.home,
-            is_time_zone: &is_time_zone,
-            is_readable: &is_readable,
-            base_config_profile: None,
-            cli_override: None,
-        })
-        .ok();
-        let dir_profile = loaded
-            .as_ref()
-            .and_then(|l| read_directory_selections(&l.levels).config_profile);
-        let global_profile = loaded
-            .as_ref()
-            .and_then(|l| l.global_config.as_ref())
-            .and_then(|g| g.get("defaultConfigProfile"))
-            .and_then(Value::as_str)
-            .map(str::to_owned);
-        let resolver = member_provider_resolver(
-            &RealConfigFs,
-            &self.paths,
-            &empty_env,
-            &self.home,
-            &self.home,
-            None,
-            None,
-            dir_profile.as_deref(),
-            global_profile.as_deref(),
-        );
-        let (sticky, _) = read_sticky_pick(
-            &RealConfigFs,
-            Path::new(&self.paths.usage_picks_file),
-            &self.home,
-        );
-        let id_of = |member: &str| {
-            identity_id_of(&RealConfigFs, &self.paths, member)
-                .ok()
-                .flatten()
-        };
-        let graph = rank_pool_graph(&RankPoolGraphInput {
-            fs: &RealConfigFs,
-            paths: &self.paths,
-            pools: &pools,
-            pool_name: name,
-            now_ms: now_epoch_ms(),
-            sticky: sticky.as_ref(),
-            resuming: false,
-            resume_context_tokens: None,
-            committed_context_tokens: None,
-            identity_id_of: &id_of,
-            provider_of: Some(resolver.as_ref()),
-        })
-        .map_err(|err| {
-            let reason = match err {
-                PoolGraphError::UndefinedPool { message, .. }
-                | PoolGraphError::Cycle { message, .. }
-                | PoolGraphError::Io(message) => message,
-            };
-            format!(
-                "the pool \"{name}\" cannot be read ({reason}), or run agent-shim pool pick {name}"
-            )
-        })?;
-        match graph.ranking.pick {
-            Some(pick) => Ok(pick.identity),
-            None => Err(pool_refusal(name, graph.ranking.earliest_return.as_ref())),
-        }
-    }
+/// A read that failed for the moment, in the words a check made by hand reports it in.
+fn unread(fault: &LocalStateFault) -> String {
+    format!("it cannot be read ({})", fault.detail())
 }
 
 impl SelectorPorts for CliSelectorPorts {
     fn profile(&self, name: &str) -> Lookup<Option<String>> {
-        match read_profile(&RealConfigFs, &self.paths, name) {
-            Ok(None) => Lookup::Absent,
-            Ok(Some(_)) => {
-                let lin = linearise_profile(name, &|candidate| {
-                    read_profile(&RealConfigFs, &self.paths, candidate)
-                        .ok()
-                        .flatten()
-                        .map(|profile| ProfileSource {
-                            profile,
-                            entry_order: None,
-                            filepath: None,
-                        })
-                });
-                let prov = lin.order.into_iter().fold(None, |acc, cand| {
-                    read_profile(&RealConfigFs, &self.paths, &cand)
-                        .ok()
-                        .flatten()
-                        .and_then(|p| {
-                            p.get("launch")
-                                .and_then(|l| l.get("provider"))
-                                .and_then(Value::as_str)
-                                .map(str::to_owned)
-                        })
-                        .or(acc)
-                });
-                Lookup::Found(prov)
-            }
-            Err(err) => Lookup::Invalid(err.to_string()),
-        }
+        self.state
+            .profile(name)
+            .unwrap_or_else(|fault| Lookup::Invalid(unread(&fault)))
     }
 
     fn identity(&self, name: &str) -> Lookup<Option<String>> {
-        match read_identity(&RealConfigFs, &self.paths, name, &is_time_zone) {
-            Ok(None) => Lookup::Absent,
-            Ok(Some(id)) => Lookup::Found(
-                id.get("provider")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned),
-            ),
-            Err(err) => Lookup::Invalid(err.to_string()),
-        }
+        self.state
+            .identity(name)
+            .unwrap_or_else(|fault| Lookup::Invalid(unread(&fault)))
     }
 
     fn pool(&self, name: &str) -> Lookup<()> {
-        match read_pools(&RealConfigFs, &self.paths, &is_time_zone) {
-            Ok(map) if map.contains_key(name) => Lookup::Found(()),
-            Ok(_) => Lookup::Absent,
-            Err(err) => Lookup::Invalid(err.to_string()),
-        }
+        self.state
+            .pool(name)
+            .unwrap_or_else(|fault| Lookup::Invalid(unread(&fault)))
     }
 
     fn pool_pick(&self, name: &str) -> Result<String, String> {
-        let live = self.live_pool_pick(name);
+        let live = self
+            .state
+            .pool_pick(name)
+            .unwrap_or_else(|fault| Err(unread(&fault)));
         if !self.static_view || live.is_ok() {
             return live;
         }
@@ -367,7 +254,7 @@ impl SelectorPorts for CliSelectorPorts {
     fn provider_target(&self, provider: &str, target: &Target) -> Result<String, String> {
         self.reads
             .selector_target(provider, target, None)
-            .map_err(|e| format!("{e:?}"))?
+            .unwrap_or_else(|fault| Err(unread(&fault)))
     }
 
     fn family(&self, key: &str) -> bool {
@@ -378,32 +265,9 @@ impl SelectorPorts for CliSelectorPorts {
         if self.static_view {
             return Ok(false);
         }
-        let id = match identity_id_of(&RealConfigFs, &self.paths, identity) {
-            Ok(Some(id)) => id,
-            Ok(None) => return Ok(false),
-            Err(err) => {
-                return Err(format!(
-                    "the identity \"{identity}\" cannot be read ({err}): agent-shim doctor says what is wrong"
-                ));
-            }
-        };
-        if id == session_identity_id {
-            return Ok(true);
-        }
-        let login_of = |dir_id: &str| {
-            read_account_metadata_strict(
-                &RealConfigFs,
-                Path::new(&self.paths.identities_dir),
-                dir_id,
-            )
-            .ok()
-            .flatten()
-            .and_then(|meta| login_key_of(&meta))
-        };
-        Ok(matches!(
-            (login_of(&id), login_of(session_identity_id)),
-            (Some(a), Some(b)) if a == b
-        ))
+        self.state
+            .same_login(identity, session_identity_id)
+            .unwrap_or_else(|fault| Err(unread(&fault)))
     }
 
     fn claude_name_of(&self, tier: &str) -> Option<String> {
@@ -412,19 +276,6 @@ impl SelectorPorts for CliSelectorPorts {
 
     fn route_provider(&self) -> Option<String> {
         self.route_provider.clone()
-    }
-}
-
-fn pool_refusal(name: &str, earliest: Option<&PoolReturnTarget>) -> String {
-    match earliest {
-        Some(er) => {
-            let at = iso_of(er.at_ms).unwrap_or_default();
-            format!(
-                "every member of pool \"{name}\" is refused right now; the earliest back is {} at {at}",
-                er.identity
-            )
-        }
-        None => format!("every member of pool \"{name}\" is refused right now"),
     }
 }
 

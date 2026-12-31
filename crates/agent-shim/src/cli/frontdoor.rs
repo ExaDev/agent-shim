@@ -18,7 +18,9 @@ use agent_shim_door::control_api::{
 };
 use agent_shim_door::ensure::{RestartFrontDoorResult, StartFrontDoorResult};
 use agent_shim_door::headroom_routing::{HeadroomSocketTarget, RealHeadroomSocketTrust};
-use agent_shim_door::provider_route::{AccountMovesFn, DoorConfigFs};
+use agent_shim_door::provider_route::{
+    AccountMovesFn, DoorConfigFs, LocalStateFault, ModelTargetsFn,
+};
 use agent_shim_door::real_port::{
     default_spawn_supervisor, read_front_door_listeners, real_front_door_listener_probes,
     real_is_process_running, real_restart_front_door, real_start_front_door, run_async_sync,
@@ -26,7 +28,7 @@ use agent_shim_door::real_port::{
 };
 use agent_shim_door::replacement::RequestedReplacementReason;
 use agent_shim_door::runtime::{
-    CheckReportFn, DoctorReportFn, FrontDoorRuntimeConfig, FrontDoorRuntimeHooks, ModelTargetsFn,
+    CheckReportFn, DoctorReportFn, FrontDoorRuntimeConfig, FrontDoorRuntimeHooks,
     RefreshPoolUsageFn, ResolveLaunchFn, run_front_door_daemon,
 };
 use agent_shim_door::state::RealDoorFs;
@@ -38,7 +40,7 @@ use crate::headroom::HEADROOM_SUPERVISOR_ARGUMENT;
 use crate::launcher::LaunchError;
 use crate::launcher::claude::resolve_launch_at;
 use crate::launcher::pool::{real_anthropic_usage_refresher, refresh_stale_pool_members};
-use crate::launcher::provider::target_refs_real;
+use crate::launcher::provider::offered_target_refs;
 use crate::launcher::real_ports::{RealConfigFs, RealFarmFs, now_epoch_ms};
 use crate::parse::Parsed;
 use crate::supervise::control::{door_launched_rc_lookup, door_supervised_rc_lookup};
@@ -160,7 +162,7 @@ fn model_targets_hook(ctx: &CliContext<'_>) -> ModelTargetsFn {
     let paths = ctx.paths.clone();
     let env = ctx.env.clone();
     let home = ctx.home.to_string_lossy().into_owned();
-    Arc::new(move || target_refs_real(&paths, &env, &home))
+    Arc::new(move || offered_target_refs(&paths, &env, &home))
 }
 
 /// Leaves the request the session's supervisor moves it by. False when no supervisor watches the session or the name is no identity's.
@@ -176,6 +178,7 @@ fn account_moves_hook(ctx: &CliContext<'_>) -> AccountMovesFn {
                         |pids: Vec<u32>| async move { real_running_among_set(&pids) };
                     request_account_move(
                         &RealFarmFs::new(),
+                        &RealConfigFs,
                         &paths,
                         &mut running_among,
                         &|name| identity_id_of(&RealConfigFs, &paths, name).ok().flatten(),
@@ -188,7 +191,8 @@ fn account_moves_hook(ctx: &CliContext<'_>) -> AccountMovesFn {
                 })
             })
             .await
-            .map_err(|error| error.to_string())
+            .unwrap_or_else(|panicked| std::panic::resume_unwind(panicked.into_panic()))
+            .map_err(|error| LocalStateFault::from_config_error(&error))
         })
     })
 }

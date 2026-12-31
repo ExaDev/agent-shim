@@ -2,10 +2,10 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use agent_shim_core::config_read::{ConfigRead, read_config_text};
-use agent_shim_core::config_store::{ConfigFs, FsEntryKind};
+use agent_shim_core::config_store::{ConfigFs, ConfigStoreError, FsEntryKind, io_error_with_code};
 use agent_shim_core::identity_records::{NameRead, RecordsPort, name_of_parsed};
 use agent_shim_core::iso_time::{iso_of, parse_iso_ms};
 use agent_shim_core::launcher_core::claude_session::context_tokens_of_transcript;
@@ -539,14 +539,19 @@ pub fn committed_context_tokens(
     committed
 }
 
-/// Writes or replaces a model-move request (`writeModelMove`).
-pub fn write_model_move(fs: &dyn FarmFs, paths: &LayoutPaths, request: &ModelMoveRequest) {
-    fs.mkdir_private(&paths.model_moves_dir);
-    fs.write_file_private(
-        &model_move_file_of(paths, &request.session_id),
-        &format!("{}\n", request.to_json()),
-        false,
-    );
+/// Writes or replaces a model-move request, in a directory of its own only the owner can read.
+///
+/// # Errors
+///
+/// Returns the store error of the write, with the system's code, when the request was not left.
+pub fn write_model_move(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    request: &ModelMoveRequest,
+) -> Result<(), ConfigStoreError> {
+    let file = PathBuf::from(model_move_file_of(paths, &request.session_id));
+    fs.write_private(&file, &format!("{}\n", request.to_json()), false)
+        .map_err(|error| io_error_with_code(&file, fs, error))
 }
 
 /// Reads a session's pending model-move request (`readModelMove`).
@@ -567,10 +572,15 @@ pub fn remove_model_move(fs: &dyn FarmFs, paths: &LayoutPaths, session_id: &str)
 }
 
 /// Leaves a model-move request if `session_id` has a live supervisor and `to` resolves via `id_of`
-/// (`requestAccountMove`).
+/// (`requestAccountMove`), returning whether one was left.
+///
+/// # Errors
+///
+/// Returns the store error when the request could not be written.
 #[allow(clippy::too_many_arguments)]
 pub async fn request_account_move<Fs, F, Fut>(
     fs: &Fs,
+    config_fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     running_among: &mut F,
     id_of: &dyn Fn(&str) -> Option<String>,
@@ -578,7 +588,7 @@ pub async fn request_account_move<Fs, F, Fut>(
     session_id: &str,
     to: &str,
     model: &str,
-) -> bool
+) -> Result<bool, ConfigStoreError>
 where
     Fs: FarmFs + Sync,
     F: FnMut(Vec<u32>) -> Fut,
@@ -588,16 +598,16 @@ where
         .await
         .is_none()
     {
-        return false;
+        return Ok(false);
     }
     let Some(to_id) = id_of(to) else {
-        return false;
+        return Ok(false);
     };
     let Some(at) = iso_of(now_ms()) else {
-        return false;
+        return Ok(false);
     };
     write_model_move(
-        fs,
+        config_fs,
         paths,
         &ModelMoveRequest {
             session_id: session_id.to_owned(),
@@ -605,8 +615,8 @@ where
             model: model.to_owned(),
             at,
         },
-    );
-    true
+    )?;
+    Ok(true)
 }
 
 /// Finds the live supervised session entry matching `session_id` across all pools
