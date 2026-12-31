@@ -11,8 +11,6 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 #[cfg(unix)]
 use http::HeaderMap;
-#[cfg(unix)]
-use http::header::CONTENT_TYPE;
 use http::{HeaderName, HeaderValue};
 #[cfg(unix)]
 use http::{Method, Request, Uri};
@@ -28,6 +26,7 @@ use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::runtime_shapes::routing_setting_result;
 use agent_shim_core::sha256::{hex, sha256};
 use agent_shim_core::usage::pick::PROMPT_CACHE_TTL_MS;
+use agent_shim_core::usage::windows::UsageRecord;
 #[cfg(unix)]
 use agent_shim_net::error::NetError;
 #[cfg(unix)]
@@ -36,6 +35,7 @@ use agent_shim_net::http_client::{empty_body, forwardable_headers};
 
 use crate::custody::CredentialCustody;
 use crate::lineage::{Lineage, lineage_of};
+use crate::pipeline::RoutedResponseEvent;
 use crate::request_scan::{CappedBody, read_capped_body};
 #[cfg(unix)]
 use crate::route::SERVED_MODEL_HEADER;
@@ -927,6 +927,25 @@ pub struct ObservedResponse {
     pub cache: Option<CacheTokens>,
 }
 
+impl ObservedResponse {
+    /// What a finished request's usage record and its response event say of the session's prompt cache.
+    #[must_use]
+    pub fn of(record: &UsageRecord, event: &RoutedResponseEvent) -> Self {
+        Self {
+            session_id: record.session_id.clone(),
+            started_at_ms: event.received_at,
+            lineage: event.lineage.clone(),
+            via_headroom: record.via_headroom == Some(true),
+            ended_at_ms: event.received_at.saturating_add(record.duration_ms),
+            cache: record.usage.as_ref().map(|usage| CacheTokens {
+                read_tokens: usage.cache_read_input_tokens.unwrap_or(0),
+                written_tokens: usage.cache_creation_input_tokens.unwrap_or(0),
+                uncached_tokens: usage.input_tokens.unwrap_or(0),
+            }),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 struct SessionCacheState {
     via_headroom: bool,
@@ -1234,6 +1253,27 @@ fn is_retryable_pre_response_reset(err: &NetError) -> bool {
     }
 }
 
+/// Which send of the request an attempt with `retries_left` replays after it was.
+#[cfg(unix)]
+fn attempt_name(retries_left: usize) -> &'static str {
+    if retries_left > 0 {
+        "first attempt"
+    } else {
+        "replay"
+    }
+}
+
+/// Why a hop failed, as its client is told: a daemon that answered with something that is no HTTP response is running, so it is never called unreachable.
+#[cfg(unix)]
+fn hop_failure_summary(error: &NetError) -> String {
+    let unreadable = matches!(error, NetError::Http(message) if message.contains("invalid HTTP") || message.contains("invalid content-length") || message.contains("message head is too large"));
+    if unreadable {
+        format!("the headroom daemon sent a response the front door could not read ({error})")
+    } else {
+        format!("the headroom daemon is unreachable ({error})")
+    }
+}
+
 async fn answer_bad_gateway(response: &Arc<dyn RoutedResponse>, message: &str) {
     let mut h = BTreeMap::new();
     h.insert("content-type".to_owned(), "application/json".to_owned());
@@ -1407,6 +1447,13 @@ pub async fn apply_headroom_hop(
                         }
                     }
                 } => {
+                    // Dropping the exchange closes its connection, which is what stops the daemon's own work for it.
+                    let attempt = attempt_name(retries_left);
+                    (deps.log)(&format!(
+                        "front door: headroom hop to {socket_path} failed ({} {pathname}, before the response started, {attempt}, client had gone): the client left before headroom answered",
+                        request.method
+                    ));
+                    answer_bad_gateway(&response, "agent-shim front door: the client has gone").await;
                     return Ok(());
                 }
                 r = send_fut => r,
@@ -1484,11 +1531,7 @@ pub async fn apply_headroom_hop(
                     } else {
                         "before the response started"
                     };
-                    let attempt = if retries_left > 0 {
-                        "first attempt"
-                    } else {
-                        "replay"
-                    };
+                    let attempt = attempt_name(retries_left);
                     let client = if *abort_rx.borrow() {
                         "client had gone"
                     } else {
@@ -1499,12 +1542,9 @@ pub async fn apply_headroom_hop(
                         request.method
                     ));
                     if !response.headers_sent() {
-                        let _ = CONTENT_TYPE;
                         answer_bad_gateway(
                             &response,
-                            &format!(
-                                "agent-shim front door: the headroom daemon is unreachable ({err})"
-                            ),
+                            &format!("agent-shim front door: {}", hop_failure_summary(&err)),
                         )
                         .await;
                     } else {

@@ -15,7 +15,6 @@ use agent_shim_net::http_client::{BoxBody, full_body};
 use bytes::Bytes;
 use http::{HeaderMap, HeaderName, HeaderValue, Method, Response};
 use http_body_util::BodyExt;
-use tokio::sync::watch;
 
 use crate::world::LAUNCH;
 
@@ -158,16 +157,7 @@ async fn send_to(
             HeaderValue::from_str(value).unwrap(),
         );
     }
-    let (_connected, abort) = watch::channel(false);
-    serve_routed(
-        Method::POST,
-        url.to_owned(),
-        sent,
-        full_body("{}"),
-        abort,
-        deps,
-    )
-    .await
+    serve_routed(Method::POST, url.to_owned(), sent, full_body("{}"), deps).await
 }
 
 impl Rig {
@@ -309,6 +299,62 @@ async fn observers_are_told_when_the_client_goes_away_though_the_route_writes_no
     drop(response);
     until(&observed, |seen| !seen.ended.is_empty()).await;
     assert_eq!(observed.lock().unwrap().ended, [ResponseOutcome::Aborted]);
+}
+
+/// A route that works until its request is abandoned, having written its head first when `head_first`.
+fn working_until_abandoned(head_first: bool, stopped: tokio::sync::oneshot::Sender<()>) -> Rig {
+    let stopped = Mutex::new(Some(stopped));
+    rig(move |request, response| {
+        let stopped = stopped.lock().unwrap().take();
+        Box::pin(async move {
+            if head_first {
+                response.start(200, json_head());
+            }
+            let mut abort = request.abort.clone();
+            abort
+                .wait_for(|gone| *gone)
+                .await
+                .expect("the client's side outlives the request");
+            let _ = stopped.unwrap().send(());
+        })
+    })
+}
+
+#[tokio::test]
+async fn a_route_is_told_the_moment_its_client_leaves_before_or_after_the_head() {
+    let (stopped, before_head) = tokio::sync::oneshot::channel();
+    let waiting = tokio::spawn(working_until_abandoned(false, stopped).send(&[]));
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    waiting.abort();
+    let (stopped, after_head) = tokio::sync::oneshot::channel();
+    let (response, _) = working_until_abandoned(true, stopped).send(&[]).await;
+    drop(response);
+    for told in [before_head, after_head] {
+        tokio::time::timeout(Duration::from_secs(10), told)
+            .await
+            .unwrap()
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_client_that_read_the_whole_response_has_not_left() {
+    let gone = Arc::new(Mutex::new(None));
+    let rig = rig({
+        let gone = Arc::clone(&gone);
+        move |request, response| {
+            *gone.lock().unwrap() = Some(request.abort.clone());
+            Box::pin(async move {
+                response.start(200, json_head());
+                response.write(Bytes::from_static(b"whole")).await;
+                response.end().await;
+            })
+        }
+    });
+    let (response, _) = rig.send(&[]).await;
+    assert_eq!(text_of(response).await.unwrap(), "whole");
+    let gone = gone.lock().unwrap().take().unwrap();
+    assert!(!*gone.borrow());
 }
 
 #[tokio::test]

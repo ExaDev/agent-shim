@@ -12,7 +12,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use agent_shim_claude_print::ANTHROPIC_USAGE_FRESHNESS_MS;
 use agent_shim_claude_print::abort::AbortHandle;
-use agent_shim_claude_print::operations::{open_window, probe_usage, run_job};
+use agent_shim_claude_print::operations::{open_window, run_job};
 use agent_shim_claude_print::session::ClaudePrintLaunch;
 use agent_shim_core::agents::read::{AgentDirEntry, AgentFs, SessionSummary};
 use agent_shim_core::agents::sessions::{
@@ -20,12 +20,13 @@ use agent_shim_core::agents::sessions::{
 };
 use agent_shim_core::check_report::{CheckReport, PoolPickReport};
 use agent_shim_core::claude_shim::{ShimFs, ShimLinkError, is_own_binary};
-use agent_shim_core::config_store::is_file_fault_code;
+use agent_shim_core::config_store::{ConfigFs, is_file_fault_code};
 use agent_shim_core::credentials::lending::{ConnectorOwnersMemo, LenderLoginPort};
 use agent_shim_core::doctor::report::DoctorReport;
 use agent_shim_core::identity_records::{
     NameRead, RecordsPort, identity_id_in, read_identity_records,
 };
+use agent_shim_core::names::provider_file_path;
 use agent_shim_core::numbers::js_number;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::selection::{Observation, ObservedRecord, observation_of};
@@ -68,7 +69,6 @@ use http::Request;
 use serde_json::{Value, json};
 use tokio::sync::{Notify, watch};
 
-use crate::antigravity::CachedAntigravityQuotaSource;
 use crate::capture::{append_door_log, capture_from_env, declare_this_process_the_front_door};
 use crate::codex::{
     CodexAuthFs, CodexCliAuthPorts, CodexCliAuthStore, CodexProviderLookup, CodexRoutePorts,
@@ -92,14 +92,13 @@ use crate::events::{
 use crate::handover::HandoverFds;
 use crate::handover::{HANDOVER_SOCKET_ENV, predecessor_from_env};
 use crate::headroom_routing::{
-    HeadroomDecision, RealHeadroomSocketTrust, RoutingSettingReader, empty_routing_setting,
-    verify_headroom_socket,
+    HeadroomDecision, ObservedResponse, RealHeadroomSocketTrust, RoutingSettingReader,
+    empty_routing_setting, verify_headroom_socket,
 };
 use crate::keepers::{
-    AnchoredIdentity, AnthropicUsageProbeFn, AnthropicUsageRefresher, AnthropicUsageRefresherDeps,
-    CatalogueKeeper, CatalogueKeeperDeps, CatalogueOwner, HeadroomKeeper, HeadroomKeeperPorts,
-    JobKeeperPorts, JobRunnerFn, JobTargetDef, NamedJob, QuotaRefresher, QuotaRefresherDeps,
-    RefreshCatalogueDeps, UpstreamQuotaHttp, WindowKeeperPorts, WindowOpenerFn,
+    AnchoredIdentity, CatalogueKeeper, CatalogueKeeperDeps, CatalogueOwner, HeadroomKeeper,
+    HeadroomKeeperPorts, JobKeeperPorts, JobRunnerFn, JobTargetDef, NamedJob, QuotaRefresher,
+    QuotaRefresherDeps, RefreshCatalogueDeps, UpstreamQuotaHttp, WindowKeeperPorts, WindowOpenerFn,
     catalogue_status_publisher, create_provider_lookup, keeper_catalogue_readers,
     read_headroom_state, refresh_provider_catalogue, run_jobs, run_window_keeper,
 };
@@ -1236,7 +1235,6 @@ pub struct FrontDoorRuntimeHooks {
     pub supervised_rc_lookup: Option<RcLocalLookupFn>,
     pub launched_rc_lookup: Option<RcLocalLookupFn>,
     pub spawn_headroom_supervisor: Option<SpawnHeadroomSupervisorFn>,
-    pub probe_anthropic_usage: Option<AnthropicUsageProbeFn>,
     pub open_window: Option<WindowOpenerFn>,
     pub run_job: Option<JobRunnerFn>,
     /// Every target the defined providers offer, which a model family is built from.
@@ -1365,6 +1363,42 @@ fn identity_name_reader(fs: &Arc<dyn DoorFs>, paths: &LayoutPaths) -> IdentityNa
     })
 }
 
+/// The door's provider name resolver: a defined provider's name is itself, and a former name is the provider it became. A provider is defined by its file being there, whatever the file says, so a damaged one is reported and never taken for a name that moved. An aliases file that cannot be read costs the aliases and not the request.
+fn provider_canonicaliser(
+    fs: &Arc<dyn DoorFs>,
+    paths: &LayoutPaths,
+    log: &Arc<dyn Fn(&str) + Send + Sync>,
+) -> Arc<dyn Fn(&str) -> String + Send + Sync> {
+    let fs = DoorConfigFs(Arc::clone(fs));
+    let paths = paths.clone();
+    let log = Arc::clone(log);
+    let reported = Mutex::new(BTreeSet::<String>::new());
+    Arc::new(move |name| {
+        let defined = |candidate: &str| {
+            provider_file_path(&paths.providers_dir, candidate, None)
+                .is_ok_and(|file| matches!(fs.lstat_kind(Path::new(&file)), Ok(Some(_))))
+        };
+        let aliases = || {
+            read_provider_aliases(&fs, &paths).unwrap_or_else(|error| {
+                log(&format!(
+                    "provider aliases ignored, the aliases file is unreadable: {error}"
+                ));
+                BTreeMap::new()
+            })
+        };
+        let current = canonical_provider_name(name, &defined, &aliases);
+        if current != name
+            && let Ok(mut reported) = reported.lock()
+            && reported.insert(name.to_owned())
+        {
+            log(&format!(
+                "provider {name} is a former name of {current}; a session launched under it is still running"
+            ));
+        }
+        current
+    })
+}
+
 /// A snapshot the system would not read fails by its code; one that is no snapshot of this release is a file the person has to look at.
 fn usage_snapshot_fault(error: &UsageSnapshotError) -> LocalStateFault {
     match error.code.as_deref() {
@@ -1397,43 +1431,6 @@ fn resolve_default_claude_bin(home_dir: &Path, env: &BTreeMap<String, String>) -
     )
     .ok()
     .map(|b| PathBuf::from(b.path))
-}
-
-fn default_claude_print_probe(
-    fs: Arc<dyn DoorFs>,
-    paths: LayoutPaths,
-    env: BTreeMap<String, String>,
-    home_dir: PathBuf,
-) -> AnthropicUsageProbeFn {
-    Arc::new(move |identity_id| {
-        let fs = Arc::clone(&fs);
-        let paths = paths.clone();
-        let env = env.clone();
-        let home_dir = home_dir.clone();
-        Box::pin(async move {
-            let Some(bin) = resolve_default_claude_bin(&home_dir, &env) else {
-                return Err("no claude executable found for Anthropic usage probe".to_owned());
-            };
-            let _ = fs;
-            let mut child_env = env;
-            child_env.insert(
-                "CLAUDE_CONFIG_DIR".to_owned(),
-                PathBuf::from(&paths.identities_dir)
-                    .join(&identity_id)
-                    .to_string_lossy()
-                    .into_owned(),
-            );
-            let launch = ClaudePrintLaunch {
-                bin,
-                cwd: home_dir,
-                env: child_env,
-            };
-            let (_abort_tx, abort_rx) = AbortHandle::new();
-            probe_usage(&launch, Duration::from_secs(30), abort_rx)
-                .await
-                .map_err(|e| e.to_string())
-        })
-    })
 }
 
 fn default_claude_print_opener(
@@ -2023,10 +2020,15 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         providers: Arc::new({
             let f = Arc::clone(&fs);
             let p = paths.clone();
+            let log = Arc::clone(&log);
             move || {
                 let cfg_fs = DoorConfigFs(Arc::clone(&f));
-                let items = list_providers(&cfg_fs, &p, &parse_url, &mut |_, _| {})
-                    .map_err(|e| e.to_string())?;
+                let items = list_providers(&cfg_fs, &p, &parse_url, &mut |name, message| {
+                    log(&format!(
+                        "catalogue keeper skipped provider {name}: {message}"
+                    ));
+                })
+                .map_err(|e| e.to_string())?;
                 Ok(items.into_iter().map(|e| (e.name, e.provider)).collect())
             }
         }),
@@ -2128,6 +2130,14 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let route_overrides_fn = route_overrides_reader(&fs, &paths, &log);
 
     let capture = capture_from_env(&clean_env, Path::new(&paths.logs_dir));
+    if capture.is_some() {
+        log(&format!(
+            "capture enabled, recording CONNECT targets, piped exchanges and the routed pass-through to the real API to {}",
+            Path::new(&paths.logs_dir)
+                .join("frontdoor-capture.jsonl")
+                .display()
+        ));
+    }
     let inner_resolve = create_provider_route_resolver(Arc::new(ProviderRouteResolverDeps {
         fs: Arc::clone(&fs),
         paths: paths.clone(),
@@ -2179,13 +2189,26 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let usage_observer = create_usage_middleware(UsageMiddlewareDeps {
         record: Arc::new({
             let us = Arc::clone(&usage_store);
-            move |rec, _ev| us.record(&rec)
+            let decision = Arc::clone(&headroom_decision);
+            move |record, event| {
+                decision.observe(ObservedResponse::of(&record, event));
+                us.record(&record);
+            }
         }),
         now: Arc::clone(&now_u64),
         log: Arc::clone(&log),
     });
 
     // Lending rewriters for CONNECT + web search
+    let log_lent: crate::lending::LentEventFn = Arc::new({
+        let log = Arc::clone(&log);
+        move |lent| {
+            log(&format!(
+                "lent {} for {} on {}'s login",
+                lent.surface, lent.borrower, lent.lender
+            ));
+        }
+    });
     let lending_identities: IdentitiesFn = Arc::new({
         let f = Arc::clone(&fs);
         let p = paths.clone();
@@ -2265,7 +2288,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             ANTHROPIC_ORIGIN,
         )),
         name_of: Arc::clone(&lending_name_of),
-        on_lent: None,
+        on_lent: Some(Arc::clone(&log_lent)),
         log: Some(Arc::new({
             let l = Arc::clone(&log);
             move |msg| l(msg)
@@ -2295,7 +2318,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             identities_dir: paths.identities_dir.clone(),
             login_port: Arc::clone(&lender_login_port),
             now_ms: Arc::clone(&now_u64),
-            on_lent: None,
+            on_lent: Some(Arc::clone(&log_lent)),
         }));
 
     let merge_connector_list = wired_merge_connector_list(Arc::new(ConnectorListMergeDeps {
@@ -2329,7 +2352,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         paths.identities_dir.clone(),
         lender_login_port,
         Arc::clone(&now_u64),
-        None,
+        Some(log_lent),
     );
 
     let (client_pipeline, direct_pipeline) = create_door_pipelines(DoorPipelineDeps {
@@ -2340,24 +2363,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         headroom_decision,
         custody,
         response_observers: vec![usage_observer],
-        canonical_provider: Arc::new({
-            let f = Arc::clone(&fs);
-            let p = paths.clone();
-            move |name| {
-                let cfg_fs = DoorConfigFs(Arc::clone(&f));
-                let aliases = read_provider_aliases(&cfg_fs, &p).unwrap_or_default();
-                canonical_provider_name(
-                    name,
-                    &|n| {
-                        read_provider(&cfg_fs, &p, n, &parse_url)
-                            .ok()
-                            .flatten()
-                            .is_some()
-                    },
-                    &|| aliases.clone(),
-                )
-            }
-        }),
+        canonical_provider: provider_canonicaliser(&fs, &paths, &log),
         now: Arc::clone(&now_u64),
         log: Arc::clone(&log),
         merge_connector_list: Some(merge_connector_list),
@@ -2484,30 +2490,26 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         vec![door_api_surface, rc_control_surface, rc_client_page],
         Arc::new({
             let p = Arc::clone(&client_pipeline);
-            move |req, _peer, cancel| {
+            move |req, _peer, _| {
                 let pipeline = Arc::clone(&p);
                 let method = req.method().clone();
                 let url = req.uri().to_string();
                 let headers = req.headers().clone();
                 let body = req.into_body();
-                Box::pin(
-                    async move { serve_routed(method, url, headers, body, cancel, pipeline).await },
-                )
+                Box::pin(async move { serve_routed(method, url, headers, body, pipeline).await })
             }
         }),
     );
 
     let direct_http_handler: HttpServerHandler = Arc::new({
         let p = direct_pipeline;
-        move |req, _peer, cancel| {
+        move |req, _peer, _| {
             let pipeline = Arc::clone(&p);
             let method = req.method().clone();
             let url = req.uri().to_string();
             let headers = req.headers().clone();
             let body = req.into_body();
-            Box::pin(
-                async move { serve_routed(method, url, headers, body, cancel, pipeline).await },
-            )
+            Box::pin(async move { serve_routed(method, url, headers, body, pipeline).await })
         }
     });
 
@@ -2519,10 +2521,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             let url = req.uri().to_string();
             let headers = req.headers().clone();
             let body = req.into_body();
-            let (_tx, cancel) = watch::channel(false);
-            Box::pin(
-                async move { serve_routed(method, url, headers, body, cancel, pipeline).await },
-            )
+            Box::pin(async move { serve_routed(method, url, headers, body, pipeline).await })
         }
     });
     let rewrite_forwarded: RewriteForwardedFn = compose_rewrite_forwarded(vec![
@@ -2684,37 +2683,6 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             })
         }
     });
-
-    let probe_fn = hooks.probe_anthropic_usage.unwrap_or_else(|| {
-        default_claude_print_probe(
-            Arc::clone(&fs),
-            paths.clone(),
-            clean_env.clone(),
-            home_dir.clone(),
-        )
-    });
-    let _anthropic_refresher =
-        Arc::new(AnthropicUsageRefresher::new(AnthropicUsageRefresherDeps {
-            probe: probe_fn,
-            record: Arc::new({
-                let us = Arc::clone(&usage_store);
-                move |identity, rl| {
-                    us.record_rate_limit(identity, ANTHROPIC_PROVIDER, rl.clone())
-                        .map(|_| ())
-                }
-            }),
-            now_ms: Arc::clone(&now_f64),
-            log: Arc::new({
-                let l = Arc::clone(&log);
-                move |msg| l(msg)
-            }),
-            concurrency: 2,
-        }));
-    let _ag_quota = Arc::new(CachedAntigravityQuotaSource::new(
-        Arc::new(|_now| Box::pin(async { None })),
-        Arc::clone(&now_f64),
-        None,
-    ));
 
     let opener_fn = hooks.open_window.unwrap_or_else(|| {
         default_claude_print_opener(paths.clone(), clean_env.clone(), home_dir.clone())

@@ -36,7 +36,6 @@ use bytes::Bytes;
 use http::{HeaderMap, HeaderName, HeaderValue, Method, Response};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
-use tokio::sync::watch;
 
 pub const SESSION: &str = "s-1";
 pub const LAUNCH: FrontDoorLaunch = FrontDoorLaunch {
@@ -589,13 +588,11 @@ impl World {
                     .to_string(),
             )
         });
-        let (_connected, abort) = watch::channel(false);
         let response = serve_routed(
             Method::POST,
             sent.path.unwrap_or("/v1/messages").to_owned(),
             headers,
             full_body(body),
-            abort,
             Arc::clone(&self.pipeline),
         )
         .await;

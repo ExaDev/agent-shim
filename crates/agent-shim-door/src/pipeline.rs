@@ -215,7 +215,20 @@ struct ResponseMeta {
     request_class: Option<String>,
     answers_headroom_hop: bool,
     slots: ObservedSlots,
+    /// Told when the client leaves before its response is whole, which is what a route's work for it stops on.
+    gone: Arc<watch::Sender<bool>>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
+}
+
+/// Says the client has gone when dropped while it still waits for its answer.
+struct WaitingClient(Option<Arc<watch::Sender<bool>>>);
+
+impl Drop for WaitingClient {
+    fn drop(&mut self) {
+        if let Some(gone) = self.0.take() {
+            gone.send_replace(true);
+        }
+    }
 }
 
 /// Chunks a route may write ahead of what the client has read.
@@ -431,7 +444,12 @@ impl RoutedResponse for ManagedRoutedResponse {
                     ended_body(
                         chunks,
                         Arc::clone(&self.inner.ended),
-                        Box::new(move || response.cut_short()),
+                        Box::new(move || {
+                            if !response.ended.load(Ordering::SeqCst) {
+                                response.meta.gone.send_replace(true);
+                            }
+                            response.cut_short();
+                        }),
                     )
                 },
             );
@@ -535,9 +553,12 @@ pub async fn serve_routed(
     raw_url: String,
     headers: HeaderMap,
     body: BoxBody,
-    abort: watch::Receiver<bool>,
     deps: Arc<PipelineDeps>,
 ) -> Response<BoxBody> {
+    let (gone, abort) = watch::channel(false);
+    let gone = Arc::new(gone);
+    // Whatever drops this future before it answers has lost the client.
+    let mut waiting = WaitingClient(Some(Arc::clone(&gone)));
     let canonical_url = with_canonical_provider_target(&raw_url, &*deps.canonical_provider);
     let path_only = canonical_url
         .split('?')
@@ -583,6 +604,7 @@ pub async fn serve_routed(
                 request_class,
                 answers_headroom_hop: deps.answers_headroom_hop,
                 slots,
+                gone,
                 log: Arc::clone(&deps.log),
             });
             write_simple_error(
@@ -609,6 +631,7 @@ pub async fn serve_routed(
                 request_class,
                 answers_headroom_hop: deps.answers_headroom_hop,
                 slots,
+                gone,
                 log: Arc::clone(&deps.log),
             });
             write_simple_error(&resp, 401, &message).await;
@@ -658,6 +681,7 @@ pub async fn serve_routed(
                 request_class,
                 answers_headroom_hop: deps.answers_headroom_hop,
                 slots,
+                gone,
                 log: Arc::clone(&deps.log),
             });
             write_simple_error(&resp, status, &message).await;
@@ -745,6 +769,7 @@ pub async fn serve_routed(
         request_class,
         answers_headroom_hop: deps.answers_headroom_hop,
         slots: slots.clone(),
+        gone,
         log: Arc::clone(&deps.log),
     });
 
@@ -830,7 +855,9 @@ pub async fn serve_routed(
         }
     });
 
-    headers_rx.await.unwrap_or_else(|_| {
+    let answered = headers_rx.await;
+    waiting.0 = None;
+    answered.unwrap_or_else(|_| {
         Response::builder()
             .status(500)
             .header(CONTENT_TYPE, "application/json")
@@ -1110,13 +1137,11 @@ mod tests {
         });
 
         // 1. Unauthorized rejected 401
-        let (_tx, abort) = watch::channel(false);
         let unauth = serve_routed(
             Method::GET,
             "/v1/mcp_servers".to_owned(),
             HeaderMap::new(),
             full_body(""),
-            abort.clone(),
             Arc::clone(&client_deps),
         )
         .await;
@@ -1137,7 +1162,6 @@ mod tests {
             "/v1/mcp_servers".to_owned(),
             h.clone(),
             full_body(""),
-            abort.clone(),
             Arc::clone(&client_deps),
         )
         .await;
@@ -1155,7 +1179,6 @@ mod tests {
             "/providers/legacy/v1/messages".to_owned(),
             h,
             full_body("{}"),
-            abort.clone(),
             Arc::clone(&client_deps),
         )
         .await;
@@ -1194,7 +1217,6 @@ mod tests {
             "/v1/messages".to_owned(),
             hop_h,
             full_body("{}"),
-            abort,
             direct_deps,
         )
         .await;

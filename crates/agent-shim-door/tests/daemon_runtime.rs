@@ -113,11 +113,26 @@ fn test_http_client() -> Arc<PooledHttpClient> {
 #[allow(clippy::too_many_lines)]
 async fn daemon_runtime_end_to_end() {
     // 1. Mock upstream HTTP server handling routed /v1/messages and CONNECT passthrough /ping.
-    let upstream_handler: HttpServerHandler = Arc::new(|req: Request<BoxBody>, _, _| {
+    let served_models = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let served_models_seen = Arc::clone(&served_models);
+    let upstream_handler: HttpServerHandler = Arc::new(move |req: Request<BoxBody>, _, _| {
+        let served_models = Arc::clone(&served_models_seen);
         Box::pin(async move {
             let method = req.method().clone();
             let path = req.uri().path().to_owned();
-            let _ = req.into_body().collect().await;
+            let sent = req
+                .into_body()
+                .collect()
+                .await
+                .map(http_body_util::Collected::to_bytes);
+            if let Ok(sent) = sent
+                && let Ok(sent) = serde_json::from_slice::<Value>(&sent)
+            {
+                served_models
+                    .lock()
+                    .expect("lock")
+                    .push(sent["model"].clone());
+            }
             if method == Method::POST && path == "/v1/messages" {
                 let payload = json!({
                     "id": "msg_mock_1",
@@ -170,6 +185,36 @@ async fn daemon_runtime_end_to_end() {
         .to_string(),
     )
     .expect("write mock-http provider");
+
+    // What a person configures globally, which every session is routed by.
+    std::fs::write(
+        &paths.global_config_file,
+        json!({ "models": { "virtual": { "everywhere": { "mode": "ordered", "members": ["mock-http/by-virtual-model"] } } } }).to_string(),
+    )
+    .expect("write config.json");
+    std::fs::write(
+        &paths.route_overrides_file,
+        json!({ "schemaVersion": 1, "identities": { "alice": { "haiku": "mock-http/by-override" } } }).to_string(),
+    )
+    .expect("write route overrides");
+    std::fs::create_dir_all(&paths.config_profiles_dir).expect("mkdir profiles");
+    for (name, profile) in [
+        ("base", json!({ "launch": { "provider": "mock-http" } })),
+        ("child", json!({ "extends": ["base"] })),
+    ] {
+        std::fs::write(
+            Path::new(&paths.config_profiles_dir).join(format!("{name}.json")),
+            profile.to_string(),
+        )
+        .expect("write profile");
+    }
+    std::fs::write(
+        &paths.provider_aliases_file,
+        json!({ "former": "mock-http", "damaged": "mock-http" }).to_string(),
+    )
+    .expect("write provider aliases");
+    std::fs::write(Path::new(&paths.providers_dir).join("damaged.json"), "{")
+        .expect("write a damaged provider");
 
     let id_dir = Path::new(&paths.identities_dir).join("id-1");
     std::fs::create_dir_all(&id_dir).expect("mkdir identity");
@@ -368,6 +413,7 @@ async fn daemon_runtime_end_to_end() {
         })
         .to_string(),
     );
+    let routed_headers = msg_headers.clone();
     let (msg_status, _, msg_body) = http_client
         .send_bytes(
             &provider_tls_target,
@@ -385,6 +431,43 @@ async fn daemon_runtime_end_to_end() {
         String::from_utf8_lossy(&msg_body),
         std::fs::read_to_string(&paths.frontdoor_log_path).unwrap_or_default()
     );
+    // The session's own paths follow what the person configured: a virtual model, an override for the identity's name, a profile's provider through the profile it extends, and a provider's former name. A damaged provider file is a provider all the same, so its name is never taken for one that moved.
+    for (path, model, expected) in [
+        ("/v1/messages", "everywhere", Some("by-virtual-model")),
+        ("/v1/messages", "claude-haiku-4-5", Some("by-override")),
+        (
+            "/v1/messages",
+            "auto/profile:child/in-the-profile",
+            Some("in-the-profile"),
+        ),
+        (
+            "/providers/former/v1/messages",
+            "by-former-name",
+            Some("by-former-name"),
+        ),
+        ("/providers/damaged/v1/messages", "never-sent", None),
+    ] {
+        let before = served_models.lock().expect("lock").len();
+        let (status, _, body) = http_client
+            .send_bytes(
+                &provider_tls_target,
+                Method::POST,
+                path,
+                routed_headers.clone(),
+                Bytes::from(json!({ "model": model, "max_tokens": 8, "messages": [] }).to_string()),
+            )
+            .await
+            .expect("a configured name is answered");
+        let sent = served_models.lock().expect("lock")[before..].to_vec();
+        let expected: Vec<Value> = expected.map(Value::from).into_iter().collect();
+        assert_eq!(
+            sent,
+            expected,
+            "{model}: {status} {}",
+            String::from_utf8_lossy(&body)
+        );
+    }
+
     let msg_json: Value = serde_json::from_slice(&msg_body).expect("parse mock response JSON");
     assert_eq!(msg_json["id"], "msg_mock_1");
     assert_eq!(msg_json["usage"]["input_tokens"], 120);
