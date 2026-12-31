@@ -18,7 +18,7 @@ use agent_shim_door::control_api::{
 };
 use agent_shim_door::ensure::{RestartFrontDoorResult, StartFrontDoorResult};
 use agent_shim_door::headroom_routing::{HeadroomSocketTarget, RealHeadroomSocketTrust};
-use agent_shim_door::provider_route::DoorConfigFs;
+use agent_shim_door::provider_route::{AccountMovesFn, DoorConfigFs};
 use agent_shim_door::real_port::{
     default_spawn_supervisor, read_front_door_listeners, real_front_door_listener_probes,
     real_is_process_running, real_restart_front_door, real_start_front_door, run_async_sync,
@@ -26,7 +26,7 @@ use agent_shim_door::real_port::{
 };
 use agent_shim_door::replacement::RequestedReplacementReason;
 use agent_shim_door::runtime::{
-    CheckReportFn, DoctorReportFn, FrontDoorRuntimeConfig, FrontDoorRuntimeHooks,
+    CheckReportFn, DoctorReportFn, FrontDoorRuntimeConfig, FrontDoorRuntimeHooks, ModelTargetsFn,
     RefreshPoolUsageFn, ResolveLaunchFn, run_front_door_daemon,
 };
 use agent_shim_door::state::RealDoorFs;
@@ -38,9 +38,12 @@ use crate::headroom::HEADROOM_SUPERVISOR_ARGUMENT;
 use crate::launcher::LaunchError;
 use crate::launcher::claude::resolve_launch_at;
 use crate::launcher::pool::{real_anthropic_usage_refresher, refresh_stale_pool_members};
-use crate::launcher::real_ports::{RealConfigFs, now_epoch_ms};
+use crate::launcher::provider::target_refs_real;
+use crate::launcher::real_ports::{RealConfigFs, RealFarmFs, now_epoch_ms};
 use crate::parse::Parsed;
 use crate::supervise::control::{door_launched_rc_lookup, door_supervised_rc_lookup};
+use crate::supervise::ports::real_running_among_set;
+use crate::supervise::registry::request_account_move;
 use crate::update::commands::check_for_update;
 use crate::update::self_update::UpdateError;
 
@@ -147,8 +150,47 @@ fn door_hooks(ctx: &CliContext<'_>, idle_shutdown_minutes: Option<u64>) -> Front
         check_report: Some(check_report_hook(ctx)),
         doctor_report: Some(doctor_report_hook(ctx)),
         refresh_pool_usage: Some(refresh_pool_usage_hook(ctx)),
+        model_targets: Some(model_targets_hook(ctx)),
+        account_moves: Some(account_moves_hook(ctx)),
         ..FrontDoorRuntimeHooks::default()
     }
+}
+
+fn model_targets_hook(ctx: &CliContext<'_>) -> ModelTargetsFn {
+    let paths = ctx.paths.clone();
+    let env = ctx.env.clone();
+    let home = ctx.home.to_string_lossy().into_owned();
+    Arc::new(move || target_refs_real(&paths, &env, &home))
+}
+
+/// Leaves the request the session's supervisor moves it by. False when no supervisor watches the session or the name is no identity's.
+fn account_moves_hook(ctx: &CliContext<'_>) -> AccountMovesFn {
+    let paths = ctx.paths.clone();
+    Arc::new(move |session_id, to, model| {
+        let paths = paths.clone();
+        Box::pin(async move {
+            // The move's ports are not `Send`, so it runs on a thread of its own.
+            tokio::task::spawn_blocking(move || {
+                run_async_sync(move || async move {
+                    let mut running_among =
+                        |pids: Vec<u32>| async move { real_running_among_set(&pids) };
+                    request_account_move(
+                        &RealFarmFs::new(),
+                        &paths,
+                        &mut running_among,
+                        &|name| identity_id_of(&RealConfigFs, &paths, name).ok().flatten(),
+                        &now_epoch_ms,
+                        &session_id,
+                        &to,
+                        &model,
+                    )
+                    .await
+                })
+            })
+            .await
+            .map_err(|error| error.to_string())
+        })
+    })
 }
 
 /// A pool member that has made no request lately has no current quota for a launch to rank on, so the door asks about stale members itself.

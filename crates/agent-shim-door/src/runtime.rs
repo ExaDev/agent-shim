@@ -195,6 +195,9 @@ pub type CheckReportFn = Arc<
 pub type DoctorReportFn =
     Arc<dyn Fn() -> BoxFuture<'static, Result<DoctorReport, String>> + Send + Sync>;
 
+/// Every target the defined providers offer, as `<provider>/<model>`.
+pub type ModelTargetsFn = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
+
 /// Refreshes the usage of stale pool members, called on the cadence at which a fresh answer could differ from the recorded one.
 pub type RefreshPoolUsageFn = Arc<dyn Fn() -> BoxFuture<'static, ()> + Send + Sync>;
 
@@ -1355,6 +1358,10 @@ pub struct FrontDoorRuntimeHooks {
     pub probe_anthropic_usage: Option<AnthropicUsageProbeFn>,
     pub open_window: Option<WindowOpenerFn>,
     pub run_job: Option<JobRunnerFn>,
+    /// Every target the defined providers offer, which a model family is built from.
+    pub model_targets: Option<ModelTargetsFn>,
+    /// Asks a session's supervisor to move it to the login an account target names.
+    pub account_moves: Option<crate::provider_route::AccountMovesFn>,
     pub dns_lookup: Option<Arc<DoorLookup>>,
     pub upstream_for: Option<UpstreamForFn>,
     pub retire: Option<watch::Receiver<bool>>,
@@ -2198,6 +2205,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         })
     };
 
+    let capture = capture_from_env(&clean_env, Path::new(&paths.logs_dir));
     let inner_resolve = create_provider_route_resolver(Arc::new(ProviderRouteResolverDeps {
         fs: Arc::clone(&fs),
         paths: paths.clone(),
@@ -2215,14 +2223,21 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         log: Arc::clone(&log),
         main_loop_routes: main_loop_record,
         models_for: Some(models_for),
-        targets: None,
+        targets: hooks.model_targets.clone(),
         usage_snapshot_of: Some(usage_snapshot_of),
         observations: Some(observations_fn),
-        account_moves: None,
+        account_moves: hooks.account_moves.clone(),
         rc_self_host_route: self_host_handle_ref.as_ref().map(|s| Arc::clone(&s.route)),
         catalogue_fetch: Some(catalogue_fetch_from_upstream(Arc::clone(&upstream_fetch))),
         catalogue_models: Some(catalogue_models),
-        observe_anthropic_passthrough: None,
+        observe_anthropic_passthrough: capture.as_ref().map(|capture| {
+            let capture = Arc::clone(capture);
+            let observe: crate::provider_route::AnthropicObserveFn = Arc::new(move |request| {
+                capture.routed_forward(request.method.as_str(), &request.url, &request.headers);
+                Ok(())
+            });
+            observe
+        }),
         identity_name_of: Some(Arc::clone(&name_lookup)),
         route_overrides: Some(route_overrides_fn),
         selector_state: Some(selector_state),
@@ -2574,7 +2589,6 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         }
     });
 
-    let capture = capture_from_env(&clean_env, Path::new(&paths.logs_dir));
     let connect_serve_routed: ServeRoutedFn = Arc::new({
         let p = client_pipeline;
         move |req| {
