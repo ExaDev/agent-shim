@@ -53,7 +53,8 @@ use agent_shim_core::selection::{
     candidate_of, select_member,
 };
 use agent_shim_core::selectors::{
-    ANTHROPIC_ROUTE_NAME, Expansion, Lookup, SelectorPorts, Target, expand_selector_name,
+    ANTHROPIC_ROUTE_NAME, Expansion, Lookup, SELECTOR_PREFIX, SelectorPorts, Target,
+    expand_selector_name,
 };
 use agent_shim_core::stores::identities::is_identity_directory_name;
 use agent_shim_core::stores::models::parse_models_config;
@@ -76,20 +77,21 @@ use crate::codex::{
     extract_pathname,
 };
 use crate::custody::{HeldCredentials, restore_credentials};
+use crate::main_loop_route::{MainLoopRoutingDeps, following_main_loop};
 use crate::passthrough::{PassthroughTarget, create_passthrough_route};
 use crate::pipeline::{ResolveRouteFn, RouteResolution, ServedModelReport};
 use crate::request_scan::{RequestScan, abandon_body, scan_request_head};
 use crate::route::{
     FrontDoorRoute, IDENTITY_HEADER, MESSAGES_BODY_LIMIT_BYTES, ModelChoice, PROVIDER_PATH_PREFIX,
     RoutedRequest, RoutedResponse, encoded_request_message, error_body, is_messages_request,
-    parse_provider_path, request_class_of, without_content_length,
+    parse_provider_path, without_content_length,
 };
 use crate::splice::{
     DroppedLogCache, HttpRequestEditDeps, ServedModelResolution, ServedModels, TextEdit,
     edited_segments, editing_http_request,
 };
 use crate::state::{
-    DoorFs, FrontDoorLaunch, LaunchRouteKind, MainLoopRouteStore, RouteContext, direct_origin,
+    DoorFs, FrontDoorLaunch, MainLoopRouteStore, RouteContext, direct_origin,
     is_transient_read_error, launch_key_of,
 };
 use crate::top_level_json::{AMBIGUOUS_MODEL_MESSAGE, top_level_model};
@@ -119,7 +121,8 @@ pub type RouteOverridesFn = Arc<dyn Fn() -> RouteOverridesRead + Send + Sync>;
 
 const CHARS_PER_TOKEN: usize = 4;
 const AUTO_MODEL_LITERAL: &str = "auto";
-const ANTHROPIC_PREFIX: &str = "anthropic/";
+const ACCOUNT_PREFIX: &str = "acct:";
+pub(crate) const ANTHROPIC_PREFIX: &str = "anthropic/";
 const TIER_MODEL_ENV_VARIABLES: [&str; 3] = [
     "ANTHROPIC_DEFAULT_SONNET_MODEL",
     "ANTHROPIC_DEFAULT_OPUS_MODEL",
@@ -1644,25 +1647,32 @@ impl MainLoopRouteRecord {
         Self::drop_ended(&mut inner, &key, self.holds_launch.as_ref());
         if let Some(t) = ticket {
             if let Some(&prev) = inner.recorded_under.get(&key)
-                && t <= prev
+                && t < prev
             {
                 return;
             }
             inner.recorded_under.insert(key.clone(), t);
         }
-        let existing_persisted = inner.routes.get(&key).and_then(|e| e.persisted.clone());
-        let existing_id = inner.routes.get(&key).and_then(|e| e.identity.clone());
-        let unchanged = existing_persisted.as_ref().is_some_and(|p| p == &context);
-        let (persisted, identity) = if unchanged {
-            (existing_persisted, existing_id)
-        } else {
+        self.keep(&mut inner, key, launch, context);
+    }
+
+    /// Holds `context` as the launch's route and saves it when the durable copy differs. A copy that could not be saved leaves the route in memory, and is tried again at the next read.
+    fn keep(
+        &self,
+        inner: &mut MainLoopRecordInner,
+        key: String,
+        launch: FrontDoorLaunch,
+        context: RouteContext,
+    ) {
+        let (mut persisted, mut identity) = inner.routes.get(&key).map_or((None, None), |entry| {
+            (entry.persisted.clone(), entry.identity.clone())
+        });
+        if persisted.as_ref() != Some(&context) {
             match self.stored.write(launch, &context) {
                 Ok(()) => {
                     inner.failed.remove(&key);
-                    (
-                        Some(context.clone()),
-                        self.stored.identity(launch, self.log.as_ref()),
-                    )
+                    persisted = Some(context.clone());
+                    identity = self.stored.identity(launch, self.log.as_ref());
                 }
                 Err(err) => {
                     if inner.failed.insert(key.clone()) {
@@ -1671,10 +1681,9 @@ impl MainLoopRouteRecord {
                             launch.pid
                         ));
                     }
-                    (existing_persisted, existing_id)
                 }
             }
-        };
+        }
         inner.routes.insert(
             key,
             MainLoopRouteEntry {
@@ -1694,6 +1703,13 @@ impl MainLoopRouteRecord {
         let key = launch_key_of(launch);
         Self::drop_ended(&mut inner, &key, self.holds_launch.as_ref());
         if let Some(entry) = inner.routes.get(&key) {
+            // This door's own main loop is newer than a copy it could not write.
+            if let Some(route) = entry.route.clone()
+                && entry.persisted.as_ref() != Some(&route)
+            {
+                self.keep(&mut inner, key, launch, route.clone());
+                return Some(route);
+            }
             let current_id = self.stored.identity(launch, self.log.as_ref());
             if current_id.is_none() || entry.identity == current_id {
                 return entry.route.clone();
@@ -1717,15 +1733,23 @@ impl MainLoopRouteRecord {
         if !(self.holds_launch)(launch) {
             return;
         }
-        let Some(tier) = claude_name_tier(model) else {
+        // A name with a provider part is no id the session's Claude Code resolved a tier to, even one whose last part reads as a Claude name.
+        let Some(tier) = is_bare_claude_name(model)
+            .then(|| claude_name_tier(model))
+            .flatten()
+        else {
             return;
         };
+        let bare = without_context_marker(model);
+        // A bare tier alias (`sonnet`) names no model id, so it is never what a tier resolves to.
+        if bare.eq_ignore_ascii_case(tier) {
+            return;
+        }
         let Ok(mut inner) = self.inner.lock() else {
             return;
         };
         let key = launch_key_of(launch);
         Self::drop_ended(&mut inner, &key, self.holds_launch.as_ref());
-        let bare = without_context_marker(model);
         inner
             .claude_names
             .entry(key)
@@ -1877,200 +1901,6 @@ fn is_rc_session_family_path(path: &str) -> bool {
         || path.starts_with("/v1/sessions/")
 }
 
-/// Wraps an inner [`ResolveRouteFn`] with main-loop tracking and helper following.
-#[must_use]
-pub fn following_main_loop(
-    inner: ResolveRouteFn,
-    record: Arc<MainLoopRouteRecord>,
-    reads: Arc<ProviderReads>,
-    rename: RenameModelFn,
-    body_limit_bytes: usize,
-) -> ResolveRouteFn {
-    Arc::new(move |mut request| {
-        let inner = Arc::clone(&inner);
-        let record = Arc::clone(&record);
-        let reads = Arc::clone(&reads);
-        let rename = Arc::clone(&rename);
-        Box::pin(async move {
-            let path = extract_pathname(&request.url).to_owned();
-            let scoped = parse_provider_path(&path);
-            let unscoped = scoped.is_none();
-            let launch = request.session.launch;
-            let cls = request_class_of(&request.headers);
-            let is_main_loop = cls.is_none() || cls.as_deref() == Some("main");
-            let is_inf = is_messages_request(&request.method, &path);
-
-            let mut moved_by_override = false;
-            if is_main_loop && unscoped && !is_rc_session_family_path(&path) && is_inf {
-                let head_scan = scan_request_head(
-                    request,
-                    false,
-                    Some(crate::request_scan::REQUEST_SCAN_CAP_BYTES),
-                    Some(body_limit_bytes),
-                )
-                .await;
-                if head_scan.too_large {
-                    abandon_body(head_scan.replayed.body);
-                    return RouteResolution::Err {
-                        status: 413,
-                        message: "request body too large".to_owned(),
-                    };
-                }
-                let head_model = head_scan.model.clone();
-                let several = head_scan.has_several_model_fields();
-                let head_bytes = head_scan.head_bytes_buf();
-                request = head_scan.replayed;
-                if let Some(ref model_name) = head_model {
-                    if let Some(l) = launch {
-                        record.note_claude_name(l, model_name);
-                    }
-                    let route_prov = || {
-                        launch
-                            .and_then(|l| record.route_of(l))
-                            .and_then(|ctx| match ctx.kind {
-                                LaunchRouteKind::Provider { provider } => Some(provider),
-                                LaunchRouteKind::Anthropic => None,
-                            })
-                            .or_else(|| request.session.provider.clone())
-                    };
-                    match rename(model_name, &request, true, &route_prov) {
-                        Err(fault) => {
-                            abandon_body(request.body);
-                            return match fault {
-                                LocalStateFault::Transient(code) => RouteResolution::Err {
-                                    status: 503,
-                                    message: format!(
-                                        "the front door could not read local configuration ({code}); try again"
-                                    ),
-                                },
-                                LocalStateFault::Config(msg) => RouteResolution::Err {
-                                    status: 400,
-                                    message: msg,
-                                },
-                            };
-                        }
-                        Ok(RenameOutcome::Refusal(msg)) => {
-                            abandon_body(request.body);
-                            return RouteResolution::Err {
-                                status: 400,
-                                message: msg,
-                            };
-                        }
-                        Ok(RenameOutcome::Unchanged) => {}
-                        Ok(RenameOutcome::Renamed {
-                            name,
-                            overridden,
-                            on_anthropic,
-                        }) => {
-                            if several {
-                                abandon_body(request.body);
-                                return RouteResolution::Err {
-                                    status: 400,
-                                    message: AMBIGUOUS_MODEL_MESSAGE.to_owned(),
-                                };
-                            }
-                            moved_by_override = overridden;
-                            let target_model = if on_anthropic && name.starts_with(ANTHROPIC_PREFIX)
-                            {
-                                name[ANTHROPIC_PREFIX.len()..].to_owned()
-                            } else {
-                                name
-                            };
-                            if target_model != *model_name && !head_bytes.is_empty() {
-                                request = with_model_in_head(request, &head_bytes, &target_model);
-                            }
-                        }
-                    }
-                }
-            } else if !is_main_loop
-                && unscoped
-                && request.session.provider.is_none()
-                && !is_rc_session_family_path(&path)
-                && path.starts_with("/v1/")
-                && let Some(l) = launch
-                && let Some(ctx) = record.route_of(l)
-                && let LaunchRouteKind::Provider { provider } = ctx.kind
-            {
-                let suffix = &request.url;
-                request.url = format!("{PROVIDER_PATH_PREFIX}{provider}{suffix}");
-                request.door_scoped = true;
-                if is_inf {
-                    let head_scan =
-                        scan_request_head(request, false, None, Some(body_limit_bytes)).await;
-                    let req_model = head_scan.model.clone();
-                    let head_bytes = head_scan.head_bytes_buf();
-                    request = head_scan.replayed;
-                    if let Some(ref m) = req_model {
-                        record.note_claude_name(l, m);
-                        if let Ok((mapped, _)) = reads.provider_mapping(
-                            &provider,
-                            request.session.session_id.as_deref(),
-                            m,
-                        ) {
-                            match mapped {
-                                MappedModel::Refused(msg) => {
-                                    abandon_body(request.body);
-                                    return RouteResolution::Err {
-                                        status: 400,
-                                        message: msg,
-                                    };
-                                }
-                                MappedModel::Mapped(next) => {
-                                    if !head_bytes.is_empty() {
-                                        request = with_model_in_head(request, &head_bytes, &next);
-                                    }
-                                }
-                                MappedModel::AsIs => {}
-                            }
-                        }
-                    }
-                }
-            }
-
-            let ticket = if is_main_loop {
-                launch.map(|l| record.begin(l))
-            } else {
-                None
-            };
-            let sess_provider = request.session.provider.clone();
-            let sess_id = request.session.session_id.clone();
-            let resolution = inner(request).await;
-            if is_main_loop
-                && let Some(l) = launch
-                && let RouteResolution::Ok(ref resolved) = resolution
-            {
-                let route_name = resolved.route.name();
-                let mut ctx = if let Some(prov) = route_name
-                    .strip_prefix("http:")
-                    .or_else(|| route_name.strip_prefix("codex:"))
-                    .or_else(|| route_name.strip_prefix("antigravity:"))
-                    .or_else(|| route_name.strip_prefix("router:"))
-                {
-                    let mut c = RouteContext::provider(prov);
-                    if let Ok((_, cred)) = reads.provider_mapping(prov, sess_id.as_deref(), "") {
-                        c.credential = cred;
-                    }
-                    c
-                } else if route_name == "anthropic" {
-                    let mut c = RouteContext::anthropic();
-                    c.credential = Some("launch login".to_owned());
-                    c
-                } else {
-                    match sess_provider {
-                        Some(p) => RouteContext::provider(p),
-                        None => RouteContext::anthropic(),
-                    }
-                };
-                ctx.requested_model.clone_from(&resolved.requested_model);
-                ctx.served_model.clone_from(&resolved.served_model);
-                ctx.moved_by_override = moved_by_override;
-                record.record(l, ctx, ticket);
-            }
-            resolution
-        })
-    })
-}
-
 /// Validates `x-agent-shim-identity` header ids and translates local-state faults into
 /// HTTP 400 / 503 answers without exposing host filesystem paths (`refusingLocalStateFaults`).
 #[must_use]
@@ -2117,6 +1947,58 @@ pub trait SelectorStateLookup: Send + Sync {
     fn pool(&self, name: &str) -> Lookup<()>;
     fn pool_pick(&self, name: &str) -> Result<String, String>;
     fn same_login(&self, identity: &str, session_identity_id: &str) -> Result<bool, String>;
+}
+
+/// The identity and model an `acct:` target names, when the model a session asked for is one: `acct:work/opus` directly, or a virtual model with such a member. One login per process, so only a relaunch under the identity can serve another login's.
+fn account_target_of(model: &str, models: Option<&Value>) -> Option<(String, String)> {
+    if let Some(target) = model.strip_prefix(ACCOUNT_PREFIX) {
+        return target
+            .split_once('/')
+            .filter(|(identity, named)| is_stored_name(identity) && !named.is_empty())
+            .map(|(identity, named)| (identity.to_owned(), named.to_owned()));
+    }
+    let member = models?
+        .get("virtual")?
+        .get(model)?
+        .get("members")?
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .find(|member| member.starts_with(ACCOUNT_PREFIX))?;
+    account_target_of(member, None)
+}
+
+/// An account target naming the login the session already runs on is no other login's: it is served as the selector naming that identity is, on the session's own credential, rather than as a relaunch onto the login it holds.
+fn own_login_account(
+    name: &str,
+    models: Option<&Value>,
+    state: Option<&dyn SelectorStateLookup>,
+    session_identity: Option<&str>,
+    ports: &dyn SelectorPorts,
+) -> Option<Expansion> {
+    let (identity, model) = account_target_of(name, models)?;
+    // An account target naming no identity can be served by no relaunch, so it is refused as the selector naming it is.
+    match state.map(|state| state.identity(&identity)) {
+        Some(Lookup::Invalid(reason)) => return Some(Expansion::Refusal(reason)),
+        Some(Lookup::Absent) => {
+            return Some(Expansion::Refusal(format!(
+                "{} names no identity: no identity is called {}",
+                Value::from(name),
+                Value::from(identity)
+            )));
+        }
+        Some(Lookup::Found(_)) | None => {}
+    }
+    let session_identity = session_identity?;
+    match ports.same_login(&identity, session_identity) {
+        Err(message) => Some(Expansion::Refusal(message)),
+        Ok(false) => None,
+        Ok(true) => Some(expand_selector_name(
+            &format!("{SELECTOR_PREFIX}identity:{identity}/{model}"),
+            ports,
+            Some(session_identity),
+        )),
+    }
 }
 
 /// Live runtime state read by [`create_provider_route_resolver`].
@@ -2462,7 +2344,7 @@ fn candidate_windows_from_quota(q: &QuotaFacts) -> Vec<(String, WindowFacts)> {
     out
 }
 
-fn pct_encode_component(s: &str) -> String {
+pub(crate) fn pct_encode_component(s: &str) -> String {
     agent_shim_core::headroom::encode_uri_component(s)
 }
 
@@ -3065,13 +2947,29 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                         msg
                     }));
                 }
-                Expansion::NotSelector => match overridden {
-                    Some(name) => RenameOutcome::Renamed {
+                Expansion::NotSelector => match own_login_account(
+                    working_name,
+                    selector_ports.models.as_ref(),
+                    deps.selector_state.as_deref(),
+                    request.session.identity.as_deref(),
+                    &selector_ports,
+                ) {
+                    Some(Expansion::Refusal(msg)) => RenameOutcome::Refusal(msg),
+                    Some(Expansion::Expanded {
+                        name, on_anthropic, ..
+                    }) => RenameOutcome::Renamed {
                         name,
-                        overridden: true,
-                        on_anthropic: false,
+                        overridden: overridden.is_some(),
+                        on_anthropic,
                     },
-                    None => RenameOutcome::Unchanged,
+                    Some(Expansion::NotSelector) | None => match overridden {
+                        Some(name) => RenameOutcome::Renamed {
+                            name,
+                            overridden: true,
+                            on_anthropic: false,
+                        },
+                        None => RenameOutcome::Unchanged,
+                    },
                 },
             };
 
@@ -3190,14 +3088,9 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
                             .models_for
                             .as_ref()
                             .and_then(|f| f(current.session.session_id.as_deref()));
-                        let acct_target = if !chose_path && asked.starts_with("acct:") {
-                            let rest = &asked["acct:".len()..];
-                            rest.split_once('/')
-                                .filter(|(id, m)| is_stored_name(id) && !m.is_empty())
-                                .map(|(id, m)| (id.to_owned(), m.to_owned()))
-                        } else {
-                            None
-                        };
+                        let acct_target = (!chose_path)
+                            .then(|| account_target_of(asked, models_val.as_ref()))
+                            .flatten();
                         if let Some((acct_id, acct_model)) = acct_target {
                             let moved = if let (Some(moves), Some(sid)) =
                                 (&deps.account_moves, &current.session.session_id)
@@ -3695,10 +3588,18 @@ pub fn create_provider_route_resolver(deps: Arc<ProviderRouteResolverDeps>) -> R
     refusing_local_state_faults(
         following_main_loop(
             core_resolver,
-            Arc::clone(&deps.main_loop_routes),
-            reads,
-            rename_fn,
-            body_limit_bytes,
+            MainLoopRoutingDeps {
+                record: Arc::clone(&deps.main_loop_routes),
+                provider_mapping: {
+                    let reads = Arc::clone(&reads);
+                    Arc::new(move |provider, session_id, requested| {
+                        reads.provider_mapping(provider, session_id, requested)
+                    })
+                },
+                defines_provider: Arc::new(move |name| reads.defines_provider(name)),
+                rename: rename_fn,
+                body_limit_bytes,
+            },
         ),
         Arc::clone(&deps.log),
     )
@@ -3806,6 +3707,17 @@ mod tests {
         let parsed2: Value = serde_json::from_slice(&collected2).unwrap();
         assert_eq!(parsed2["model"], "opus-custom");
         assert_eq!(parsed2["messages"][0]["content"], "hi");
+    }
+
+    #[test]
+    fn an_account_target_is_named_directly_or_by_a_virtual_models_member() {
+        let models = json!({ "virtual": { "mine": { "members": ["z/glm", "acct:work/opus"] }, "plain": { "members": ["z/glm"] } } });
+        let work = Some(("work".to_owned(), "opus".to_owned()));
+        assert_eq!(account_target_of("acct:work/opus", None), work);
+        assert_eq!(account_target_of("mine", Some(&models)), work);
+        for name in ["plain", "absent", "acct:work", "acct:/opus", "opus"] {
+            assert_eq!(account_target_of(name, Some(&models)), None, "{name}");
+        }
     }
 
     #[tokio::test]

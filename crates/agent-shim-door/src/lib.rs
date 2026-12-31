@@ -17,6 +17,7 @@ pub mod lending;
 pub mod lineage;
 pub mod listeners;
 pub mod logged_text;
+pub mod main_loop_route;
 pub mod openapi;
 pub mod passthrough;
 pub mod pipeline;
