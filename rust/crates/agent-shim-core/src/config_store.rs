@@ -1709,7 +1709,7 @@ mod tests {
 
         // NotJson summary never leaks file path or secret token text.
         let bad = Path::new("/p/bad.json");
-        fs.write_utf8(bad, "sk-ant-not-json-secret")
+        fs.write_utf8(bad, concat!("sk-", "ant-not-json-secret"))
             .expect("seed bad");
         let err = read_json_file(&fs, bad, &crate::config_parse::parse_config_profile)
             .expect_err("not json");

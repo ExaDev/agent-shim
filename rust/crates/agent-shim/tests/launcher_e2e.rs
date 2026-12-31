@@ -1076,7 +1076,7 @@ fn claude_ambient_guard_and_provider_alias_missing_credential_exit_64() {
     let mut ambient_env = root.base_env();
     ambient_env.insert(
         "ANTHROPIC_API_KEY".to_owned(),
-        "sk-ant-ambient-leak".to_owned(),
+        concat!("sk-", "ant-ambient-leak").to_owned(),
     );
     let log = RecordingLogPort::new();
     let err_amb = prepare_launch(&PrepareLaunchParams {

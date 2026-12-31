@@ -751,7 +751,7 @@ fn run_cred_with(
 #[test]
 fn credential_e2e_store_warm_forget_push_and_lock_receiver() {
     let mut ws = TempWorkspace::new("cred");
-    let secret_oat = "sk-ant-oat01-SecretToken_0123456789";
+    let secret_oat = concat!("sk-", "ant-oat01-SecretToken_0123456789");
     let secret_provider = "z-secret-tok-9876";
     ws.extra_env
         .insert("WORK_CRED_TOK".to_owned(), "work-cred-secret".to_owned());

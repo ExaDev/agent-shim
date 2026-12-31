@@ -504,7 +504,7 @@ async fn multi_session_conversation_streams_compat_webfetch_and_mirror_hub_work(
     let clock = Arc::new(AtomicU64::new(100_000));
     let cl = Arc::clone(&clock);
     let rec = RcSelfHostCredentialRecord {
-        access_token: "sk-ant-oat-selfhost-test".to_owned(),
+        access_token: concat!("sk-", "ant-oat-selfhost-test").to_owned(),
         refresh_token: "ref-selfhost".to_owned(),
         organization_uuid: "org-uuid".to_owned(),
         account_uuid: "acc-uuid".to_owned(),

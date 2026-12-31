@@ -737,9 +737,9 @@ mod tests {
         assert_eq!(rh["content-type"], "application/json");
 
         let jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.signature1234";
-        let txt = format!(
-            "key=sk-ant-api03-123456789 auth=bearer  mytoken12345 jwt={jwt} keep=session_id"
-        );
+        let key = concat!("sk-", "ant-api03-123456789");
+        let token = "mytoken12345";
+        let txt = format!("key={key} auth=bearer  {token} jwt={jwt} keep=session_id");
         assert_eq!(
             redact_text(&txt),
             "key=<redacted> auth=Bearer <redacted> jwt=<redacted> keep=session_id"

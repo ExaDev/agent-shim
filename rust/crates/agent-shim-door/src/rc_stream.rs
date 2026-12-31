@@ -1728,7 +1728,7 @@ mod tests {
                 url: format!("/v1/code/sessions/{sid}/events"),
                 headers: BTreeMap::from([(
                     "authorization".to_owned(),
-                    "Bearer sk-ant-oat-fresh".to_owned(),
+                    concat!("Bearer sk-", "ant-oat-fresh").to_owned(),
                 )]),
                 identity: None,
             })

@@ -535,7 +535,7 @@ impl TestWorld {
         self.fs
             .write_private(
                 &identity_token_path(&self.paths, "work"),
-                "sk-ant-oat01-worktoken\n",
+                concat!("sk-", "ant-oat01-worktoken\n"),
                 false,
             )
             .expect("write token");

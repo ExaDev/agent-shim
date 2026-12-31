@@ -444,7 +444,7 @@ fn cli_parsers_match_ts_contracts_and_never_echo_secrets() {
         .is_ok()
     );
 
-    let secret = "sk-ant-oat01-SUPER_SECRET_RAW_PASTE";
+    let secret = concat!("sk-", "ant-oat01-SUPER_SECRET_RAW_PASTE");
     let no_kind_err = parse_credential_source(secret).unwrap_err();
     assert_eq!(no_kind_err.exit_code(), EXIT_USAGE);
     assert!(no_kind_err.to_string().contains(CREDENTIAL_SOURCE_SYNTAX));

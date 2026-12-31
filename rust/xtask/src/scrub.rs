@@ -1557,7 +1557,7 @@ mod tests {
             ("aws-key-id", join(&["AK", "IA", "FAKE000000000001"])),
             (
                 "aws-key-id",
-                "AKIA short and AKIAZK3JQ8LM2XV9RT5WEXTRA".to_owned(),
+                join(&["AKIA short and AK", "IAZK3JQ8LM2XV9RT5WEXTRA"]),
             ),
             (
                 "jwt",

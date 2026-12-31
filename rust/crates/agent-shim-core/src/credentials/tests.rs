@@ -164,7 +164,7 @@ fn resolves_all_six_sources_fallback_warnings_and_keyring_envelope() {
             mode: None,
         },
     );
-    // eyJ0b2tlbiI6eyJhY2Nlc3NfdG9rZW4iOiJzay1hbnQtdGVzdC0xMjMifX0= -> {"token":{"access_token":"sk-ant-test-123"}}
+    // eyJ0b2tlbiI6eyJhY2Nlc3NfdG9rZW4iOiJzay1hbnQtdGVzdC0xMjMifX0= holds, as {"token":{"access_token":...}}, the token expected below.
     let wrapped =
         "go-keyring-base64:eyJ0b2tlbiI6eyJhY2Nlc3NfdG9rZW4iOiJzay1hbnQtdGVzdC0xMjMifX0=\n";
     let env = BTreeMap::from([("WRAPPED".to_owned(), wrapped.to_owned())]);
@@ -189,7 +189,7 @@ fn resolves_all_six_sources_fallback_warnings_and_keyring_envelope() {
         res,
         CredentialResolution::Resolved(ResolvedCredential {
             target: CredentialTarget::Bearer,
-            token: "sk-ant-test-123".to_owned(),
+            token: concat!("sk-", "ant-test-123").to_owned(),
             source: CredentialSource::Env {
                 env: "WRAPPED".to_owned()
             },

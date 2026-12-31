@@ -89,7 +89,7 @@ fn identities_crud_tokens_grants_tool_logins_and_removal() {
 
     fs.write_utf8(
         &identity_token_path(&paths, "personal"),
-        "sk-ant-oat01-existing\n",
+        concat!("sk-", "ant-oat01-existing\n"),
     )
     .expect("write token");
     let (id2, _) = add_identity(
@@ -105,11 +105,18 @@ fn identities_crud_tokens_grants_tool_logins_and_removal() {
     let err = store_identity_token(&fs, &paths, &id1, "sk-bad-secret-value", 1, "u1")
         .expect_err("reject bad token");
     assert!(!err.to_string().contains("sk-bad-secret-value"));
-    let tok_path = store_identity_token(&fs, &paths, &id1, "  sk-ant-oat01-AbCdEf_123 \n", 1, "u2")
-        .expect("store token");
+    let tok_path = store_identity_token(
+        &fs,
+        &paths,
+        &id1,
+        concat!("  sk-", "ant-oat01-AbCdEf_123 \n"),
+        1,
+        "u2",
+    )
+    .expect("store token");
     assert_eq!(
         fs.read_raw(&tok_path).as_deref(),
-        Some("sk-ant-oat01-AbCdEf_123\n")
+        Some(concat!("sk-", "ant-oat01-AbCdEf_123\n"))
     );
 
     use_identity(&fs, &paths, "work", &test_tz, 1, "u3").expect("use work");

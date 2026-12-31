@@ -4257,7 +4257,7 @@ mod tests {
             .join(RC_SELF_HOST_RECORD_FILE);
         fs.write_file_private(
             &rec_path,
-            r#"{"accessToken":"sk-ant-oattok-1","refreshToken":"tok-1","organizationUuid":"uuid-1","accountUuid":"uuid-1"}"#,
+            concat!(r#"{"accessToken":"sk-"#, r#"ant-oattok-1","refreshToken":"tok-1","organizationUuid":"uuid-1","accountUuid":"uuid-1"}"#),
         )
         .unwrap();
         assert_eq!(
@@ -4277,7 +4277,10 @@ mod tests {
         // Foreign OAuth credential blocks non-force mint.
         fs.write_file_private(
             &work_dir.join(".credentials.json"),
-            r#"{"claudeAiOauth":{"accessToken":"sk-ant-oat-foreign"}}"#,
+            concat!(
+                r#"{"claudeAiOauth":{"accessToken":"sk-"#,
+                r#"ant-oat-foreign"}}"#
+            ),
         )
         .unwrap();
         let err = mint_rc_self_host_credential(&RcSelfHostMintDeps {
@@ -4309,7 +4312,7 @@ mod tests {
         assert_eq!(presentation_refusal(&h), PresentationRefusal::Unrecognised);
 
         let rec = RcSelfHostCredentialRecord {
-            access_token: "sk-ant-oat-minted".to_owned(),
+            access_token: concat!("sk-", "ant-oat-minted").to_owned(),
             refresh_token: "ref-1".to_owned(),
             organization_uuid: "org-1".to_owned(),
             account_uuid: "acc-1".to_owned(),
@@ -4348,7 +4351,7 @@ mod tests {
                 assert_eq!(resp.status(), 200);
                 let body = resp.into_body().collect().await.unwrap().to_bytes();
                 let v: Value = serde_json::from_slice(&body).unwrap();
-                assert_eq!(v["access_token"], json!("sk-ant-oat-minted"));
+                assert_eq!(v["access_token"], json!(concat!("sk-", "ant-oat-minted")));
                 assert_eq!(v["expires_in"], json!(3_600));
             }
             LocalServeOutcome::PassThrough(_) => panic!("expected local oauth answer"),

@@ -1464,7 +1464,7 @@ async fn config_crud_and_security_guards_over_rpc_and_rest() {
                 "name": "alpha",
                 "label": "Alpha Account",
                 "credential": {
-                    "sources": [{ "literal": "sk-ant-literal-top-secret-999" }],
+                    "sources": [{ "literal": concat!("sk-", "ant-literal-top-secret-999") }],
                     "cache": { "ttl": "1h" }
                 }
             })),
@@ -1472,7 +1472,7 @@ async fn config_crud_and_security_guards_over_rpc_and_rest() {
         .await
         .expect("config.identity.set");
     let id_view_str = id_updated.to_string();
-    assert!(!id_view_str.contains("sk-ant-literal-top-secret-999"));
+    assert!(!id_view_str.contains(concat!("sk-", "ant-literal-top-secret-999")));
     assert_eq!(
         id_updated
             .get("value")
