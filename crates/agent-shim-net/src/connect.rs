@@ -23,6 +23,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{Mutex, Notify, oneshot, watch};
 
+use crate::accept::accepted;
 use crate::authority::{DialAuthority, parse_dial_authority};
 use crate::dial::DoorDialer;
 use crate::error::NetError;
@@ -1284,16 +1285,11 @@ pub async fn start_connect_server(
                     let _ = res;
                     break;
                 }
-                accepted = listener.accept() => {
-                    match accepted {
-                        Ok((stream, _)) => {
-                            let st = Arc::clone(&state_accept);
-                            tokio::spawn(async move {
-                                handle_connect_connection(st, stream).await;
-                            });
-                        }
-                        Err(_) => break,
-                    }
+                (stream, _) = accepted(|| listener.accept()) => {
+                    let st = Arc::clone(&state_accept);
+                    tokio::spawn(async move {
+                        handle_connect_connection(st, stream).await;
+                    });
                 }
             }
         }
@@ -1312,18 +1308,13 @@ pub async fn start_connect_server(
                         let _ = res;
                         break;
                     }
-                    accepted = t_listener.accept() => {
-                        match accepted {
-                            Ok((stream, _)) => {
-                                let st = Arc::clone(&state_trans);
-                                let acc = sni_acceptor.clone();
-                                let cap = t_cap.clone();
-                                tokio::spawn(async move {
-                                    handle_transparent_connection(st, stream, acc, cap).await;
-                                });
-                            }
-                            Err(_) => break,
-                        }
+                    (stream, _) = accepted(|| t_listener.accept()) => {
+                        let st = Arc::clone(&state_trans);
+                        let acc = sni_acceptor.clone();
+                        let cap = t_cap.clone();
+                        tokio::spawn(async move {
+                            handle_transparent_connection(st, stream, acc, cap).await;
+                        });
                     }
                 }
             }

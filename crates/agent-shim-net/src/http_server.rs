@@ -23,6 +23,7 @@ use hyper_util::rt::TokioIo;
 use ring::rand::{SecureRandom, SystemRandom};
 use tokio::sync::{Mutex, Notify, oneshot, watch};
 
+use crate::accept::accepted;
 use crate::dial::{DoorDialer, SourcePortRange};
 use crate::dns::DoorLookup;
 use crate::error::NetError;
@@ -324,9 +325,7 @@ pub async fn start_http_server(
                     let _ = res;
                     break;
                 }
-                accepted = listener.accept() => {
-                    match accepted {
-                        Ok((stream, peer_addr)) => {
+                (stream, peer_addr) = accepted(|| listener.accept()) => {
                             let acc = tls_acceptor.clone();
                             let h = Arc::clone(&handler);
                             let conns_conn = Arc::clone(&conns_task);
@@ -346,9 +345,6 @@ pub async fn start_http_server(
                                 conns_conn.leave(conn_id).await;
                             });
                         }
-                        Err(_) => break,
-                    }
-                }
             }
         }
         drop(listener);
