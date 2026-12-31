@@ -295,6 +295,51 @@ pub fn canonical_overrides(overrides: &Value) -> Result<Value, String> {
     Ok(Value::Object(out))
 }
 
+/// Whether an identity's override could decide a request for `model`: some identity's table covers it and the session's own table, which outranks every identity's, does not. Any identity's counts, since which one the session runs as is only known by the name this says whether to read.
+#[must_use]
+pub fn identity_scope_could_apply(
+    overrides: &Value,
+    session_id: Option<&str>,
+    model: &str,
+) -> bool {
+    let covered_by = |ids: &OverrideScopeIds<'_>, wanted: &str| {
+        override_matches(overrides, ids, model)
+            .iter()
+            .any(|found| found.scope.kind() == wanted)
+    };
+    let no_ids = OverrideScopeIds {
+        session_id: None,
+        identity: None,
+        provider: None,
+    };
+    if session_id.is_some()
+        && covered_by(
+            &OverrideScopeIds {
+                session_id,
+                ..no_ids
+            },
+            "session",
+        )
+    {
+        return false;
+    }
+    overrides
+        .get("identities")
+        .and_then(Value::as_object)
+        .is_some_and(|identities| {
+            identities.keys().any(|identity| {
+                covered_by(
+                    &OverrideScopeIds {
+                        session_id: None,
+                        identity: Some(identity),
+                        provider: None,
+                    },
+                    "identity",
+                )
+            })
+        })
+}
+
 /// Every matching entry across covering scopes in precedence order (`session -> identity -> provider -> global`, exact key before tier class).
 #[must_use]
 pub fn override_matches(
@@ -601,12 +646,17 @@ impl RouteOverridesCache {
         }
     }
 
+    /// The overrides as they stand, or why the file cannot be used.
+    ///
+    /// # Errors
+    ///
+    /// Returns the read's own error when it failed for a reason of the moment, which is no fault of the file and is never kept under its revision.
     pub fn read(
         &mut self,
         fs: &dyn ConfigFs,
         file: &Path,
         log: &mut dyn FnMut(&str),
-    ) -> RouteOverridesRead {
+    ) -> Result<RouteOverridesRead, ConfigStoreError> {
         let rev_of = || match fs.file_revision(file) {
             Ok(Some(r)) => Some(Some(r)),
             Ok(None) => Some(None), // absent if stat confirms
@@ -615,14 +665,14 @@ impl RouteOverridesCache {
         let stat_absent = matches!(fs.stat_kind(file), Ok(None));
         if stat_absent {
             self.kept = None;
-            return RouteOverridesRead::Table(no_route_overrides());
+            return Ok(RouteOverridesRead::Table(no_route_overrides()));
         }
         let before = rev_of().flatten();
         if let Some(rev) = &before
             && let Some((kept_rev, cached)) = &self.kept
             && kept_rev == rev
         {
-            return cached.clone();
+            return Ok(cached.clone());
         }
         let outcome = match read_json_file(fs, file, &route_overrides_result) {
             Ok(None) => RouteOverridesRead::Table(no_route_overrides()),
@@ -632,6 +682,7 @@ impl RouteOverridesCache {
                     &ConfigStoreError::Usage(clash),
                 )),
             },
+            Err(err) if ConfigStoreError::is_transient_io_code(err.io_code()) => return Err(err),
             Err(err) => RouteOverridesRead::Fault(route_overrides_fault(&err)),
         };
         if let RouteOverridesRead::Fault(msg) = &outcome {
@@ -648,7 +699,7 @@ impl RouteOverridesCache {
         {
             self.kept = Some((rev, outcome.clone()));
         }
-        outcome
+        Ok(outcome)
     }
 }
 

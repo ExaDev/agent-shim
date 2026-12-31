@@ -31,6 +31,8 @@ const FIRST_ERROR_STATUS: i64 = 400;
 pub struct UsageSnapshotError {
     pub file: PathBuf,
     pub detail: String,
+    /// The system's code when the file could not be read at all, as against one that was read and is no snapshot.
+    pub code: Option<String>,
 }
 
 impl fmt::Display for UsageSnapshotError {
@@ -284,6 +286,7 @@ pub fn read_usage_snapshot(
     let file = snapshot_path(snapshots_dir, identity).map_err(|detail| UsageSnapshotError {
         file: snapshots_dir.join(format!("{identity}.json")),
         detail,
+        code: None,
     })?;
     let raw = match fs.read_utf8(&file) {
         Ok(Some(text)) => text,
@@ -292,17 +295,20 @@ pub fn read_usage_snapshot(
             return Err(UsageSnapshotError {
                 file,
                 detail: err.to_string(),
+                code: fs.fault_code(&err),
             });
         }
     };
     let parsed: Value = serde_json::from_str(&raw).map_err(|_| UsageSnapshotError {
         file: file.clone(),
         detail: "not valid JSON".to_owned(),
+        code: None,
     })?;
     if !shape::holds(&parsed, &USAGE_SNAPSHOT) {
         return Err(UsageSnapshotError {
             file,
             detail: "does not match the UsageSnapshot schema".to_owned(),
+            code: None,
         });
     }
     UsageSnapshot::from_json(&parsed)
@@ -310,6 +316,7 @@ pub fn read_usage_snapshot(
         .ok_or(UsageSnapshotError {
             file,
             detail: "does not match the UsageSnapshot schema".to_owned(),
+            code: None,
         })
 }
 

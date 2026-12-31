@@ -8,8 +8,8 @@ use serde_json::{Map, Value};
 use crate::config_parse::parse_identity;
 use crate::config_schema::{TimeZoneCheck, is_pool_name};
 use crate::config_store::{
-    ConfigFs, ConfigStoreError, FsEntryKind, format_json_pretty, in_order_of, patch_json_fields,
-    read_json_file, write_json_file_atomic, write_text_atomic,
+    ConfigFs, ConfigStoreError, FsEntryKind, format_json_pretty, in_order_of, io_error_with_code,
+    patch_json_fields, read_json_file, write_json_file_atomic, write_text_atomic,
 };
 use crate::identity_records::{
     IdentityRecord, NameRead, RecordsPort, duplicate_identity_names, free_identity_id,
@@ -1895,13 +1895,13 @@ impl IdentityNameReader {
         }
         let file = identity_json_path(paths, id)?;
         let rev = fs.file_revision(&file).ok().flatten();
-        let exists = matches!(fs.stat_kind(&file), Ok(Some(FsEntryKind::File)));
+        let exists = matches!(fs.stat_kind(&file), Ok(Some(_)));
         if !exists {
             self.cached.remove(id);
+            let directory = Path::new(&paths.identities_dir);
             let entries = fs
-                .list_dir(Path::new(&paths.identities_dir))
-                .ok()
-                .flatten()
+                .list_dir(directory)
+                .map_err(|error| io_error_with_code(directory, fs, error))?
                 .unwrap_or_default();
             if let Some((kept_entries, kept_name)) = self.absent.get(id)
                 && *kept_entries == entries

@@ -386,13 +386,10 @@ impl ConfigStoreError {
         )
     }
 
-    /// Whether an I/O refusal code represents a transient failure (`EMFILE`, `ENFILE`, `EAGAIN`, `EWOULDBLOCK`, `EBUSY`, `EINTR`, `ETIMEDOUT`).
+    /// Whether an I/O refusal code is a failure of the moment: any code that is not a fault of the file itself (see [`is_file_fault_code`]), so an unlisted one is never read as the person's configuration being wrong.
     #[must_use]
     pub fn is_transient_io_code(code: Option<&str>) -> bool {
-        matches!(
-            code,
-            Some("EMFILE" | "ENFILE" | "EAGAIN" | "EWOULDBLOCK" | "EBUSY" | "EINTR" | "ETIMEDOUT")
-        )
+        code.is_some_and(|code| !is_file_fault_code(code))
     }
 
     /// Safe summary suitable for diagnostics/clients (never exposing file paths or secret values).
@@ -421,6 +418,9 @@ impl ConfigStoreError {
                 c.clone()
             }
             Self::Io { .. } => "Error".to_owned(),
+            // The messages of these name files and identity directories, which a request's client is never told.
+            Self::DuplicateIdentityName(_) => "DuplicateIdentityNameError".to_owned(),
+            Self::LegacyProvider { .. } => "LegacyProviderFileError".to_owned(),
             other => other.to_string(),
         }
     }
@@ -543,23 +543,78 @@ fn default_io_fault_code(err: &std::io::Error) -> Option<String> {
     {
         return Some(code.to_owned());
     }
-    Some(
-        match err.kind() {
-            std::io::ErrorKind::NotFound => "ENOENT",
-            std::io::ErrorKind::PermissionDenied => "EACCES",
-            std::io::ErrorKind::IsADirectory => "EISDIR",
-            std::io::ErrorKind::NotADirectory => "ENOTDIR",
-            std::io::ErrorKind::TimedOut => "ETIMEDOUT",
-            std::io::ErrorKind::WouldBlock => "EAGAIN",
-            std::io::ErrorKind::Interrupted => "EINTR",
-            std::io::ErrorKind::AlreadyExists => "EEXIST",
-            _ => return None,
-        }
-        .to_owned(),
-    )
+    system_error_code(err).map(str::to_owned)
 }
 
-fn io_error_with_code(path: &Path, fs: &dyn ConfigFs, err: std::io::Error) -> ConfigStoreError {
+/// The names of the system's error numbers, where they are the same on every Unix.
+#[cfg(unix)]
+const COMMON_ERRNO_NAMES: [(i32, &str); 14] = [
+    (1, "EPERM"),
+    (2, "ENOENT"),
+    (4, "EINTR"),
+    (5, "EIO"),
+    (12, "ENOMEM"),
+    (13, "EACCES"),
+    (16, "EBUSY"),
+    (17, "EEXIST"),
+    (20, "ENOTDIR"),
+    (21, "EISDIR"),
+    (23, "ENFILE"),
+    (24, "EMFILE"),
+    (28, "ENOSPC"),
+    (30, "EROFS"),
+];
+
+#[cfg(all(unix, any(target_os = "linux", target_os = "android")))]
+const PLATFORM_ERRNO_NAMES: [(i32, &str); 5] = [
+    (11, "EAGAIN"),
+    (36, "ENAMETOOLONG"),
+    (40, "ELOOP"),
+    (110, "ETIMEDOUT"),
+    (122, "EDQUOT"),
+];
+
+#[cfg(all(unix, not(any(target_os = "linux", target_os = "android"))))]
+const PLATFORM_ERRNO_NAMES: [(i32, &str); 5] = [
+    (35, "EAGAIN"),
+    (63, "ENAMETOOLONG"),
+    (62, "ELOOP"),
+    (60, "ETIMEDOUT"),
+    (69, "EDQUOT"),
+];
+
+/// The system's name for what `err` failed with (`EACCES`), or none for an error the system did not raise.
+#[must_use]
+pub fn system_error_code(err: &std::io::Error) -> Option<&'static str> {
+    #[cfg(unix)]
+    if let Some(number) = err.raw_os_error()
+        && let Some((_, name)) = COMMON_ERRNO_NAMES
+            .iter()
+            .chain(PLATFORM_ERRNO_NAMES.iter())
+            .find(|(known, _)| *known == number)
+    {
+        return Some(name);
+    }
+    Some(match err.kind() {
+        std::io::ErrorKind::NotFound => "ENOENT",
+        std::io::ErrorKind::PermissionDenied => "EACCES",
+        std::io::ErrorKind::IsADirectory => "EISDIR",
+        std::io::ErrorKind::NotADirectory => "ENOTDIR",
+        std::io::ErrorKind::TimedOut => "ETIMEDOUT",
+        std::io::ErrorKind::WouldBlock => "EAGAIN",
+        std::io::ErrorKind::Interrupted => "EINTR",
+        std::io::ErrorKind::AlreadyExists => "EEXIST",
+        std::io::ErrorKind::StorageFull => "ENOSPC",
+        std::io::ErrorKind::ReadOnlyFilesystem => "EROFS",
+        std::io::ErrorKind::ResourceBusy => "EBUSY",
+        // A number the system gave and this list does not name is still the system's failure.
+        _ if err.raw_os_error().is_some() => "EUNKNOWN",
+        _ => return None,
+    })
+}
+
+/// The store error of an operation on `path` the system refused, with the code `fs` gives it.
+pub fn io_error_with_code(path: &Path, fs: &dyn ConfigFs, err: std::io::Error) -> ConfigStoreError {
     let code = fs.fault_code(&err);
     ConfigStoreError::Io {
         path: path.to_path_buf(),

@@ -808,7 +808,7 @@ fn route_overrides_matching_cache_and_doctor_checks() {
     write_route_overrides(&fs, &paths, &ov, 1, "t2").expect("fix");
     assert!(matches!(
         cache.read(&fs, Path::new(&paths.route_overrides_file), &mut |_| {}),
-        RouteOverridesRead::Table(_)
+        Ok(RouteOverridesRead::Table(_))
     ));
 }
 
