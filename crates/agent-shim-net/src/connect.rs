@@ -14,8 +14,9 @@ use std::time::Duration;
 use agent_shim_host::canonical_request_target;
 use bytes::Bytes;
 use http::header::{CONNECTION, CONTENT_LENGTH, HOST, HeaderName, HeaderValue, UPGRADE};
-use http::{HeaderMap, Method, Request, Response, StatusCode};
+use http::{Request, Response, StatusCode};
 use hyper::body::Incoming;
+use hyper::client::conn::http1 as client_http1;
 use hyper::server::conn::http1 as server_http1;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
@@ -29,7 +30,7 @@ use crate::dial::DoorDialer;
 use crate::error::NetError;
 use crate::http_client::{
     BoxBody, HttpTarget, ListenSource, PooledHttpClient, bind_loopback_sticky,
-    dial_http_target_stream, empty_body, full_body,
+    dial_http_target_stream, empty_body, forwardable_headers,
 };
 use crate::prefixed_io::PrefixedIo;
 use crate::tap::{ConnectCapture, PassthroughObserver, StreamTap, pump_bidirectional};
@@ -591,135 +592,73 @@ fn response_with_status_and_close(status: u16) -> Response<BoxBody> {
         .unwrap_or_else(|_| Response::new(empty_body()))
 }
 
-fn reconstruct_upgrade_head(
-    method: &Method,
-    target: &str,
-    headers: &HeaderMap,
-    host: &str,
-) -> Vec<u8> {
-    let mut head = format!("{method} {target} HTTP/1.1\r\n");
-    if !headers.contains_key(HOST) {
-        head.push_str(&format!("host: {host}\r\n"));
-    }
-    for (name, val) in headers {
-        if let Ok(s) = val.to_str() {
-            head.push_str(name.as_str());
-            head.push_str(": ");
-            head.push_str(s);
-            head.push_str("\r\n");
-        }
-    }
-    head.push_str("\r\n");
-    head.into_bytes()
-}
-
-fn parse_raw_http_response_head(head_bytes: &[u8]) -> Option<(u16, HeaderMap)> {
-    let text = std::str::from_utf8(head_bytes).ok()?;
-    let mut lines = text.split("\r\n");
-    let status_line = lines.next()?;
-    let mut parts = status_line.split_whitespace();
-    let _proto = parts.next()?;
-    let code: u16 = parts.next()?.parse().ok()?;
-    let mut map = HeaderMap::new();
-    for line in lines {
-        if let Some((k, v)) = line.split_once(':')
-            && let (Ok(name), Ok(val)) = (
-                HeaderName::from_bytes(k.trim().as_bytes()),
-                HeaderValue::from_str(v.trim()),
-            )
-        {
-            map.append(name, val);
-        }
-    }
-    Some((code, map))
-}
-
+/// Relays an upgrade request to the session's real host. An accepted one becomes a byte channel both ways, and any other answer is passed on as the response it is, its body framed as the host framed it, so a refusal reaches the client while the host keeps its connection open.
 async fn relay_http_upgrade(
     state: Arc<ServerState>,
     host: String,
-    target: String,
     mut req: Request<BoxBody>,
     is_owned: bool,
 ) -> Response<BoxBody> {
     if let Some(ref capture) = state.config.capture {
-        capture.upgrade(req.method().as_str(), &target, req.headers());
+        capture.upgrade(req.method().as_str(), &req.uri().to_string(), req.headers());
     }
     if is_owned {
         return response_with_status_and_close(404);
     }
 
-    let head_bytes = reconstruct_upgrade_head(req.method(), &target, req.headers(), &host);
+    let from_client = hyper::upgrade::on(&mut req);
     let upstream_target = (state.config.upstream_for)(&host);
-    let Ok(mut upstream) =
+    let Ok(upstream) =
         dial_http_target_stream(&state.config.dialer, &upstream_target, Vec::new()).await
     else {
         return response_with_status_and_close(HTTP_BAD_GATEWAY);
     };
-    if upstream.write_all(&head_bytes).await.is_err() || upstream.flush().await.is_err() {
-        return response_with_status_and_close(HTTP_BAD_GATEWAY);
-    }
-
-    let mut buf = Vec::with_capacity(1024);
-    let mut chunk = [0u8; 4096];
-    let head_end = loop {
-        if let Some(pos) = buf
-            .windows(HEAD_TERMINATOR.len())
-            .position(|w| w == HEAD_TERMINATOR)
-        {
-            break pos;
-        }
-        if buf.len() > MAX_CONNECT_HEAD_BYTES {
-            return response_with_status_and_close(HTTP_BAD_GATEWAY);
-        }
-        match upstream.read(&mut chunk).await {
-            Ok(0) | Err(_) => return response_with_status_and_close(HTTP_BAD_GATEWAY),
-            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-        }
-    };
-
-    let Some((status_code, resp_headers)) = parse_raw_http_response_head(&buf[..head_end]) else {
+    let Ok((mut sender, connection)) = client_http1::handshake(TokioIo::new(upstream)).await else {
         return response_with_status_and_close(HTTP_BAD_GATEWAY);
     };
-    let trailing = Bytes::copy_from_slice(&buf[head_end + HEAD_TERMINATOR.len()..]);
+    tokio::spawn(connection.with_upgrades());
 
-    if status_code == StatusCode::SWITCHING_PROTOCOLS.as_u16() {
-        let on_upgrade = hyper::upgrade::on(&mut req);
-        let tap: Option<Arc<dyn StreamTap>> = state
-            .config
-            .capture
-            .as_ref()
-            .and_then(|c| c.tap_stream(&host));
-        tokio::spawn(async move {
-            if let Ok(upgraded) = on_upgrade.await {
-                let client_io = TokioIo::new(upgraded);
-                let upstream_io = PrefixedIo::new(trailing, upstream);
-                pump_bidirectional(client_io, upstream_io, Bytes::new(), tap).await;
-            }
-        });
-        let mut builder = Response::builder().status(status_code);
-        for (k, v) in &resp_headers {
-            builder = builder.header(k.clone(), v.clone());
-        }
-        builder
-            .body(empty_body())
-            .unwrap_or_else(|_| response_with_status_and_close(101))
-    } else {
-        // Non-101 response: read rest of upstream reply (bounded by 8 MiB) or stream remainder.
-        let mut rest = trailing.to_vec();
-        while rest.len() < 8 * 1024 * 1024 {
-            match upstream.read(&mut chunk).await {
-                Ok(0) | Err(_) => break,
-                Ok(n) => rest.extend_from_slice(&chunk[..n]),
-            }
-        }
-        let mut builder = Response::builder().status(status_code);
-        for (k, v) in &resp_headers {
-            builder = builder.header(k.clone(), v.clone());
-        }
-        builder
-            .body(full_body(rest))
-            .unwrap_or_else(|_| response_with_status_and_close(status_code))
+    if !req.headers().contains_key(HOST)
+        && let Ok(value) = HeaderValue::from_str(&host)
+    {
+        req.headers_mut().insert(HOST, value);
     }
+    let Ok(mut answered) = sender.send_request(req).await else {
+        return response_with_status_and_close(HTTP_BAD_GATEWAY);
+    };
+
+    if answered.status() != StatusCode::SWITCHING_PROTOCOLS {
+        let headers = forwardable_headers(answered.headers());
+        let (mut parts, body) = answered.into_parts();
+        parts.headers = headers;
+        return Response::from_parts(
+            parts,
+            BoxBody::new(http_body_util::BodyExt::map_err(
+                body,
+                std::io::Error::other,
+            )),
+        );
+    }
+
+    let from_upstream = hyper::upgrade::on(&mut answered);
+    let tap: Option<Arc<dyn StreamTap>> = state
+        .config
+        .capture
+        .as_ref()
+        .and_then(|c| c.tap_stream(&host));
+    tokio::spawn(async move {
+        if let (Ok(client), Ok(upstream)) = tokio::join!(from_client, from_upstream) {
+            pump_bidirectional(
+                TokioIo::new(client),
+                TokioIo::new(upstream),
+                Bytes::new(),
+                tap,
+            )
+            .await;
+        }
+    });
+    let (parts, _) = answered.into_parts();
+    Response::from_parts(parts, empty_body())
 }
 
 async fn send_rewritten_request(
@@ -790,7 +729,7 @@ async fn handle_host_http_request(
     *req.uri_mut() = parsed_uri;
 
     if req.headers().contains_key(UPGRADE) {
-        return relay_http_upgrade(state, host, canonical, req, is_owned).await;
+        return relay_http_upgrade(state, host, req, is_owned).await;
     }
 
     if is_owned && let Some(ref surface) = state.config.local_surface {
@@ -1339,8 +1278,10 @@ mod tests {
     use super::*;
     use crate::dial::{DoorDialer, SourcePortRange};
     use crate::dns::DoorLookup;
+    use crate::http_client::full_body;
     use crate::tls::{TlsClientOptions, server_config_for_leaf, tls_connector};
     use crate::x509::{generate_ca, mint_leaf, now_unix_secs};
+    use http::{HeaderMap, Method};
     use http_body_util::BodyExt;
     use std::net::Ipv4Addr;
     use tokio::sync::Mutex as TokioMutex;
@@ -1543,7 +1484,13 @@ mod tests {
                     let mut buf = [0u8; 4096];
                     let n = tls.read(&mut buf).await.unwrap_or(0);
                     let head = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
-                    if head.contains("upgrade: websocket") {
+                    if head.contains("get /refused") {
+                        let _ = tls
+                            .write_all(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 6\r\nX-Reason: expired\r\n\r\ndenied")
+                            .await;
+                        // The host keeps its connection for another request.
+                        let _ = tls.read(&mut buf).await;
+                    } else if head.contains("upgrade: websocket") {
                         let _ = tls
                             .write_all(b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n")
                             .await;
@@ -1847,6 +1794,49 @@ mod tests {
         ws_tls.read_exact(&mut echo).await.unwrap();
         assert_eq!(&echo, b"frame");
         drop(ws_tls);
+
+        // 7b. A refused upgrade is the host's own answer, though the host keeps its connection open
+        let mut raw_refused = TcpStream::connect(proxy_addr).await.unwrap();
+        raw_refused
+            .write_all(
+                format!(
+                    "CONNECT api.anthropic.com:443 HTTP/1.1\r\nProxy-Authorization: {live_cred}\r\n\r\n"
+                )
+                .as_bytes(),
+            )
+            .await
+            .unwrap();
+        raw_refused.read_exact(&mut est2).await.unwrap();
+        let refused_sni =
+            rustls::pki_types::ServerName::try_from("api.anthropic.com".to_owned()).unwrap();
+        let mut refused_tls = tls_connector(&TlsClientOptions {
+            ca_only: true,
+            extra_ca_pems: vec![ca.cert_pem.clone()],
+            ..Default::default()
+        })
+        .unwrap()
+        .connect(refused_sni, raw_refused)
+        .await
+        .unwrap();
+        refused_tls
+            .write_all(b"GET /refused HTTP/1.1\r\nHost: api.anthropic.com\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n")
+            .await
+            .unwrap();
+        refused_tls.flush().await.unwrap();
+        let mut refusal = Vec::new();
+        tokio::time::timeout(Duration::from_secs(5), async {
+            let mut piece = [0u8; 256];
+            while !refusal.ends_with(b"denied") {
+                let n = refused_tls.read(&mut piece).await.unwrap();
+                assert!(n > 0);
+                refusal.extend_from_slice(&piece[..n]);
+            }
+        })
+        .await
+        .expect("a refused upgrade is answered at once");
+        let refusal = String::from_utf8_lossy(&refusal).to_ascii_lowercase();
+        assert!(refusal.starts_with("http/1.1 401") && refusal.contains("x-reason: expired"));
+        drop(refused_tls);
 
         // 8. Transparent SNI listener rejects unknown SNI and accepts api.anthropic.com
         let t_port = server.transparent_port().unwrap();
