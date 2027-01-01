@@ -441,46 +441,53 @@ pub async fn scan_request_head(
     }
 }
 
-/// Callback fetching a lender's OAuth bearer token for a borrower identity.
-pub type LendWebSearchFn =
-    Arc<dyn Fn(&str) -> Pin<Box<dyn Future<Output = Option<String>> + Send>> + Send + Sync>;
+/// Callback fetching a lender's OAuth bearer token for a borrower identity, or saying why whether one lends could not be read.
+pub type LendWebSearchFn = Arc<
+    dyn Fn(&str) -> Pin<Box<dyn Future<Output = Result<Option<String>, String>> + Send>>
+        + Send
+        + Sync,
+>;
 
 /// Replaces `authorization` on `POST /v1/messages` Anthropic requests declaring a body within
 /// [`WEB_SEARCH_BODY_CAP_BYTES`] when the body is a web-search side call (`withLentWebSearch`).
+///
+/// # Errors
+///
+/// Says why whether an identity lends its login could not be read.
 pub async fn with_lent_web_search(
     request: RoutedRequest,
     identity_id: Option<&str>,
     lend: Option<&LendWebSearchFn>,
-) -> RoutedRequest {
+) -> Result<RoutedRequest, String> {
     let path_only = request.url.split('?').next().unwrap_or(&request.url);
     let Some(lend_fn) = lend else {
-        return request;
+        return Ok(request);
     };
     let Some(id) = identity_id else {
-        return request;
+        return Ok(request);
     };
     if request.method != http::Method::POST
         || path_only != "/v1/messages"
         || request.session.provider.is_some()
         || !declared_length(&request.headers).is_some_and(|len| len <= WEB_SEARCH_BODY_CAP_BYTES)
     {
-        return request;
+        return Ok(request);
     }
 
     let scanned = scan_request_head(request, true, None, Some(WEB_SEARCH_BODY_CAP_BYTES)).await;
     if scanned.too_large {
-        return scanned.replayed;
+        return Ok(scanned.replayed);
     }
     let body_bytes = scanned.bytes.as_deref().unwrap_or(&[]);
     let body_text = String::from_utf8_lossy(body_bytes);
     let mut out = scanned.replayed;
     if is_web_search_request_body(&body_text)
-        && let Some(bearer) = lend_fn(id).await
+        && let Some(bearer) = lend_fn(id).await?
         && let Ok(hv) = HeaderValue::from_str(&format!("Bearer {bearer}"))
     {
         out.headers.insert(AUTHORIZATION, hv);
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -553,15 +560,33 @@ mod tests {
 
         let lend: LendWebSearchFn = Arc::new(|id| {
             let id = id.to_owned();
-            Box::pin(async move { (id == "id-b").then(|| "lender-tok".to_owned()) })
+            Box::pin(async move {
+                if id == "unread" {
+                    return Err("no listing".to_owned());
+                }
+                Ok((id == "id-b").then(|| "lender-tok".to_owned()))
+            })
         });
         let req = mk_req("/v1/messages", h, full_body(Bytes::from_static(body)), None);
-        let lent = with_lent_web_search(req, Some("id-b"), Some(&lend)).await;
+        let lent = with_lent_web_search(req, Some("id-b"), Some(&lend))
+            .await
+            .expect("a request");
         assert_eq!(
             lent.headers.get(AUTHORIZATION).unwrap(),
             "Bearer lender-tok"
         );
         let collected = lent.body.collect().await.unwrap().to_bytes();
         assert_eq!(collected.as_ref(), body);
+
+        let mut headers = HeaderMap::new();
+        headers.insert(http::header::CONTENT_LENGTH, HeaderValue::from(body.len()));
+        let unread = mk_req(
+            "/v1/messages",
+            headers,
+            full_body(Bytes::from_static(body)),
+            None,
+        );
+        let refused = with_lent_web_search(unread, Some("unread"), Some(&lend)).await;
+        assert_eq!(refused.err().as_deref(), Some("no listing"));
     }
 }

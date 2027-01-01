@@ -21,7 +21,9 @@ use agent_shim_core::credentials::lending::{
     merge_connector_lists, merged_artifact_list, read_lender_login, select_lending_bearer,
     slug_of_frame_body, tool_surface_of_path,
 };
-use agent_shim_core::stores::identities::IdentityGrant;
+use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::stores::identities::{IdentityGrant, grants_from_value, list_identities};
+use agent_shim_host::is_time_zone;
 #[cfg(target_os = "macos")]
 use agent_shim_host::keychain::{
     RealSecurityRunner, claude_code_keychain_service, read_generic_password,
@@ -33,6 +35,7 @@ use agent_shim_net::http_client::{BoxBody, empty_body, full_body};
 
 use crate::codex::{UpstreamFetch, UpstreamRequest};
 use crate::pipeline::MergeConnectorListFn;
+use crate::provider_route::DoorConfigFs;
 use crate::request_scan::{CappedBody, LendWebSearchFn, read_capped_body};
 use crate::shared_work::SharedWork;
 use crate::state::DoorFs;
@@ -96,8 +99,50 @@ pub fn parse_tool_logins(identity_val: &Value) -> BTreeMap<String, String> {
         .unwrap_or_default()
 }
 
-/// Callback returning every configured identity's grant/login metadata.
-pub type IdentitiesFn = Arc<dyn Fn() -> Vec<LendingIdentity> + Send + Sync>;
+/// Callback returning every configured identity's grant/login metadata, or saying why it cannot be read.
+pub type IdentitiesFn = Arc<dyn Fn() -> Result<Vec<LendingIdentity>, String> + Send + Sync>;
+
+/// Every stored identity whose file can be read, with what it lends and borrows.
+///
+/// # Errors
+///
+/// Says why the identities could not be listed. That is no evidence that nobody lends.
+pub fn stored_lending_identities(
+    fs: Arc<dyn DoorFs>,
+    paths: &LayoutPaths,
+) -> Result<Vec<LendingIdentity>, String> {
+    let listed =
+        list_identities(&DoorConfigFs(fs), paths, &is_time_zone).map_err(|e| e.to_string())?;
+    Ok(listed
+        .into_iter()
+        .filter(|entry| entry.problem.is_none())
+        .filter_map(|entry| {
+            let stored = entry.identity?;
+            Some(LendingIdentity {
+                id: entry.id,
+                name: entry.name,
+                grants: grants_from_value(&stored),
+                tool_logins: parse_tool_logins(&stored),
+            })
+        })
+        .collect())
+}
+
+/// The identities other than `borrower` that grant it `feature`.
+#[must_use]
+pub fn lenders_of(
+    identities: Vec<LendingIdentity>,
+    borrower: &str,
+    feature: &str,
+) -> Vec<LendingIdentity> {
+    let grants = |grant: &IdentityGrant| {
+        grant.to == borrower && grant.features.iter().any(|held| held == feature)
+    };
+    identities
+        .into_iter()
+        .filter(|identity| identity.id != borrower && identity.grants.iter().any(grants))
+        .collect()
+}
 
 /// Production [`LenderLoginPort`] reading `.credentials.json` via [`DoorFs`] and falling back to
 /// macOS Keychain lookup on Darwin when absent.
@@ -281,10 +326,10 @@ pub struct ArtifactLender {
     pub name: String,
 }
 
-/// Resolves an incoming session capability/token to an identity id.
-pub type IdentityOfTokenFn = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+/// Resolves an incoming session capability/token to an identity id, or says why the launch registry cannot be read.
+pub type IdentityOfTokenFn = Arc<dyn Fn(&str) -> Result<Option<String>, String> + Send + Sync>;
 /// Lists artifact lenders active for a borrower identity.
-pub type ArtifactLendersFn = Arc<dyn Fn(&str) -> Vec<ArtifactLender> + Send + Sync>;
+pub type ArtifactLendersFn = Arc<dyn Fn(&str) -> Result<Vec<ArtifactLender>, String> + Send + Sync>;
 /// Maps an identity id to its display name.
 pub type IdentityNameFn = Arc<dyn Fn(&str) -> String + Send + Sync>;
 /// Observes an artifact/connector/tool-surface lending rewrite event.
@@ -292,7 +337,8 @@ pub type LentEventFn = Arc<dyn Fn(&LentRequest) + Send + Sync>;
 /// Plain log sink used by lending middleware.
 pub type LendingLogFn = Arc<dyn Fn(&str) + Send + Sync>;
 /// Lists `(id, name)` connector lenders active for a borrower.
-pub type ConnectorLendersFn = Arc<dyn Fn(&str) -> Vec<(String, String)> + Send + Sync>;
+pub type ConnectorLendersFn =
+    Arc<dyn Fn(&str) -> Result<Vec<(String, String)>, String> + Send + Sync>;
 /// Callback invoked with learned connector owner map.
 pub type ConnectorOwnersCallback<'a> =
     &'a (dyn Fn(&BTreeMap<String, ConnectorOwner>) + Send + Sync);
@@ -564,8 +610,10 @@ pub fn artifact_authorization_rewriter(deps: Arc<ArtifactLendingDeps>) -> Rewrit
             let Some(tok) = tunnel_token.as_deref() else {
                 return ForwardRewriteOutcome::Pass(req);
             };
-            let Some(borrower_id) = (deps.identity_of_token)(tok) else {
-                return ForwardRewriteOutcome::Pass(req);
+            let borrower_id = match (deps.identity_of_token)(tok) {
+                Ok(Some(id)) => id,
+                Ok(None) => return ForwardRewriteOutcome::Pass(req),
+                Err(reason) => return ForwardRewriteOutcome::Failed(reason),
             };
             let Some(own_auth) = req
                 .headers()
@@ -575,7 +623,10 @@ pub fn artifact_authorization_rewriter(deps: Arc<ArtifactLendingDeps>) -> Rewrit
             else {
                 return ForwardRewriteOutcome::Pass(req);
             };
-            let lenders = (deps.lenders)(&borrower_id);
+            let lenders = match (deps.lenders)(&borrower_id) {
+                Ok(lenders) => lenders,
+                Err(reason) => return ForwardRewriteOutcome::Failed(reason),
+            };
             if lenders.is_empty() {
                 return ForwardRewriteOutcome::Pass(req);
             }
@@ -1011,7 +1062,7 @@ pub fn wired_merge_connector_list(deps: Arc<ConnectorListMergeDeps>) -> MergeCon
             };
             let borrower_name = (deps.name_of)(&borrower_id);
             let mut usable_lenders = Vec::new();
-            for (lender_id, lender_name) in (deps.connector_lenders)(&borrower_id) {
+            for (lender_id, lender_name) in (deps.connector_lenders)(&borrower_id)? {
                 match (deps.lender_bearer)(lender_id.clone()).await {
                     Some(bearer) => usable_lenders.push(LenderConnectorSource {
                         identity_id: lender_id,
@@ -1126,13 +1177,15 @@ pub fn connector_proxy_authorization_rewriter(
             let Some(server_id) = connector_proxy_server_id(&target) else {
                 return ForwardRewriteOutcome::Pass(req);
             };
-            let Some(borrower_id) = tunnel_token
-                .as_deref()
-                .and_then(|t| (deps.identity_of_token)(t))
-            else {
-                return ForwardRewriteOutcome::Pass(req);
+            let borrower_id = match tunnel_token.as_deref().map(|t| (deps.identity_of_token)(t)) {
+                Some(Ok(Some(id))) => id,
+                Some(Err(reason)) => return ForwardRewriteOutcome::Failed(reason),
+                Some(Ok(None)) | None => return ForwardRewriteOutcome::Pass(req),
             };
-            let all_identities = (deps.identities)();
+            let all_identities = match (deps.identities)() {
+                Ok(identities) => identities,
+                Err(reason) => return ForwardRewriteOutcome::Failed(reason),
+            };
             let views: Vec<IdentityGrantView<'_>> = all_identities
                 .iter()
                 .map(|i| IdentityGrantView {
@@ -1248,13 +1301,15 @@ pub fn tool_surface_authorization_rewriter(deps: Arc<ToolSurfaceAuthDeps>) -> Re
             else {
                 return ForwardRewriteOutcome::Pass(req);
             };
-            let Some(borrower_id) = tunnel_token
-                .as_deref()
-                .and_then(|t| (deps.identity_of_token)(t))
-            else {
-                return ForwardRewriteOutcome::Pass(req);
+            let borrower_id = match tunnel_token.as_deref().map(|t| (deps.identity_of_token)(t)) {
+                Some(Ok(Some(id))) => id,
+                Some(Err(reason)) => return ForwardRewriteOutcome::Failed(reason),
+                Some(Ok(None)) | None => return ForwardRewriteOutcome::Pass(req),
             };
-            let all_identities = (deps.identities)();
+            let all_identities = match (deps.identities)() {
+                Ok(identities) => identities,
+                Err(reason) => return ForwardRewriteOutcome::Failed(reason),
+            };
             let views: Vec<IdentityGrantView<'_>> = all_identities
                 .iter()
                 .map(|i| IdentityGrantView {
@@ -1321,6 +1376,7 @@ pub fn wired_lend_web_search(
         let now_ms = Arc::clone(&now_ms);
         let on_lent = on_lent.clone();
         Box::pin(async move {
+            let all_identities = all_identities?;
             let views: Vec<IdentityGrantView<'_>> = all_identities
                 .iter()
                 .map(|i| IdentityGrantView {
@@ -1330,18 +1386,20 @@ pub fn wired_lend_web_search(
                     tool_logins: &i.tool_logins,
                 })
                 .collect();
-            let (token, lent) = select_lending_bearer(
+            let Some((token, lent)) = select_lending_bearer(
                 &views,
                 login_port.as_ref(),
                 &dir,
                 &borrower_id,
                 "web-search",
                 now_ms(),
-            )?;
+            ) else {
+                return Ok(None);
+            };
             if let Some(ref cb) = on_lent {
                 cb(&lent);
             }
-            Some(token)
+            Ok(Some(token))
         })
     })
 }
@@ -1423,12 +1481,12 @@ mod tests {
         let lent_events = Arc::new(Mutex::new(Vec::<LentRequest>::new()));
         let lent_c = Arc::clone(&lent_events);
         let rewriter = artifact_authorization_rewriter(Arc::new(ArtifactLendingDeps {
-            identity_of_token: Arc::new(|tok| (tok == "t1").then(|| "borrower".to_owned())),
+            identity_of_token: Arc::new(|tok| Ok((tok == "t1").then(|| "borrower".to_owned()))),
             lenders: Arc::new(|_| {
-                vec![ArtifactLender {
+                Ok(vec![ArtifactLender {
                     id: "lender".to_owned(),
                     name: "Work".to_owned(),
-                }]
+                }])
             }),
             bearer_of: Arc::new(|id| {
                 Box::pin(async move { (id == "lender").then(|| "lender-tok".to_owned()) })
@@ -1552,7 +1610,7 @@ mod tests {
         let merge_fn = wired_merge_connector_list(Arc::new(ConnectorListMergeDeps {
             http_get: Arc::clone(&http_get),
             api_base: "https://api.anthropic.com".to_owned(),
-            connector_lenders: Arc::new(|_| vec![("lender-1".to_owned(), "Work".to_owned())]),
+            connector_lenders: Arc::new(|_| Ok(vec![("lender-1".to_owned(), "Work".to_owned())])),
             lender_bearer: Arc::new(|_| Box::pin(async { Some("lender-bearer".to_owned()) })),
             name_of: Arc::new(|id| id.to_owned()),
             owners: Arc::clone(&owners),
@@ -1569,7 +1627,7 @@ mod tests {
         assert_eq!(merged_val["data"][1]["display_name"], "Drive (Work)");
 
         let identities: IdentitiesFn = Arc::new(|| {
-            vec![
+            Ok(vec![
                 LendingIdentity {
                     id: "borrower-1".to_owned(),
                     name: "Personal".to_owned(),
@@ -1586,7 +1644,7 @@ mod tests {
                     }],
                     tool_logins: BTreeMap::new(),
                 },
-            ]
+            ])
         });
 
         let id_lookup = create_lender_connector_id_lookup(
@@ -1597,7 +1655,9 @@ mod tests {
         );
         let proxy_rewriter =
             connector_proxy_authorization_rewriter(Arc::new(ConnectorProxyAuthDeps {
-                identity_of_token: Arc::new(|t| (t == "cap-1").then(|| "borrower-1".to_owned())),
+                identity_of_token: Arc::new(
+                    |t| Ok((t == "cap-1").then(|| "borrower-1".to_owned())),
+                ),
                 identities: Arc::clone(&identities),
                 identities_dir: "/ids".to_owned(),
                 login_port: login_port.clone(),
@@ -1629,8 +1689,69 @@ mod tests {
             None,
         );
         assert_eq!(
-            web_lend("borrower-1").await.as_deref(),
-            Some("lender-bearer")
+            web_lend("borrower-1").await,
+            Ok(Some("lender-bearer".to_owned()))
         );
+    }
+
+    #[tokio::test]
+    async fn a_call_is_refused_when_who_lends_to_its_launch_cannot_be_read() {
+        struct NoLogin;
+        impl LenderLoginPort for NoLogin {
+            fn read_credentials_file(&self, _: &str) -> Option<String> {
+                None
+            }
+            fn read_keychain_login(&self, _: &str) -> Option<String> {
+                None
+            }
+        }
+        let login_port: Arc<dyn LenderLoginPort + Send + Sync> = Arc::new(NoLogin);
+        let identities: IdentitiesFn = Arc::new(|| Err("no listing".to_owned()));
+        let identity_of_token: IdentityOfTokenFn = Arc::new(|_| Ok(Some("borrower".to_owned())));
+        let no_bearer: BearerOfFn = Arc::new(|_| Box::pin(async { None }));
+        let http_get: ConnectorHttpGetFn = Arc::new(|_, _, _| Box::pin(async { None }));
+        let rewriter = compose_rewrite_forwarded(vec![
+            connector_proxy_authorization_rewriter(Arc::new(ConnectorProxyAuthDeps {
+                identity_of_token: Arc::clone(&identity_of_token),
+                identities: Arc::clone(&identities),
+                identities_dir: "/ids".to_owned(),
+                login_port: Arc::clone(&login_port),
+                now_ms: Arc::new(|| 1_000),
+                owners: Arc::default(),
+                lender_connector_ids: create_lender_connector_id_lookup(
+                    http_get,
+                    "https://api.anthropic.com".to_owned(),
+                    no_bearer,
+                    Arc::new(|| 1_000.0),
+                ),
+            })),
+            tool_surface_authorization_rewriter(Arc::new(ToolSurfaceAuthDeps {
+                identity_of_token,
+                identities: Arc::clone(&identities),
+                identities_dir: "/ids".to_owned(),
+                login_port: Arc::clone(&login_port),
+                now_ms: Arc::new(|| 1_000),
+                on_lent: None,
+            })),
+        ]);
+        for (host, path) in [
+            (CONNECT_CONNECTOR_PROXY_HOST, "/v1/mcp/srv-1/tools/call"),
+            (CONNECT_INTERCEPT_HOST, "/v1/design"),
+        ] {
+            let request = Request::builder().uri(path).body(empty_body()).unwrap();
+            let outcome = rewriter(host.to_owned(), request, Some("cap".to_owned())).await;
+            assert!(
+                matches!(&outcome, ForwardRewriteOutcome::Failed(reason) if reason == "no listing"),
+                "{path}"
+            );
+        }
+        let lend = wired_lend_web_search(
+            identities,
+            "/ids".to_owned(),
+            login_port,
+            Arc::new(|| 1_000),
+            None,
+        );
+        assert_eq!(lend("borrower").await, Err("no listing".to_owned()));
     }
 }

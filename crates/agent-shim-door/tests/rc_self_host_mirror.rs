@@ -13,9 +13,9 @@ use agent_shim_core::doctor::RcSelfHostMintFacts;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::stores::identities::{GrantSessions, IdentityGrant};
 use agent_shim_door::events::{RcSessionEndReason, RcSessionTransition, RcStreamEvent};
+use agent_shim_door::lending::LendingIdentity;
 use agent_shim_door::rc_mirror::{
-    RcControllerHeaders, RcHubIdentity, RcMirrorHub, RcMirrorHubDeps, RcTapMirror,
-    stop_mirrors_within,
+    RcControllerHeaders, RcMirrorHub, RcMirrorHubDeps, RcTapMirror, stop_mirrors_within,
 };
 use agent_shim_door::rc_self_host::{
     LocalServeOutcome, RC_CONVERSATIONS_PATH_PREFIX, RC_SELF_HOST_EMAIL, RcSelfHostBackfill,
@@ -850,6 +850,8 @@ async fn tap_mirror_and_hub_reconcile_grants_and_ignore_idle_expiry() {
     let created = Arc::new(Mutex::new(Vec::new()));
     let grants_enabled = Arc::new(Mutex::new(true));
     let ge = Arc::clone(&grants_enabled);
+    let unreadable = Arc::new(Mutex::new(false));
+    let cannot_read = Arc::clone(&unreadable);
 
     let ports = Arc::new(StubMirrorPorts {
         archived: Arc::clone(&archived),
@@ -858,6 +860,9 @@ async fn tap_mirror_and_hub_reconcile_grants_and_ignore_idle_expiry() {
 
     let hub = RcMirrorHub::new(RcMirrorHubDeps {
         identities: Arc::new(move || {
+            if *cannot_read.lock().unwrap() {
+                return Err("no listing".to_owned());
+            }
             let mut grants = Vec::new();
             if *ge.lock().unwrap() {
                 grants.push(IdentityGrant {
@@ -866,20 +871,20 @@ async fn tap_mirror_and_hub_reconcile_grants_and_ignore_idle_expiry() {
                     sessions: Some(GrantSessions::All),
                 });
             }
-            vec![
-                RcHubIdentity {
+            Ok(vec![
+                LendingIdentity {
                     id: "controller".to_owned(),
                     name: "ctrl".to_owned(),
                     grants,
                     tool_logins: BTreeMap::new(),
                 },
-                RcHubIdentity {
+                LendingIdentity {
                     id: "borrower".to_owned(),
                     name: "borrow".to_owned(),
                     grants: Vec::new(),
                     tool_logins: BTreeMap::new(),
                 },
-            ]
+            ])
         }),
         controller_headers: Arc::new(|_| {
             Box::pin(async {
@@ -943,9 +948,16 @@ async fn tap_mirror_and_hub_reconcile_grants_and_ignore_idle_expiry() {
     tokio::time::sleep(Duration::from_millis(20)).await;
     assert!(archived.lock().unwrap().is_empty());
 
+    // Grants that cannot be read are no revocation
+    let payload: Map<String, Value> = serde_json::from_str(r#"{"type":"assistant"}"#).unwrap();
+    *unreadable.lock().unwrap() = true;
+    tap.worker_event("cse_tap_1", Some("borrower"), &payload);
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    assert!(archived.lock().unwrap().is_empty());
+    *unreadable.lock().unwrap() = false;
+
     // Grant revocation archives the mirror on next worker event
     *grants_enabled.lock().unwrap() = false;
-    let payload: Map<String, Value> = serde_json::from_str(r#"{"type":"assistant"}"#).unwrap();
     tap.worker_event("cse_tap_1", Some("borrower"), &payload);
     tokio::time::sleep(Duration::from_millis(40)).await;
     assert_eq!(

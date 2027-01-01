@@ -9,7 +9,8 @@ use std::time::Duration;
 
 use agent_shim_net::connect::{
     AUTH_HEADER, CONNECT_INTERCEPT_HOST, ConnectLimits, ConnectLocalSurface, ConnectServerConfig,
-    ConnectServerHandle, LocalSurfaceOutcome, SELF_HOSTED_HEADER, start_connect_server,
+    ConnectServerHandle, ForwardRewriteOutcome, LocalSurfaceOutcome, SELF_HOSTED_HEADER,
+    start_connect_server,
 };
 use agent_shim_net::dial::{DoorDialer, SourcePortRange};
 use agent_shim_net::dns::DoorLookup;
@@ -189,7 +190,14 @@ impl World {
                     Response::new(full_body(format!("token={token} owned={stamp}")))
                 })
             }),
-            rewrite_forwarded_authorization: None,
+            rewrite_forwarded_authorization: Some(Arc::new(|_, req, _| {
+                Box::pin(async move {
+                    if req.uri().path().ends_with("/unread") {
+                        return ForwardRewriteOutcome::Failed("no listing".to_owned());
+                    }
+                    ForwardRewriteOutcome::Pass(req)
+                })
+            })),
             local_surface: Some(Arc::clone(&surface) as Arc<dyn ConnectLocalSurface>),
             capture: None,
             transparent_source: Some(ListenSource::PreferredPort(None)),
@@ -369,6 +377,18 @@ async fn a_surface_that_fails_while_serving_is_answered_500_and_serves_on() {
     assert_eq!(body_of(&mut next, "/api/two").await.unwrap(), "self-hosted");
     drop((session, next));
     soon(world.drain()).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_request_whose_login_cannot_be_told_is_answered_500_and_goes_nowhere() {
+    let world = World::start().await;
+    for path in ["/v1/unread", "/api/unread"] {
+        let mut session = world.session(CAP).await;
+        let (head, body) = get(&mut session, path, "").await.unwrap();
+        assert!(head.starts_with("HTTP/1.1 500"), "{head}");
+        assert_eq!(body, "");
+    }
+    assert_eq!(world.forwarded.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test]

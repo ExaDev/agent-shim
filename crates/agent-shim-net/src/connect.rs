@@ -121,6 +121,8 @@ pub enum ForwardRewriteOutcome {
         req: Request<BoxBody>,
     },
     Answer(Response<BoxBody>),
+    /// Whose login the request goes out under could not be told, so it is answered 500 and the reason is logged.
+    Failed(String),
 }
 
 /// Answers whether a live launch holds a capability.
@@ -491,9 +493,18 @@ async fn relay_http_upgrade(
 async fn send_rewritten_request(
     state: &ServerState,
     forward_host: &str,
+    method: &http::Method,
     decision: ForwardRewriteOutcome,
 ) -> Response<BoxBody> {
     match decision {
+        ForwardRewriteOutcome::Failed(reason) => {
+            if let Some(ref log) = state.config.log {
+                log(&format!(
+                    "connect: serving {method} on {forward_host} failed: {reason}"
+                ));
+            }
+            response_with_status_and_close(500)
+        }
         ForwardRewriteOutcome::Answer(resp) => resp,
         ForwardRewriteOutcome::Rewrite {
             authorization,
@@ -572,9 +583,10 @@ async fn serve_host_http_request(
 
     if host == state.config.routed_host && served_by_pipeline(Some(&canonical)) {
         if !is_owned && let Some(ref rewrite_fn) = state.config.rewrite_forwarded_authorization {
+            let method = req.method().clone();
             match rewrite_fn(host.clone(), req, tunnel_token.clone()).await {
                 ForwardRewriteOutcome::Pass(returned) => req = returned,
-                other => return send_rewritten_request(&state, &host, other).await,
+                other => return send_rewritten_request(&state, &host, &method, other).await,
             }
         }
         if let Some(ref token) = tunnel_token
@@ -601,8 +613,9 @@ async fn serve_host_http_request(
     }
 
     if let Some(ref rewrite_fn) = state.config.rewrite_forwarded_authorization {
+        let method = req.method().clone();
         let decision = rewrite_fn(host.clone(), req, tunnel_token).await;
-        return send_rewritten_request(&state, &host, decision).await;
+        return send_rewritten_request(&state, &host, &method, decision).await;
     }
 
     let obs = state.config.capture.as_ref().map(|c| {

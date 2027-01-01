@@ -659,14 +659,22 @@ pub async fn serve_routed(
         door_scoped: false,
     };
 
-    let routed = with_lent_web_search(
+    let lent = with_lent_web_search(
         unlent,
         admitted_identity.as_deref(),
         deps.lend_web_search.as_ref(),
     )
     .await;
-
-    let resolution = (deps.resolve_route)(routed).await;
+    let resolution = match lent {
+        Ok(routed) => (deps.resolve_route)(routed).await,
+        Err(reason) => {
+            (deps.log)(&format!("request {method} {path_only} failed: {reason}"));
+            RouteResolution::Err {
+                status: 500,
+                message: "internal error in the agent-shim front door".to_owned(),
+            }
+        }
+    };
     let (route, resolved_req, res_choice, res_req_model, res_report) = match resolution {
         RouteResolution::Err { status, message } => {
             let (resp, h_rx) = create_routed_response(ResponseMeta {

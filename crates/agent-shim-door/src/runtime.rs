@@ -18,7 +18,9 @@ use agent_shim_core::agents::sessions::{
 use agent_shim_core::check_report::{CheckReport, PoolPickReport};
 use agent_shim_core::claude_shim::{ShimFs, ShimLinkError};
 use agent_shim_core::config_store::{ConfigFs, is_file_fault_code};
-use agent_shim_core::credentials::lending::{ConnectorOwnersMemo, LenderLoginPort};
+use agent_shim_core::credentials::lending::{
+    ConnectorOwnersMemo, LENDER_LOGIN_GRACE_MS, LenderLoginPort,
+};
 use agent_shim_core::doctor::report::DoctorReport;
 use agent_shim_core::identity_records::{
     NameRead, RecordsPort, identity_id_in, read_identity_records,
@@ -27,7 +29,7 @@ use agent_shim_core::names::provider_file_path;
 use agent_shim_core::numbers::js_number;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::selection::{Observation, ObservedRecord, observation_of};
-use agent_shim_core::stores::identities::{IdentityNameReader, grants_from_value, list_identities};
+use agent_shim_core::stores::identities::{IdentityNameReader, list_identities};
 use agent_shim_core::stores::models::read_models;
 use agent_shim_core::stores::pools::read_pools;
 use agent_shim_core::stores::providers::{
@@ -97,11 +99,11 @@ use crate::keepers::{
 };
 use crate::lending::{
     ArtifactLender, ArtifactLendingDeps, ConnectorListMergeDeps, ConnectorProxyAuthDeps,
-    DoorLenderLoginPort, FetchArtifactHttp, IdentitiesFn, LendingIdentity, SharedConnectorOwners,
+    DoorLenderLoginPort, FetchArtifactHttp, IdentitiesFn, SharedConnectorOwners,
     ToolSurfaceAuthDeps, artifact_authorization_rewriter, compose_rewrite_forwarded,
     connector_http_get_from_fetch, connector_proxy_authorization_rewriter,
-    create_lender_connector_id_lookup, parse_tool_logins, tool_surface_authorization_rewriter,
-    wired_lend_web_search, wired_merge_connector_list,
+    create_lender_connector_id_lookup, lenders_of, stored_lending_identities,
+    tool_surface_authorization_rewriter, wired_lend_web_search, wired_merge_connector_list,
 };
 use crate::listeners::{FrontDoorListenerHandle, build_frontdoor_http_handler};
 use crate::pipeline::{DoorPipelineDeps, create_door_pipelines, serve_routed};
@@ -113,8 +115,8 @@ use crate::provider_route::{
 };
 use crate::rc_client_page::create_rc_client_page;
 use crate::rc_mirror::{
-    RealRcSelfHostConfig, RealRcSelfHostHandle, RealRcTapMirror, create_real_rc_self_host_surface,
-    create_real_rc_tap_mirror,
+    RealRcSelfHostConfig, RealRcSelfHostHandle, RealRcTapMirror, attribute_rc_self_host_mint,
+    create_real_rc_self_host_surface, create_real_rc_tap_mirror,
 };
 use crate::rc_self_host::{LocalServeOutcome, RcSelfHostSurface, rc_self_host_from_env};
 use crate::rc_session_commands::{
@@ -2032,25 +2034,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         }
     });
     let lending_identities: IdentitiesFn = Arc::new({
-        let f = Arc::clone(&fs);
-        let p = paths.clone();
-        move || {
-            let cfg_fs = DoorConfigFs(Arc::clone(&f));
-            list_identities(&cfg_fs, &p, &is_time_zone)
-                .unwrap_or_default()
-                .into_iter()
-                .filter_map(|e| {
-                    let v = e.identity?;
-                    let grants = grants_from_value(&v);
-                    Some(LendingIdentity {
-                        id: e.id,
-                        name: e.name,
-                        grants,
-                        tool_logins: parse_tool_logins(&v),
-                    })
-                })
-                .collect()
-        }
+        let (fs, paths) = (Arc::clone(&fs), paths.clone());
+        move || stored_lending_identities(Arc::clone(&fs), &paths)
     });
     let lender_login_port: Arc<dyn LenderLoginPort + Send + Sync> =
         Arc::new(DoorLenderLoginPort::new(Arc::clone(&fs)));
@@ -2069,14 +2054,18 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                 .await
                 .ok()
                 .flatten()?;
-                agent_shim_core::credentials::lending::lender_login_usable(&login, now, 60_000)
-                    .then_some(login.token)
+                agent_shim_core::credentials::lending::lender_login_usable(
+                    &login,
+                    now,
+                    LENDER_LOGIN_GRACE_MS,
+                )
+                .then_some(login.token)
             })
         }
     });
     let identity_of_token: crate::lending::IdentityOfTokenFn = Arc::new({
         let reg = Arc::clone(&registry);
-        move |tok| reg.identity_of(tok).ok().flatten()
+        move |tok| reg.identity_of(tok).map_err(|error| error.to_string())
     });
     let lending_name_of: crate::lending::IdentityNameFn = Arc::new({
         let nl = Arc::clone(&name_lookup);
@@ -2090,18 +2079,13 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         lenders: Arc::new({
             let li = Arc::clone(&lending_identities);
             move |borrower| {
-                li().into_iter()
-                    .filter(|i| {
-                        i.id != borrower
-                            && i.grants.iter().any(|g| {
-                                g.to == borrower && g.features.iter().any(|f| f == "artifacts")
-                            })
-                    })
+                let lenders = lenders_of(li()?, borrower, "artifacts").into_iter();
+                Ok(lenders
                     .map(|i| ArtifactLender {
                         id: i.id,
                         name: i.name,
                     })
-                    .collect()
+                    .collect())
             }
         }),
         bearer_of: Arc::clone(&bearer_of),
@@ -2149,15 +2133,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         connector_lenders: Arc::new({
             let li = Arc::clone(&lending_identities);
             move |borrower| {
-                li().into_iter()
-                    .filter(|i| {
-                        i.id != borrower
-                            && i.grants.iter().any(|g| {
-                                g.to == borrower && g.features.iter().any(|f| f == "connectors")
-                            })
-                    })
-                    .map(|i| (i.id, i.name))
-                    .collect()
+                let lenders = lenders_of(li()?, borrower, "connectors").into_iter();
+                Ok(lenders.map(|i| (i.id, i.name)).collect())
             }
         }),
         lender_bearer: bearer_of,
@@ -2350,13 +2327,13 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         }
     });
     let rewrite_forwarded: RewriteForwardedFn = compose_rewrite_forwarded(vec![
-        artifact_rewriter,
         connector_proxy_rewriter,
         tool_surface_rewriter,
     ]);
     let upstream_for: UpstreamForFn = hooks
         .upstream_for
         .unwrap_or_else(|| Arc::new(|host| HttpTarget::https(host, 443)));
+        artifact_rewriter,
     // The surface's connections name no launch, so the door gives them a session of its own, keyed by its pid: it lives as long as the door does.
     let transparent = wanted_transparent_port(&clean_env).map(|port| (port, random_uuid_v4()));
     if rc_self_host.is_some() {
@@ -2373,6 +2350,9 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         Arc::new(RealConnectLocalSurface(self_host_handle_ref));
 
     let provider_cert = leaf_cache
+    if rc_self_host.is_some() {
+        attribute_rc_self_host_mint(&paths, fs.as_ref(), log.as_ref());
+    }
         .get_or_mint_names("127.0.0.1", &["127.0.0.1", "localhost"])
         .map_err(|e| format!("failed minting provider loopback leaf cert: {e}"))?;
 

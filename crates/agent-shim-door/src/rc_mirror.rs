@@ -7,12 +7,10 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use agent_shim_core::config_store::ConfigFs;
 use agent_shim_core::credentials::lending::{
     IdentityGrantView, lender_login_usable, rc_controllers_of, read_lender_login,
 };
 use agent_shim_core::paths::LayoutPaths;
-use agent_shim_core::stores::identities::{IdentityGrant, grants_from_value, list_identities};
 use agent_shim_net::http_client::PooledHttpClient;
 use agent_shim_net::http_server::random_uuid_v4;
 use serde_json::{Map, Value, json};
@@ -20,8 +18,7 @@ use tokio::sync::{mpsc, watch};
 use tokio::task::JoinSet;
 
 use crate::events::{RcSessionEndReason, RcSessionTransition};
-use crate::lending::{DoorLenderLoginPort, parse_tool_logins};
-use crate::provider_route::DoorConfigFs;
+use crate::lending::{DoorLenderLoginPort, IdentitiesFn, stored_lending_identities};
 use crate::rc_self_host::{
     OwnsPeerFn, RcSelfHostBackfill, RcSelfHostDeps, RcSelfHostLaunchCheckDeps, RcSelfHostObserver,
     RcSelfHostSurface, backfill_rc_self_host_identity, create_rc_self_host_launch_check,
@@ -465,15 +462,6 @@ pub fn start_rc_mirror(deps: RcMirrorDeps) -> RcMirrorHandle {
 // Mirror Hub & Shutdown Budget
 // ---------------------------------------------------------------------------
 
-/// Configured identity entry evaluated for `remote-control` controller grants.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RcHubIdentity {
-    pub id: String,
-    pub name: String,
-    pub grants: Vec<IdentityGrant>,
-    pub tool_logins: BTreeMap<String, String>,
-}
-
 /// Login + client HTTP header maps authenticating upstream calls under one controller login.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RcControllerHeaders {
@@ -498,7 +486,7 @@ pub type RcLaunchVersionFn = Arc<dyn Fn(&FrontDoorLaunch) -> Option<String> + Se
 
 /// Dependencies configuring [`RcMirrorHub`].
 pub struct RcMirrorHubDeps {
-    pub identities: Arc<dyn Fn() -> Vec<RcHubIdentity> + Send + Sync>,
+    pub identities: IdentitiesFn,
     pub controller_headers: RcControllerHeadersFn,
     pub ports: Arc<dyn RcUpstreamPorts>,
     pub inject_client_event: RcHubInjectFn,
@@ -641,7 +629,18 @@ impl RcMirrorHub {
     }
 
     fn reconcile(self: &Arc<Self>, session_id: &str, title: Option<&str>) {
-        let raw_identities = (self.deps.identities)();
+        // A listing that fails says nothing about a grant, so every mirror stays as it is.
+        let raw_identities = match (self.deps.identities)() {
+            Ok(identities) => identities,
+            Err(reason) => {
+                if let Some(log) = &self.deps.log {
+                    log(&format!(
+                        "rc mirror for session {session_id}: the grants cannot be read: {reason}"
+                    ));
+                }
+                return;
+            }
+        };
         let to_stop: Vec<LiveMirror>;
         let to_open: Vec<(String, RcPendingClaims)>;
 
@@ -1121,34 +1120,9 @@ pub fn create_real_rc_mirror_hub(
     inject_client_event: RcHubInjectFn,
     log: Option<RcMirrorLogFn>,
 ) -> Arc<RcMirrorHub> {
-    let paths_idents = paths.clone();
-    let fs_idents = Arc::clone(&fs);
-    let identities: Arc<dyn Fn() -> Vec<RcHubIdentity> + Send + Sync> = Arc::new(move || {
-        let cfg_fs = DoorConfigFs(Arc::clone(&fs_idents));
-        let listed = match list_identities(
-            &cfg_fs as &dyn ConfigFs,
-            &paths_idents,
-            &agent_shim_host::is_time_zone,
-        ) {
-            Ok(l) => l,
-            Err(_) => return Vec::new(),
-        };
-        listed
-            .into_iter()
-            .filter_map(|entry| {
-                if entry.problem.is_some() {
-                    return None;
-                }
-                let val = entry.identity?;
-                Some(RcHubIdentity {
-                    id: entry.id,
-                    name: entry.name,
-                    grants: grants_from_value(&val),
-                    tool_logins: parse_tool_logins(&val),
-                })
-            })
-            .collect()
-    });
+    let (ids_fs, ids_paths) = (Arc::clone(&fs), paths.clone());
+    let identities: IdentitiesFn =
+        Arc::new(move || stored_lending_identities(Arc::clone(&ids_fs), &ids_paths));
 
     let fs_creds = Arc::clone(&fs);
     let ids_dir = paths.identities_dir.clone();

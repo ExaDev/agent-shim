@@ -285,3 +285,72 @@ async fn a_pool_pick_counts_the_provider_a_launch_from_the_directory_would_use()
     }
     assert_eq!(picks, ["first", "second"]);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_mint_that_names_no_identity_is_given_the_one_that_holds_it() {
+    let mut door = Door::new("mint");
+    let record = "state/frontdoor/rc-selfhost/credential.json";
+    door.write(
+        record,
+        &json!({ "accessToken": "minted", "refreshToken": "r", "organizationUuid": "o", "accountUuid": "a" }),
+    );
+    door.write(
+        "state/identities/stored-id/identity.json",
+        &json!({ "name": "work" }),
+    );
+    door.write(
+        "state/identities/stored-id/.credentials.json",
+        &json!({ "claudeAiOauth": { "accessToken": "minted" } }),
+    );
+    door.start(&[("AGENT_SHIM_FRONTDOOR_RC_SELF_HOST", "1")])
+        .await;
+    let kept = std::fs::read_to_string(door.root.join(record)).expect("the record");
+    let kept: Value = serde_json::from_str(&kept).expect("JSON");
+    assert_eq!(kept["identityId"], "stored-id", "{}", door.log());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_web_search_is_refused_while_who_lends_for_it_cannot_be_read() {
+    let mut door = Door::new("lending");
+    door.write(
+        "state/identities/stored-id/identity.json",
+        &json!({ "name": "work" }),
+    );
+    let target = door.start(&[]).await;
+    write_front_door_session(
+        &RealDoorFs,
+        Path::new(&door.paths.frontdoor_sessions_dir),
+        &FrontDoorSession {
+            pid: std::process::id(),
+            started_at: 1_700_000_000_000,
+            token: "borrowing-token".to_owned(),
+            supervisor_pid: door.child.as_ref().map(Child::id),
+            session_id: Some("sess-2".to_owned()),
+            identity: Some("stored-id".to_owned()),
+            models: None,
+            config_dir: None,
+            claude_version: None,
+        },
+    )
+    .expect("write the session");
+    // A directory where the name of the active identity is kept fails the listing.
+    std::fs::create_dir(&door.paths.active_identity_file).expect("mkdir");
+    let mut headers = HeaderMap::new();
+    headers.insert("content-type", HeaderValue::from_static("application/json"));
+    headers.insert(
+        agent_shim_door::route::AUTH_HEADER,
+        HeaderValue::from_static("borrowing-token"),
+    );
+    let body = json!({ "model": "m", "tools": [{ "type": "web_search_20250305" }] }).to_string();
+    headers.insert("content-length", HeaderValue::from(body.len()));
+    let (status, _, _) = client()
+        .send_bytes(&target, Method::POST, "/v1/messages", headers, body.into())
+        .await
+        .expect("an answer");
+    assert_eq!(status.as_u16(), 500, "{}", door.log());
+    assert!(
+        door.log().contains("request POST /v1/messages failed: "),
+        "{}",
+        door.log()
+    );
+}
