@@ -198,6 +198,7 @@ fn has_thinking_enabled(bytes: &[u8]) -> bool {
     false
 }
 
+/// The integer after the first `"max_tokens":` a number follows, when a JSON delimiter follows it or the body has `ended`. That first number decides: a cut or fractional one is never passed over for a later match.
 fn extract_max_tokens(bytes: &[u8], ended: bool) -> Option<u64> {
     let key = b"\"max_tokens\"";
     let mut from = 0usize;
@@ -218,13 +219,13 @@ fn extract_max_tokens(bytes: &[u8], ended: bool) -> Option<u64> {
                         b',' | b'}' | b']' | b' ' | b'\t' | b'\n' | b'\r'
                     )
                 };
-                if delim_ok
-                    && let Ok(num) = std::str::from_utf8(&bytes[digits_start..end])
-                        .ok()?
-                        .parse::<u64>()
-                {
-                    return Some(num);
+                if !delim_ok {
+                    return None;
                 }
+                return std::str::from_utf8(&bytes[digits_start..end])
+                    .ok()?
+                    .parse()
+                    .ok();
             }
         }
         from = start + 1;
