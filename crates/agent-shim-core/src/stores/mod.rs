@@ -105,7 +105,7 @@ pub fn reserved_virtual_model_name_reason(name: &str) -> Option<String> {
     None
 }
 
-/// Reads and validates `~/.agent-shim/config.json`, or `Ok(None)` when absent/blank/null.
+/// Reads and validates `~/.agent-shim/config.json`, or `Ok(None)` when there is none.
 ///
 /// # Errors
 ///

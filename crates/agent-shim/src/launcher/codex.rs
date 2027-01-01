@@ -8,7 +8,7 @@ use agent_shim_core::codex_core::identity::{
     CodexCredentialGuardResult, canonical_codex_home, codex_categories, codex_credential_guard,
 };
 use agent_shim_core::config_store::{
-    ConfigFs, ConfigStoreError, note_ignored_keys, read_json_file, strip_unknown_keys_and_parse,
+    ConfigFs, ConfigStoreError, note_ignored_keys, read_cascade_file, strip_unknown_keys_and_parse,
 };
 use agent_shim_core::launcher_core::argv::{ParsedLauncherArgv, parse_launcher_argv};
 use agent_shim_core::launcher_core::cli_override::{BuildCliOverrideParams, build_cli_override};
@@ -316,7 +316,7 @@ pub fn prepare_codex_launch(
         });
         // Only that the profile is there is asked here; what it holds is judged when the cascade loads it.
         if let Some(ref pname) = profile.name
-            && read_json_file(
+            && read_cascade_file(
                 options.config_fs,
                 &profile_json_path(options.paths, pname).map_err(|e| store_failure(&e))?,
                 &|value| Ok(value.clone()),

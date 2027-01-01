@@ -9,7 +9,9 @@ use serde_json::{Map, Value};
 
 use crate::canonical_json::write_string;
 use crate::config_parse::{Issue, IssueKind, Parsed};
-use crate::config_read::{ConfigRead, Ordered, enumerated, parse_ordered, read_config_text};
+use crate::config_read::{
+    ConfigRead, JsonText, Ordered, enumerated, parse_ordered, read_config_text, read_json_text,
+};
 use crate::identity_records::DuplicateIdentityName;
 use crate::names::UnsafeName;
 use crate::numbers::js_number_string;
@@ -1399,11 +1401,11 @@ pub fn format_json_pretty(value: &Value) -> String {
     out
 }
 
-/// Reads raw JSON from `path`, returning `Ok(None)` when missing, whitespace-only, or JSON `null`.
+/// Reads raw JSON from `path`, returning `Ok(None)` only when the file is missing.
 ///
 /// # Errors
 ///
-/// Returns `ConfigStoreError::NotJson` for non-JSON content (including BOM) or `ConfigStoreError::Io` for system read faults.
+/// Returns `ConfigStoreError::NotJson` for non-JSON content (blank text and a BOM included) or `ConfigStoreError::Io` for system read faults.
 pub fn read_raw_json(
     fs: &dyn ConfigFs,
     path: &Path,
@@ -1414,16 +1416,15 @@ pub fn read_raw_json(
     else {
         return Ok(None);
     };
-    match read_config_text(&text) {
-        ConfigRead::Absent => Ok(None),
-        ConfigRead::NotJson => Err(ConfigStoreError::NotJson {
+    match read_json_text(&text) {
+        None => Err(ConfigStoreError::NotJson {
             file: path.to_path_buf(),
         }),
-        ConfigRead::Value { value, .. } => Ok(Some((value, text))),
+        Some(JsonText { value, .. }) => Ok(Some((value, text))),
     }
 }
 
-/// Reads and validates a configuration JSON file through `validate`, tolerating forward-compatible unknown keys.
+/// Reads and validates a JSON file of the store through `validate`, tolerating forward-compatible unknown keys. Only a file that is not there is `Ok(None)`: one that is blank or holds `null` is damaged.
 ///
 /// # Errors
 ///
@@ -1439,32 +1440,69 @@ pub fn read_json_file(
     else {
         return Ok(None);
     };
-    let (raw, entry_order, rule_entry_orders) = match read_config_text(&text) {
-        ConfigRead::Absent => return Ok(None),
-        ConfigRead::NotJson => {
-            return Err(ConfigStoreError::NotJson {
-                file: path.to_path_buf(),
-            });
-        }
+    let read = read_json_text(&text).ok_or_else(|| ConfigStoreError::NotJson {
+        file: path.to_path_buf(),
+    })?;
+    validated(path, read, validate).map(Some)
+}
+
+/// Reads and validates a file a launch cascades over, as [`read_json_file`] does, except that one that is blank or holds `null` configures nothing and is `Ok(None)` too.
+///
+/// # Errors
+///
+/// Returns `NotJson`, `Validation`, or `Io` errors.
+pub fn read_cascade_file(
+    fs: &dyn ConfigFs,
+    path: &Path,
+    validate: &dyn Fn(&Value) -> Parsed,
+) -> Result<Option<ReadJsonOutcome>, ConfigStoreError> {
+    let Some(text) = fs
+        .read_utf8(path)
+        .map_err(|err| io_error_with_code(path, fs, err))?
+    else {
+        return Ok(None);
+    };
+    match read_config_text(&text) {
+        ConfigRead::Absent => Ok(None),
+        ConfigRead::NotJson => Err(ConfigStoreError::NotJson {
+            file: path.to_path_buf(),
+        }),
         ConfigRead::Value {
             value,
             entry_order,
             rule_entry_orders,
-        } => (value, entry_order, rule_entry_orders),
-    };
-    let (value, ignored) = strip_unknown_keys_and_parse(&raw, validate).map_err(|issues| {
-        ConfigStoreError::Validation {
-            file: path.to_path_buf(),
-            issues,
-        }
-    })?;
+        } => validated(
+            path,
+            JsonText {
+                value,
+                entry_order,
+                rule_entry_orders,
+            },
+            validate,
+        )
+        .map(Some),
+    }
+}
+
+fn validated(
+    path: &Path,
+    read: JsonText,
+    validate: &dyn Fn(&Value) -> Parsed,
+) -> Result<ReadJsonOutcome, ConfigStoreError> {
+    let (value, ignored) =
+        strip_unknown_keys_and_parse(&read.value, validate).map_err(|issues| {
+            ConfigStoreError::Validation {
+                file: path.to_path_buf(),
+                issues,
+            }
+        })?;
     note_ignored_keys(&path.to_string_lossy(), &ignored);
-    Ok(Some(ReadJsonOutcome {
+    Ok(ReadJsonOutcome {
         value,
         ignored,
-        entry_order,
-        rule_entry_orders,
-    }))
+        entry_order: read.entry_order,
+        rule_entry_orders: read.rule_entry_orders,
+    })
 }
 
 /// Atomically writes `value` as 2-space formatted JSON with a trailing newline to `path`.
@@ -1521,29 +1559,24 @@ pub fn patch_json_fields(
 
     let mut members: Vec<(String, Ordered)> = match existing {
         None => Vec::new(),
-        Some(ref text) => match read_config_text(text) {
-            ConfigRead::Absent => Vec::new(),
-            ConfigRead::NotJson => {
-                return Err(ConfigStoreError::NotJson {
+        Some(ref text) => {
+            let read = read_json_text(text).ok_or_else(|| ConfigStoreError::NotJson {
+                file: path.to_path_buf(),
+            })?;
+            strip_unknown_keys_and_parse(&read.value, validate).map_err(|issues| {
+                ConfigStoreError::Validation {
                     file: path.to_path_buf(),
-                });
-            }
-            ConfigRead::Value { value, .. } => {
-                strip_unknown_keys_and_parse(&value, validate).map_err(|issues| {
-                    ConfigStoreError::Validation {
-                        file: path.to_path_buf(),
-                        issues,
-                    }
-                })?;
-                match parse_ordered(text) {
-                    Some(Ordered::Object(m)) => m,
-                    _ => match to_ordered(&value) {
-                        Ordered::Object(m) => m,
-                        _ => Vec::new(),
-                    },
+                    issues,
                 }
+            })?;
+            match parse_ordered(text) {
+                Some(Ordered::Object(m)) => m,
+                _ => match to_ordered(&read.value) {
+                    Ordered::Object(m) => m,
+                    _ => Vec::new(),
+                },
             }
-        },
+        }
     };
 
     for (key, value) in fields {

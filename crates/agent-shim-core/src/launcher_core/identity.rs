@@ -6,9 +6,12 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use crate::config_parse::{UrlParser, parse_config_profile, parse_directory_rules};
+use crate::config_parse::{
+    UrlParser, parse_config_profile, parse_directory_rules, parse_global_config,
+    parse_portable_config,
+};
 use crate::config_schema::{TimeZoneCheck, is_pool_name};
-use crate::config_store::{ConfigFs, ConfigStoreError, ReadJsonOutcome, read_json_file};
+use crate::config_store::{ConfigFs, ConfigStoreError, ReadJsonOutcome, read_cascade_file};
 use crate::names::{file_name_rule, is_file_name, unsafe_name_message};
 use crate::path_join::join_path;
 use crate::path_norm::expand_tilde;
@@ -22,7 +25,6 @@ use crate::stores::identities::read_identity;
 use crate::stores::pools::POOL_SELECTOR_PREFIX;
 use crate::stores::profiles::profile_json_path;
 use crate::stores::providers::{read_provider, read_provider_aliases};
-use crate::stores::{read_global_config, read_portable_config};
 
 /// Committed, team-shared portable config file name.
 pub const PORTABLE_CONFIG_FILENAME: &str = ".agent-shim.json";
@@ -382,11 +384,12 @@ fn read_portable_pair(
     legacy: &str,
 ) -> Result<Option<ConfigSource>, ConfigStoreError> {
     let primary_path = join_path(dir, primary);
-    if let Some(outcome) = read_portable_config(fs, Path::new(&primary_path))? {
+    if let Some(outcome) = read_cascade_file(fs, Path::new(&primary_path), &parse_portable_config)?
+    {
         return Ok(Some(outcome_to_source(outcome, primary_path)));
     }
     let legacy_path = join_path(dir, legacy);
-    if let Some(outcome) = read_portable_config(fs, Path::new(&legacy_path))? {
+    if let Some(outcome) = read_cascade_file(fs, Path::new(&legacy_path), &parse_portable_config)? {
         return Ok(Some(outcome_to_source(outcome, legacy_path)));
     }
     Ok(None)
@@ -412,8 +415,12 @@ pub struct LoadCascadeSourcesParams<'a> {
 pub fn load_cascade_sources(
     params: &LoadCascadeSourcesParams<'_>,
 ) -> Result<LoadedCascadeSources, ConfigStoreError> {
-    let global_outcome = read_global_config(params.fs, params.paths, params.is_time_zone)?;
-    let rules_outcome = read_json_file(
+    let global_outcome = read_cascade_file(
+        params.fs,
+        Path::new(&params.paths.global_config_file),
+        &|value| parse_global_config(value, params.is_time_zone),
+    )?;
+    let rules_outcome = read_cascade_file(
         params.fs,
         Path::new(&params.paths.directory_rules_file),
         &parse_directory_rules,
@@ -503,7 +510,7 @@ pub fn load_profile_source(
     name: &str,
 ) -> Result<Option<ProfileSource>, ConfigStoreError> {
     let path = profile_json_path(paths, name)?;
-    let Some(outcome) = read_json_file(fs, &path, &parse_config_profile)? else {
+    let Some(outcome) = read_cascade_file(fs, &path, &parse_config_profile)? else {
         return Ok(None);
     };
     Ok(Some(ProfileSource {

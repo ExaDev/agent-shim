@@ -274,37 +274,55 @@ pub(crate) fn parse_ordered(contents: &str) -> Option<Ordered> {
     (parser.at == contents.len()).then_some(parsed)
 }
 
-/// Reads the text of a configuration file. Blank text, or text whose value is `null`, holds nothing; text that is not exactly JSON as `JSON.parse` reads it is refused, a byte order mark and comments and trailing commas included.
-pub fn read_config_text(contents: &str) -> ConfigRead {
-    if contents.trim_matches(is_js_space).is_empty() {
-        return ConfigRead::Absent;
-    }
-    let mut parser = Parser {
-        source: contents,
-        text: contents.as_bytes(),
-        at: 0,
-    };
-    let Some(parsed) = parser.value(0) else {
-        return ConfigRead::NotJson;
-    };
-    parser.skip_space();
-    if parser.at != contents.len() {
-        return ConfigRead::NotJson;
-    }
-    let value = plain(&parsed);
-    if matches!(parsed, Ordered::Plain(Value::Null)) {
-        return ConfigRead::Absent;
-    }
-    let rule_entry_orders = match &parsed {
+/// What the text of a JSON file holds.
+pub struct JsonText {
+    pub value: Value,
+    /// The key order of the top-level `entries` object.
+    pub entry_order: Vec<String>,
+    /// The key order of each rule's `entries` object.
+    pub rule_entry_orders: Vec<Vec<String>>,
+}
+
+/// Reads the text of a file of the store, or nothing when it is not exactly JSON as `JSON.parse` reads it. Blank text is not JSON, and `null` is a value like any other.
+#[must_use]
+pub fn read_json_text(contents: &str) -> Option<JsonText> {
+    parse_ordered(contents).map(|parsed| json_text_of(&parsed))
+}
+
+fn json_text_of(parsed: &Ordered) -> JsonText {
+    let rule_entry_orders = match parsed {
         Ordered::Object(members) => match members.iter().find(|(name, _)| name == "rules") {
             Some((_, Ordered::Array(rules))) => rules.iter().map(entries_order).collect(),
             _ => Vec::new(),
         },
         _ => Vec::new(),
     };
-    ConfigRead::Value {
-        value,
-        entry_order: entries_order(&parsed),
+    JsonText {
+        value: plain(parsed),
+        entry_order: entries_order(parsed),
         rule_entry_orders,
+    }
+}
+
+/// Reads the text of a configuration file a launch cascades over. Blank text, or text whose value is `null`, holds nothing; text that is not exactly JSON as `JSON.parse` reads it is refused, a byte order mark and comments and trailing commas included.
+pub fn read_config_text(contents: &str) -> ConfigRead {
+    if contents.trim_matches(is_js_space).is_empty() {
+        return ConfigRead::Absent;
+    }
+    match parse_ordered(contents) {
+        None => ConfigRead::NotJson,
+        Some(Ordered::Plain(Value::Null)) => ConfigRead::Absent,
+        Some(parsed) => {
+            let JsonText {
+                value,
+                entry_order,
+                rule_entry_orders,
+            } = json_text_of(&parsed);
+            ConfigRead::Value {
+                value,
+                entry_order,
+                rule_entry_orders,
+            }
+        }
     }
 }

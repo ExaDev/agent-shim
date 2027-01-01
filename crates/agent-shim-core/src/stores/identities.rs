@@ -112,11 +112,8 @@ impl RecordsPort for ConfigRecordsPort<'_> {
 
     fn read_name(&self, identity_json: &str) -> NameRead {
         match self.0.read_utf8(Path::new(identity_json)) {
-            Ok(Some(text)) => match crate::config_read::read_config_text(&text) {
-                crate::config_read::ConfigRead::Absent => NameRead::Absent,
-                crate::config_read::ConfigRead::NotJson => NameRead::Unreadable,
-                crate::config_read::ConfigRead::Value { value, .. } => name_of_parsed(&value),
-            },
+            Ok(Some(text)) => crate::config_read::read_json_text(&text)
+                .map_or(NameRead::Unreadable, |read| name_of_parsed(&read.value)),
             Ok(None) => NameRead::Absent,
             Err(_) => NameRead::Unreadable,
         }

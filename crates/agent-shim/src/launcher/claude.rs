@@ -12,8 +12,11 @@ use agent_shim_core::check_report::{
     InjectedCredential, evaluate_ambient_credential_guard, launch_environment, parse_env_bool,
 };
 use agent_shim_core::classify::shipped_map;
+use agent_shim_core::config_parse::parse_global_config;
 use agent_shim_core::config_shapes::category_classification_overlay_result;
-use agent_shim_core::config_store::{ConfigFs, ConfigStoreError, read_json_file};
+use agent_shim_core::config_store::{
+    ConfigFs, ConfigStoreError, read_cascade_file, read_json_file,
+};
 use agent_shim_core::credentials::{
     CREDENTIAL_UNAVAILABLE_EXIT, CredentialBlock, CredentialPort, CredentialResolution,
     CredentialSummary, CredentialTarget, ResolveCredentialParams, ResolvedCredential,
@@ -63,7 +66,6 @@ use agent_shim_core::stores::identities::{
     identity_cache_key, identity_id_of, read_active_identity, read_identity,
 };
 use agent_shim_core::stores::profiles::read_profile;
-use agent_shim_core::stores::read_global_config;
 use agent_shim_core::usage::ANTHROPIC_PROVIDER;
 use agent_shim_core::usage::pick::Candidate;
 use agent_shim_core::usage::pool_pick::PoolDefinition;
@@ -1056,10 +1058,14 @@ fn decide_launch(
             )?;
             (Some(lc), l, m, d, g)
         } else {
-            let g = read_global_config(params.fs, params.paths, &is_time_zone)
-                .ok()
-                .flatten()
-                .map(|o| o.value);
+            let g = read_cascade_file(
+                params.fs,
+                Path::new(&params.paths.global_config_file),
+                &|value| parse_global_config(value, &is_time_zone),
+            )
+            .ok()
+            .flatten()
+            .map(|o| o.value);
             (None, None, None, Vec::new(), g)
         };
 

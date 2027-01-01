@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use agent_shim_core::config_read::{ConfigRead, read_config_text};
+use agent_shim_core::config_read::read_json_text;
 use agent_shim_core::config_store::{ConfigFs, ConfigStoreError, FsEntryKind, io_error_with_code};
 use agent_shim_core::identity_records::{NameRead, RecordsPort, name_of_parsed};
 use agent_shim_core::iso_time::{iso_of, parse_iso_ms};
@@ -902,11 +902,7 @@ impl RecordsPort for FarmRecordsPort<'_> {
         let Some(raw) = self.0.read_file_utf8(identity_json) else {
             return NameRead::Absent;
         };
-        match read_config_text(&raw) {
-            ConfigRead::Absent => NameRead::Absent,
-            ConfigRead::NotJson => NameRead::Unreadable,
-            ConfigRead::Value { value, .. } => name_of_parsed(&value),
-        }
+        read_json_text(&raw).map_or(NameRead::Unreadable, |read| name_of_parsed(&read.value))
     }
 
     fn same_directory(&self, first: &str, second: &str) -> bool {
