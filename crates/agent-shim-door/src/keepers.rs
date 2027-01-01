@@ -4341,8 +4341,19 @@ impl HeadroomKeeper {
             self.deps.now_ms.as_ref(),
             &is_running,
             self.deps.spawn_supervisor.as_ref(),
-        )
-        .unwrap_or(SupervisorStart::Held);
+        );
+        let start = match start {
+            Ok(start) => start,
+            Err(err) => {
+                (self.deps.log)(&format!(
+                    "front door: the headroom supervisor {} launcher(s) wait on could not be started: {err}",
+                    orphans.len()
+                ));
+                return HeadroomKeeperOutcome::BackingOff {
+                    waiting: orphans.len(),
+                };
+            }
+        };
         (self.deps.log)(&format!(
             "front door: headroom supervisor is not running and {} launcher(s) are registered against it ({})",
             orphans.len(),
