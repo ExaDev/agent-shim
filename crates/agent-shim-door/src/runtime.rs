@@ -954,13 +954,16 @@ pub fn build_codex_route_ports(
 }
 
 /// Reads current Codex sign-in & configured provider summary for `codex/status`.
-#[must_use]
+///
+/// # Errors
+///
+/// Says why the providers could not be listed.
 pub fn collect_codex_status(
     fs: &Arc<dyn DoorFs>,
     paths: &LayoutPaths,
     client: &Arc<PooledHttpClient>,
     now_ms: &Arc<dyn Fn() -> f64 + Send + Sync>,
-) -> Value {
+) -> Result<Value, String> {
     let cfg_fs = DoorConfigFs(Arc::clone(fs));
     let codex_auth_fs: Arc<dyn CodexAuthFs> = Arc::new(RealCodexAuthFs);
     let siwc_store = SiwcStore::new(
@@ -984,15 +987,15 @@ pub fn collect_codex_status(
         Err(err) => json!({ "state": "unreadable", "message": err.0 }),
     };
     let providers: Vec<String> = list_providers(&cfg_fs, paths, &parse_url, &mut |_, _| {})
-        .unwrap_or_default()
+        .map_err(|e| e.to_string())?
         .into_iter()
         .filter(|e| e.provider.get("kind").and_then(Value::as_str) == Some("codex"))
         .map(|e| e.name)
         .collect();
-    json!({
+    Ok(json!({
         "signIn": sign_in,
         "codexProviders": providers,
-    })
+    }))
 }
 
 /// Revokes and clears stored Sign in with ChatGPT tokens for `codex/logout`.
@@ -1025,16 +1028,16 @@ pub async fn run_codex_logout(paths: LayoutPaths, client: Arc<PooledHttpClient>)
 fn door_identity_store_inputs(
     fs: &Arc<dyn DoorFs>,
     paths: &LayoutPaths,
-) -> Vec<IdentityStoreInput> {
-    let cfg_fs = DoorConfigFs(Arc::clone(fs));
-    let mut out = Vec::new();
-    for entry in list_identities(&cfg_fs, paths, &is_time_zone).unwrap_or_default() {
-        out.push(IdentityStoreInput {
+) -> Result<Vec<IdentityStoreInput>, DoorApiError> {
+    let listed = list_identities(&DoorConfigFs(Arc::clone(fs)), paths, &is_time_zone)
+        .map_err(|e| DoorApiError::internal_error(e.to_string()))?;
+    Ok(listed
+        .into_iter()
+        .map(|entry| IdentityStoreInput {
             name: entry.name,
             config_dir: PathBuf::from(&paths.identities_dir).join(&entry.id),
-        });
-    }
-    out
+        })
+        .collect())
 }
 
 /// Evaluates `usage/poolPick` for `pool_name` inside the front door.
@@ -1102,11 +1105,11 @@ pub fn collect_door_session_list(
     paths: &LayoutPaths,
     filter_identity: Option<&str>,
     include_all: bool,
-) -> Result<Vec<AgentTreeSessionItem>, String> {
-    let idents = door_identity_store_inputs(fs, paths);
+) -> Result<Vec<AgentTreeSessionItem>, DoorApiError> {
+    let idents = door_identity_store_inputs(fs, paths)?;
     let list: Vec<SessionSummary> =
         collect_session_list(&StdCorePorts, &idents, filter_identity, include_all)
-            .map_err(|e| e.message)?;
+            .map_err(|e| DoorApiError::bad_request(e.message))?;
     Ok(list
         .into_iter()
         .map(|summary| AgentTreeSessionItem {
@@ -1120,15 +1123,16 @@ pub fn collect_door_session_list(
 ///
 /// # Errors
 ///
-/// Propagates lookup or ambiguous session prefix errors.
+/// A bad request for a lookup that finds no session or several, an internal error when the identities cannot be listed.
 pub fn collect_door_session_show(
     fs: &Arc<dyn DoorFs>,
     paths: &LayoutPaths,
     session_query: &str,
     only_identity: Option<&str>,
-) -> Result<SessionView, String> {
-    let idents = door_identity_store_inputs(fs, paths);
-    show_session(&StdCorePorts, &idents, session_query, only_identity, &[]).map_err(|e| e.message)
+) -> Result<SessionView, DoorApiError> {
+    let idents = door_identity_store_inputs(fs, paths)?;
+    show_session(&StdCorePorts, &idents, session_query, only_identity, &[])
+        .map_err(|e| DoorApiError::bad_request(e.message))
 }
 
 // ---------------------------------------------------------------------------
@@ -2329,11 +2333,11 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let rewrite_forwarded: RewriteForwardedFn = compose_rewrite_forwarded(vec![
         connector_proxy_rewriter,
         tool_surface_rewriter,
+        artifact_rewriter,
     ]);
     let upstream_for: UpstreamForFn = hooks
         .upstream_for
         .unwrap_or_else(|| Arc::new(|host| HttpTarget::https(host, 443)));
-        artifact_rewriter,
     // The surface's connections name no launch, so the door gives them a session of its own, keyed by its pid: it lives as long as the door does.
     let transparent = wanted_transparent_port(&clean_env).map(|port| (port, random_uuid_v4()));
     if rc_self_host.is_some() {
@@ -2346,13 +2350,13 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             );
         }
     }
+    if rc_self_host.is_some() {
+        attribute_rc_self_host_mint(&paths, fs.as_ref(), log.as_ref());
+    }
     let local_surface: Arc<dyn ConnectLocalSurface> =
         Arc::new(RealConnectLocalSurface(self_host_handle_ref));
 
     let provider_cert = leaf_cache
-    if rc_self_host.is_some() {
-        attribute_rc_self_host_mint(&paths, fs.as_ref(), log.as_ref());
-    }
         .get_or_mint_names("127.0.0.1", &["127.0.0.1", "localhost"])
         .map_err(|e| format!("failed minting provider loopback leaf cert: {e}"))?;
 

@@ -405,7 +405,7 @@ async fn live_rc_runtime_wires_end_to_end_over_loopback_tls_orpc() {
         }),
         check_report: Arc::new(|_, _| Box::pin(async { Err("unused".to_owned()) })),
         doctor_report: Arc::new(|| Box::pin(async { Err("unused".to_owned()) })),
-        codex_status: Arc::new(|| json!({ "signedIn": false })),
+        codex_status: Arc::new(|| Ok(json!({ "signedIn": false }))),
         codex_logout: Arc::new(|| Box::pin(async { json!({ "ok": true }) })),
         resolve_launch: Arc::new(|_, _, _| {
             Box::pin(async { Err(DoorApiError::internal_error("unused")) })
@@ -414,7 +414,7 @@ async fn live_rc_runtime_wires_end_to_end_over_loopback_tls_orpc() {
         home: String::new(),
         pool_pick: Arc::new(|_, _| Ok(None)),
         session_list: Arc::new(|_, _| Ok(Vec::new())),
-        session_show: Arc::new(|_, _| Err("unused".to_owned())),
+        session_show: Arc::new(|_, _| Err(DoorApiError::bad_request("unused"))),
         usage_snapshots_override: None,
         frontdoor_status_override: None,
     });

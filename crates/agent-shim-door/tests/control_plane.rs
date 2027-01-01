@@ -723,10 +723,10 @@ impl TestDoorHarness {
                 })
             }),
             codex_status: Arc::new(|| {
-                json!({
+                Ok(json!({
                     "signIn": { "state": "none" },
                     "codexProviders": ["codex-main"],
-                })
+                }))
             }),
             codex_logout: {
                 let c = Arc::clone(&codex_logout_calls);
@@ -2401,7 +2401,7 @@ async fn status_reads_leave_the_event_loop_free_and_tell_live_processes_from_gon
         });
         deps.codex_status = Arc::new(move || {
             codex_held();
-            json!({ "signIn": { "state": "none" }, "codexProviders": [] })
+            Ok(json!({ "signIn": { "state": "none" }, "codexProviders": [] }))
         });
     })
     .await;

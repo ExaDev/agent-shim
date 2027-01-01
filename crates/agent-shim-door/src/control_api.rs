@@ -1864,7 +1864,7 @@ pub struct DoorApiDeps {
     >,
     pub doctor_report:
         Arc<dyn Fn() -> BoxFuture<'static, Result<DoctorReport, String>> + Send + Sync>,
-    pub codex_status: Arc<dyn Fn() -> Value + Send + Sync>,
+    pub codex_status: Arc<dyn Fn() -> Result<Value, String> + Send + Sync>,
     pub codex_logout: Arc<dyn Fn() -> BoxFuture<'static, Value> + Send + Sync>,
     pub resolve_launch: Arc<
         dyn Fn(
@@ -1881,11 +1881,12 @@ pub struct DoorApiDeps {
     pub home: String,
     pub pool_pick: Arc<dyn Fn(&str, &str) -> Result<Option<Value>, String> + Send + Sync>,
     pub session_list: Arc<
-        dyn Fn(Option<&str>, Option<bool>) -> Result<Vec<AgentTreeSessionItem>, String>
+        dyn Fn(Option<&str>, Option<bool>) -> Result<Vec<AgentTreeSessionItem>, DoorApiError>
             + Send
             + Sync,
     >,
-    pub session_show: Arc<dyn Fn(&str, Option<&str>) -> Result<SessionView, String> + Send + Sync>,
+    pub session_show:
+        Arc<dyn Fn(&str, Option<&str>) -> Result<SessionView, DoorApiError> + Send + Sync>,
     pub usage_snapshots_override: Option<Arc<dyn Fn() -> Vec<UsageSnapshot> + Send + Sync>>,
     pub frontdoor_status_override: Option<Arc<dyn Fn() -> FrontDoorStatus + Send + Sync>>,
 }
@@ -4024,7 +4025,9 @@ async fn dispatch_procedure(
         }
 
         "codex.status" => Ok(DispatchOutcome::Json(
-            off_the_event_loop(deps, |deps| (deps.codex_status)()).await?,
+            off_the_event_loop(deps, |deps| (deps.codex_status)())
+                .await?
+                .map_err(DoorApiError::internal_error)?,
         )),
 
         "codex.logout" => Ok(DispatchOutcome::Json((deps.codex_logout)().await)),
@@ -4061,7 +4064,7 @@ async fn dispatch_procedure(
         "agentTrees.list" => {
             let identity = input.get("identity").and_then(Value::as_str);
             let all = input.get("all").and_then(Value::as_bool);
-            let items = (deps.session_list)(identity, all).map_err(DoorApiError::bad_request)?;
+            let items = (deps.session_list)(identity, all)?;
             let out: Vec<Value> = items
                 .into_iter()
                 .map(|item| {
@@ -4084,7 +4087,7 @@ async fn dispatch_procedure(
                 .and_then(Value::as_str)
                 .unwrap_or_default();
             let identity = input.get("identity").and_then(Value::as_str);
-            let view = (deps.session_show)(session, identity).map_err(DoorApiError::bad_request)?;
+            let view = (deps.session_show)(session, identity)?;
             let live = deps.rc.live_tasks();
             let merged: MergedAgentTree = merge_live_tasks(&view.tree, &live);
             let mut val = merged.to_json();

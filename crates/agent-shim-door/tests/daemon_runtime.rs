@@ -13,10 +13,11 @@ use agent_shim_door::door_client::DoorClient;
 use agent_shim_door::events::USAGE_EVENT_SOURCE;
 use agent_shim_door::real_port::{read_front_door_listeners, real_front_door_listener_probes};
 use agent_shim_door::runtime::{
-    FrontDoorRuntimeConfig, FrontDoorRuntimeHooks, assemble_front_door,
+    FrontDoorRuntimeConfig, FrontDoorRuntimeHooks, assemble_front_door, collect_door_session_list,
+    collect_door_session_show,
 };
 use agent_shim_door::state::{
-    FrontDoorSession, RealDoorFs, read_front_door_codex_record, read_front_door_state,
+    DoorFs, FrontDoorSession, RealDoorFs, read_front_door_codex_record, read_front_door_state,
     write_front_door_session,
 };
 use agent_shim_door::supervisor::{RunFrontDoorSupervisorOptions, run_front_door_supervisor};
@@ -738,4 +739,21 @@ async fn the_transparent_surface_serves_on_the_port_the_environment_names() {
         .expect("supervisor retired")
         .expect("join");
     assert!(!record.exists(), "a drained door forgets the session");
+}
+
+/// Identities that cannot be listed are a fault of the door, never a machine without sessions.
+#[test]
+fn a_session_read_says_when_the_identities_cannot_be_listed() {
+    let tmp = TempDir::new("daemon-sessions");
+    let paths = LayoutPaths::build(&tmp.path().to_string_lossy());
+    let fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
+    let listed = collect_door_session_list(&fs, &paths, None, true).expect("no sessions yet");
+    assert!(listed.is_empty());
+    std::fs::create_dir(&paths.active_identity_file).expect("mkdir");
+    let list = collect_door_session_list(&fs, &paths, None, true).err();
+    let show = collect_door_session_show(&fs, &paths, "sess", None).err();
+    for refused in [list, show] {
+        let status = refused.expect("a refusal").status;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    }
 }

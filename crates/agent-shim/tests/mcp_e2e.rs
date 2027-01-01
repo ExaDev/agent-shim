@@ -618,9 +618,9 @@ impl TestHttpsDoor {
                     })
                 })
             }),
-            codex_status: Arc::new(
-                || json!({ "signIn": { "state": "none" }, "codexProviders": [] }),
-            ),
+            codex_status: Arc::new(|| {
+                Ok(json!({ "signIn": { "state": "none" }, "codexProviders": [] }))
+            }),
             codex_logout: Arc::new(|| {
                 Box::pin(async { json!({ "hadGrant": false, "revoked": false }) })
             }),
