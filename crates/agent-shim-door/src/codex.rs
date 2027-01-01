@@ -2171,6 +2171,23 @@ fn parse_rpc_answer(msg: &Value, expected_id: u64) -> Option<JsonRpcAnswer> {
         })
 }
 
+/// A number that may be left out or null.
+fn opt_number(obj: &Map<String, Value>, key: &str) -> Result<Option<f64>, String> {
+    match obj.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => (value.as_f64().map(Some)).ok_or_else(|| format!("{key} must be a number")),
+    }
+}
+
+/// A text that may be left out or null.
+fn opt_text(obj: &Map<String, Value>, key: &str) -> Result<Option<String>, String> {
+    match obj.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => Ok(Some(text.clone())),
+        Some(_) => Err(format!("{key} must be a string")),
+    }
+}
+
 fn parse_rate_limit_window(val: &Value) -> Result<RateLimitWindow, String> {
     let obj = val
         .as_object()
@@ -2181,8 +2198,8 @@ fn parse_rate_limit_window(val: &Value) -> Result<RateLimitWindow, String> {
         .ok_or_else(|| "usedPercent must be a number".to_owned())?;
     Ok(RateLimitWindow {
         used_percent,
-        resets_at: obj.get("resetsAt").and_then(Value::as_f64),
-        window_duration_mins: obj.get("windowDurationMins").and_then(Value::as_f64),
+        resets_at: opt_number(obj, "resetsAt")?,
+        window_duration_mins: opt_number(obj, "windowDurationMins")?,
     })
 }
 
@@ -2200,23 +2217,18 @@ fn parse_rate_limit_snapshot(val: &Value) -> Result<RateLimitSnapshot, String> {
     let obj = val
         .as_object()
         .ok_or_else(|| "rateLimits snapshot must be an object".to_owned())?;
-    let opt_str = |k: &str| match obj.get(k) {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(s)) => Ok(Some(s.clone())),
-        Some(_) => Err(format!("{k} must be a string")),
-    };
     let spend_control_reached = match obj.get("spendControlReached") {
         None | Some(Value::Null) => None,
         Some(Value::Bool(b)) => Some(*b),
         Some(_) => return Err("spendControlReached must be a boolean".to_owned()),
     };
     Ok(RateLimitSnapshot {
-        limit_id: opt_str("limitId")?,
-        limit_name: opt_str("limitName")?,
-        plan_type: opt_str("planType")?,
+        limit_id: opt_text(obj, "limitId")?,
+        limit_name: opt_text(obj, "limitName")?,
+        plan_type: opt_text(obj, "planType")?,
         primary: opt_rate_limit_window(obj, "primary")?,
         secondary: opt_rate_limit_window(obj, "secondary")?,
-        rate_limit_reached_type: opt_str("rateLimitReachedType")?,
+        rate_limit_reached_type: opt_text(obj, "rateLimitReachedType")?,
         spend_control_reached,
     })
 }
@@ -2318,7 +2330,7 @@ fn parse_rate_limits_read(val: &Value) -> Result<CodexRateLimitsRead, String> {
                                 .get("grantedAt")
                                 .and_then(Value::as_f64)
                                 .ok_or_else(|| "credit.grantedAt must be number".to_owned())?,
-                            expires_at: io.get("expiresAt").and_then(Value::as_f64),
+                            expires_at: opt_number(io, "expiresAt")?,
                             reset_type: io
                                 .get("resetType")
                                 .and_then(Value::as_str)
@@ -2329,11 +2341,8 @@ fn parse_rate_limits_read(val: &Value) -> Result<CodexRateLimitsRead, String> {
                                 .and_then(Value::as_str)
                                 .ok_or_else(|| "credit.status must be string".to_owned())?
                                 .to_owned(),
-                            title: io.get("title").and_then(Value::as_str).map(str::to_owned),
-                            description: io
-                                .get("description")
-                                .and_then(Value::as_str)
-                                .map(str::to_owned),
+                            title: opt_text(io, "title")?,
+                            description: opt_text(io, "description")?,
                         });
                     }
                     Some(out)
@@ -2347,11 +2356,7 @@ fn parse_rate_limits_read(val: &Value) -> Result<CodexRateLimitsRead, String> {
         }
         Some(_) => return Err("rateLimitResetCredits must be an object".to_owned()),
     };
-    let account_id = match obj.get("accountId") {
-        None | Some(Value::Null) => None,
-        Some(Value::String(s)) => Some(s.clone()),
-        Some(_) => return Err("accountId must be a string".to_owned()),
-    };
+    let account_id = opt_text(obj, "accountId")?;
     let ordinary_usage_allowed = match obj.get("ordinaryUsageAllowed") {
         None | Some(Value::Null) => None,
         Some(Value::Bool(b)) => Some(*b),
@@ -2380,12 +2385,14 @@ where
         return Err(CodexAppServerError::Aborted("already aborted".to_owned()));
     }
     let bin = options.bin.as_deref().unwrap_or("codex");
+    let deadline = tokio::time::Instant::now() + Duration::from_millis(timeout_ms);
     let conn = port.open(bin, &options.codex_home).await?;
     let rpc = Arc::new(ChildRpc {
         conn,
         next_id: std::sync::atomic::AtomicU64::new(1),
         abort: options.abort.clone(),
         timeout_ms,
+        deadline,
     });
 
     let result = async {
@@ -2425,6 +2432,8 @@ struct ChildRpc {
     next_id: std::sync::atomic::AtomicU64,
     abort: Option<watch::Receiver<bool>>,
     timeout_ms: u64,
+    /// When the whole read is given up, however many requests it takes.
+    deadline: tokio::time::Instant,
 }
 
 impl ChildRpc {
@@ -2441,14 +2450,13 @@ impl ChildRpc {
         }
         self.conn.send(Value::Object(msg)).await?;
 
-        let deadline = tokio::time::Instant::now() + Duration::from_millis(self.timeout_ms);
         loop {
             let received = tokio::select! {
                 biased;
                 () = wait_abort(self.abort.clone()) => {
                     return Err(CodexAppServerError::Aborted("caller aborted".to_owned()));
                 }
-                () = tokio::time::sleep_until(deadline) => {
+                () = tokio::time::sleep_until(self.deadline) => {
                     return Err(CodexAppServerError::Unavailable(format!(
                         "it did not answer within {} ms",
                         self.timeout_ms
