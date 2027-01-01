@@ -493,26 +493,28 @@ async fn a_connection_that_never_sends_its_head_cannot_hold_the_drain() {
 
 #[tokio::test]
 async fn a_session_opened_during_the_drain_is_answered_once_however_slowly_and_then_ended() {
-    let world = World::start().await;
-    let tunnel = world.tunnel(CAP).await;
-    let mut early = world.dial().await;
-    let (_, status) = world.connect("example.com:443", "Basic none").await;
-    assert!(status.contains(" 407 "), "{status}");
-    let drain = world.drain();
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    send_connect(&mut early, &format!("{CONNECT_INTERCEPT_HOST}:443"), CAP).await;
-    soon(read_head(&mut early)).await.unwrap();
-    let mut session = world.secure(early).await.unwrap();
+    for path in ["/v1/slow", "/v1/messages"] {
+        let world = World::start().await;
+        let tunnel = world.tunnel(CAP).await;
+        let mut early = world.dial().await;
+        let (_, status) = world.connect("example.com:443", "Basic none").await;
+        assert!(status.contains(" 407 "), "{status}");
+        let drain = world.drain();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        send_connect(&mut early, &format!("{CONNECT_INTERCEPT_HOST}:443"), CAP).await;
+        soon(read_head(&mut early)).await.unwrap();
+        let mut session = world.secure(early).await.unwrap();
 
-    let (head, body) = get(&mut session, "/v1/slow", "").await.unwrap();
-    assert_eq!(body, "token=cap owned=none");
-    assert!(
-        head.to_ascii_lowercase().contains("connection: close"),
-        "{head}"
-    );
-    assert_ended(&mut session).await;
-    drop(tunnel);
-    soon(drain).await.unwrap();
+        let (head, body) = get(&mut session, path, "").await.unwrap();
+        assert_eq!(body, "token=cap owned=none");
+        assert!(
+            head.to_ascii_lowercase().contains("connection: close"),
+            "{head}"
+        );
+        assert_ended(&mut session).await;
+        drop(tunnel);
+        soon(drain).await.unwrap();
+    }
 }
 
 #[tokio::test]

@@ -3,32 +3,38 @@
 //! and RFC 4122 UUID v4 generation backed by `ring::rand::SystemRandom`.
 
 use std::convert::Infallible;
-use std::future::Future;
+use std::future::{Future, poll_fn};
 use std::io;
 use std::net::SocketAddr;
 #[cfg(unix)]
 use std::os::fd::{AsFd, OwnedFd};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::pin::Pin;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::task::Poll;
 use std::time::Duration;
 
 use bytes::Bytes;
+use http::header::{CONNECTION, HeaderValue};
 use http::{HeaderMap, Method, Request, Response, StatusCode};
 use http_body_util::BodyExt;
 use hyper::body::Incoming;
 use hyper::server::conn::http1 as server_http1;
 use hyper::service::service_fn;
-use hyper_util::rt::TokioIo;
+use hyper_util::rt::{TokioIo, TokioTimer};
 use ring::rand::{SecureRandom, SystemRandom};
-use tokio::sync::{Mutex, Notify, oneshot, watch};
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::net::TcpStream;
+use tokio::sync::{Mutex, Notify, watch};
+use tokio::task::JoinHandle;
+use tokio_rustls::TlsAcceptor;
 
 use crate::accept::accepted;
 use crate::dial::{DoorDialer, SourcePortRange};
 use crate::dns::DoorLookup;
 use crate::error::NetError;
 use crate::http_client::{
-    AsyncReadWrite, BoxBody, HttpTarget, ListenSource, PooledHttpClient, bind_loopback_sticky,
+    BoxBody, HttpTarget, ListenSource, PooledHttpClient, bind_loopback_sticky, empty_body,
 };
 use crate::tls::tls_acceptor_for_leaf;
 use crate::x509::LeafCert;
@@ -76,135 +82,57 @@ pub fn random_uuid_v4() -> String {
     )
 }
 
-#[derive(Clone, Copy)]
-enum ShutdownSignal {
-    Graceful,
-    Force,
+/// How long a client may take over its TLS handshake, and over the head of a request it has begun or is expected to send: the bounds Node's servers set.
+const TLS_HANDSHAKE_DEADLINE: Duration = Duration::from_secs(120);
+const REQUEST_HEAD_DEADLINE: Duration = Duration::from_secs(60);
+
+/// What the server is doing with the connections it has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stage {
+    Serving,
+    /// Each connection is ended once it has answered what it is asked, which for one not yet asked anything is its first request.
+    Draining,
+    Closed,
 }
 
-struct ActiveConnEntry {
-    graceful: Option<oneshot::Sender<()>>,
-    force: Option<oneshot::Sender<()>>,
+/// The connections open, each counted for as long as its [`Open`] lives.
+struct Connections {
+    stage: watch::Sender<Stage>,
+    open: watch::Sender<usize>,
 }
 
-struct ConnRegistry {
-    next_id: u64,
-    conns: std::collections::HashMap<u64, ActiveConnEntry>,
-}
+/// A connection's place in the count, given up when it is dropped, however the task serving it ends.
+struct Open(Arc<Connections>);
 
-struct ConnTracker {
-    registry: Mutex<ConnRegistry>,
-    all_closed: Notify,
-}
-
-impl ConnTracker {
-    fn new() -> Self {
-        Self {
-            registry: Mutex::new(ConnRegistry {
-                next_id: 0,
-                conns: std::collections::HashMap::new(),
-            }),
-            all_closed: Notify::new(),
-        }
+impl Connections {
+    fn open(self: &Arc<Self>) -> Open {
+        self.open.send_modify(|open| *open += 1);
+        Open(Arc::clone(self))
     }
 
-    async fn register(&self) -> (u64, oneshot::Receiver<()>, oneshot::Receiver<()>) {
-        let (grace_tx, grace_rx) = oneshot::channel();
-        let (force_tx, force_rx) = oneshot::channel();
-        let mut guard = self.registry.lock().await;
-        guard.next_id = guard.next_id.wrapping_add(1);
-        let id = guard.next_id;
-        guard.conns.insert(
-            id,
-            ActiveConnEntry {
-                graceful: Some(grace_tx),
-                force: Some(force_tx),
-            },
-        );
-        (id, grace_rx, force_rx)
-    }
-
-    async fn unregister(&self, id: u64) {
-        let empty = {
-            let mut guard = self.registry.lock().await;
-            guard.conns.remove(&id);
-            guard.conns.is_empty()
-        };
-        if empty {
-            self.all_closed.notify_waiters();
-        }
-    }
-
-    async fn signal_all(&self, mode: ShutdownSignal) {
-        match mode {
-            ShutdownSignal::Graceful => {
-                let txs: Vec<oneshot::Sender<()>> = {
-                    let mut guard = self.registry.lock().await;
-                    guard
-                        .conns
-                        .values_mut()
-                        .filter_map(|entry| entry.graceful.take())
-                        .collect()
-                };
-                for tx in txs {
-                    let _ = tx.send(());
-                }
-            }
-            ShutdownSignal::Force => {
-                let drained: Vec<(u64, ActiveConnEntry)> = {
-                    let mut guard = self.registry.lock().await;
-                    guard.conns.drain().collect()
-                };
-                for (_id, mut entry) in drained {
-                    if let Some(tx) = entry.force.take() {
-                        let _ = tx.send(());
-                    }
-                }
-            }
-        }
+    /// Moves every connection to `stage` and returns once none is open.
+    async fn end(&self, stage: Stage) {
+        self.stage.send_replace(stage);
+        let mut open = self.open.subscribe();
+        // The sender is this value's own, so the wait ends only with the count.
+        let _ = open.wait_for(|open| *open == 0).await;
     }
 }
 
-struct LiveConns {
-    tracker: ConnTracker,
-    live_count: Mutex<usize>,
-    zero_notify: Notify,
+impl Drop for Open {
+    fn drop(&mut self) {
+        self.0.open.send_modify(|open| *open -= 1);
+    }
 }
 
-impl LiveConns {
-    fn new() -> Self {
-        Self {
-            tracker: ConnTracker::new(),
-            live_count: Mutex::new(0),
-            zero_notify: Notify::new(),
-        }
-    }
-
-    async fn enter(&self) -> (u64, oneshot::Receiver<()>, oneshot::Receiver<()>) {
-        *self.live_count.lock().await += 1;
-        self.tracker.register().await
-    }
-
-    async fn leave(&self, id: u64) {
-        self.tracker.unregister(id).await;
-        let zero = {
-            let mut guard = self.live_count.lock().await;
-            *guard = guard.saturating_sub(1);
-            *guard == 0
-        };
-        if zero {
-            self.zero_notify.notify_waiters();
-        }
-    }
-
-    async fn wait_zero(&self) {
-        loop {
-            let notified = self.zero_notify.notified();
-            if *self.live_count.lock().await == 0 {
-                return;
-            }
-            notified.await;
-        }
+/// Resolves once the server is closed.
+async fn closed(stage: &mut watch::Receiver<Stage>) {
+    if stage
+        .wait_for(|stage| *stage == Stage::Closed)
+        .await
+        .is_err()
+    {
+        std::future::pending::<()>().await;
     }
 }
 
@@ -213,10 +141,9 @@ pub struct HttpServerHandle {
     port: u16,
     #[cfg(unix)]
     listening_fd: Mutex<Option<OwnedFd>>,
-    stop_tx: Mutex<Option<watch::Sender<bool>>>,
-    accept_done: Arc<AtomicBool>,
-    accept_stopped: Arc<Notify>,
-    conns: Arc<LiveConns>,
+    stop_tx: watch::Sender<bool>,
+    accepting: Mutex<Option<JoinHandle<()>>>,
+    connections: Arc<Connections>,
 }
 
 impl std::fmt::Debug for HttpServerHandle {
@@ -257,31 +184,23 @@ impl HttpServerHandle {
         {
             *self.listening_fd.lock().await = None;
         }
-        if let Some(tx) = self.stop_tx.lock().await.take() {
-            let _ = tx.send(true);
-        }
-        let notified = self.accept_stopped.notified();
-        if !self.accept_done.load(Ordering::SeqCst) {
-            notified.await;
+        self.stop_tx.send_replace(true);
+        let mut accepting = self.accepting.lock().await;
+        if let Some(listener) = accepting.take() {
+            let _ = listener.await;
         }
     }
 
-    /// Stops accepting new connections immediately (releasing the listening socket) and gracefully
-    /// drains active HTTP/1.1 keep-alive connections until all in-flight responses complete.
+    /// Stops accepting new connections, releasing the listening socket at once, and returns when each connection has been answered what it asked and has ended. One accepted but not yet asked anything is given the time allowed for a request's head to ask.
     pub async fn drain(&self) {
         self.stop_accepting().await;
-        self.conns
-            .tracker
-            .signal_all(ShutdownSignal::Graceful)
-            .await;
-        self.conns.wait_zero().await;
+        self.connections.end(Stage::Draining).await;
     }
 
-    /// Stops accepting new connections and immediately cancels all active HTTP/1.1 connections.
+    /// Stops accepting new connections and ends every one it has at once.
     pub async fn close(&self) {
         self.stop_accepting().await;
-        self.conns.tracker.signal_all(ShutdownSignal::Force).await;
-        self.conns.wait_zero().await;
+        self.connections.end(Stage::Closed).await;
     }
 }
 
@@ -310,97 +229,126 @@ pub async fn start_http_server(
     ));
 
     let (stop_tx, mut stop_rx) = watch::channel(false);
-    let accept_done = Arc::new(AtomicBool::new(false));
-    let accept_stopped = Arc::new(Notify::new());
-    let conns = Arc::new(LiveConns::new());
-
-    let accept_done_task = Arc::clone(&accept_done);
-    let accept_stopped_task = Arc::clone(&accept_stopped);
-    let conns_task = Arc::clone(&conns);
-
-    tokio::spawn(async move {
+    let connections = Arc::new(Connections {
+        stage: watch::Sender::new(Stage::Serving),
+        open: watch::Sender::new(0),
+    });
+    let accepted_into = Arc::clone(&connections);
+    let accepting = tokio::spawn(async move {
         loop {
             tokio::select! {
-                res = stop_rx.changed() => {
-                    let _ = res;
-                    break;
+                _ = stop_rx.changed() => break,
+                (stream, peer) = accepted(|| listener.accept()) => {
+                    let open = accepted_into.open();
+                    let stage = accepted_into.stage.subscribe();
+                    let (tls, handler) = (tls_acceptor.clone(), Arc::clone(&handler));
+                    tokio::spawn(async move {
+                        serve_accepted(stream, tls, peer, handler, stage).await;
+                        drop(open);
+                    });
                 }
-                (stream, peer_addr) = accepted(|| listener.accept()) => {
-                            let acc = tls_acceptor.clone();
-                            let h = Arc::clone(&handler);
-                            let conns_conn = Arc::clone(&conns_task);
-                            tokio::spawn(async move {
-                                let (conn_id, grace_rx, force_rx) = conns_conn.enter().await;
-                                let io: Pin<Box<dyn AsyncReadWrite + Send>> = match acc {
-                                    Some(acceptor) => match acceptor.accept(stream).await {
-                                        Ok(tls_stream) => Box::pin(tls_stream),
-                                        Err(_) => {
-                                            conns_conn.leave(conn_id).await;
-                                            return;
-                                        }
-                                    },
-                                    None => Box::pin(stream),
-                                };
-                                serve_http_connection(io, peer_addr, h, grace_rx, force_rx).await;
-                                conns_conn.leave(conn_id).await;
-                            });
-                        }
             }
         }
-        drop(listener);
-        accept_done_task.store(true, Ordering::SeqCst);
-        accept_stopped_task.notify_waiters();
     });
 
     Ok(HttpServerHandle {
         port,
         #[cfg(unix)]
         listening_fd,
-        stop_tx: Mutex::new(Some(stop_tx)),
-        accept_done,
-        accept_stopped,
-        conns,
+        stop_tx,
+        accepting: Mutex::new(Some(accepting)),
+        connections,
     })
 }
 
-async fn serve_http_connection(
-    io: Pin<Box<dyn AsyncReadWrite + Send>>,
-    peer_addr: SocketAddr,
+async fn serve_accepted(
+    stream: TcpStream,
+    tls: Option<TlsAcceptor>,
+    peer: SocketAddr,
     handler: HttpServerHandler,
-    mut grace_rx: oneshot::Receiver<()>,
-    mut force_rx: oneshot::Receiver<()>,
+    mut stage: watch::Receiver<Stage>,
 ) {
-    let (disc_tx, disc_rx) = watch::channel(false);
-    struct DisconnectGuard(watch::Sender<bool>);
-    impl Drop for DisconnectGuard {
+    let Some(acceptor) = tls else {
+        serve_http_connection(stream, peer, handler, stage).await;
+        return;
+    };
+    let handshake = tokio::time::timeout(TLS_HANDSHAKE_DEADLINE, acceptor.accept(stream));
+    let secured = tokio::select! {
+        secured = handshake => secured,
+        () = closed(&mut stage) => return,
+    };
+    if let Ok(Ok(stream)) = secured {
+        serve_http_connection(stream, peer, handler, stage).await;
+    }
+}
+
+/// Answers one request, with 500 when its handler panicked, so the requests beside it are served on, and tells the client of a server that is draining to send no more.
+async fn answer(
+    handler: HttpServerHandler,
+    request: Request<BoxBody>,
+    peer: SocketAddr,
+    gone: watch::Receiver<bool>,
+    stage: watch::Receiver<Stage>,
+) -> Result<Response<BoxBody>, Infallible> {
+    let mut handling = handler(request, peer, gone);
+    let answered = poll_fn(|cx| {
+        catch_unwind(AssertUnwindSafe(|| handling.as_mut().poll(cx))).unwrap_or_else(|_| {
+            let mut failed = Response::new(empty_body());
+            *failed.status_mut() = StatusCode::INTERNAL_SERVER_ERROR;
+            Poll::Ready(failed)
+        })
+    });
+    let mut answered = answered.await;
+    if *stage.borrow() != Stage::Serving {
+        let headers = answered.headers_mut();
+        headers.insert(CONNECTION, HeaderValue::from_static("close"));
+    }
+    Ok(answered)
+}
+
+async fn serve_http_connection<S>(
+    stream: S,
+    peer: SocketAddr,
+    handler: HttpServerHandler,
+    mut stage: watch::Receiver<Stage>,
+) where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
+    struct Gone(watch::Sender<bool>);
+    impl Drop for Gone {
         fn drop(&mut self) {
-            let _ = self.0.send(true);
+            self.0.send_replace(true);
         }
     }
-    let _guard = DisconnectGuard(disc_tx);
-
-    let svc = service_fn(move |incoming: Request<Incoming>| {
+    let gone = Gone(watch::Sender::new(false));
+    let leaving = gone.0.subscribe();
+    let asked = Arc::new(Notify::new());
+    let (asks, staged) = (Arc::clone(&asked), stage.clone());
+    let service = service_fn(move |incoming: Request<Incoming>| {
+        asks.notify_one();
+        let request = incoming.map(|body| BoxBody::new(body.map_err(io::Error::other)));
         let handler = Arc::clone(&handler);
-        let disc = disc_rx.clone();
-        async move {
-            let req = incoming.map(|body| BoxBody::new(body.map_err(io::Error::other)));
-            let resp = handler(req, peer_addr, disc).await;
-            Ok::<_, Infallible>(resp)
-        }
+        answer(handler, request, peer, leaving.clone(), staged.clone())
     });
+    let http = server_http1::Builder::new()
+        .timer(TokioTimer::new())
+        .header_read_timeout(REQUEST_HEAD_DEADLINE)
+        .serve_connection(TokioIo::new(stream), service);
+    tokio::pin!(http);
 
-    let conn = server_http1::Builder::new().serve_connection(TokioIo::new(io), svc);
-    tokio::pin!(conn);
-
-    tokio::select! {
-        _ = &mut conn => {}
-        Ok(()) = &mut force_rx => {}
-        Ok(()) = &mut grace_rx => {
-            conn.as_mut().graceful_shutdown();
-            tokio::select! {
-                _ = &mut conn => {}
-                Ok(()) = &mut force_rx => {}
-            }
+    let (mut was_asked, mut ending) = (false, false);
+    let mut watched = stage.clone();
+    loop {
+        // A connection not yet asked anything is not idle: its first request may be on its way.
+        if *stage.borrow_and_update() == Stage::Draining && was_asked && !ending {
+            ending = true;
+            http.as_mut().graceful_shutdown();
+        }
+        tokio::select! {
+            _ = &mut http => return,
+            () = closed(&mut watched) => return,
+            () = asked.notified(), if !was_asked => was_asked = true,
+            Ok(()) = stage.changed(), if !ending => {}
         }
     }
 }
@@ -455,6 +403,7 @@ mod tests {
     use super::*;
     use crate::http_client::full_body;
     use crate::x509::{generate_ca, mint_leaf, now_unix_secs};
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     fn health_handler(delay: Duration) -> HttpServerHandler {
         Arc::new(move |req, _addr, _disc| {

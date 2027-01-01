@@ -6,8 +6,8 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::Poll;
 
-use http::header::{CONNECTION, UPGRADE};
-use http::{HeaderMap, Request, Response};
+use http::header::{CONNECTION, HeaderValue, UPGRADE};
+use http::{HeaderMap, Request, Response, StatusCode};
 use hyper::body::Incoming;
 use hyper::server::conn::http1 as server_http1;
 use hyper::service::service_fn;
@@ -96,7 +96,12 @@ async fn answer(
             Poll::Ready(response_with_status_and_close(500))
         })
     });
-    Ok(answered.await)
+    let mut answered = answered.await;
+    if state.ledger.is_retiring() && answered.status() != StatusCode::SWITCHING_PROTOCOLS {
+        let headers = answered.headers_mut();
+        headers.insert(CONNECTION, HeaderValue::from_static("close"));
+    }
+    Ok(answered)
 }
 
 /// Serves a terminated session until it ends or `cancelled` resolves. One that opens while the surface drains is answered once, however long that answer takes, and then ended, so the client's next request reaches the successor.
