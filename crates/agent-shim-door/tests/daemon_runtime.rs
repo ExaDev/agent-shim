@@ -17,8 +17,8 @@ use agent_shim_door::runtime::{
     collect_door_session_show,
 };
 use agent_shim_door::state::{
-    DoorFs, FrontDoorSession, RealDoorFs, read_front_door_codex_record, read_front_door_state,
-    write_front_door_session,
+    DoorFs, FrontDoorSession, FrontDoorState, RealDoorFs, read_front_door_codex_record,
+    read_front_door_state, write_front_door_session,
 };
 use agent_shim_door::supervisor::{RunFrontDoorSupervisorOptions, run_front_door_supervisor};
 use agent_shim_net::dial::{DoorDialer, SourcePortRange};
@@ -109,6 +109,27 @@ fn test_http_client() -> Arc<PooledHttpClient> {
         lookup,
     ));
     Arc::new(PooledHttpClient::new(dialer))
+}
+
+/// The state a door publishes once it serves, which it writes after everything else it records.
+async fn serving_state(paths: &LayoutPaths) -> FrontDoorState {
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            let file = Path::new(&paths.frontdoor_state_file);
+            if let Ok(Some(state)) = read_front_door_state(&RealDoorFs, file, false)
+                && state.port.is_some()
+                && state.connect_port.is_some()
+                && state.direct_port.is_some()
+                && Path::new(&paths.frontdoor_ca_cert_file).exists()
+                && Path::new(&paths.frontdoor_control_token_file).exists()
+            {
+                return state;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the door serves")
 }
 
 /// The Codex home this process's door recorded for the launches that read its model lists.
@@ -292,24 +313,7 @@ async fn daemon_runtime_end_to_end() {
         RunFrontDoorSupervisorOptions::default(),
     ));
 
-    // Wait for state.json, ca.pem, and control-token to become ready.
-    let state = tokio::time::timeout(Duration::from_secs(5), async {
-        loop {
-            if let Ok(Some(st)) =
-                read_front_door_state(&RealDoorFs, Path::new(&paths.frontdoor_state_file), false)
-                && st.port.is_some()
-                && st.connect_port.is_some()
-                && st.direct_port.is_some()
-                && Path::new(&paths.frontdoor_ca_cert_file).exists()
-                && Path::new(&paths.frontdoor_control_token_file).exists()
-            {
-                break st;
-            }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await
-    .expect("front door state readiness timeout");
+    let state = serving_state(&paths).await;
 
     let provider_port = state.port.expect("provider port");
     let connect_port = state.connect_port.expect("connect port");
@@ -701,13 +705,7 @@ async fn the_transparent_surface_serves_on_the_port_the_environment_names() {
         assembled.ports,
         RunFrontDoorSupervisorOptions::default(),
     ));
-    tokio::time::timeout(Duration::from_secs(10), async {
-        while connect.get().is_none() || !Path::new(&paths.frontdoor_ca_cert_file).exists() {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await
-    .expect("front door readiness timeout");
+    serving_state(&paths).await;
     assert_eq!(
         connect.get().and_then(|server| server.transparent_port()),
         Some(port)
