@@ -11,15 +11,12 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use agent_shim_claude_print::ANTHROPIC_USAGE_FRESHNESS_MS;
-use agent_shim_claude_print::abort::AbortHandle;
-use agent_shim_claude_print::operations::{open_window, run_job};
-use agent_shim_claude_print::session::ClaudePrintLaunch;
 use agent_shim_core::agents::read::{AgentDirEntry, AgentFs, SessionSummary};
 use agent_shim_core::agents::sessions::{
     IdentityStoreInput, SessionView, collect_session_list, show_session,
 };
 use agent_shim_core::check_report::{CheckReport, PoolPickReport};
-use agent_shim_core::claude_shim::{ShimFs, ShimLinkError, is_own_binary};
+use agent_shim_core::claude_shim::{ShimFs, ShimLinkError};
 use agent_shim_core::config_store::{ConfigFs, is_file_fault_code};
 use agent_shim_core::credentials::lending::{ConnectorOwnersMemo, LenderLoginPort};
 use agent_shim_core::doctor::report::DoctorReport;
@@ -31,7 +28,6 @@ use agent_shim_core::numbers::js_number;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::selection::{Observation, ObservedRecord, observation_of};
 use agent_shim_core::stores::identities::{IdentityNameReader, grants_from_value, list_identities};
-use agent_shim_core::stores::jobs::list_jobs;
 use agent_shim_core::stores::models::read_models;
 use agent_shim_core::stores::pools::read_pools;
 use agent_shim_core::stores::providers::{
@@ -49,9 +45,6 @@ use agent_shim_core::usage::store::{
 use agent_shim_core::usage::windows::{
     AccountMetadata, ProviderQuota, RateLimitState, RequestOutcome, UsageRecord, UsageSnapshot,
 };
-use agent_shim_core::version_discovery::{VersionsDirEntry, discover_claude_binary};
-use agent_shim_host::anchor::machine_time_zone;
-use agent_shim_host::anchor::parse_anchor;
 use agent_shim_host::{is_time_zone, parse_url};
 use agent_shim_net::connect::{
     CONNECT_INTERCEPT_HOST, CONNECT_INTERCEPT_HOSTS, CONNECT_TAP_HOSTS, ConnectLimits,
@@ -97,11 +90,10 @@ use crate::headroom_routing::{
     empty_routing_setting, verify_headroom_socket,
 };
 use crate::keepers::{
-    AnchoredIdentity, CatalogueKeeper, CatalogueKeeperDeps, CatalogueOwner, HeadroomKeeper,
-    HeadroomKeeperPorts, JobKeeperPorts, JobRunnerFn, JobTargetDef, NamedJob, QuotaRefresher,
-    QuotaRefresherDeps, UpstreamCatalogueFetch, UpstreamQuotaHttp, WindowKeeperPorts,
-    WindowOpenerFn, catalogue_status_publisher, create_provider_lookup, keeper_catalogue_readers,
-    read_headroom_state, run_jobs, run_window_keeper,
+    CatalogueKeeper, CatalogueKeeperDeps, CatalogueOwner, HeadroomKeeper, HeadroomKeeperPorts,
+    JobKeeperPorts, QuotaRefresher, QuotaRefresherDeps, UpstreamCatalogueFetch, UpstreamQuotaHttp,
+    WindowKeeperPorts, catalogue_status_publisher, create_provider_lookup,
+    keeper_catalogue_readers, read_headroom_state, run_jobs, run_window_keeper,
 };
 use crate::lending::{
     ArtifactLender, ArtifactLendingDeps, ConnectorListMergeDeps, ConnectorProxyAuthDeps,
@@ -149,10 +141,11 @@ use crate::replacement::{
     DoorExitFacts, already_handing_over_line, already_retiring_line, exit_now_line, handover_line,
     retire_line,
 };
+use crate::scheduled_work::ScheduledWork;
 use crate::selector_state::{ConfigSelectorState, MemberProviders};
 use crate::state::{
     DoorFs, FrontDoorLaunch, FrontDoorSession, FsMainLoopRouteStore, RealDoorFs,
-    remove_front_door_session, write_front_door_session,
+    prune_abandoned_catalogue_generations, remove_front_door_session, write_front_door_session,
 };
 #[cfg(unix)]
 use crate::state::{FRONT_DOOR_PROTOCOL, list_front_door_sessions};
@@ -173,11 +166,10 @@ pub const TARGET_OBSERVATION_LOOKBACK: usize = 500;
 const ANTHROPIC_ORIGIN: &str = "https://api.anthropic.com";
 /// The environment variable naming the port of the transparent surface, which an operating-system redirect sends the API host's traffic to.
 const TRANSPARENT_SURFACE_ENV: &str = "AGENT_SHIM_TRANSPARENT_SURFACE";
-const CATALOGUE_TICK_INTERVAL: Duration = Duration::from_secs(60);
-const WINDOW_KEEPER_INTERVAL: Duration = Duration::from_secs(60);
-const JOB_KEEPER_INTERVAL: Duration = Duration::from_secs(60);
-const HEADROOM_KEEPER_INTERVAL: Duration = Duration::from_secs(5);
-const QUOTA_EXPIRY_INTERVAL: Duration = Duration::from_secs(60);
+/// How often the door does the work that follows the time of day or another program's writes: as often as a fresh answer about usage could differ from the last.
+const KEEPER_INTERVAL: Duration = Duration::from_millis(ANTHROPIC_USAGE_FRESHNESS_MS);
+/// How often the door looks for a headroom supervisor that has gone, as often as the supervisor looks at its own daemon.
+const HEADROOM_KEEPER_INTERVAL: Duration = Duration::from_secs(1);
 const DEFAULT_IDLE_SHUTDOWN_MINUTES: u64 = 15;
 
 /// Injectable `checkForUpdate` callback type for [`FrontDoorRuntimeHooks`].
@@ -259,11 +251,6 @@ fn real_home_dir() -> PathBuf {
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
-}
-
-/// The zone anchors are read in: the machine's own, or UTC where it has no name, as `Intl` answers.
-fn local_time_zone() -> String {
-    machine_time_zone().unwrap_or_else(|| "UTC".to_owned())
 }
 
 fn stat_own_executable() -> Option<OwnExecutableStat> {
@@ -1033,71 +1020,6 @@ pub async fn run_codex_logout(paths: LayoutPaths, client: Arc<PooledHttpClient>)
 // Blocking report, pool-pick, and session tree builders for DoorApiDeps
 // ---------------------------------------------------------------------------
 
-fn read_versions_dir_entries(versions_dir: &Path) -> Vec<VersionsDirEntry> {
-    let Ok(rd) = std::fs::read_dir(versions_dir) else {
-        return Vec::new();
-    };
-    let mut out = Vec::new();
-    for entry in rd.flatten() {
-        let path = entry.path();
-        let Ok(meta) = std::fs::metadata(&path) else {
-            continue;
-        };
-        #[cfg(unix)]
-        let is_executable = {
-            use std::os::unix::fs::PermissionsExt;
-            (meta.permissions().mode() & 0o111) != 0
-        };
-        #[cfg(not(unix))]
-        let is_executable = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "exe" | "cmd" | "bat"));
-        out.push(VersionsDirEntry {
-            name: entry.file_name().to_string_lossy().into_owned(),
-            is_file: meta.is_file(),
-            is_executable,
-            size_bytes: meta.len(),
-        });
-    }
-    out
-}
-
-fn find_executable_in_dir(dir: &Path, name: &str) -> Option<PathBuf> {
-    #[cfg(unix)]
-    let candidates = [name.to_owned()];
-    #[cfg(windows)]
-    let candidates = [
-        format!("{name}.exe"),
-        format!("{name}.cmd"),
-        format!("{name}.bat"),
-        name.to_owned(),
-    ];
-    for cand in candidates {
-        let p = dir.join(&cand);
-        if let Ok(meta) = std::fs::metadata(&p)
-            && meta.is_file()
-        {
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                if (meta.permissions().mode() & 0o111) != 0 {
-                    return Some(p);
-                }
-            }
-            #[cfg(not(unix))]
-            return Some(p);
-        }
-    }
-    None
-}
-
-fn split_path_env(env: &BTreeMap<String, String>) -> Vec<PathBuf> {
-    env.get("PATH")
-        .map(|s| std::env::split_paths(s).collect())
-        .unwrap_or_default()
-}
-
 fn door_identity_store_inputs(
     fs: &Arc<dyn DoorFs>,
     paths: &LayoutPaths,
@@ -1223,8 +1145,6 @@ pub struct FrontDoorRuntimeHooks {
     pub supervised_rc_lookup: Option<RcLocalLookupFn>,
     pub launched_rc_lookup: Option<RcLocalLookupFn>,
     pub spawn_headroom_supervisor: Option<SpawnHeadroomSupervisorFn>,
-    pub open_window: Option<WindowOpenerFn>,
-    pub run_job: Option<JobRunnerFn>,
     /// Every target the defined providers offer, which a model family is built from.
     pub model_targets: Option<ModelTargetsFn>,
     /// Asks a session's supervisor to move it to the login an account target names.
@@ -1303,7 +1223,9 @@ pub struct AssembledFrontDoor {
     /// The CONNECT surface once it is up, whose open tunnels a signalled door reports.
     pub connect_server: Arc<OnceLock<Arc<ConnectServerHandle>>>,
     catalogue_keeper: Arc<CatalogueKeeper>,
-    quota_expiring: Arc<QuotaExpiringPublisher>,
+    /// Notified once the door serves and its record says so.
+    serving: Arc<Notify>,
+    log: Arc<dyn Fn(&str) + Send + Sync>,
     window_ports: Arc<WindowKeeperPorts>,
     job_ports: Arc<JobKeeperPorts>,
     headroom_keeper: Option<Arc<HeadroomKeeper>>,
@@ -1405,103 +1327,6 @@ fn identity_name_map_of(fs: &Arc<dyn DoorFs>, paths: &LayoutPaths) -> HashMap<St
         .into_iter()
         .filter_map(|r| Some((r.id, r.name?)))
         .collect()
-}
-
-fn resolve_default_claude_bin(home_dir: &Path, env: &BTreeMap<String, String>) -> Option<PathBuf> {
-    let versions_dir = home_dir.join(".claude").join("versions");
-    let entries = read_versions_dir_entries(&versions_dir);
-    let path_dirs = split_path_env(env);
-    let own_exec = own_executable().unwrap_or_else(|_| PathBuf::from("agent-shim"));
-    discover_claude_binary(
-        &versions_dir,
-        &entries,
-        &path_dirs,
-        &find_executable_in_dir,
-        env.get("AGENT_SHIM_CLAUDE_VERSION").map(String::as_str),
-        &|p| is_own_binary(&StdCorePorts, p, &own_exec, None),
-    )
-    .ok()
-    .map(|b| PathBuf::from(b.path))
-}
-
-fn default_claude_print_opener(
-    paths: LayoutPaths,
-    env: BTreeMap<String, String>,
-    home_dir: PathBuf,
-) -> WindowOpenerFn {
-    Arc::new(move |identity_id| {
-        let paths = paths.clone();
-        let env = env.clone();
-        let home_dir = home_dir.clone();
-        Box::pin(async move {
-            let Some(bin) = resolve_default_claude_bin(&home_dir, &env) else {
-                return Err("no claude executable found for window opening".to_owned());
-            };
-            let mut child_env = env;
-            child_env.insert(
-                "CLAUDE_CONFIG_DIR".to_owned(),
-                PathBuf::from(&paths.identities_dir)
-                    .join(&identity_id)
-                    .to_string_lossy()
-                    .into_owned(),
-            );
-            let launch = ClaudePrintLaunch {
-                bin,
-                cwd: home_dir,
-                env: child_env,
-            };
-            let (_abort_tx, abort_rx) = AbortHandle::new();
-            open_window(&launch, Duration::from_secs(60), abort_rx)
-                .await
-                .map(|_| ())
-                .map_err(|e| e.to_string())
-        })
-    })
-}
-
-fn default_claude_print_job_runner(
-    paths: LayoutPaths,
-    env: BTreeMap<String, String>,
-    home_dir: PathBuf,
-) -> JobRunnerFn {
-    Arc::new(move |identity_id, _job_name, def| {
-        let paths = paths.clone();
-        let env = env.clone();
-        let home_dir = home_dir.clone();
-        Box::pin(async move {
-            let Some(bin) = resolve_default_claude_bin(&home_dir, &env) else {
-                return Err("no claude executable found to run job".to_owned());
-            };
-            let mut child_env = env;
-            child_env.insert(
-                "CLAUDE_CONFIG_DIR".to_owned(),
-                PathBuf::from(&paths.identities_dir)
-                    .join(&identity_id)
-                    .to_string_lossy()
-                    .into_owned(),
-            );
-            let launch = ClaudePrintLaunch {
-                bin,
-                cwd: if def.cwd.is_empty() {
-                    home_dir
-                } else {
-                    PathBuf::from(&def.cwd)
-                },
-                env: child_env,
-            };
-            let opts = agent_shim_claude_print::operations::RunJobOptions {
-                prompt: def.prompt,
-                model: def.model,
-                allowed_tools: def.allowed_tools,
-                timeout: Duration::from_secs(300),
-            };
-            let (_abort_tx, abort_rx) = AbortHandle::new();
-            run_job(&launch, &opts, abort_rx)
-                .await
-                .map(|_| ())
-                .map_err(|e| e.to_string())
-        })
-    })
 }
 
 /// The port of the transparent surface the environment asks for, when its value reads as a number at all: nothing to ask of the system for a number that is no port, which then takes any free one.
@@ -2122,7 +1947,6 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         now_ms: Arc::clone(&now_f64),
         home: home_dir.to_string_lossy().into_owned(),
     });
-    let sel_for_jobs = Arc::clone(&selector_state);
 
     let route_overrides_fn = route_overrides_reader(&fs, &paths, &log);
 
@@ -2685,123 +2509,16 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         }
     });
 
-    let opener_fn = hooks.open_window.unwrap_or_else(|| {
-        default_claude_print_opener(paths.clone(), clean_env.clone(), home_dir.clone())
-    });
-    let window_ports = Arc::new(WindowKeeperPorts {
+    let serving = Arc::new(Notify::new());
+    let scheduled = ScheduledWork {
         fs: Arc::clone(&fs),
-        stamps_file: PathBuf::from(&paths.usage_anchors_file),
+        paths: paths.clone(),
+        program: own_executable()?,
         now_ms: Arc::clone(&now_f64),
-        time_zone: local_time_zone(),
-        anchored: Arc::new({
-            let f = Arc::clone(&fs);
-            let p = paths.clone();
-            let log = Arc::clone(&log);
-            move || {
-                let cfg_fs = DoorConfigFs(Arc::clone(&f));
-                list_identities(&cfg_fs, &p, &is_time_zone)
-                    .inspect_err(|error| log(&format!("window keeper failed: {error}")))
-                    .unwrap_or_default()
-                    .into_iter()
-                    .filter_map(|e| {
-                        let v = e.identity?;
-                        let specs = v.get("anchors")?.as_array()?;
-                        let mut anchors = Vec::new();
-                        for spec in specs {
-                            if let Some(s) = spec.as_str()
-                                && let Ok(parsed) = parse_anchor(s)
-                            {
-                                anchors.push(parsed);
-                            }
-                        }
-                        (!anchors.is_empty()).then_some(AnchoredIdentity {
-                            id: e.id,
-                            identity: e.name,
-                            anchors,
-                        })
-                    })
-                    .collect()
-            }
-        }),
-        snapshot: Arc::new({
-            let f = Arc::clone(&fs);
-            let p = paths.clone();
-            move |id| {
-                let cfg_fs = DoorConfigFs(Arc::clone(&f));
-                read_usage_snapshot(&cfg_fs, Path::new(&p.usage_snapshots_dir), id)
-                    .ok()
-                    .flatten()
-            }
-        }),
-        open: opener_fn,
-        log: Arc::new({
-            let l = Arc::clone(&log);
-            move |msg| l(msg)
-        }),
-    });
-
-    let job_runner = hooks.run_job.unwrap_or_else(|| {
-        default_claude_print_job_runner(paths.clone(), clean_env.clone(), home_dir)
-    });
-    let job_ports = Arc::new(JobKeeperPorts {
-        fs: Arc::clone(&fs),
-        stamps_file: PathBuf::from(&paths.usage_jobs_file),
-        now_ms: Arc::clone(&now_f64),
-        time_zone: local_time_zone(),
-        jobs: Arc::new({
-            let f = Arc::clone(&fs);
-            let p = paths.clone();
-            let log = Arc::clone(&log);
-            move || {
-                let cfg_fs = DoorConfigFs(Arc::clone(&f));
-                list_jobs(&cfg_fs, &p, &is_time_zone)
-                    .inspect_err(|error| log(&format!("job keeper failed: {error}")))
-                    .unwrap_or_default()
-                    .into_iter()
-                    .filter_map(|e| {
-                        let parsed = crate::keepers::parse_job_def(&e.job)?;
-                        Some(NamedJob {
-                            name: e.name,
-                            job: parsed,
-                        })
-                    })
-                    .collect()
-            }
-        }),
-        resolve_identity: Arc::new({
-            let p = paths.clone();
-            let sel = Arc::clone(&sel_for_jobs);
-            move |target| {
-                let records = read_identity_records(&StdCorePorts, &p.identities_dir);
-                match target {
-                    JobTargetDef::Identity(name) => {
-                        Ok(identity_id_in(&records, name).ok().flatten())
-                    }
-                    JobTargetDef::Pool(pool) => Ok(sel
-                        .pool_pick(pool)
-                        .ok()
-                        .and_then(Result::ok)
-                        .and_then(|picked| identity_id_in(&records, &picked).ok().flatten())),
-                }
-            }
-        }),
-        snapshot: Arc::new({
-            let f = Arc::clone(&fs);
-            let p = paths.clone();
-            move |id| {
-                let cfg_fs = DoorConfigFs(Arc::clone(&f));
-                read_usage_snapshot(&cfg_fs, Path::new(&p.usage_snapshots_dir), id)
-                    .ok()
-                    .flatten()
-            }
-        }),
-        run: job_runner,
-        running: Arc::new(Mutex::new(BTreeSet::new())),
-        log: Arc::new({
-            let l = Arc::clone(&log);
-            move |msg| l(msg)
-        }),
-    });
+        log: Arc::clone(&log),
+    };
+    let window_ports = Arc::new(scheduled.window_keeper());
+    let job_ports = Arc::new(scheduled.job_keeper());
 
     let headroom_keeper = hooks.spawn_headroom_supervisor.map(|spawner| {
         Arc::new(HeadroomKeeper::new(HeadroomKeeperPorts {
@@ -2942,7 +2659,13 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         own_pid: pid,
         codex_home,
         catalogue_generation: generation.clone(),
-        on_serving: Arc::new(declare_this_process_the_front_door),
+        on_serving: {
+            let serving = Arc::clone(&serving);
+            Arc::new(move || {
+                declare_this_process_the_front_door();
+                serving.notify_one();
+            })
+        },
         now: Arc::clone(&now_u64),
         sleep: Arc::new(|dur| Box::pin(tokio::time::sleep(dur))),
         is_running: Arc::new(real_is_process_running),
@@ -3010,7 +2733,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         refresh_pool_usage: hooks.refresh_pool_usage,
         connect_server,
         catalogue_keeper,
-        quota_expiring,
+        serving,
+        log,
         window_ports,
         job_ports,
         headroom_keeper,
@@ -3024,133 +2748,130 @@ fn spawn_keeper_loops(assembled: &AssembledFrontDoor) -> Vec<tokio::task::JoinHa
     if !assembled.enable_keepers {
         return Vec::new();
     }
-    let mut handles = Vec::new();
+    let retire = &assembled.ports.retire;
+    let log = &assembled.log;
     let cat = Arc::clone(&assembled.catalogue_keeper);
-    let mut stop_rx = assembled.ports.retire.clone();
-    handles.push(tokio::spawn(async move {
-        let mut interval = tokio::time::interval(CATALOGUE_TICK_INTERVAL);
-        loop {
-            tokio::select! {
-                _ = interval.tick() => {
-                    let _ = cat.tick();
-                }
-                _ = async {
-                    if let Some(ref mut rx) = stop_rx {
-                        let _ = rx.changed().await;
-                    } else {
-                        std::future::pending::<()>().await;
-                    }
-                } => break,
-            }
-        }
-    }));
+    let serving = Arc::clone(&assembled.serving);
+    // A list is refreshed for the door that is recorded as serving, so the first look waits until this one is.
+    let retired = retire.clone();
+    let catalogues = tokio::spawn(async move {
+        serving.notified().await;
+        let now = tokio::time::Instant::now();
+        repeat(now, KEEPER_INTERVAL, retired, || {
+            let _ = cat.tick();
+            std::future::ready(())
+        })
+        .await;
+    });
 
-    let win = Arc::clone(&assembled.window_ports);
-    let mut stop_win = assembled.ports.retire.clone();
-    handles.push(tokio::spawn(async move {
-        let mut interval = tokio::time::interval(WINDOW_KEEPER_INTERVAL);
-        interval.tick().await;
-        loop {
-            tokio::select! {
-                _ = interval.tick() => {
-                    let _ = run_window_keeper(&win).await;
-                }
-                _ = async {
-                    if let Some(ref mut rx) = stop_win {
-                        let _ = rx.changed().await;
-                    } else {
-                        std::future::pending::<()>().await;
-                    }
-                } => break,
-            }
-        }
-    }));
-
+    let sweep = Arc::new(CatalogueSweep {
+        fs: Arc::clone(&assembled.handover_door_fs),
+        dir: PathBuf::from(&assembled.handover_paths.catalogue_dir),
+        pid: assembled.pid,
+        generation: assembled.ports.catalogue_generation.clone(),
+        running_among: Arc::clone(&assembled.ports.running_among),
+    });
+    let windows = Arc::clone(&assembled.window_ports);
+    let window_log = Arc::clone(log);
     let jobs = Arc::clone(&assembled.job_ports);
-    let mut stop_jobs = assembled.ports.retire.clone();
-    handles.push(tokio::spawn(async move {
-        let mut interval = tokio::time::interval(JOB_KEEPER_INTERVAL);
-        interval.tick().await;
-        loop {
-            tokio::select! {
-                _ = interval.tick() => {
-                    let _ = run_jobs(&jobs);
+    let job_log = Arc::clone(log);
+    let mut handles = vec![
+        catalogues,
+        every(KEEPER_INTERVAL, retire, move || {
+            let sweep = Arc::clone(&sweep);
+            async move { sweep.run().await }
+        }),
+        every(KEEPER_INTERVAL, retire, move || {
+            let (windows, log) = (Arc::clone(&windows), Arc::clone(&window_log));
+            async move {
+                if let Err(error) = run_window_keeper(&windows).await {
+                    log(&format!("window keeper failed: {error}"));
                 }
-                _ = async {
-                    if let Some(ref mut rx) = stop_jobs {
-                        let _ = rx.changed().await;
-                    } else {
-                        std::future::pending::<()>().await;
-                    }
-                } => break,
             }
-        }
-    }));
-
-    if let Some(ref hr) = assembled.headroom_keeper {
-        let keeper = Arc::clone(hr);
-        let mut stop_hr = assembled.ports.retire.clone();
-        handles.push(tokio::spawn(async move {
-            let mut interval = tokio::time::interval(HEADROOM_KEEPER_INTERVAL);
-            interval.tick().await;
-            loop {
-                tokio::select! {
-                    _ = interval.tick() => {
-                        let _ = keeper.tick().await;
-                    }
-                    _ = async {
-                        if let Some(ref mut rx) = stop_hr {
-                            let _ = rx.changed().await;
-                        } else {
-                            std::future::pending::<()>().await;
-                        }
-                    } => break,
-                }
+        }),
+        every(KEEPER_INTERVAL, retire, move || {
+            if let Err(error) = run_jobs(&jobs) {
+                job_log(&format!("job keeper failed: {error}"));
+            }
+            std::future::ready(())
+        }),
+    ];
+    if let Some(keeper) = &assembled.headroom_keeper {
+        let keeper = Arc::clone(keeper);
+        handles.push(every(HEADROOM_KEEPER_INTERVAL, retire, move || {
+            let keeper = Arc::clone(&keeper);
+            async move {
+                let _ = keeper.tick().await;
             }
         }));
     }
-
     if let Some(refresh) = assembled.refresh_pool_usage.clone() {
-        let mut stop = assembled.ports.retire.clone();
-        handles.push(tokio::spawn(async move {
-            let mut interval =
-                tokio::time::interval(Duration::from_millis(ANTHROPIC_USAGE_FRESHNESS_MS));
-            interval.tick().await;
-            loop {
-                tokio::select! {
-                    _ = interval.tick() => refresh().await,
-                    _ = async {
-                        if let Some(ref mut rx) = stop {
-                            let _ = rx.changed().await;
-                        } else {
-                            std::future::pending::<()>().await;
-                        }
-                    } => break,
-                }
-            }
-        }));
+        handles.push(every(KEEPER_INTERVAL, retire, move || refresh()));
     }
-
-    let qe = Arc::clone(&assembled.quota_expiring);
-    let mut stop_qe = assembled.ports.retire.clone();
-    handles.push(tokio::spawn(async move {
-        let mut interval = tokio::time::interval(QUOTA_EXPIRY_INTERVAL);
-        interval.tick().await;
-        loop {
-            tokio::select! {
-                _ = interval.tick() => qe.check(),
-                _ = async {
-                    if let Some(ref mut rx) = stop_qe {
-                        let _ = rx.changed().await;
-                    } else {
-                        std::future::pending::<()>().await;
-                    }
-                } => break,
-            }
-        }
-    }));
-
     handles
+}
+
+/// The model lists left by doors that have gone, removed while this one serves.
+struct CatalogueSweep {
+    fs: Arc<dyn DoorFs>,
+    dir: PathBuf,
+    pid: u32,
+    generation: String,
+    running_among: crate::supervisor::RunningAmongFn,
+}
+
+impl CatalogueSweep {
+    async fn run(&self) {
+        prune_abandoned_catalogue_generations(
+            self.fs.as_ref(),
+            &self.dir,
+            self.pid,
+            &self.generation,
+            |pids| (self.running_among)(pids),
+        )
+        .await;
+    }
+}
+
+/// Runs `work` once each `period` until the door retires, starting one period from now.
+fn every<F, Fut>(
+    period: Duration,
+    retire: &Option<watch::Receiver<bool>>,
+    work: F,
+) -> tokio::task::JoinHandle<()>
+where
+    F: Fn() -> Fut + Send + 'static,
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    let first = tokio::time::Instant::now() + period;
+    tokio::spawn(repeat(first, period, retire.clone(), work))
+}
+
+/// Runs `work` at `first` and once each `period` after until the door retires, never one run over another.
+async fn repeat<F, Fut>(
+    first: tokio::time::Instant,
+    period: Duration,
+    mut retire: Option<watch::Receiver<bool>>,
+    work: F,
+) where
+    F: Fn() -> Fut,
+    Fut: Future<Output = ()>,
+{
+    let mut interval = tokio::time::interval_at(first, period);
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    loop {
+        tokio::select! {
+            _ = interval.tick() => work().await,
+            () = async {
+                match &mut retire {
+                    Some(retire) => {
+                        let _ = retire.changed().await;
+                    }
+                    None => std::future::pending().await,
+                }
+            } => break,
+        }
+    }
 }
 
 /// How often a door waiting for the one it replaces looks for it.

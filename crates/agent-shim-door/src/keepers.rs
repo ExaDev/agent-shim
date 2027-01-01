@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use agent_shim_claude_print::{
     ANTHROPIC_USAGE_FRESHNESS_MS, AbortSignal, ClaudePrintLaunch, NO_PLAN_WINDOWS_FRESHNESS_MS,
-    QUOTA_REQUEST_TIMEOUT, RunJobOptions, open_window, probe_usage, run_job,
+    QUOTA_REQUEST_TIMEOUT, probe_usage,
 };
 use agent_shim_core::antigravity_core::translate::CCPA_USER_AGENT;
 use agent_shim_core::config_parse::Parsed;
@@ -37,7 +37,6 @@ use agent_shim_core::pools::pool_member_identity;
 use agent_shim_core::resolve::conditions::parse_duration;
 use agent_shim_core::runtime_shapes::headroom_state_result;
 use agent_shim_core::sha256::{hex, sha256};
-use agent_shim_core::stores::identities::require_identity_id;
 use agent_shim_core::stores::jobs::list_jobs;
 use agent_shim_core::stores::providers::read_provider;
 use agent_shim_core::usage::pick::{
@@ -106,11 +105,12 @@ pub type QuotaRecordFn =
 /// Records refreshed Anthropic rate-limit state for an identity.
 pub type AnthropicRecordFn = Arc<dyn Fn(&str, RateLimitState) -> Result<(), String> + Send + Sync>;
 /// Lists currently anchored identities for the window keeper.
-pub type AnchoredListFn = Arc<dyn Fn() -> Vec<AnchoredIdentity> + Send + Sync>;
-/// Reads an identity's stored `UsageSnapshot` by id.
-pub type SnapshotLookupFn = Arc<dyn Fn(&str) -> Option<UsageSnapshot> + Send + Sync>;
+pub type AnchoredListFn = Arc<dyn Fn() -> Result<Vec<AnchoredIdentity>, String> + Send + Sync>;
+/// Reads the stored `UsageSnapshot` of an identity, as the keeper names it.
+pub type SnapshotLookupFn =
+    Arc<dyn Fn(&str) -> Result<Option<UsageSnapshot>, String> + Send + Sync>;
 /// Reads current configured jobs for the job keeper.
-pub type JobListFn = Arc<dyn Fn() -> Vec<NamedJob> + Send + Sync>;
+pub type JobListFn = Arc<dyn Fn() -> Result<Vec<NamedJob>, String> + Send + Sync>;
 /// Resolves a job's identity or pool target.
 pub type JobTargetResolveFn =
     Arc<dyn Fn(&JobTargetDef) -> Result<Option<String>, String> + Send + Sync>;
@@ -2784,12 +2784,18 @@ pub struct WindowKeeperPorts {
 }
 
 /// Handles any fallen anchors once per identity (`runWindowKeeper`).
-pub async fn run_window_keeper(ports: &WindowKeeperPorts) -> Vec<WindowKeeperOutcome> {
+///
+/// # Errors
+///
+/// Says why the anchored identities or a snapshot could not be read. What was handled before is then left as it was.
+pub async fn run_window_keeper(
+    ports: &WindowKeeperPorts,
+) -> Result<Vec<WindowKeeperOutcome>, String> {
     let cfg_fs = DoorConfigFs(Arc::clone(&ports.fs));
     let now_ms = (ports.now_ms)();
     #[allow(clippy::cast_possible_truncation)]
     let now_i64 = now_ms as i64;
-    let anchored = (ports.anchored)();
+    let anchored = (ports.anchored)()?;
     let previous = read_handled_stamps(&cfg_fs, &ports.stamps_file);
     let mut handled = BTreeMap::new();
     for item in &anchored {
@@ -2834,7 +2840,7 @@ pub async fn run_window_keeper(ports: &WindowKeeperPorts) -> Vec<WindowKeeperOut
         changed.insert(item.id.clone(), now_ms);
         #[allow(clippy::cast_precision_loss)]
         let due_iso = current_iso(due as f64);
-        let snap = (ports.snapshot)(&item.id);
+        let snap = (ports.snapshot)(&item.id)?;
         if let Some(reason) = reason_not_to_open(&item.identity, snap.as_ref(), now_ms) {
             outcomes.push(WindowKeeperOutcome {
                 identity: item.identity.clone(),
@@ -2861,7 +2867,7 @@ pub async fn run_window_keeper(ports: &WindowKeeperPorts) -> Vec<WindowKeeperOut
         }
     }
 
-    let still_anchored: BTreeSet<String> = (ports.anchored)().into_iter().map(|a| a.id).collect();
+    let still_anchored: BTreeSet<String> = (ports.anchored)()?.into_iter().map(|a| a.id).collect();
     let mut latest = read_handled_stamps(&cfg_fs, &ports.stamps_file);
     for (k, v) in changed {
         latest.insert(k, v);
@@ -2883,23 +2889,7 @@ pub async fn run_window_keeper(ports: &WindowKeeperPorts) -> Vec<WindowKeeperOut
             ));
         }
     }
-    outcomes
-}
-
-/// Real five-hour window opener delegating to `agent_shim_claude_print::open_window`.
-///
-/// # Errors
-///
-/// Returns an error string if launching, opening the window, or getting a result fails.
-pub async fn open_window_with_claude_print(
-    launch: &ClaudePrintLaunch,
-    timeout: Duration,
-    abort: AbortSignal,
-) -> Result<(), String> {
-    open_window(launch, timeout, abort)
-        .await
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    Ok(outcomes)
 }
 
 /// Target quota window for a `beforeReset` job trigger.
@@ -2961,7 +2951,8 @@ pub struct NamedJob {
     pub job: JobDef,
 }
 
-fn parse_anchor_val(val: &Value) -> Option<Anchor> {
+/// One stored anchor, or `None` when the value is not one.
+pub(crate) fn parse_anchor_val(val: &Value) -> Option<Anchor> {
     let obj = val.as_object()?;
     let days = obj
         .get("days")?
@@ -3123,12 +3114,16 @@ fn pending_reset(
 }
 
 /// Evaluates every configured job trigger and launches due runs without awaiting them (`runJobs`).
-pub fn run_jobs(ports: &JobKeeperPorts) -> JobKeeperResult {
+///
+/// # Errors
+///
+/// Says why the jobs could not be read. What was handled before is then left as it was.
+pub fn run_jobs(ports: &JobKeeperPorts) -> Result<JobKeeperResult, String> {
     let cfg_fs = DoorConfigFs(Arc::clone(&ports.fs));
     let now_ms = (ports.now_ms)();
     #[allow(clippy::cast_possible_truncation)]
     let now_i64 = now_ms as i64;
-    let jobs = (ports.jobs)();
+    let jobs = (ports.jobs)()?;
     let previous = read_handled_stamps(&cfg_fs, &ports.stamps_file);
     let mut handled = BTreeMap::new();
     for j in &jobs {
@@ -3177,6 +3172,16 @@ pub fn run_jobs(ports: &JobKeeperPorts) -> JobKeeperResult {
             }
             (ports.log)(&format!("job {name}: skipped: no tokio runtime"));
         }
+    };
+
+    // The trigger is not handled, so the job is looked at again once its identity's usage can be read.
+    let unread = |name: &str, problem: String, outcomes: &mut Vec<JobOutcome>| {
+        (ports.log)(&format!("job {name}: {problem}"));
+        outcomes.push(JobOutcome {
+            name: name.to_owned(),
+            status: JobOutcomeStatus::Skipped,
+            detail: problem,
+        });
     };
 
     for entry in &jobs {
@@ -3248,7 +3253,13 @@ pub fn run_jobs(ports: &JobKeeperPorts) -> JobKeeperResult {
                         continue;
                     }
                 };
-                let snap = (ports.snapshot)(&identity);
+                let snap = match (ports.snapshot)(&identity) {
+                    Ok(snap) => snap,
+                    Err(problem) => {
+                        unread(&entry.name, problem, &mut outcomes);
+                        continue;
+                    }
+                };
                 if let Some(refusal) = refusal_reason(&identity, snap.as_ref(), now_ms) {
                     handled.insert(entry.name.clone(), now_ms);
                     outcomes.push(JobOutcome {
@@ -3289,7 +3300,13 @@ pub fn run_jobs(ports: &JobKeeperPorts) -> JobKeeperResult {
                         continue;
                     }
                 };
-                let snap = (ports.snapshot)(&identity);
+                let snap = match (ports.snapshot)(&identity) {
+                    Ok(snap) => snap,
+                    Err(problem) => {
+                        unread(&entry.name, problem, &mut outcomes);
+                        continue;
+                    }
+                };
                 let Some(resets_at_ms) = pending_reset(snap.as_ref(), *window, now_ms) else {
                     outcomes.push(JobOutcome {
                         name: entry.name.clone(),
@@ -3362,65 +3379,7 @@ pub fn run_jobs(ports: &JobKeeperPorts) -> JobKeeperResult {
             (ports.log)(&format!("job {}: {}", outcome.name, outcome.detail));
         }
     }
-    JobKeeperResult { outcomes, handles }
-}
-
-/// Real scheduled job runner delegating to `agent_shim_claude_print::run_job` and appending to
-/// `<job_logs_dir>/<name>.log` with private permissions.
-///
-/// # Errors
-///
-/// Returns an error string when spawning, execution, timeout, or log writing fails.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "matches realJobRunner launch + log arguments"
-)]
-pub async fn run_job_with_claude_print(
-    launch: &ClaudePrintLaunch,
-    options: &RunJobOptions,
-    abort: AbortSignal,
-    fs: Arc<dyn DoorFs>,
-    job_logs_dir: &Path,
-    name: &str,
-    identity: &str,
-    now_ms: &dyn Fn() -> f64,
-) -> Result<(), String> {
-    let log_file = job_logs_dir.join(format!("{name}.log"));
-    let cfg_fs = DoorConfigFs(Arc::clone(&fs));
-    let append = |outcome: &str| {
-        let ended_at = current_iso(now_ms());
-        let entry = format!(
-            "{ended_at} job {name} as {identity}\n{}\n\n",
-            outcome.trim_end()
-        );
-        let _ = fs.mkdir_private(job_logs_dir);
-        let _ = cfg_fs.append_private(&log_file, &entry);
-    };
-    match run_job(launch, options, abort).await {
-        Ok(result) => {
-            append(&result);
-            Ok(())
-        }
-        Err(err) => {
-            let msg = err.to_string();
-            append(&format!("FAILED: {msg}"));
-            Err(msg)
-        }
-    }
-}
-
-/// Resolves `identity` storage id against `paths` (`requireIdentityId`), bridging config FS.
-///
-/// # Errors
-///
-/// Returns `ConfigStoreError` formatted string if the identity cannot be located.
-pub fn resolve_identity_storage_id(
-    fs: Arc<dyn DoorFs>,
-    paths: &LayoutPaths,
-    identity: &str,
-) -> Result<String, String> {
-    let cfg_fs = DoorConfigFs(fs);
-    require_identity_id(&cfg_fs, paths, identity).map_err(|e| e.to_string())
+    Ok(JobKeeperResult { outcomes, handles })
 }
 
 // ===========================================================================
@@ -4497,7 +4456,7 @@ mod tests {
             now_ms: Arc::new(move || now_ref.load(Ordering::Relaxed) as f64),
             time_zone: "UTC".to_owned(),
             anchored: Arc::new(|| {
-                vec![AnchoredIdentity {
+                Ok(vec![AnchoredIdentity {
                     id: "id1".to_owned(),
                     identity: "alice".to_owned(),
                     anchors: vec![Anchor {
@@ -4508,9 +4467,9 @@ mod tests {
                         time: "00:00".to_owned(),
                         time_zone: Some("UTC".to_owned()),
                     }],
-                }]
+                }])
             }),
-            snapshot: Arc::new(move |_| Some(snap.clone())),
+            snapshot: Arc::new(move |_| Ok(Some(snap.clone()))),
             open: Arc::new(move |_| {
                 let opened = Arc::clone(&opened_clone);
                 Box::pin(async move {
@@ -4520,7 +4479,7 @@ mod tests {
             }),
             log: Arc::new(|_| {}),
         };
-        let first = run_window_keeper(&wk_ports).await;
+        let first = run_window_keeper(&wk_ports).await.expect("read");
         assert_eq!(first[0].status, WindowKeeperStatus::Armed);
         assert_eq!(opened.load(Ordering::Relaxed), 0);
 
@@ -4530,7 +4489,7 @@ mod tests {
             ((now.load(Ordering::Relaxed) / day_ms) + 2) * day_ms + 60_000,
             Ordering::Relaxed,
         );
-        let second = run_window_keeper(&wk_ports).await;
+        let second = run_window_keeper(&wk_ports).await.expect("read");
         assert_eq!(second[0].status, WindowKeeperStatus::Opened);
         assert_eq!(opened.load(Ordering::Relaxed), 1);
 

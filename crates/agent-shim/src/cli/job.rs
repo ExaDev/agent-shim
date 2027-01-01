@@ -9,17 +9,16 @@ use agent_shim_claude_print::operations::{
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::launcher_core::farm::FarmFs as _;
 use agent_shim_core::resolve::conditions::parse_duration;
-use agent_shim_core::stores::identities::{identity_id_of, require_identity_names};
+use agent_shim_core::stores::identities::require_identity_names;
 use agent_shim_core::stores::jobs::{add_job, list_jobs, read_jobs, remove_job, require_job};
-use agent_shim_core::stores::pools::read_pools;
 use agent_shim_core::stores::pools::require_pool;
-use agent_shim_core::usage::pool_pick::{PoolGraphError, RankPoolGraphInput, rank_pool_graph};
+use agent_shim_door::keepers::parse_job_def;
 use agent_shim_door::real_port::run_async_sync;
+use agent_shim_door::scheduled_work::resolve_job_identity;
 use agent_shim_host::anchor::{Anchor, format_anchor};
 use serde_json::{Map, Value, json};
 
 use crate::launcher::claude::{WithIdentityClaudeParams, with_identity_claude};
-use crate::launcher::pool::parse_pool_definitions;
 use crate::launcher::real_ports::{
     RealConfigFs, RealFarmFs, next_token, now_epoch_ms, resolve_home_dir,
 };
@@ -557,50 +556,6 @@ fn execute_job(
     }
 }
 
-fn resolve_job_identity(ctx: &CliContext<'_>, job: &Value) -> Result<Option<String>, CliError> {
-    if let Some(id) = job
-        .get("target")
-        .and_then(|t| t.get("identity"))
-        .and_then(Value::as_str)
-    {
-        return Ok(Some(id.to_owned()));
-    }
-    let Some(pool_name) = job
-        .get("target")
-        .and_then(|t| t.get("pool"))
-        .and_then(Value::as_str)
-    else {
-        return Ok(None);
-    };
-
-    let pools_map = read_pools(&RealConfigFs, &ctx.paths, &is_time_zone)?;
-    let pools = parse_pool_definitions(Some(&Value::Object(pools_map)));
-    let id_of = |member: &str| {
-        identity_id_of(&RealConfigFs, &ctx.paths, member)
-            .ok()
-            .flatten()
-    };
-    let graph = rank_pool_graph(&RankPoolGraphInput {
-        fs: &RealConfigFs,
-        paths: &ctx.paths,
-        pools: &pools,
-        pool_name,
-        now_ms: now_epoch_ms(),
-        sticky: None,
-        resuming: false,
-        resume_context_tokens: None,
-        committed_context_tokens: None,
-        identity_id_of: &id_of,
-        provider_of: None,
-    })
-    .map_err(|err| match err {
-        PoolGraphError::UndefinedPool { message, .. }
-        | PoolGraphError::Cycle { message, .. }
-        | PoolGraphError::Io(message) => CliError::Failure(message),
-    })?;
-    Ok(graph.ranking.pick.map(|c| c.identity))
-}
-
 fn cmd_run(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let name = parsed
         .args
@@ -608,7 +563,12 @@ fn cmd_run(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
     let entry = require_job(&RealConfigFs, &ctx.paths, name, &is_time_zone)?;
-    let Some(identity) = resolve_job_identity(ctx, &entry)? else {
+    let job = parse_job_def(&entry)
+        .ok_or_else(|| CliError::Failure(format!("Job \"{name}\" cannot be read.")))?;
+    let Some(identity) =
+        resolve_job_identity(&RealConfigFs, &ctx.paths, &job.target, now_epoch_ms())
+            .map_err(CliError::Failure)?
+    else {
         return Err(CliError::Usage(
             "No member of the job's pool can be picked right now.".to_owned(),
         ));
