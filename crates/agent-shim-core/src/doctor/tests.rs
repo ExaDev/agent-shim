@@ -12,6 +12,8 @@ use crate::version_discovery::{DiscoveredClaudeBinary, VersionSource};
 
 use super::*;
 
+mod front_door;
+
 fn any_tz(tz: &str) -> bool {
     tz == "UTC" || tz == "Europe/London"
 }
