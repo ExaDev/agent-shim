@@ -1367,14 +1367,23 @@ fn interrupted_name_rename_record_lifecycle() {
             .is_empty()
     );
 
-    // Non-matching / stray file in identity-name-renames is surfaced.
-    w.fs.write_private(
-        &Path::new(&w.paths.identity_name_renames_dir).join("stray.json"),
-        "{}",
-        false,
-    )
-    .expect("stray");
-    assert_eq!(stray_name_rename_record_files(&w.fs, &w.paths).len(), 1);
+    // A record under another name than its rename's is surfaced; a file that holds no record is not one.
+    write_name_rename_record(&w.fs, &w.paths, &rec).expect("record");
+    let directory = Path::new(&w.paths.identity_name_renames_dir);
+    let entries = w.fs.list_dir(directory).expect("listed").expect("there");
+    let filed = w.fs.read_utf8(&directory.join(&entries[0])).expect("read");
+    for (name, text) in [
+        ("stray.json", filed.expect("the record").as_str()),
+        ("other.json", "{}"),
+        ("note.txt", "x"),
+    ] {
+        w.fs.write_private(&directory.join(name), text, false)
+            .expect("written");
+    }
+    assert_eq!(
+        stray_name_rename_record_files(&w.fs, &w.paths).expect("records"),
+        [directory.join("stray.json")]
+    );
 }
 
 #[test]

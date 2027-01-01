@@ -652,7 +652,7 @@ pub fn collect_doctor_report(
     let catalogue_redirects =
         providers_with_redirected_catalogue(Arc::new(RealDoorFs), &ctx.paths, &catalogue_settings);
 
-    let rename_journals = list_rename_journals(&RealConfigFs, &ctx.paths.identity_renames_dir);
+    let rename_journals = list_rename_journals(&RealConfigFs, &ctx.paths.identity_renames_dir)?;
     let displaced_inputs: Vec<DisplacedIdentityRecord> = displaced_records
         .into_iter()
         .map(|r| DisplacedIdentityRecord {
@@ -669,7 +669,7 @@ pub fn collect_doctor_report(
         })
         .collect::<Result<_, ConfigStoreError>>()?;
     let stray_name_rename_files: Vec<String> =
-        stray_name_rename_record_files(&RealConfigFs, &ctx.paths)
+        stray_name_rename_record_files(&RealConfigFs, &ctx.paths)?
             .into_iter()
             .map(|p| p.to_string_lossy().into_owned())
             .collect();

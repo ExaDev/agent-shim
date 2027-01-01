@@ -851,7 +851,7 @@ fn folded_cache_file(id: &str) -> String {
 ///
 /// # Errors
 ///
-/// Returns `ConfigStoreError::Io` when the identities cannot be read.
+/// Returns `ConfigStoreError::Io` when the identities, or a directory that would hold the state, cannot be read.
 pub fn state_filed_under_id(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
@@ -861,11 +861,12 @@ pub fn state_filed_under_id(
     moving: Option<(&str, &str)>, // (lock_entry_name, moving_from_id)
 ) -> Result<Option<String>, ConfigStoreError> {
     let folded = id.to_lowercase();
-    let dir_entries = fs
-        .list_dir(Path::new(&paths.identities_dir))
-        .ok()
-        .flatten()
-        .unwrap_or_default();
+    let entries_of = |directory: &Path| -> Result<Vec<String>, ConfigStoreError> {
+        let listed = fs.list_dir(directory);
+        let entries = listed.map_err(|error| io_error_with_code(directory, fs, error))?;
+        Ok(entries.unwrap_or_default())
+    };
+    let dir_entries = entries_of(Path::new(&paths.identities_dir))?;
     if let Some(entry) = dir_entries.iter().find(|candidate| {
         moving.is_none_or(|(lock_entry, _)| candidate.as_str() != lock_entry)
             && belongs_to_identity(&candidate.to_lowercase(), &folded)
@@ -922,7 +923,7 @@ pub fn state_filed_under_id(
         };
         let base = base_os.to_string_lossy();
         let base_folded = base.to_lowercase();
-        let parent_entries = fs.list_dir(parent).ok().flatten().unwrap_or_default();
+        let parent_entries = entries_of(parent)?;
         if let Some(spelled) = parent_entries.iter().find(|spelled| {
             spelled.to_lowercase() == base_folded
                 && !(parent == cache_dir

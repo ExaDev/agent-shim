@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
-use crate::config_store::{ConfigFs, ConfigStoreError, config_fault_of, format_json_pretty};
+use crate::config_store::{
+    ConfigFs, ConfigStoreError, config_fault_of, format_json_pretty, io_error_with_code,
+};
 use crate::iso_time::parse_iso_ms;
 use crate::model_refs::rename_account_model_refs;
 use crate::paths::LayoutPaths;
@@ -269,11 +271,16 @@ pub fn read_rename_journal(
 }
 
 /// Reads every `.json` file in `directory` as a journal or unreadable entry, sorted by filename.
-#[must_use]
-pub fn list_rename_journals(fs: &dyn ConfigFs, directory: &str) -> RenameJournalListing {
+///
+/// # Errors
+///
+/// The fault of a directory that is there and cannot be listed.
+pub fn list_rename_journals(
+    fs: &dyn ConfigFs,
+    directory: &str,
+) -> Result<RenameJournalListing, ConfigStoreError> {
     let dir = Path::new(directory);
-    let mut entries = fs.list_dir(dir).ok().flatten().unwrap_or_default();
-    entries.sort();
+    let entries = sorted_entries(fs, dir)?;
 
     let mut listing = RenameJournalListing::default();
     for name in entries {
@@ -297,7 +304,7 @@ pub fn list_rename_journals(fs: &dyn ConfigFs, directory: &str) -> RenameJournal
             }
         }
     }
-    listing
+    Ok(listing)
 }
 
 /// Reads all valid journals in `directory`, failing on the first unreadable journal.
@@ -309,7 +316,7 @@ pub fn read_rename_journals(
     fs: &dyn ConfigFs,
     directory: &str,
 ) -> Result<Vec<RenameJournal>, IdentityRenameError> {
-    let listing = list_rename_journals(fs, directory);
+    let listing = list_rename_journals(fs, directory)?;
     if let Some(first) = listing.unreadable.into_iter().next() {
         return Err(IdentityRenameError::journal_unreadable(
             first.file,
@@ -484,7 +491,7 @@ pub fn require_name_free_of_unfinished_rename(
     exists: &dyn Fn(&str) -> bool,
 ) -> Result<(), IdentityRenameError> {
     // A file that is not a journal names no identity and is left to `doctor`, which reports it.
-    let journals = list_rename_journals(fs, directory).journals;
+    let journals = list_rename_journals(fs, directory)?.journals;
     let Some(held) = journals.into_iter().find(|journal| {
         [journal.from.as_str(), journal.to.as_str()]
             .into_iter()
@@ -559,60 +566,75 @@ fn name_rename_record_to_value(record: &NameRenameRecord) -> Value {
     Value::Object(obj)
 }
 
-/// Reads every valid in-place name-rename record in `paths.identity_name_renames_dir`.
-#[must_use]
-pub fn read_name_rename_records(fs: &dyn ConfigFs, paths: &LayoutPaths) -> Vec<NameRenameRecord> {
-    let dir = Path::new(&paths.identity_name_renames_dir);
-    let mut entries = fs.list_dir(dir).ok().flatten().unwrap_or_default();
+/// The entries of `directory`, sorted, none when it is not there.
+fn sorted_entries(fs: &dyn ConfigFs, directory: &Path) -> Result<Vec<String>, ConfigStoreError> {
+    let listed = fs.list_dir(directory);
+    let mut entries = listed
+        .map_err(|error| io_error_with_code(directory, fs, error))?
+        .unwrap_or_default();
     entries.sort();
-    let mut out = Vec::new();
-    for entry in entries {
-        if !entry.ends_with(RENAME_JOURNAL_SUFFIX) {
-            continue;
-        }
-        let file = dir.join(&entry);
-        let Ok(Some(raw)) = fs.read_utf8(&file) else {
-            continue;
-        };
-        let Ok(val) = serde_json::from_str::<Value>(&raw) else {
-            continue;
-        };
-        if let Some(rec) = name_rename_record_from_value(&val)
-            && rename_pair_file_name(&rec.from, &rec.to, RENAME_JOURNAL_SUFFIX) == entry
-        {
-            out.push(rec);
-        }
-    }
-    out
+    Ok(entries)
 }
 
-/// Returns sorted paths in `paths.identity_name_renames_dir` that do not match any valid `NameRenameRecord`.
-#[must_use]
-pub fn stray_name_rename_record_files(fs: &dyn ConfigFs, paths: &LayoutPaths) -> Vec<PathBuf> {
+/// Every file in `paths.identity_name_renames_dir` that holds a record, with the record. A file that holds none names no rename and is left out.
+fn name_rename_record_files(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<Vec<(PathBuf, NameRenameRecord)>, ConfigStoreError> {
     let dir = Path::new(&paths.identity_name_renames_dir);
-    let mut entries = fs.list_dir(dir).ok().flatten().unwrap_or_default();
-    entries.sort();
-    let mut stray = Vec::new();
-    for entry in entries {
-        let file = dir.join(&entry);
-        if !entry.ends_with(RENAME_JOURNAL_SUFFIX) {
-            stray.push(file);
-            continue;
-        }
-        let valid = fs
-            .read_utf8(&file)
-            .ok()
-            .flatten()
-            .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
-            .and_then(|val| name_rename_record_from_value(&val))
-            .is_some_and(|rec| {
-                rename_pair_file_name(&rec.from, &rec.to, RENAME_JOURNAL_SUFFIX) == entry
-            });
-        if !valid {
-            stray.push(file);
-        }
-    }
-    stray
+    let record_in = |file: &Path| {
+        let raw = fs.read_utf8(file).ok().flatten()?;
+        name_rename_record_from_value(&serde_json::from_str(&raw).ok()?)
+    };
+    Ok(sorted_entries(fs, dir)?
+        .into_iter()
+        .filter(|entry| entry.ends_with(RENAME_JOURNAL_SUFFIX))
+        .filter_map(|entry| {
+            let file = dir.join(entry);
+            let record = record_in(&file)?;
+            Some((file, record))
+        })
+        .collect())
+}
+
+/// Whether `record` is in the file a rename of its own pair writes and removes. One that is not was not written by a rename, and no rename would remove it.
+fn is_filed_for_its_pair(file: &Path, record: &NameRenameRecord) -> bool {
+    let name = rename_pair_file_name(&record.from, &record.to, RENAME_JOURNAL_SUFFIX);
+    file.file_name().is_some_and(|filed| filed == name.as_str())
+}
+
+/// Every record in `paths.identity_name_renames_dir` that is filed where its rename keeps it.
+///
+/// # Errors
+///
+/// The fault of a directory that is there and cannot be listed.
+pub fn read_name_rename_records(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<Vec<NameRenameRecord>, ConfigStoreError> {
+    let records = name_rename_record_files(fs, paths)?;
+    Ok(records
+        .into_iter()
+        .filter(|(file, record)| is_filed_for_its_pair(file, record))
+        .map(|(_, record)| record)
+        .collect())
+}
+
+/// The files in `paths.identity_name_renames_dir` that hold a record but not under the name its rename files it under, so nothing reads or removes them, sorted; `doctor` reports them.
+///
+/// # Errors
+///
+/// The fault of a directory that is there and cannot be listed.
+pub fn stray_name_rename_record_files(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<Vec<PathBuf>, ConfigStoreError> {
+    let records = name_rename_record_files(fs, paths)?;
+    Ok(records
+        .into_iter()
+        .filter(|(file, record)| !is_filed_for_its_pair(file, record))
+        .map(|(file, _)| file)
+        .collect())
 }
 
 /// Persists `record` atomically and privately into `paths.identity_name_renames_dir`.
@@ -650,7 +672,11 @@ pub fn remove_name_rename_record(fs: &dyn ConfigFs, paths: &LayoutPaths, from: &
 }
 
 /// Where the configuration names identity `name`: the pools listing it, the jobs running as it, the directory rules pinning it or holding an `acct:<name>/` model ref, the global configuration and the profiles holding one, the active selection, the route overrides (its scope, or a target naming it), and the directories whose last pool pick it is. A configuration file that cannot be read holds no reference here.
-fn references_to_name(fs: &dyn ConfigFs, paths: &LayoutPaths, name: &str) -> Vec<String> {
+fn references_to_name(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    name: &str,
+) -> Result<Vec<String>, ConfigStoreError> {
     // Asking for a rename to this name finds what a rename of `name` would change, and nothing is written.
     let probe = format!("{name}_");
     let mut references = Vec::new();
@@ -707,7 +733,7 @@ fn references_to_name(fs: &dyn ConfigFs, paths: &LayoutPaths, name: &str) -> Vec
             ));
         }
     }
-    if read_active_identity(fs, paths).ok().flatten().as_deref() == Some(name) {
+    if read_active_identity(fs, paths)?.as_deref() == Some(name) {
         references.push("the active selection".to_owned());
     }
     if read_route_overrides(fs, paths)
@@ -718,10 +744,10 @@ fn references_to_name(fs: &dyn ConfigFs, paths: &LayoutPaths, name: &str) -> Vec
     {
         references.push("route overrides".to_owned());
     }
+    let picks_file = Path::new(&paths.usage_picks_file);
     if let Some((_, picked)) = fs
-        .read_utf8(Path::new(&paths.usage_picks_file))
-        .ok()
-        .flatten()
+        .read_utf8(picks_file)
+        .map_err(|error| io_error_with_code(picks_file, fs, error))?
         .and_then(|text| picks_with_identity_renamed(&text, name, name))
     {
         references.push(format!(
@@ -729,7 +755,7 @@ fn references_to_name(fs: &dyn ConfigFs, paths: &LayoutPaths, name: &str) -> Vec
             if picked == 1 { "" } else { "s" }
         ));
     }
-    references
+    Ok(references)
 }
 
 /// Whether `record` no longer describes a rename left half done: the identity stored under its id already carries the new name, which the rename writes last, and (unless another identity also claims the old name) no reference still names the old name, so the rename finished and only the record's removal was lost; or nothing is stored under that id any more, so there is nothing left to finish.
@@ -752,7 +778,7 @@ pub fn is_name_rename_settled(
     let shared = records.iter().any(|candidate| {
         candidate.id != record.id && candidate.name.as_deref() == Some(record.from.as_str())
     });
-    Ok(shared || references_to_name(fs, paths, &record.from).is_empty())
+    Ok(shared || references_to_name(fs, paths, &record.from)?.is_empty())
 }
 
 /// Every interrupted name-only rename record that is still unfinished.
@@ -765,7 +791,7 @@ pub fn unfinished_name_renames(
     paths: &LayoutPaths,
 ) -> Result<Vec<NameRenameRecord>, ConfigStoreError> {
     let mut unfinished = Vec::new();
-    for record in read_name_rename_records(fs, paths) {
+    for record in read_name_rename_records(fs, paths)? {
         if !is_name_rename_settled(fs, paths, &record)? {
             unfinished.push(record);
         }
@@ -782,7 +808,7 @@ pub fn remove_settled_name_renames(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
 ) -> Result<(), ConfigStoreError> {
-    for rec in read_name_rename_records(fs, paths) {
+    for rec in read_name_rename_records(fs, paths)? {
         if is_name_rename_settled(fs, paths, &rec)? {
             remove_name_rename_record(fs, paths, &rec.from, &rec.to);
         }
@@ -800,7 +826,7 @@ pub fn describe_interrupted_name_rename(
     paths: &LayoutPaths,
     record: &NameRenameRecord,
 ) -> Result<String, ConfigStoreError> {
-    let references = references_to_name(fs, paths, &record.to);
+    let references = references_to_name(fs, paths, &record.to)?;
     let rewritten = if references.is_empty() {
         String::new()
     } else {
