@@ -2046,7 +2046,7 @@ async fn fetch_antigravity_quota(
         encode_uri_component(api_key)
     );
     let mut account: Option<ProviderAccount> = None;
-    if let Ok(token_resp) = http
+    let token_resp = http
         .request(
             &token_url,
             token_headers,
@@ -2055,7 +2055,8 @@ async fn fetch_antigravity_quota(
             None,
         )
         .await
-        && token_resp.status == HTTP_OK
+        .map_err(|e| ProviderQuotaError::new(ANTIGRAVITY_SOURCE, e))?;
+    if token_resp.status == HTTP_OK
         && let Ok(val) = serde_json::from_str::<Value>(&token_resp.text)
     {
         let email = val.get("email").and_then(Value::as_str).map(str::to_owned);
@@ -2069,7 +2070,7 @@ async fn fetch_antigravity_quota(
     }
 
     let mut level: Option<String> = None;
-    if let Ok(user_resp) = http
+    let user_resp = http
         .request(
             ANTIGRAVITY_USER_URL,
             headers,
@@ -2078,7 +2079,8 @@ async fn fetch_antigravity_quota(
             Some("{}".to_owned()),
         )
         .await
-        && user_resp.status == HTTP_OK
+        .map_err(|e| ProviderQuotaError::new(ANTIGRAVITY_SOURCE, e))?;
+    if user_resp.status == HTTP_OK
         && let Ok(val) = serde_json::from_str::<Value>(&user_resp.text)
     {
         let tier = val
