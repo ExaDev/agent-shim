@@ -8,6 +8,7 @@ use agent_shim_core::launcher_core::lock::{
 use agent_shim_core::path_join::join_path;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::shape::is_instant;
+use agent_shim_core::system_fault::SystemFault;
 use serde_json::{Value, json};
 
 use super::registry::{read_session_state, state_dir_of};
@@ -37,32 +38,46 @@ pub fn is_session_state_file(session_id: &str, state_file: &str, filename: &str)
 }
 
 /// Returns `true` when any hook announcement marker exists for `session_id` (`hooksPending`).
-#[must_use]
-pub fn hooks_pending(fs: &dyn FarmFs, paths: &LayoutPaths, pool: &str, session_id: &str) -> bool {
+///
+/// # Errors
+///
+/// Returns the fault of a state directory that cannot be listed.
+pub fn hooks_pending(
+    fs: &dyn FarmFs,
+    paths: &LayoutPaths,
+    pool: &str,
+    session_id: &str,
+) -> Result<bool, SystemFault> {
     let prefix = prefix_of(session_id);
-    fs.readdir(&state_dir_of(paths, pool))
+    Ok(fs
+        .readdir(&state_dir_of(paths, pool))?
         .into_iter()
-        .any(|name| name.starts_with(&prefix) && name.ends_with(".json"))
+        .any(|name| name.starts_with(&prefix) && name.ends_with(".json")))
 }
 
 /// Returns the active conversation id when no hook is pending and the last mark succeeded
 /// (`currentConversation`).
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of a state or a state directory that cannot be read.
 pub fn current_conversation(
     fs: &dyn FarmFs,
     paths: &LayoutPaths,
     pool: &str,
     session_id: &str,
-) -> Option<String> {
-    let state = read_session_state(fs, paths, pool, session_id)?;
-    if state.unavailable || hooks_pending(fs, paths, pool, session_id) {
-        return None;
+) -> Result<Option<String>, SystemFault> {
+    let Some(state) = read_session_state(fs, paths, pool, session_id)? else {
+        return Ok(None);
+    };
+    if state.unavailable || hooks_pending(fs, paths, pool, session_id)? {
+        return Ok(None);
     }
-    Some(
+    Ok(Some(
         state
             .conversation_id
             .unwrap_or_else(|| session_id.to_owned()),
-    )
+    ))
 }
 
 /// Pre-stdin announcement created by [`announce_hook`].
@@ -118,10 +133,22 @@ pub struct HookGuard<'a> {
 
 impl HookGuard<'_> {
     /// Completes the hook guard, cleaning up markers as appropriate and releasing the lock (`finish`).
-    pub fn finish(mut self, success: bool, new_turn: bool) {
+    ///
+    /// # Errors
+    ///
+    /// Returns the fault of a marker that could not be removed, with the lock released, or that of the lock.
+    pub fn finish(mut self, success: bool, new_turn: bool) -> Result<(), IdentityLockError> {
+        let cleared = self.clear_markers(success, new_turn);
+        if let Some(lock) = self.lock.take() {
+            lock.release(self.deps.fs)?;
+        }
+        Ok(cleared?)
+    }
+
+    fn clear_markers(&self, success: bool, new_turn: bool) -> Result<(), SystemFault> {
         if success && new_turn {
             let prefix = prefix_of(&self.session_id);
-            for name in self.deps.fs.readdir(&self.dir) {
+            for name in self.deps.fs.readdir(&self.dir)? {
                 if !name.starts_with(&prefix) || !name.ends_with(".json") {
                     continue;
                 }
@@ -131,47 +158,51 @@ impl HookGuard<'_> {
                     && pid != self.deps.pid
                     && !(self.deps.is_running)(pid)
                 {
-                    self.deps.fs.remove_recursive(&join_path(&self.dir, &name));
+                    self.deps
+                        .fs
+                        .remove_recursive(&join_path(&self.dir, &name))?;
                 }
             }
         }
         if success && (self.created || new_turn) {
-            self.deps.fs.remove_recursive(&self.marker);
+            self.deps.fs.remove_recursive(&self.marker)?;
         }
-        if let Some(lock) = self.lock.take() {
-            lock.release(self.deps.fs);
-        }
+        Ok(())
     }
 }
 
 impl Drop for HookGuard<'_> {
     fn drop(&mut self) {
         if let Some(lock) = self.lock.take() {
-            lock.release(self.deps.fs);
+            // Reached only when the hook is already failing with an error of its own; a lock left behind is taken over once this process has ended.
+            let _ = lock.release(self.deps.fs);
         }
     }
 }
 
 /// Writes the hook announcement marker BEFORE reading stdin so concurrent supervisors know a hook
 /// is in flight (`announceHook`).
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of a marker that cannot be written.
 pub fn announce_hook<'a>(
     deps: HookGuardDeps<'a>,
     pool: &str,
     session_id: &str,
-) -> HookAnnouncement<'a> {
+) -> Result<HookAnnouncement<'a>, SystemFault> {
     let dir = state_dir_of(deps.paths, pool);
-    deps.fs.mkdir_private(&dir);
+    deps.fs.mkdir_private(&dir)?;
     let marker = join_path(&dir, &format!("{}{}.json", prefix_of(session_id), deps.pid));
     let body = format!("{}\n", json!({ "pid": deps.pid }));
-    let created = deps.fs.write_file_exclusive(&marker, &body);
-    HookAnnouncement {
+    let created = deps.fs.write_file_exclusive(&marker, &body)?;
+    Ok(HookAnnouncement {
         deps,
         dir,
         session_id: session_id.to_owned(),
         marker,
         created,
-    }
+    })
 }
 
 /// Checks whether the transcript proves all `Stop` hooks finished cleanly at or after `marked_at` with no later conversation activity.

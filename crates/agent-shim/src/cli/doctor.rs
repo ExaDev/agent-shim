@@ -503,6 +503,7 @@ pub fn collect_doctor_report(
             name: name.clone(),
             id: id.clone(),
             dangling: dangling_farm_links(&farm_fs, &farm_root)
+                .map_err(|fault| CliError::Failure(fault.to_string()))?
                 .into_iter()
                 .map(|d| DanglingFarmLink {
                     rel: d.rel,

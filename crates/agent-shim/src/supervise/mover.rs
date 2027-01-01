@@ -123,10 +123,11 @@ pub struct MoverDeps {
 }
 
 /// Move handler function type for quota moves.
-pub type MoverFn = Box<dyn Fn(&MoveRequest) -> MoveOutcome + Send + Sync>;
+pub type MoverFn = Box<dyn Fn(&MoveRequest) -> Result<MoveOutcome, String> + Send + Sync>;
 
 /// Move handler function type for model/identity moves.
-pub type IdentityMoverFn = Box<dyn Fn(&IdentityMoveRequest) -> MoveOutcome + Send + Sync>;
+pub type IdentityMoverFn =
+    Box<dyn Fn(&IdentityMoveRequest) -> Result<MoveOutcome, String> + Send + Sync>;
 
 /// Constructs the pool quota-move coordinator guarded by `supervise/<pool>/.move.lock` (`createMover`).
 pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
@@ -148,18 +149,15 @@ pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
         }) {
             Ok(l) => l,
             Err(IdentityLockError::Busy { message, .. }) => {
-                return MoveOutcome::Stay { reason: message };
+                return Ok(MoveOutcome::Stay { reason: message });
             }
-            Err(err) => {
-                return MoveOutcome::Stay {
-                    reason: err.to_string(),
-                };
-            }
+            Err(err) => return Err(err.to_string()),
         };
 
-        let outcome = (|| -> MoveOutcome {
+        let outcome = (|| -> Result<MoveOutcome, String> {
             let others: Vec<SupervisedSession> =
                 live_supervised(&*deps.farm_fs, &deps.paths, &deps.pool, &*deps.is_running)
+                    .map_err(|fault| fault.to_string())?
                     .into_iter()
                     .filter(|s| s.session_id != request.session_id)
                     .collect();
@@ -179,14 +177,8 @@ pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
                 }
             };
 
-            let records = match identity_records(&*deps.config_fs, &deps.paths) {
-                Ok(records) => records,
-                Err(fault) => {
-                    return MoveOutcome::Stay {
-                        reason: fault.to_string(),
-                    };
-                }
-            };
+            let records = identity_records(&*deps.config_fs, &deps.paths)
+                .map_err(|fault| fault.to_string())?;
             let mut committed_by_name = BTreeMap::new();
             for (id, tokens) in committed_context_tokens(&others, &usage) {
                 if let Some(name) = identity_name_in(&records, &id) {
@@ -222,9 +214,9 @@ pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
             }) {
                 Ok(res) => res,
                 Err(err) => {
-                    return MoveOutcome::Stay {
+                    return Ok(MoveOutcome::Stay {
                         reason: err.to_string(),
-                    };
+                    });
                 }
             };
 
@@ -232,18 +224,18 @@ pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
                 .ok()
                 .flatten();
             if picked_id.as_deref() == Some(request.from.as_str()) {
-                return MoveOutcome::Stay {
+                return Ok(MoveOutcome::Stay {
                     reason: format!("no other member of pool \"{}\" can take it", deps.pool),
-                };
+                });
             }
 
             let Some(ref pid_str) = picked_id else {
-                return MoveOutcome::Stay {
+                return Ok(MoveOutcome::Stay {
                     reason: format!(
                         "{} does not share this conversation's history, so it could not resume it",
                         resolution.identity
                     ),
-                };
+                });
             };
             let projects_dir =
                 join_path(&join_path(&deps.paths.identities_dir, pid_str), "projects");
@@ -251,16 +243,17 @@ pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
                 &join_path(&projects_dir, &project_dir_name_of(&deps.cwd)),
                 &format!("{target_conv}.jsonl"),
             );
-            if !matches!(
-                deps.farm_fs.lstat(&transcript),
-                Some(st) if st.kind == FarmNodeKind::File
-            ) {
-                return MoveOutcome::Stay {
+            let seen = deps
+                .farm_fs
+                .lstat(&transcript)
+                .map_err(|fault| fault.to_string())?;
+            if seen.is_none_or(|stat| stat.kind != FarmNodeKind::File) {
+                return Ok(MoveOutcome::Stay {
                     reason: format!(
                         "{} does not share this conversation's history, so it could not resume it",
                         resolution.identity
                     ),
-                };
+                });
             }
 
             let now_ms = (deps.now_ms)();
@@ -285,14 +278,16 @@ pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
                     since,
                     carried_tokens: request.context_tokens,
                 },
-            );
-            MoveOutcome::Move {
+            )
+            .map_err(|fault| fault.to_string())?;
+            Ok(MoveOutcome::Move {
                 to: pid_str.clone(),
                 explanation: resolution.explanation,
-            }
+            })
         })();
 
-        lock.release(&*deps.farm_fs);
+        lock.release(&*deps.farm_fs)
+            .map_err(|error| error.to_string())?;
         outcome
     })
 }
@@ -318,38 +313,28 @@ pub fn create_identity_mover(deps: Arc<MoverDeps>) -> IdentityMoverFn {
         }) {
             Ok(l) => l,
             Err(IdentityLockError::Busy { message, .. }) => {
-                return MoveOutcome::Stay { reason: message };
+                return Ok(MoveOutcome::Stay { reason: message });
             }
-            Err(err) => {
-                return MoveOutcome::Stay {
-                    reason: err.to_string(),
-                };
-            }
+            Err(err) => return Err(err.to_string()),
         };
 
-        let outcome = (|| -> MoveOutcome {
-            let records = match identity_records(&*deps.config_fs, &deps.paths) {
-                Ok(records) => records,
-                Err(fault) => {
-                    return MoveOutcome::Stay {
-                        reason: fault.to_string(),
-                    };
-                }
-            };
+        let outcome = (|| -> Result<MoveOutcome, String> {
+            let records = identity_records(&*deps.config_fs, &deps.paths)
+                .map_err(|fault| fault.to_string())?;
             let to_record = records.iter().find(|r| r.id == request.to);
             let Some(to_record) = to_record else {
-                return MoveOutcome::Stay {
+                return Ok(MoveOutcome::Stay {
                     reason: format!("no identity is stored under identities/{}", request.to),
-                };
+                });
             };
             let to_name = to_record
                 .name
                 .clone()
                 .unwrap_or_else(|| to_record.id.clone());
             if request.to == request.from {
-                return MoveOutcome::Stay {
+                return Ok(MoveOutcome::Stay {
                     reason: "the model already runs under this session's identity".to_owned(),
-                };
+                });
             }
 
             let target_conv = request
@@ -364,15 +349,16 @@ pub fn create_identity_mover(deps: Arc<MoverDeps>) -> IdentityMoverFn {
                 &join_path(&projects_dir, &project_dir_name_of(&deps.cwd)),
                 &format!("{target_conv}.jsonl"),
             );
-            if !matches!(
-                deps.farm_fs.lstat(&transcript),
-                Some(st) if st.kind == FarmNodeKind::File
-            ) {
-                return MoveOutcome::Stay {
+            let seen = deps
+                .farm_fs
+                .lstat(&transcript)
+                .map_err(|fault| fault.to_string())?;
+            if seen.is_none_or(|stat| stat.kind != FarmNodeKind::File) {
+                return Ok(MoveOutcome::Stay {
                     reason: format!(
                         "{to_name} does not share this conversation's history, so it could not resume it"
                     ),
-                };
+                });
             }
 
             let now_ms = (deps.now_ms)();
@@ -389,14 +375,16 @@ pub fn create_identity_mover(deps: Arc<MoverDeps>) -> IdentityMoverFn {
                     since,
                     carried_tokens: request.context_tokens,
                 },
-            );
-            MoveOutcome::Move {
+            )
+            .map_err(|fault| fault.to_string())?;
+            Ok(MoveOutcome::Move {
                 to: request.to.clone(),
                 explanation: format!("the picked model runs under {to_name}"),
-            }
+            })
         })();
 
-        lock.release(&*deps.farm_fs);
+        lock.release(&*deps.farm_fs)
+            .map_err(|error| error.to_string())?;
         outcome
     })
 }

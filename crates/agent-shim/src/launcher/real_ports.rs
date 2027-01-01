@@ -5,8 +5,8 @@ use std::ffi::OsStr;
 use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use agent_shim_core::check_report::{
@@ -32,6 +32,7 @@ use agent_shim_core::path_join::{join_path, resolve_absolute};
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::sha256::{hex, sha256};
 use agent_shim_core::spawn_fault;
+use agent_shim_core::system_fault::SystemFault;
 use agent_shim_core::version_discovery::{
     DiscoveredClaudeBinary, VersionDiscoveryError, VersionsDirEntry, discover_claude_binary,
 };
@@ -499,37 +500,23 @@ impl ConfigFs for RealConfigFs {
 // ---------------------------------------------------------------------------
 
 /// Production [`FarmFs`] performing atomic swaps, symlink farm manipulation, and private writes.
-#[derive(Clone, Debug, Default)]
-pub struct RealFarmFs {
-    last_error: Arc<Mutex<Option<String>>>,
-}
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RealFarmFs;
 
 impl RealFarmFs {
     #[must_use]
     pub fn new() -> Self {
-        Self::default()
-    }
-
-    fn record_error(&self, context: &str, err: &io::Error) {
-        if let Ok(mut guard) = self.last_error.lock()
-            && guard.is_none()
-        {
-            *guard = Some(format!("{context}: {err}"));
-        }
-    }
-
-    /// Takes and clears any asynchronous/void-method OS error captured during farm manipulation.
-    pub fn take_last_error(&self) -> Option<String> {
-        self.last_error
-            .lock()
-            .ok()
-            .and_then(|mut guard| guard.take())
+        Self
     }
 }
 
 impl FarmFs for RealFarmFs {
-    fn lstat(&self, path: &str) -> Option<FarmStat> {
-        let meta = std::fs::symlink_metadata(path).ok()?;
+    fn lstat(&self, path: &str) -> Result<Option<FarmStat>, SystemFault> {
+        let meta = match std::fs::symlink_metadata(path) {
+            Ok(meta) => meta,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(err) => return Err(SystemFault::of(&err, "lstat", path)),
+        };
         let ft = meta.file_type();
         let kind = if ft.is_symlink() {
             FarmNodeKind::Symlink
@@ -540,22 +527,37 @@ impl FarmFs for RealFarmFs {
         };
         #[allow(clippy::cast_precision_loss)]
         let size_bytes = meta.len() as f64;
-        Some(FarmStat {
+        Ok(Some(FarmStat {
             kind,
             mtime_ms: system_time_ms(meta.modified()),
             size_bytes,
-        })
+        }))
     }
 
-    fn resolves(&self, path: &str) -> bool {
-        std::fs::metadata(path).is_ok()
+    fn resolves(&self, path: &str) -> Result<bool, SystemFault> {
+        match std::fs::metadata(path) {
+            Ok(_) => Ok(true),
+            Err(err)
+                if matches!(
+                    err.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                ) =>
+            {
+                Ok(false)
+            }
+            Err(err) => Err(SystemFault::of(&err, "stat", path)),
+        }
     }
 
-    fn readdir(&self, path: &str) -> Vec<String> {
+    fn readdir(&self, path: &str) -> Result<Vec<String>, SystemFault> {
+        let refused = |err: io::Error| SystemFault::of(&err, "scandir", path);
         match std::fs::read_dir(path) {
             Ok(entries) => entries
-                .filter_map(Result::ok)
-                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .map(|entry| {
+                    entry
+                        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                        .map_err(refused)
+                })
                 .collect(),
             Err(err)
                 if matches!(
@@ -563,89 +565,84 @@ impl FarmFs for RealFarmFs {
                     io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
                 ) =>
             {
-                Vec::new()
+                Ok(Vec::new())
             }
-            Err(_) => Vec::new(),
+            Err(err) => Err(refused(err)),
         }
     }
 
-    fn mkdirp(&self, path: &str) {
-        if let Err(err) = std::fs::create_dir_all(path) {
-            self.record_error(&format!("mkdirp({path})"), &err);
+    fn mkdirp(&self, path: &str) -> Result<(), SystemFault> {
+        std::fs::create_dir_all(path).map_err(|err| SystemFault::of(&err, "mkdir", path))
+    }
+
+    fn symlink(&self, target: &str, link_path: &str) -> Result<(), SystemFault> {
+        create_symlink_real(target, Path::new(link_path))
+            .map_err(|err| SystemFault::between(&err, "symlink", target, link_path))
+    }
+
+    fn rename(&self, from: &str, to: &str) -> Result<(), SystemFault> {
+        std::fs::rename(from, to).map_err(|err| SystemFault::between(&err, "rename", from, to))
+    }
+
+    fn remove_recursive(&self, path: &str) -> Result<(), SystemFault> {
+        remove_recursive_real(Path::new(path)).map_err(|err| SystemFault::of(&err, "rm", path))
+    }
+
+    fn copy_recursive(&self, from: &str, to: &str) -> Result<(), SystemFault> {
+        copy_recursive_real(Path::new(from), Path::new(to))
+            .map_err(|err| SystemFault::between(&err, "cp", from, to))
+    }
+
+    fn read_file_utf8(&self, path: &str) -> Result<Option<String>, SystemFault> {
+        match std::fs::read(path) {
+            // Read as Node reads it: a byte that is not UTF-8 is replaced, not refused.
+            Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(SystemFault::reading(&err, path)),
         }
     }
 
-    fn symlink(&self, target: &str, link_path: &str) {
-        if let Err(err) = create_symlink_real(target, Path::new(link_path)) {
-            self.record_error(&format!("symlink({target} -> {link_path})"), &err);
-        }
+    fn write_file_utf8(&self, path: &str, contents: &str) -> Result<(), SystemFault> {
+        std::fs::write(path, contents).map_err(|err| SystemFault::of(&err, "open", path))
     }
 
-    fn rename(&self, from: &str, to: &str) {
-        if let Err(err) = std::fs::rename(from, to) {
-            self.record_error(&format!("rename({from} -> {to})"), &err);
-        }
+    fn mkdir_private(&self, path: &str) -> Result<(), SystemFault> {
+        ensure_private_dir_real(Path::new(path)).map_err(|err| SystemFault::of(&err, "mkdir", path))
     }
 
-    fn remove_recursive(&self, path: &str) {
-        if let Err(err) = remove_recursive_real(Path::new(path)) {
-            self.record_error(&format!("remove_recursive({path})"), &err);
-        }
+    fn write_file_private(
+        &self,
+        path: &str,
+        contents: &str,
+        durable: bool,
+    ) -> Result<(), SystemFault> {
+        atomic_write_private_real(Path::new(path), contents, durable)
+            .map_err(|err| SystemFault::of(&err, "open", path))
     }
 
-    fn copy_recursive(&self, from: &str, to: &str) {
-        if let Err(err) = copy_recursive_real(Path::new(from), Path::new(to)) {
-            self.record_error(&format!("copy_recursive({from} -> {to})"), &err);
-        }
+    fn append_file_private(&self, path: &str, contents: &str) -> Result<(), SystemFault> {
+        append_private_real(Path::new(path), contents)
+            .map_err(|err| SystemFault::of(&err, "open", path))
     }
 
-    fn read_file_utf8(&self, path: &str) -> Option<String> {
-        std::fs::read_to_string(path).ok()
+    fn write_file_exclusive(&self, path: &str, contents: &str) -> Result<bool, SystemFault> {
+        write_exclusive_real(Path::new(path), contents)
+            .map_err(|err| SystemFault::of(&err, "open", path))
     }
 
-    fn write_file_utf8(&self, path: &str, contents: &str) {
-        let p = Path::new(path);
-        if let Some(parent) = p.parent().filter(|parent| !parent.as_os_str().is_empty())
-            && let Err(err) = std::fs::create_dir_all(parent)
-        {
-            self.record_error(&format!("mkdirp({})", parent.display()), &err);
-            return;
-        }
-        if let Err(err) = std::fs::write(p, contents) {
-            self.record_error(&format!("write_file_utf8({path})"), &err);
-        }
-    }
-
-    fn mkdir_private(&self, path: &str) {
-        if let Err(err) = ensure_private_dir_real(Path::new(path)) {
-            self.record_error(&format!("mkdir_private({path})"), &err);
-        }
-    }
-
-    fn write_file_private(&self, path: &str, contents: &str, durable: bool) {
-        if let Err(err) = atomic_write_private_real(Path::new(path), contents, durable) {
-            self.record_error(&format!("write_file_private({path})"), &err);
-        }
-    }
-
-    fn append_file_private(&self, path: &str, contents: &str) {
-        if let Err(err) = append_private_real(Path::new(path), contents) {
-            self.record_error(&format!("append_file_private({path})"), &err);
-        }
-    }
-
-    fn write_file_exclusive(&self, path: &str, contents: &str) -> bool {
-        match write_exclusive_real(Path::new(path), contents) {
-            Ok(created) => created,
-            Err(err) => {
-                self.record_error(&format!("write_file_exclusive({path})"), &err);
-                false
+    fn hash_file(&self, path: &str) -> Result<Option<String>, SystemFault> {
+        match std::fs::read(path) {
+            Ok(bytes) => Ok(Some(hex(&sha256(&bytes)))),
+            Err(err)
+                if matches!(
+                    err.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::IsADirectory
+                ) =>
+            {
+                Ok(None)
             }
+            Err(err) => Err(SystemFault::of(&err, "open", path)),
         }
-    }
-
-    fn hash_file(&self, path: &str) -> Option<String> {
-        std::fs::read(path).ok().map(|bytes| hex(&sha256(&bytes)))
     }
 }
 
@@ -855,14 +852,17 @@ pub fn resolve_git_root(run: &RealRunPort, cwd: &str) -> Option<String> {
 }
 
 /// Determines whether an identity has a stored login without launching `claude`.
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of a credentials file that cannot be looked for.
 pub fn identity_sign_in(
     fs: &dyn FarmFs,
     run: &dyn CoreCommandRunPort,
     farm_root: &str,
     has_credential_block: bool,
     provider: Option<&str>,
-) -> SignInAnswer {
+) -> Result<SignInAnswer, SystemFault> {
     let is_darwin = cfg!(target_os = "macos");
     let probing = !has_credential_block && provider.is_none();
     let keychain_item = if probing && is_darwin {
@@ -870,14 +870,14 @@ pub fn identity_sign_in(
     } else {
         None
     };
-    let credentials_file = probing && fs.lstat(&credentials_file_path(farm_root)).is_some();
-    decide_sign_in(&SignInFacts {
+    let credentials_file = probing && fs.lstat(&credentials_file_path(farm_root))?.is_some();
+    Ok(decide_sign_in(&SignInFacts {
         has_credential_block,
         provider,
         keychain_item,
         credentials_file,
         is_darwin,
-    })
+    }))
 }
 
 /// Checks via `claude auth status` whether the stored login in `config_dir` is usable/refreshable. Returns `None` if `claude` could not answer.
@@ -1627,7 +1627,7 @@ pub fn acquire_identity_names_lock(
                 holder_pid,
             }
         }
-        lost @ IdentityLockError::Lost { .. } => lost,
+        other @ (IdentityLockError::Lost { .. } | IdentityLockError::Fs(_)) => other,
     })
 }
 
@@ -1642,17 +1642,9 @@ pub fn with_identity_names_lock<T>(
     work: impl FnOnce() -> T,
 ) -> Result<T, IdentityLockError> {
     let lock = acquire_identity_names_lock(paths, ports)?;
-    struct ReleaseGuard<'a> {
-        lock: IdentityLockHandle,
-        fs: &'a dyn FarmFs,
-    }
-    impl Drop for ReleaseGuard<'_> {
-        fn drop(&mut self) {
-            self.lock.release(self.fs);
-        }
-    }
-    let _guard = ReleaseGuard { lock, fs: ports.fs };
-    Ok(work())
+    let done = work();
+    lock.release(ports.fs)?;
+    Ok(done)
 }
 
 // ---------------------------------------------------------------------------

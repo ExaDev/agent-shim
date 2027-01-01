@@ -285,7 +285,9 @@ pub fn configure_classifications(
     io: &mut CliIo,
 ) -> Result<bool, CliError> {
     let farm_fs = RealFarmFs::new();
-    let mut names = farm_fs.readdir(claude_home);
+    let mut names = farm_fs
+        .readdir(claude_home)
+        .map_err(|fault| CliError::Failure(fault.to_string()))?;
     names.sort();
     let (defaults, overlay) = load_classification(&RealConfigFs, paths)?;
     let unclassified = classify_entries(&names, &defaults, overlay.as_ref()).unclassified;
@@ -524,7 +526,8 @@ fn build_configure_context(
         branch: git.branch,
         branch_detached: git.detached,
         descend: &descend,
-    });
+    })
+    .map_err(|fault| CliError::Failure(fault.to_string()))?;
 
     let resolved = resolve_decisions(&ResolveDecisionsInput {
         facts: &facts,

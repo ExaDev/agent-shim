@@ -455,7 +455,8 @@ pub fn collect_check_report(
         branch: git.branch,
         branch_detached: git.detached,
         descend: &descend,
-    });
+    })
+    .map_err(|fault| CliError::Failure(fault.to_string()))?;
 
     let identity_provider = identity_config
         .as_ref()

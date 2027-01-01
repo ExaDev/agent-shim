@@ -5,6 +5,7 @@ use std::fmt;
 use serde_json::{Value, json};
 
 use crate::path_join::join_path;
+use crate::system_fault::SystemFault;
 
 use super::farm::FarmFs;
 
@@ -42,12 +43,21 @@ pub enum IdentityLockError {
         identity: String,
         message: String,
     },
+    /// The system refused an operation on the lock file.
+    Fs(SystemFault),
+}
+
+impl From<SystemFault> for IdentityLockError {
+    fn from(fault: SystemFault) -> Self {
+        Self::Fs(fault)
+    }
 }
 
 impl fmt::Display for IdentityLockError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Busy { message, .. } | Self::Lost { message, .. } => write!(f, "{message}"),
+            Self::Fs(fault) => write!(f, "{fault}"),
         }
     }
 }
@@ -67,9 +77,9 @@ impl IdentityLockHandle {
     ///
     /// # Errors
     ///
-    /// Returns [`IdentityLockError::Lost`] when the lock file no longer holds this handle's token.
+    /// Returns [`IdentityLockError::Lost`] when the lock file no longer holds this handle's token, or [`IdentityLockError::Fs`] when it cannot be read or written.
     pub fn refresh(&self, fs: &dyn FarmFs, now_ms: f64) -> Result<(), IdentityLockError> {
-        let raw = fs.read_file_utf8(&self.path);
+        let raw = fs.read_file_utf8(&self.path)?;
         let Some(current) = parse_lock_record(raw.as_deref()) else {
             return Err(IdentityLockError::Lost {
                 identity: self.identity.clone(),
@@ -94,19 +104,24 @@ impl IdentityLockHandle {
             "token": current.token,
             "acquiredAtMs": now_ms,
         });
-        fs.write_file_private(&self.path, &format!("{body}\n"), false);
+        fs.write_file_private(&self.path, &format!("{body}\n"), false)?;
         Ok(())
     }
 
     /// Releases the lock idempotently without disturbing a lock taken by another process.
-    pub fn release(&self, fs: &dyn FarmFs) {
-        let raw = fs.read_file_utf8(&self.path);
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IdentityLockError::Fs`] when the lock file cannot be read or removed.
+    pub fn release(&self, fs: &dyn FarmFs) -> Result<(), IdentityLockError> {
+        let raw = fs.read_file_utf8(&self.path)?;
         if let Some(current) = parse_lock_record(raw.as_deref())
             && current.token != self.token
         {
-            return;
+            return Ok(());
         }
-        fs.remove_recursive(&self.path);
+        fs.remove_recursive(&self.path)?;
+        Ok(())
     }
 }
 
@@ -163,7 +178,7 @@ fn parse_lock_record(raw: Option<&str>) -> Option<LockRecord> {
 ///
 /// # Errors
 ///
-/// Returns [`IdentityLockError::Busy`] if another live process holds the lock past the retry budget.
+/// Returns [`IdentityLockError::Busy`] if another live process holds the lock past the retry budget, or [`IdentityLockError::Fs`] when the system refuses an operation on its file.
 pub fn acquire_identity_lock(
     params: &AcquireIdentityLockParams<'_>,
 ) -> Result<IdentityLockHandle, IdentityLockError> {
@@ -172,8 +187,8 @@ pub fn acquire_identity_lock(
     let retry_delay_ms = params.retry_delay_ms.unwrap_or(DEFAULT_RETRY_DELAY_MS);
     let max_attempts = params.max_attempts.unwrap_or(DEFAULT_MAX_ATTEMPTS);
 
-    if params.fs.lstat(params.dir).is_none() {
-        params.fs.mkdirp(params.dir);
+    if params.fs.lstat(params.dir)?.is_none() {
+        params.fs.mkdirp(params.dir)?;
     }
 
     let mut last_holder_pid: Option<u32> = None;
@@ -186,7 +201,7 @@ pub fn acquire_identity_lock(
         });
         if params
             .fs
-            .write_file_exclusive(&lock_path, &format!("{record}\n"))
+            .write_file_exclusive(&lock_path, &format!("{record}\n"))?
         {
             return Ok(IdentityLockHandle {
                 path: lock_path,
@@ -195,25 +210,25 @@ pub fn acquire_identity_lock(
             });
         }
 
-        let Some(raw) = params.fs.read_file_utf8(&lock_path) else {
+        let Some(raw) = params.fs.read_file_utf8(&lock_path)? else {
             continue;
         };
         let mut existing = parse_lock_record(Some(&raw));
         if existing.is_none() {
             (params.sleep)(retry_delay_ms);
-            let Some(again) = params.fs.read_file_utf8(&lock_path) else {
+            let Some(again) = params.fs.read_file_utf8(&lock_path)? else {
                 continue;
             };
             existing = parse_lock_record(Some(&again));
         }
         let Some(existing) = existing else {
-            params.fs.remove_recursive(&lock_path);
+            params.fs.remove_recursive(&lock_path)?;
             continue;
         };
         last_holder_pid = Some(existing.pid);
         let expired = (params.now_ms)() - existing.acquired_at_ms > stale_after_ms;
         if expired || !(params.is_running)(existing.pid) {
-            params.fs.remove_recursive(&lock_path);
+            params.fs.remove_recursive(&lock_path)?;
             continue;
         }
         (params.sleep)(retry_delay_ms);

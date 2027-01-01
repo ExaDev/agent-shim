@@ -11,6 +11,7 @@ use agent_shim_claude_print::{AbortHandle, AbortSignal, CompactionResult};
 use agent_shim_core::launcher_core::farm::FarmFs;
 use agent_shim_core::path_join::join_path;
 use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::system_fault::SystemFault;
 use agent_shim_core::version_discovery::{ClaudeCodeVersionGate, claude_code_version_gate};
 use agent_shim_door::rc_session_commands::{
     LocalCompactReport, LocalTargetLookup, RcLocalCommandTarget, RcLocalLookupFn, TranscriptGoal,
@@ -707,39 +708,45 @@ fn read_launch_control_record(
     fs: &dyn FarmFs,
     directory: &str,
     name: &str,
-) -> Option<LaunchControl> {
+) -> Result<Option<LaunchControl>, SystemFault> {
     if !name.ends_with(RECORD_SUFFIX) {
-        return None;
+        return Ok(None);
     }
     let raw = fs.read_file_utf8(&join_path(directory, name))?;
-    let val: Value = serde_json::from_str(&raw).ok()?;
-    LaunchControl::from_json(&val)
+    Ok(raw
+        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+        .and_then(|val| LaunchControl::from_json(&val)))
 }
 
 /// Records an unsupervised launch's control plugin directory, reaping dead launcher records first
 /// (`registerLaunchControl`).
+///
+/// # Errors
+///
+/// Returns the fault of a record that cannot be read, removed or written.
 pub fn register_launch_control(
     fs: Arc<dyn FarmFs + Send + Sync>,
     directory: &str,
     control: &LaunchControl,
     is_running: &dyn Fn(u32) -> bool,
-) -> Box<dyn FnOnce() + Send> {
-    fs.mkdir_private(directory);
-    for name in fs.readdir(directory) {
-        if let Some(record) = read_launch_control_record(&*fs, directory, &name)
+) -> Result<Box<dyn FnOnce() + Send>, SystemFault> {
+    fs.mkdir_private(directory)?;
+    for name in fs.readdir(directory)? {
+        if let Some(record) = read_launch_control_record(&*fs, directory, &name)?
             && !is_running(record.pid)
         {
-            fs.remove_recursive(&join_path(directory, &name));
+            fs.remove_recursive(&join_path(directory, &name))?;
         }
     }
     let file = join_path(
         directory,
         &format!("{}.{}.json", control.pid, random_uuid_v4()),
     );
-    fs.write_file_private(&file, &format!("{}\n", control.to_json()), false);
-    Box::new(move || {
-        fs.remove_recursive(&file);
-    })
+    fs.write_file_private(&file, &format!("{}\n", control.to_json()), false)?;
+    Ok(Box::new(move || {
+        // A record left behind names a launcher that has gone, which the next launch removes.
+        let _ = fs.remove_recursive(&file);
+    }))
 }
 
 /// Unsupervised launch candidate inspected by [`launch_control_plugin_gate`].
@@ -814,7 +821,14 @@ pub fn stage_launch_control(
         pid,
         directory: plugin.directory().to_owned(),
     };
-    let unregister = register_launch_control(fs, &paths.launch_control_dir, &control, is_running);
+    let unregister =
+        match register_launch_control(fs, &paths.launch_control_dir, &control, is_running) {
+            Ok(unregister) => unregister,
+            Err(fault) => {
+                plugin.release();
+                return Err(fault.to_string());
+            }
+        };
     let dir_for_args = plugin.directory().to_owned();
     let args_for: ControlPluginArgsFn =
         Box::new(move |args| with_session_control_plugin(args, &dir_for_args));
@@ -887,8 +901,8 @@ where
 {
     let directory = &paths.launch_control_dir;
     let mut listed = Vec::new();
-    for name in fs.readdir(directory) {
-        if let Some(control) = read_launch_control_record(fs, directory, &name) {
+    for name in fs.readdir(directory)? {
+        if let Some(control) = read_launch_control_record(fs, directory, &name)? {
             listed.push((join_path(directory, &name), control));
         }
     }
@@ -900,7 +914,7 @@ where
     let mut claims: HashMap<String, Vec<LaunchedBridgeSession>> = HashMap::new();
     for (file, control) in listed {
         if !running.contains(&control.pid) {
-            fs.remove_recursive(&file);
+            fs.remove_recursive(&file)?;
             continue;
         }
         let plugin_paths = session_control_plugin_paths(&control.directory);

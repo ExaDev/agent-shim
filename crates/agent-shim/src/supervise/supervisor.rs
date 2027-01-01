@@ -223,9 +223,14 @@ pub fn create_lifecycle_recorder(
             }
         }
 
-        params.fs.mkdir_private(&directory);
         let line = format!("{}\n", serde_json::Value::Object(obj));
-        params.fs.append_file_private(&file, &line);
+        let written = params
+            .fs
+            .mkdir_private(&directory)
+            .and_then(|()| params.fs.append_file_private(&file, &line));
+        if written.is_err() {
+            warn_once();
+        }
     })
 }
 
@@ -252,26 +257,33 @@ pub type QuotaHitFn =
     Arc<dyn Fn(&str, &str, f64) -> Result<Option<super::mover::QuotaHit>, String> + Send + Sync>;
 
 /// Asynchronous callback deciding the destination identity for a quota move.
-pub type DecideMoveFn =
-    Arc<dyn Fn(MoveRequest) -> Pin<Box<dyn Future<Output = MoveOutcome> + Send>> + Send + Sync>;
+pub type DecideMoveFn = Arc<
+    dyn Fn(MoveRequest) -> Pin<Box<dyn Future<Output = Result<MoveOutcome, String>> + Send>>
+        + Send
+        + Sync,
+>;
 
 /// Callback claiming any pending model-move request for `session_id`.
-pub type ClaimModelMoveFn = Arc<dyn Fn(&str) -> Option<ClaimedModelMove> + Send + Sync>;
+pub type ClaimModelMoveFn =
+    Arc<dyn Fn(&str) -> Result<Option<ClaimedModelMove>, String> + Send + Sync>;
 
 /// Callback deciding an account move for an `acct:` model request.
-pub type DecideRemodelFn = Arc<dyn Fn(&IdentityMoveRequest) -> MoveOutcome + Send + Sync>;
+pub type DecideRemodelFn =
+    Arc<dyn Fn(&IdentityMoveRequest) -> Result<MoveOutcome, String> + Send + Sync>;
 
 /// Callback subscribing to `model-moves` directory changes.
 pub type WatchModelMovesFn =
     Arc<dyn Fn(Arc<dyn Fn() + Send + Sync>) -> Box<dyn FnOnce() + Send> + Send + Sync>;
 
 /// Callback looking up conversation context size or id by session id.
-pub type ContextTokensFn = Arc<dyn Fn(&str) -> Option<u64> + Send + Sync>;
+pub type ContextTokensFn = Arc<dyn Fn(&str) -> Result<Option<u64>, String> + Send + Sync>;
 
-/// Callback resolving a string property for a session or identity id.
 /// The name an identity id has now, none when nothing is stored under it, or why that cannot be read.
 pub type NameOfFn = Arc<dyn Fn(&str) -> Result<Option<String>, ConfigStoreError> + Send + Sync>;
-pub type IdStringFn = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+/// Callback registering the session a supervisor has taken on, or why it could not.
+pub type RegisterFn = Arc<dyn Fn(&SupervisedSession) -> Result<(), String> + Send + Sync>;
+/// Callback resolving a string property for a session id, or why it cannot be read.
+pub type IdStringFn = Arc<dyn Fn(&str) -> Result<Option<String>, String> + Send + Sync>;
 
 /// Optional live in-process compaction hooks supplied into [`SupervisorCompaction`].
 pub struct LiveCompactionPort {
@@ -311,7 +323,7 @@ pub struct SupervisorDeps {
     pub context_tokens: ContextTokensFn,
     pub current_conversation_id: IdStringFn,
     pub compaction: Option<SupervisorCompaction>,
-    pub register: Arc<dyn Fn(&SupervisedSession) + Send + Sync>,
+    pub register: RegisterFn,
     pub unregister: Arc<dyn Fn(&str) + Send + Sync>,
     pub reset_terminal: Arc<dyn Fn() + Send + Sync>,
     pub now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
@@ -584,17 +596,42 @@ async fn run_child(
                     }
 
                     // 1. Model move (door asked for another account)
-                    let current_conv = (deps.current_conversation_id)(&plan.session_id);
-                    if let Some(ref conv) = current_conv
-                        && let Some(move_req) = (deps.claim_model_move)(&plan.session_id)
-                    {
-                        let outcome = (deps.decide_remodel)(&IdentityMoveRequest {
-                            session_id: plan.session_id.clone(),
-                            conversation_id: (conv != &plan.session_id).then(|| conv.clone()),
-                            from: identity.to_owned(),
-                            to: move_req.to.clone(),
-                            context_tokens: (deps.context_tokens)(conv),
+                    let current_conv = match (deps.current_conversation_id)(&plan.session_id) {
+                        Ok(found) => found,
+                        Err(err) => {
+                            check_error = Some(err);
+                            break;
+                        }
+                    };
+                    let claimed = match current_conv {
+                        Some(ref conv) => (deps.claim_model_move)(&plan.session_id)
+                            .map(|claimed| claimed.map(|request| (conv, request))),
+                        None => Ok(None),
+                    };
+                    let claimed = match claimed {
+                        Ok(found) => found,
+                        Err(err) => {
+                            check_error = Some(err);
+                            break;
+                        }
+                    };
+                    if let Some((conv, move_req)) = claimed {
+                        let outcome = (deps.context_tokens)(conv).and_then(|context_tokens| {
+                            (deps.decide_remodel)(&IdentityMoveRequest {
+                                session_id: plan.session_id.clone(),
+                                conversation_id: (conv != &plan.session_id).then(|| conv.clone()),
+                                from: identity.to_owned(),
+                                to: move_req.to.clone(),
+                                context_tokens,
+                            })
                         });
+                        let outcome = match outcome {
+                            Ok(found) => found,
+                            Err(err) => {
+                                check_error = Some(err);
+                                break;
+                            }
+                        };
                         match outcome {
                             MoveOutcome::Move { to, .. } => {
                                 if let Some(ref lc) = deps.lifecycle {
@@ -647,11 +684,18 @@ async fn run_child(
                                 }
                                 continue;
                             };
+                            let context_tokens = match (deps.context_tokens)(conv) {
+                                Ok(found) => found,
+                                Err(err) => {
+                                    check_error = Some(err);
+                                    break;
+                                }
+                            };
                             let mut move_fut = (deps.decide_move)(MoveRequest {
                                 session_id: plan.session_id.clone(),
                                 conversation_id: (conv != &plan.session_id).then(|| conv.clone()),
                                 from: identity.to_owned(),
-                                context_tokens: (deps.context_tokens)(conv),
+                                context_tokens,
                             });
                             let move_res = loop {
                                 tokio::select! {
@@ -668,6 +712,13 @@ async fn run_child(
                                         }
                                     }
                                     outcome = &mut move_fut => break outcome,
+                                }
+                            };
+                            let move_res = match move_res {
+                                Ok(found) => found,
+                                Err(err) => {
+                                    check_error = Some(err);
+                                    break;
                                 }
                             };
                             match move_res {
@@ -769,6 +820,24 @@ async fn run_child(
 
                                         let handle = tokio::spawn(async move {
                                             let _slot_guard = guard_slot;
+                                            let failed = |err: &str| {
+                                                let aborted = abort_sig.is_aborted();
+                                                if let Some(ref l) = lc {
+                                                    l(LifecycleEvent::Compaction {
+                                                        phase: CompactionPhase::Live,
+                                                        outcome: if aborted {
+                                                            CompactionOutcome::Interrupted
+                                                        } else {
+                                                            CompactionOutcome::Failed
+                                                        },
+                                                    });
+                                                }
+                                                if !aborted {
+                                                    log.warn(&format!(
+                                                        "agent-shim: could not compact session {sid}: {err}"
+                                                    ));
+                                                }
+                                            };
                                             match task_fut.await {
                                                 Ok(result) => {
                                                     if let Some(ref l) = lc {
@@ -779,12 +848,17 @@ async fn run_child(
                                                     }
                                                     match result {
                                                         CompactionResult::Compacted { .. } => {
-                                                            if ctrl.mark_compacted(&sid, true, Some(&target_conv)) {
-                                                                let _ = c_tx.send(target_conv);
+                                                            match ctrl.mark_compacted(&sid, true, Some(&target_conv)) {
+                                                                Ok(marked) => {
+                                                                    if marked {
+                                                                        let _ = c_tx.send(target_conv);
+                                                                    }
+                                                                    log.info(&format!(
+                                                                        "agent-shim: compacted session {sid} on {id_label}"
+                                                                    ));
+                                                                }
+                                                                Err(err) => failed(&err),
                                                             }
-                                                            log.info(&format!(
-                                                                "agent-shim: compacted session {sid} on {id_label}"
-                                                            ));
                                                         }
                                                         CompactionResult::Unchanged { reason } => {
                                                             log.info(&format!(
@@ -793,24 +867,7 @@ async fn run_child(
                                                         }
                                                     }
                                                 }
-                                                Err(err) => {
-                                                    let aborted = abort_sig.is_aborted();
-                                                    if let Some(ref l) = lc {
-                                                        l(LifecycleEvent::Compaction {
-                                                            phase: CompactionPhase::Live,
-                                                            outcome: if aborted {
-                                                                CompactionOutcome::Interrupted
-                                                            } else {
-                                                                CompactionOutcome::Failed
-                                                            },
-                                                        });
-                                                    }
-                                                    if !aborted {
-                                                        log.warn(&format!(
-                                                            "agent-shim: could not compact session {sid}: {err}"
-                                                        ));
-                                                    }
-                                                }
+                                                Err(err) => failed(&err),
                                             }
                                             compacting_flag.store(false, Ordering::Release);
                                             if !abort_sig.is_aborted()
@@ -989,7 +1046,9 @@ async fn compact_session_after_move(
     };
 
     if completed {
-        comp.controller.mark_compacted(session_id, true, None);
+        comp.controller
+            .mark_compacted(session_id, true, None)
+            .map_err(LaunchError::Io)?;
     }
     Ok(PostCompactOutcome {
         signal: signal_hit,
@@ -1070,7 +1129,8 @@ pub async fn supervise(deps: &SupervisorDeps, first: SupervisedLaunch) -> Result
                 cwd: deps.cwd.clone(),
                 since,
                 carried_tokens: None,
-            });
+            })
+            .map_err(LaunchError::Io)?;
         }
 
         let plan_session_id = plan.session_id.clone();
@@ -1130,7 +1190,8 @@ pub async fn supervise(deps: &SupervisorDeps, first: SupervisedLaunch) -> Result
 
         if let Some(ref comp) = deps.compaction {
             comp.controller
-                .mark_compacted(&plan_session_id, false, None);
+                .mark_compacted(&plan_session_id, false, None)
+                .map_err(LaunchError::Io)?;
             let slot = if compacted_on_old {
                 None
             } else {

@@ -1174,7 +1174,9 @@ fn remove_locked(paths: &LayoutPaths, farm_fs: &RealFarmFs, name: &str) -> Resul
                 "Cannot remove identity \"{name}\": a launch of it{holder} is resyncing its directory and holds its lock at {lock_path}. Let that launch start, or stop it, then run the command again; nothing was changed."
             ))
         }
-        lost @ IdentityLockError::Lost { .. } => CliError::Failure(lost.to_string()),
+        other @ (IdentityLockError::Lost { .. } | IdentityLockError::Fs(_)) => {
+            CliError::Failure(other.to_string())
+        }
     })?;
     let lock_file = format!(".{id}.lock");
     let removed = remove_identity(
@@ -1187,7 +1189,8 @@ fn remove_locked(paths: &LayoutPaths, farm_fs: &RealFarmFs, name: &str) -> Resul
         pid(),
         &next_token(),
     );
-    lock.release(farm_fs);
+    lock.release(farm_fs)
+        .map_err(|error| CliError::Failure(error.to_string()))?;
     let removed = removed?;
     // The store cannot reach a credential cached in the Keychain; forgetting it keeps a later identity given the same id from reading it.
     if cfg!(target_os = "macos") {
@@ -2280,6 +2283,7 @@ fn cmd_resolve_conflicts(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<()
     if let Some(err) = prompt_err.into_inner() {
         return Err(err);
     }
+    let result = result.map_err(|fault| CliError::Failure(fault.to_string()))?;
 
     if !result.auto_resolved.is_empty() {
         let count = result.auto_resolved.len();

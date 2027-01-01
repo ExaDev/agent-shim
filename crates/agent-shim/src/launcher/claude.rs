@@ -51,6 +51,7 @@ use agent_shim_core::launcher_core::identity::{
 use agent_shim_core::launcher_core::launch_records::{
     LaunchRecordOwner, register_launch, unregister_launch,
 };
+use agent_shim_core::launcher_core::lock::IdentityLockError;
 use agent_shim_core::launcher_core::report::{
     BillingFacts, DiagnosticLevel, DiagnosticLine, LastRanAs, LaunchPoolDecision, ReportRow,
     RoutingFacts, decision_rows, diagnostic_lines, farm_row, note_row, pinned_version_row,
@@ -66,6 +67,7 @@ use agent_shim_core::stores::identities::{
     identity_cache_key, identity_id_of, read_active_identity, read_identity,
 };
 use agent_shim_core::stores::profiles::read_profile;
+use agent_shim_core::system_fault::SystemFault;
 use agent_shim_core::usage::ANTHROPIC_PROVIDER;
 use agent_shim_core::usage::pick::Candidate;
 use agent_shim_core::usage::pool_pick::PoolDefinition;
@@ -508,7 +510,7 @@ pub struct PrepareLaunchParams<'a> {
     pub update_hook: Option<&'a UpdateCheckHook>,
     pub supervised: Option<&'a SupervisedLaunch>,
     pub hold: Option<Arc<dyn HoldPort + Send + Sync>>,
-    pub has_stored_login: Option<&'a dyn Fn(&str) -> bool>,
+    pub has_stored_login: Option<&'a StoredLoginFn<'a>>,
     pub has_usable_login: Option<UsableLoginCheckFn<'a>>,
     pub stage_control_plugin: Option<&'a StageControlPluginHook>,
     pub provider_targets: Option<TargetsFn<'a>>,
@@ -540,6 +542,17 @@ fn refuse(log: &dyn LogPort, message: &str, exit_code: i32) -> LaunchError {
     LaunchError::Reported { exit_code }
 }
 
+/// Ends a launch whose identity's resync lock could not be had: refused while another launcher holds it, and a failure when the system refused the lock file itself.
+fn lock_refusal(log: &dyn LogPort, error: IdentityLockError) -> LaunchError {
+    match error {
+        IdentityLockError::Fs(fault) => LaunchError::Io(fault.to_string()),
+        held => refuse(log, &held.to_string(), 1),
+    }
+}
+
+/// Whether an identity (by its id) has a stored login, or why that cannot be told.
+pub type StoredLoginFn<'a> = dyn Fn(&str) -> Result<bool, SystemFault> + 'a;
+
 /// Logs a refusal the step below described, keeping its exit status. A store's failure is passed on, to be reported under the tool's name as any unexpected failure is.
 fn reported(log: &dyn LogPort, error: LaunchError) -> LaunchError {
     match error {
@@ -552,15 +565,11 @@ fn reported(log: &dyn LogPort, error: LaunchError) -> LaunchError {
 pub(super) fn unread_file_message(error: &ConfigStoreError) -> String {
     match error {
         ConfigStoreError::Io {
-            code: Some(code), ..
-        } if code == "EISDIR" => "EISDIR: illegal operation on a directory, read".to_owned(),
-        ConfigStoreError::Io {
             code: Some(code),
             path,
             ..
-        } if code == "EACCES" => {
-            format!("EACCES: permission denied, open '{}'", path.display())
-        }
+        } => SystemFault::read_message(code, &path.to_string_lossy())
+            .unwrap_or_else(|| error.to_string()),
         other => other.to_string(),
     }
 }
@@ -800,7 +809,8 @@ fn pick_from_pool(
     let empty_pools = BTreeMap::new();
     let pools = params.pools.unwrap_or(&empty_pools);
     let resume_tokens =
-        resumed_context_tokens(farm.fs, &farm.claude_home, &farm.cwd, &parsed_argv.rest);
+        resumed_context_tokens(farm.fs, &farm.claude_home, &farm.cwd, &parsed_argv.rest)
+            .map_err(|fault| LaunchError::Io(fault.to_string()))?;
     let cli_profile = params
         .cli_flag_config_profile
         .or(parsed_argv.config_profile.as_deref());
@@ -912,7 +922,8 @@ fn decide_launch(
     impl Drop for LockGuard<'_> {
         fn drop(&mut self) {
             if let Some((fs, handle)) = self.0.take() {
-                handle.release(fs);
+                // A lock left behind names a launcher that has gone, which the next operation takes over.
+                let _ = handle.release(fs);
             }
         }
     }
@@ -958,7 +969,7 @@ fn decide_launch(
             },
             &mut |msg| params.log.warn(msg),
         )
-        .map_err(|e| refuse(params.log, &e.to_string(), 1))?;
+        .map_err(|e| lock_refusal(params.log, e))?;
     }
 
     let loaded_identity = if let Some(ref name) = identity_decision.name {
@@ -1302,7 +1313,12 @@ fn decide_launch(
             identity_decision.name.as_deref(),
         )
     {
-        let why = match params.has_stored_login.map(|f| f(fid)) {
+        let stored = params
+            .has_stored_login
+            .map(|f| f(fid))
+            .transpose()
+            .map_err(|fault| LaunchError::Io(fault.to_string()))?;
+        let why = match stored {
             Some(false) => Some("has no stored login"),
             Some(true) => match params
                 .has_usable_login
@@ -1392,10 +1408,12 @@ fn decide_launch(
                 token: record_token,
             },
             farm.is_running,
-        );
+        )
+        .map_err(|fault| LaunchError::Io(fault.to_string()))?;
         let path_owned = record_path;
         let remover: ReleaseFn = Box::new(move || {
-            unregister_launch(&RealFarmFs::new(), &path_owned);
+            // A record left behind names a launcher that has gone, which the next launch removes.
+            let _ = unregister_launch(&RealFarmFs::new(), &path_owned);
         });
         if let Ok(mut g) = removers.lock() {
             g.push(remover);
@@ -1751,7 +1769,8 @@ fn prepare_launch_inner(
             lock,
         })
         .map_err(|err| match err {
-            ResyncFarmError::Lock(e) => refuse(params.log, &e.to_string(), 1),
+            ResyncFarmError::Lock(e) => lock_refusal(params.log, e),
+            ResyncFarmError::Fs(fault) => LaunchError::Io(fault.to_string()),
             ResyncFarmError::IdentityGone { message, .. } => refuse(params.log, &message, 1),
             ResyncFarmError::Settings(e) => {
                 LaunchError::refused(format!("{}: {}", e.name(), e.message()))
@@ -2213,8 +2232,9 @@ where
             hold: None,
             has_stored_login: Some(&|fid| {
                 let farm_root = join_path(&paths_owned.identities_dir, fid);
-                identity_sign_in(&farm_fs, &run, &farm_root, false, None).state
-                    != agent_shim_core::check_report::SignInState::SignedOut
+                identity_sign_in(&farm_fs, &run, &farm_root, false, None).map(|answer| {
+                    answer.state != agent_shim_core::check_report::SignInState::SignedOut
+                })
             }),
             has_usable_login: Some(&|fid, claude_bin| {
                 let config_dir = join_path(&paths_owned.identities_dir, fid);
@@ -2595,8 +2615,8 @@ pub async fn run_claude(
         hold: Some(hold_port),
         has_stored_login: Some(&|fid| {
             let farm_root = join_path(&paths.identities_dir, fid);
-            identity_sign_in(&farm_fs, &run, &farm_root, false, None).state
-                != agent_shim_core::check_report::SignInState::SignedOut
+            identity_sign_in(&farm_fs, &run, &farm_root, false, None)
+                .map(|answer| answer.state != agent_shim_core::check_report::SignInState::SignedOut)
         }),
         has_usable_login: Some(&|fid, claude_bin| {
             let config_dir = join_path(&paths.identities_dir, fid);
@@ -2696,8 +2716,8 @@ pub fn resolve_launch_at(
         hold: None,
         has_stored_login: Some(&|fid| {
             let farm_root = join_path(&paths.identities_dir, fid);
-            identity_sign_in(&farm_fs, &run, &farm_root, false, None).state
-                != agent_shim_core::check_report::SignInState::SignedOut
+            identity_sign_in(&farm_fs, &run, &farm_root, false, None)
+                .map(|answer| answer.state != agent_shim_core::check_report::SignInState::SignedOut)
         }),
         has_usable_login: Some(&|fid, claude_bin| {
             let config_dir = join_path(&paths.identities_dir, fid);
@@ -2906,8 +2926,9 @@ fn build_supervise_prepare_fn(
             hold: Some(hold_port),
             has_stored_login: Some(&|fid| {
                 let farm_root = join_path(&paths_sup.identities_dir, fid);
-                identity_sign_in(&farm_fs, &run, &farm_root, false, None).state
-                    != agent_shim_core::check_report::SignInState::SignedOut
+                identity_sign_in(&farm_fs, &run, &farm_root, false, None).map(|answer| {
+                    answer.state != agent_shim_core::check_report::SignInState::SignedOut
+                })
             }),
             has_usable_login: Some(&|fid, claude_bin| {
                 let config_dir = join_path(&paths_sup.identities_dir, fid);
@@ -2948,7 +2969,11 @@ mod tests {
         );
         assert_eq!(
             unread_file_message(&unread("EIO")),
-            unread("EIO").to_string()
+            "EIO: i/o error, open '/layout/active-identity'"
+        );
+        assert_eq!(
+            unread_file_message(&unread("EUNKNOWN")),
+            unread("EUNKNOWN").to_string()
         );
     }
 }

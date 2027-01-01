@@ -467,16 +467,23 @@ fn cmd_remove(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
     Ok(())
 }
 
-fn append_job_log(ctx: &CliContext<'_>, name: &str, identity: &str, outcome: &str) {
+fn append_job_log(
+    ctx: &CliContext<'_>,
+    name: &str,
+    identity: &str,
+    outcome: &str,
+) -> Result<(), CliError> {
     let farm_fs = RealFarmFs::new();
-    farm_fs.mkdir_private(&ctx.paths.job_logs_dir);
     let log_file = Path::new(&ctx.paths.job_logs_dir).join(format!("{name}.log"));
     let stamp = iso_of(now_epoch_ms()).unwrap_or_else(|| "1970-01-01T00:00:00.000Z".to_owned());
     let entry = format!(
         "{stamp} job {name} as {identity}\n{}\n\n",
         outcome.trim_end()
     );
-    farm_fs.append_file_private(&log_file.to_string_lossy(), &entry);
+    farm_fs
+        .mkdir_private(&ctx.paths.job_logs_dir)
+        .and_then(|()| farm_fs.append_file_private(&log_file.to_string_lossy(), &entry))
+        .map_err(|fault| CliError::Failure(fault.to_string()))
 }
 
 fn execute_job(
@@ -545,12 +552,9 @@ fn execute_job(
     });
 
     match res {
-        Ok(text) => {
-            append_job_log(ctx, name, identity, &text);
-            Ok(())
-        }
+        Ok(text) => append_job_log(ctx, name, identity, &text),
         Err(err) => {
-            append_job_log(ctx, name, identity, &format!("FAILED: {err}"));
+            append_job_log(ctx, name, identity, &format!("FAILED: {err}"))?;
             Err(CliError::Failure(err))
         }
     }

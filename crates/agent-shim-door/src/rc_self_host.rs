@@ -16,6 +16,7 @@ use agent_shim_core::launcher_core::launch_records::launch_identities_of;
 use agent_shim_core::names::is_file_name;
 use agent_shim_core::sha256::base64url;
 use agent_shim_core::stores::identities::identity_records;
+use agent_shim_core::system_fault::SystemFault;
 use agent_shim_net::http_client::{BoxBody, empty_body, full_body};
 use agent_shim_net::http_server::random_uuid_v4;
 use agent_shim_net::x509::random_bytes;
@@ -540,78 +541,109 @@ pub fn mint_rc_self_host_credential(
 
 pub(crate) struct DoorFarmFs<'a>(pub(crate) &'a dyn DoorFs);
 
+impl DoorFarmFs<'_> {
+    /// The fault of an operation no identity lock asks for, which is all the door uses this port for.
+    fn unsupported(call: &str, path: &str) -> SystemFault {
+        SystemFault::of(&std::io::ErrorKind::Unsupported.into(), call, path)
+    }
+}
+
 impl FarmFs for DoorFarmFs<'_> {
-    fn lstat(&self, path: &str) -> Option<FarmStat> {
+    fn lstat(&self, path: &str) -> Result<Option<FarmStat>, SystemFault> {
         let p = Path::new(path);
         if self.0.is_dir(p) {
-            return Some(FarmStat {
+            return Ok(Some(FarmStat {
                 kind: FarmNodeKind::Dir,
                 mtime_ms: 0.0,
                 size_bytes: 0.0,
-            });
+            }));
         }
-        self.0
+        let found = self
+            .0
             .lstat_fingerprint(p)
-            .ok()
-            .flatten()
-            .map(|fp| FarmStat {
-                kind: FarmNodeKind::File,
-                #[allow(clippy::cast_precision_loss)]
-                mtime_ms: fp.mtime_ms as f64,
-                #[allow(clippy::cast_precision_loss)]
-                size_bytes: fp.size_bytes as f64,
-            })
+            .map_err(|err| SystemFault::of(&err, "lstat", path))?;
+        Ok(found.map(|fp| FarmStat {
+            kind: FarmNodeKind::File,
+            #[allow(clippy::cast_precision_loss)]
+            mtime_ms: fp.mtime_ms as f64,
+            #[allow(clippy::cast_precision_loss)]
+            size_bytes: fp.size_bytes as f64,
+        }))
     }
 
-    fn resolves(&self, path: &str) -> bool {
-        let p = Path::new(path);
-        self.0.is_dir(p) || self.0.lstat_fingerprint(p).ok().flatten().is_some()
+    fn resolves(&self, path: &str) -> Result<bool, SystemFault> {
+        Err(Self::unsupported("stat", path))
     }
 
-    fn readdir(&self, path: &str) -> Vec<String> {
-        self.0.readdir(Path::new(path)).unwrap_or_default()
+    fn readdir(&self, path: &str) -> Result<Vec<String>, SystemFault> {
+        self.0
+            .readdir(Path::new(path))
+            .map_err(|err| SystemFault::of(&err, "scandir", path))
     }
 
-    fn mkdirp(&self, path: &str) {
-        let _ = self.0.mkdirp(Path::new(path));
+    fn mkdirp(&self, path: &str) -> Result<(), SystemFault> {
+        self.0
+            .mkdirp(Path::new(path))
+            .map_err(|err| SystemFault::of(&err, "mkdir", path))
     }
 
-    fn symlink(&self, _target: &str, _link_path: &str) {}
-
-    fn rename(&self, _from: &str, _to: &str) {}
-
-    fn remove_recursive(&self, path: &str) {
-        let _ = self.0.remove_recursive(Path::new(path));
+    fn symlink(&self, _target: &str, link_path: &str) -> Result<(), SystemFault> {
+        Err(Self::unsupported("symlink", link_path))
     }
 
-    fn copy_recursive(&self, _from: &str, _to: &str) {}
-
-    fn read_file_utf8(&self, path: &str) -> Option<String> {
-        self.0.read_file_utf8(Path::new(path)).ok().flatten()
+    fn rename(&self, from: &str, _to: &str) -> Result<(), SystemFault> {
+        Err(Self::unsupported("rename", from))
     }
 
-    fn write_file_utf8(&self, path: &str, contents: &str) {
-        let _ = self.0.write_file_private(Path::new(path), contents);
+    fn remove_recursive(&self, path: &str) -> Result<(), SystemFault> {
+        self.0
+            .remove_recursive(Path::new(path))
+            .map_err(|err| SystemFault::of(&err, "rm", path))
     }
 
-    fn mkdir_private(&self, path: &str) {
-        let _ = self.0.mkdir_private(Path::new(path));
+    fn copy_recursive(&self, from: &str, _to: &str) -> Result<(), SystemFault> {
+        Err(Self::unsupported("cp", from))
     }
 
-    fn write_file_private(&self, path: &str, contents: &str, _durable: bool) {
-        let _ = self.0.write_file_private(Path::new(path), contents);
+    fn read_file_utf8(&self, path: &str) -> Result<Option<String>, SystemFault> {
+        self.0
+            .read_file_utf8(Path::new(path))
+            .map_err(|err| SystemFault::reading(&err, path))
     }
 
-    fn append_file_private(&self, _path: &str, _contents: &str) {}
+    fn write_file_utf8(&self, path: &str, _contents: &str) -> Result<(), SystemFault> {
+        Err(Self::unsupported("open", path))
+    }
 
-    fn write_file_exclusive(&self, path: &str, contents: &str) -> bool {
+    fn mkdir_private(&self, path: &str) -> Result<(), SystemFault> {
+        self.0
+            .mkdir_private(Path::new(path))
+            .map_err(|err| SystemFault::of(&err, "mkdir", path))
+    }
+
+    fn write_file_private(
+        &self,
+        path: &str,
+        contents: &str,
+        _durable: bool,
+    ) -> Result<(), SystemFault> {
+        self.0
+            .write_file_private(Path::new(path), contents)
+            .map_err(|err| SystemFault::of(&err, "open", path))
+    }
+
+    fn append_file_private(&self, path: &str, _contents: &str) -> Result<(), SystemFault> {
+        Err(Self::unsupported("open", path))
+    }
+
+    fn write_file_exclusive(&self, path: &str, contents: &str) -> Result<bool, SystemFault> {
         self.0
             .write_file_exclusive(Path::new(path), contents)
-            .unwrap_or(false)
+            .map_err(|err| SystemFault::of(&err, "open", path))
     }
 
-    fn hash_file(&self, _path: &str) -> Option<String> {
-        None
+    fn hash_file(&self, path: &str) -> Result<Option<String>, SystemFault> {
+        Err(Self::unsupported("open", path))
     }
 }
 

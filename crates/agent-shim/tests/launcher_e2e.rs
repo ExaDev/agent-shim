@@ -436,47 +436,58 @@ fn real_farm_fs_symlinks_permissions_exclusive_and_hash() {
 
     let src_dir = root.base.join("tree");
     let real_file = src_dir.join("notes.txt");
-    farm_fs.mkdirp(&src_dir.to_string_lossy());
-    farm_fs.write_file_utf8(&real_file.to_string_lossy(), "hello rust farm\n");
+    farm_fs.mkdirp(&src_dir.to_string_lossy()).unwrap();
+    farm_fs
+        .write_file_utf8(&real_file.to_string_lossy(), "hello rust farm\n")
+        .unwrap();
 
     let expected_hash = hex(&sha256(b"hello rust farm\n"));
     assert_eq!(
-        farm_fs.hash_file(&real_file.to_string_lossy()),
+        farm_fs.hash_file(&real_file.to_string_lossy()).unwrap(),
         Some(expected_hash)
     );
-    assert_eq!(farm_fs.hash_file(&src_dir.to_string_lossy()), None);
+    assert_eq!(farm_fs.hash_file(&src_dir.to_string_lossy()).unwrap(), None);
 
     let live_link = src_dir.join("live-link");
     let dangling_link = src_dir.join("dangling-link");
-    farm_fs.symlink("notes.txt", &live_link.to_string_lossy());
-    farm_fs.symlink("missing-target", &dangling_link.to_string_lossy());
+    farm_fs
+        .symlink("notes.txt", &live_link.to_string_lossy())
+        .unwrap();
+    farm_fs
+        .symlink("missing-target", &dangling_link.to_string_lossy())
+        .unwrap();
 
     assert_eq!(
         farm_fs
             .lstat(&live_link.to_string_lossy())
+            .unwrap()
             .expect("live lstat")
             .kind,
         FarmNodeKind::Symlink
     );
-    assert!(farm_fs.resolves(&live_link.to_string_lossy()));
+    assert!(farm_fs.resolves(&live_link.to_string_lossy()).unwrap());
 
     assert_eq!(
         farm_fs
             .lstat(&dangling_link.to_string_lossy())
+            .unwrap()
             .expect("dangling lstat")
             .kind,
         FarmNodeKind::Symlink
     );
-    assert!(!farm_fs.resolves(&dangling_link.to_string_lossy()));
+    assert!(!farm_fs.resolves(&dangling_link.to_string_lossy()).unwrap());
     assert!(
         farm_fs
             .lstat(&src_dir.join("nope").to_string_lossy())
+            .unwrap()
             .is_none()
     );
 
     // copy_recursive must preserve symlinks verbatim rather than dereferencing.
     let copied_dir = root.base.join("copied");
-    farm_fs.copy_recursive(&src_dir.to_string_lossy(), &copied_dir.to_string_lossy());
+    farm_fs
+        .copy_recursive(&src_dir.to_string_lossy(), &copied_dir.to_string_lossy())
+        .unwrap();
     assert_eq!(
         std::fs::read_link(copied_dir.join("live-link")).expect("read live symlink"),
         PathBuf::from("notes.txt")
@@ -488,10 +499,18 @@ fn real_farm_fs_symlinks_permissions_exclusive_and_hash() {
 
     // Atomic O_EXCL write_file_exclusive succeeds once then refuses overwrite.
     let excl = root.base.join("excl.lock");
-    assert!(farm_fs.write_file_exclusive(&excl.to_string_lossy(), "first"));
-    assert!(!farm_fs.write_file_exclusive(&excl.to_string_lossy(), "second"));
+    assert!(
+        farm_fs
+            .write_file_exclusive(&excl.to_string_lossy(), "first")
+            .unwrap()
+    );
+    assert!(
+        !farm_fs
+            .write_file_exclusive(&excl.to_string_lossy(), "second")
+            .unwrap()
+    );
     assert_eq!(
-        farm_fs.read_file_utf8(&excl.to_string_lossy()),
+        farm_fs.read_file_utf8(&excl.to_string_lossy()).unwrap(),
         Some("first".to_owned())
     );
 
@@ -500,8 +519,10 @@ fn real_farm_fs_symlinks_permissions_exclusive_and_hash() {
         let cfg_fs = RealConfigFs;
         let priv_dir = root.base.join("priv-dir");
         let priv_file = priv_dir.join("secret.json");
-        farm_fs.mkdir_private(&priv_dir.to_string_lossy());
-        farm_fs.write_file_private(&priv_file.to_string_lossy(), "{\"ok\":true}", true);
+        farm_fs.mkdir_private(&priv_dir.to_string_lossy()).unwrap();
+        farm_fs
+            .write_file_private(&priv_file.to_string_lossy(), "{\"ok\":true}", true)
+            .unwrap();
         let dir_mode = std::fs::metadata(&priv_dir).unwrap().permissions().mode() & 0o777;
         let file_mode = std::fs::metadata(&priv_file).unwrap().permissions().mode() & 0o777;
         assert_eq!(dir_mode, 0o700);
@@ -603,12 +624,14 @@ fn real_resync_farm_and_interrupted_swap_recovery() {
         farm_fs
             .lstat(&farm_dir.join("CLAUDE.md").to_string_lossy())
             .unwrap()
+            .unwrap()
             .kind,
         FarmNodeKind::Symlink
     );
     assert_eq!(
         farm_fs
             .lstat(&farm_dir.join("settings.json").to_string_lossy())
+            .unwrap()
             .unwrap()
             .kind,
         FarmNodeKind::Symlink
@@ -617,6 +640,7 @@ fn real_resync_farm_and_interrupted_swap_recovery() {
     assert!(
         farm_fs
             .lstat(&farm_dir.join("telemetry").to_string_lossy())
+            .unwrap()
             .is_none()
     );
     assert!(farm_dir.join(".agent-shim-farm.json").exists());
@@ -708,7 +732,7 @@ fn identity_names_lock_contention_release_and_launch_loop_guard() {
     // Once released, contender succeeds cleanly.
     let handle = acquire_identity_names_lock(&root.paths, &ports_contender)
         .expect("contender succeeds after release");
-    handle.release(&farm_fs);
+    handle.release(&farm_fs).unwrap();
     assert!(!lock_file.exists());
 
     // Launch loop guard checks PPID match.
@@ -1011,6 +1035,7 @@ fn claude_prepare_and_run_launch_plan_full_lifecycle() {
     assert_eq!(
         farm_fs
             .lstat(&join_path(&farm_dir, "CLAUDE.md"))
+            .unwrap()
             .unwrap()
             .kind,
         FarmNodeKind::Symlink
@@ -1456,7 +1481,7 @@ fn claude_pool_pick_sticky_wait_retry_and_refresh_stale() {
         })
     };
     let farm = make_farm_runtime(&root, &farm_fs, &get_now, &no_sleep_f64);
-    let has_login = |_fid: &str| true;
+    let has_login = |_fid: &str| Ok(true);
     let res_score = resolve_launch(&PrepareLaunchParams {
         paths: &root.paths,
         fs: &cfg_fs,
@@ -2185,6 +2210,7 @@ fn codex_launch_argv_checks_guards_and_farm_sync() {
     assert_eq!(
         farm_fs
             .lstat(&join_path(&expected_farm, "config.toml"))
+            .unwrap()
             .unwrap()
             .kind,
         FarmNodeKind::Symlink

@@ -2344,8 +2344,8 @@ fn remove_identity_locked<'a>(
                 "Cannot remove identity \"{name}\": a launch of it{holder} is resyncing its directory and holds its lock at {lock_path}. Let that launch start, or stop it, then run the command again; nothing was changed."
             ))
         }
-        lost @ IdentityLockError::Lost { .. } => {
-            DoorApiError::service_unavailable(lost.to_string())
+        other @ (IdentityLockError::Lost { .. } | IdentityLockError::Fs(_)) => {
+            DoorApiError::service_unavailable(other.to_string())
         }
     })?;
     let lock_file = format!(".{id}.lock");
@@ -2359,7 +2359,9 @@ fn remove_identity_locked<'a>(
         pid,
         token,
     );
-    resync.release(&farm_fs);
+    resync
+        .release(&farm_fs)
+        .map_err(|error| DoorApiError::service_unavailable(error.to_string()))?;
     removed.map(|id| (id, names)).map_err(map_store_error)
 }
 

@@ -11,6 +11,7 @@ use agent_shim_core::launcher_core::claude_session::{
 use agent_shim_core::launcher_core::farm::FarmFs;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::shell_quote::shell_quoted;
+use agent_shim_core::system_fault::SystemFault;
 use serde_json::{Value, json};
 
 use crate::launcher::real_ports::{RealFarmFs, next_token, now_epoch_ms, sleep_sync_u64};
@@ -258,8 +259,16 @@ pub struct MarkContext<'a> {
 }
 
 /// Records `busy` + `unavailable: true` while preserving known fields (`recordUnknown`).
-pub fn record_unknown(context: &MarkContext<'_>, pool: &str, session_id: &str) {
-    let previous = read_session_state(context.fs, context.paths, pool, session_id);
+///
+/// # Errors
+///
+/// Returns the fault of a state that cannot be read or written.
+pub fn record_unknown(
+    context: &MarkContext<'_>,
+    pool: &str,
+    session_id: &str,
+) -> Result<(), SystemFault> {
+    let previous = read_session_state(context.fs, context.paths, pool, session_id)?;
     let at = iso_of((context.now)()).unwrap_or_else(|| "1970-01-01T00:00:00.000Z".to_owned());
     let next = match previous {
         Some(prev) => SessionState {
@@ -279,7 +288,7 @@ pub fn record_unknown(context: &MarkContext<'_>, pool: &str, session_id: &str) {
             at,
         },
     };
-    write_session_state(context.fs, context.paths, pool, session_id, &next);
+    write_session_state(context.fs, context.paths, pool, session_id, &next)
 }
 
 fn non_neg_f64_to_u64(v: f64) -> Option<u64> {
@@ -315,10 +324,11 @@ pub fn record_mark(
 ) -> Result<(), String> {
     let conversation_id = params.conversation_id.unwrap_or(session_id);
     if params.ending && params.prompt_id.is_none() {
-        record_unknown(context, pool, session_id);
+        record_unknown(context, pool, session_id).map_err(|fault| fault.to_string())?;
         return Ok(());
     }
-    let previous = read_session_state(context.fs, context.paths, pool, session_id);
+    let previous = read_session_state(context.fs, context.paths, pool, session_id)
+        .map_err(|fault| fault.to_string())?;
     if (mark == TurnMark::Idle || params.ending)
         && let Some(pid) = params.prompt_id
     {
@@ -357,12 +367,16 @@ pub fn record_mark(
         }
         let transcript = params
             .transcript_path
-            .and_then(|tp| context.fs.read_file_utf8(tp));
+            .map(|tp| context.fs.read_file_utf8(tp))
+            .transpose()
+            .map_err(|fault| fault.to_string())?
+            .flatten();
         if params.transcript_path.is_none() {
             if let Some(config_dir) = context.config_dir {
                 let resume_args = ["--resume".to_owned(), conversation_id.to_owned()];
                 if let Some(resumed) =
                     resumed_context_tokens(context.fs, config_dir, context.cwd, &resume_args)
+                        .map_err(|fault| fault.to_string())?
                         .and_then(non_neg_f64_to_u64)
                 {
                     context_tokens = Some(resumed);
@@ -385,8 +399,8 @@ pub fn record_mark(
         compacted: same_conversation && previous.as_ref().is_some_and(|p| p.compacted),
         at: iso_of((context.now)()).unwrap_or_else(|| "1970-01-01T00:00:00.000Z".to_owned()),
     };
-    write_session_state(context.fs, context.paths, pool, session_id, &next);
-    Ok(())
+    write_session_state(context.fs, context.paths, pool, session_id, &next)
+        .map_err(|fault| fault.to_string())
 }
 
 /// Runs the hidden `__supervise-mark <pool> <session> <mark>` command, reading the hook input from `input`.
@@ -427,7 +441,8 @@ pub fn run_supervise_mark_command(
         },
         pool,
         session,
-    );
+    )
+    .map_err(|fault| fault.to_string())?;
 
     let mut bytes = Vec::new();
     input
@@ -457,15 +472,22 @@ pub fn run_supervise_mark_command(
         Ok(requested == TurnMark::Busy)
     })();
 
-    match res {
-        Ok(new_turn) => {
-            guard.finish(true, new_turn);
-            Ok(())
-        }
+    let (finished, error) = match res {
+        Ok(new_turn) => match guard.finish(true, new_turn) {
+            Ok(()) => return Ok(()),
+            Err(error) => (Ok(()), error.to_string()),
+        },
         Err(error) => {
-            record_unknown(&context, pool, session);
-            guard.finish(false, false);
-            Err(error)
+            let unknown = record_unknown(&context, pool, session);
+            let finished = guard
+                .finish(false, false)
+                .map_err(|error| error.to_string());
+            (
+                finished.and(unknown.map_err(|fault| fault.to_string())),
+                error,
+            )
         }
-    }
+    };
+    // What was being recorded when the hook failed matters less than that its failure could not be recorded either.
+    Err(finished.err().unwrap_or(error))
 }

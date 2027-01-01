@@ -11,6 +11,7 @@ use agent_shim_core::launcher_core::farm::{FarmFs, FarmNodeKind};
 use agent_shim_core::path_join::join_path;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::shape::is_instant;
+use agent_shim_core::system_fault::SystemFault;
 use agent_shim_core::usage::windows::UsageRecord;
 use serde_json::{Map, Value, json};
 
@@ -392,78 +393,112 @@ fn model_move_file_of(paths: &LayoutPaths, session_id: &str) -> String {
     join_path(&paths.model_moves_dir, &format!("{session_id}.json"))
 }
 
+/// The JSON value in `raw`, or none when there is no text or it is not JSON.
+fn json_of(raw: Option<&str>) -> Option<Value> {
+    raw.and_then(|raw| serde_json::from_str(raw).ok())
+}
+
 /// Writes a supervised session's mark state (`writeSessionState`).
+///
+/// # Errors
+///
+/// Returns the fault of the write.
 pub fn write_session_state(
     fs: &dyn FarmFs,
     paths: &LayoutPaths,
     pool: &str,
     session_id: &str,
     state: &SessionState,
-) {
-    fs.mkdir_private(&state_dir_of(paths, pool));
+) -> Result<(), SystemFault> {
+    fs.mkdir_private(&state_dir_of(paths, pool))?;
     fs.write_file_private(
         &session_state_path(paths, pool, session_id),
         &format!("{}\n", state.to_json()),
         false,
-    );
+    )
 }
 
 /// Reads and validates a session's mark state (`readSessionState`).
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of a state that cannot be read; one that is not a state is none.
 pub fn read_session_state(
     fs: &dyn FarmFs,
     paths: &LayoutPaths,
     pool: &str,
     session_id: &str,
-) -> Option<SessionState> {
+) -> Result<Option<SessionState>, SystemFault> {
     let raw = fs.read_file_utf8(&session_state_path(paths, pool, session_id))?;
-    let val: Value = serde_json::from_str(&raw).ok()?;
-    SessionState::from_json(&val)
+    Ok(json_of(raw.as_deref()).and_then(|val| SessionState::from_json(&val)))
 }
 
 /// Records where a supervised session's control plugin listens (`writeSessionControl`).
+///
+/// # Errors
+///
+/// Returns the fault of the write.
 pub fn write_session_control(
     fs: &dyn FarmFs,
     paths: &LayoutPaths,
     pool: &str,
     session_id: &str,
     control: &SessionControl,
-) {
+) -> Result<(), SystemFault> {
     let file = control_file_of(paths, pool, session_id);
     if let Some(parent) = Path::new(&file).parent() {
-        fs.mkdir_private(&parent.to_string_lossy());
+        fs.mkdir_private(&parent.to_string_lossy())?;
     }
-    fs.write_file_private(&file, &format!("{}\n", control.to_json()), false);
+    fs.write_file_private(&file, &format!("{}\n", control.to_json()), false)
 }
 
 /// Reads a supervised session's control plugin pointer (`readSessionControl`).
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of a pointer that cannot be read; one that is not a pointer is none.
 pub fn read_session_control(
     fs: &dyn FarmFs,
     paths: &LayoutPaths,
     pool: &str,
     session_id: &str,
-) -> Option<SessionControl> {
+) -> Result<Option<SessionControl>, SystemFault> {
     let raw = fs.read_file_utf8(&control_file_of(paths, pool, session_id))?;
-    let val: Value = serde_json::from_str(&raw).ok()?;
-    SessionControl::from_json(&val)
+    Ok(json_of(raw.as_deref()).and_then(|val| SessionControl::from_json(&val)))
 }
 
 /// Registers or updates a live supervised session entry (`registerSupervised`).
-pub fn register_supervised(fs: &dyn FarmFs, paths: &LayoutPaths, session: &SupervisedSession) {
-    fs.mkdir_private(&sessions_dir_of(paths, &session.pool));
+///
+/// # Errors
+///
+/// Returns the fault of the write.
+pub fn register_supervised(
+    fs: &dyn FarmFs,
+    paths: &LayoutPaths,
+    session: &SupervisedSession,
+) -> Result<(), SystemFault> {
+    fs.mkdir_private(&sessions_dir_of(paths, &session.pool))?;
     fs.write_file_private(
         &session_file_of(paths, &session.pool, &session.session_id),
         &format!("{}\n", session.to_json()),
         false,
-    );
+    )
 }
 
 /// Removes a supervised session's registry entry, state, and control record (`unregisterSupervised`).
-pub fn unregister_supervised(fs: &dyn FarmFs, paths: &LayoutPaths, pool: &str, session_id: &str) {
-    fs.remove_recursive(&session_file_of(paths, pool, session_id));
-    fs.remove_recursive(&session_state_path(paths, pool, session_id));
-    fs.remove_recursive(&control_file_of(paths, pool, session_id));
+///
+/// # Errors
+///
+/// Returns the fault of the first file that cannot be removed.
+pub fn unregister_supervised(
+    fs: &dyn FarmFs,
+    paths: &LayoutPaths,
+    pool: &str,
+    session_id: &str,
+) -> Result<(), SystemFault> {
+    fs.remove_recursive(&session_file_of(paths, pool, session_id))?;
+    fs.remove_recursive(&session_state_path(paths, pool, session_id))?;
+    fs.remove_recursive(&control_file_of(paths, pool, session_id))
 }
 
 struct ListedSupervised {
@@ -471,12 +506,16 @@ struct ListedSupervised {
     session: SupervisedSession,
 }
 
-fn list_supervised(fs: &dyn FarmFs, paths: &LayoutPaths, pool: &str) -> Vec<ListedSupervised> {
+fn list_supervised(
+    fs: &dyn FarmFs,
+    paths: &LayoutPaths,
+    pool: &str,
+) -> Result<Vec<ListedSupervised>, SystemFault> {
     let mut listed = Vec::new();
     let dir = sessions_dir_of(paths, pool);
-    for name in fs.readdir(&dir) {
+    for name in fs.readdir(&dir)? {
         let file = join_path(&dir, &name);
-        let Some(raw) = fs.read_file_utf8(&file) else {
+        let Some(raw) = fs.read_file_utf8(&file)? else {
             continue;
         };
         let parsed = serde_json::from_str::<Value>(&raw)
@@ -484,29 +523,33 @@ fn list_supervised(fs: &dyn FarmFs, paths: &LayoutPaths, pool: &str) -> Vec<List
             .and_then(|val| SupervisedSession::from_json(&val));
         match parsed {
             Some(session) => listed.push(ListedSupervised { file, session }),
-            None => fs.remove_recursive(&file),
+            None => fs.remove_recursive(&file)?,
         }
     }
-    listed
+    Ok(listed)
 }
 
 /// Returns live supervised sessions in `pool`, reaping stale entries whose launcher PID exited
 /// (`liveSupervised`).
+///
+/// # Errors
+///
+/// Returns the fault of an entry that cannot be read or removed.
 pub fn live_supervised(
     fs: &dyn FarmFs,
     paths: &LayoutPaths,
     pool: &str,
     is_running: &dyn Fn(u32) -> bool,
-) -> Vec<SupervisedSession> {
+) -> Result<Vec<SupervisedSession>, SystemFault> {
     let mut live = Vec::new();
-    for entry in list_supervised(fs, paths, pool) {
+    for entry in list_supervised(fs, paths, pool)? {
         if is_running(entry.session.pid) {
             live.push(entry.session);
         } else {
-            fs.remove_recursive(&entry.file);
+            fs.remove_recursive(&entry.file)?;
         }
     }
-    live
+    Ok(live)
 }
 
 /// Computes uncommitted context tokens already moved onto each identity (`committedContextTokens`).
@@ -552,20 +595,30 @@ pub fn write_model_move(
 }
 
 /// Reads a session's pending model-move request (`readModelMove`).
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of a request that cannot be read; one that is not a request is none.
 pub fn read_model_move(
     fs: &dyn FarmFs,
     paths: &LayoutPaths,
     session_id: &str,
-) -> Option<ModelMoveRequest> {
+) -> Result<Option<ModelMoveRequest>, SystemFault> {
     let raw = fs.read_file_utf8(&model_move_file_of(paths, session_id))?;
-    let val: Value = serde_json::from_str(&raw).ok()?;
-    ModelMoveRequest::from_json(&val)
+    Ok(json_of(raw.as_deref()).and_then(|val| ModelMoveRequest::from_json(&val)))
 }
 
 /// Removes a session's pending model-move request (`removeModelMove`).
-pub fn remove_model_move(fs: &dyn FarmFs, paths: &LayoutPaths, session_id: &str) {
-    fs.remove_recursive(&model_move_file_of(paths, session_id));
+///
+/// # Errors
+///
+/// Returns the fault of a request that cannot be removed.
+pub fn remove_model_move(
+    fs: &dyn FarmFs,
+    paths: &LayoutPaths,
+    session_id: &str,
+) -> Result<(), SystemFault> {
+    fs.remove_recursive(&model_move_file_of(paths, session_id))
 }
 
 /// Leaves a model-move request if `session_id` has a live supervisor and `to` resolves via `id_of`
@@ -593,6 +646,11 @@ where
 {
     if supervised_session_of(fs, paths, session_id, running_among)
         .await
+        .map_err(|fault| ConfigStoreError::Io {
+            path: PathBuf::from(&paths.supervise_dir),
+            code: fault.code.map(str::to_owned),
+            message: fault.message,
+        })?
         .is_none()
     {
         return Ok(false);
@@ -623,29 +681,29 @@ pub async fn supervised_session_of<Fs, F, Fut>(
     paths: &LayoutPaths,
     session_id: &str,
     running_among: &mut F,
-) -> Option<SupervisedSession>
+) -> Result<Option<SupervisedSession>, SystemFault>
 where
     Fs: FarmFs + Sync,
     F: FnMut(Vec<u32>) -> Fut,
     Fut: std::future::Future<Output = HashSet<u32>>,
 {
     let mut listed = Vec::new();
-    for pool in fs.readdir(&paths.supervise_dir) {
-        listed.extend(list_supervised(fs, paths, &pool));
+    for pool in fs.readdir(&paths.supervise_dir)? {
+        listed.extend(list_supervised(fs, paths, &pool)?);
     }
     let pids: Vec<u32> = listed.iter().map(|entry| entry.session.pid).collect();
     let running = running_among(pids).await;
     let mut found = None;
     for entry in listed {
         if !running.contains(&entry.session.pid) {
-            fs.remove_recursive(&entry.file);
+            fs.remove_recursive(&entry.file)?;
             continue;
         }
         if found.is_none() && entry.session.session_id == session_id {
             found = Some(entry.session);
         }
     }
-    found
+    Ok(found)
 }
 
 /// Matched live supervised session plus its state and control plugin pointer (`SupervisedBridgeSession`).
@@ -681,8 +739,8 @@ where
     Fut: std::future::Future<Output = HashSet<u32>>,
 {
     let mut listed = Vec::new();
-    for pool in fs.readdir(&paths.supervise_dir) {
-        listed.extend(list_supervised(fs, paths, &pool));
+    for pool in fs.readdir(&paths.supervise_dir)? {
+        listed.extend(list_supervised(fs, paths, &pool)?);
     }
     if listed.is_empty() {
         return Ok(HashMap::new());
@@ -693,10 +751,10 @@ where
     for entry in listed {
         let session = entry.session;
         if !running.contains(&session.pid) {
-            unregister_supervised(fs, paths, &session.pool, &session.session_id);
+            unregister_supervised(fs, paths, &session.pool, &session.session_id)?;
             continue;
         }
-        let state = read_session_state(fs, paths, &session.pool, &session.session_id);
+        let state = read_session_state(fs, paths, &session.pool, &session.session_id)?;
         let Some(transcript) = state.as_ref().and_then(|s| s.transcript_path.as_deref()) else {
             continue;
         };
@@ -707,7 +765,7 @@ where
         else {
             continue;
         };
-        let control = read_session_control(fs, paths, &session.pool, &session.session_id)
+        let control = read_session_control(fs, paths, &session.pool, &session.session_id)?
             .filter(|c| c.pid == session.pid);
         claims
             .entry(bridge)
@@ -764,31 +822,37 @@ where
 }
 
 /// Resolves the live context size in tokens from a session's transcript when known.
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of the state or the transcript when it cannot be read.
 pub fn read_supervised_context_tokens(
     fs: &dyn FarmFs,
     paths: &LayoutPaths,
     pool: &str,
     launch_session_id: &str,
     conversation_id: &str,
-) -> Option<u64> {
-    let state = read_session_state(fs, paths, pool, launch_session_id)?;
-    let transcript_path = state.transcript_path.as_deref()?;
+) -> Result<Option<u64>, SystemFault> {
+    let Some(state) = read_session_state(fs, paths, pool, launch_session_id)? else {
+        return Ok(None);
+    };
+    let Some(transcript_path) = state.transcript_path.as_deref() else {
+        return Ok(None);
+    };
     let active_conv = state
         .conversation_id
         .as_deref()
         .unwrap_or(launch_session_id);
     if active_conv != conversation_id {
-        return None;
+        return Ok(None);
     }
-    let transcript = fs.read_file_utf8(transcript_path)?;
-    let tokens = context_tokens_of_transcript(&transcript)?;
-    if tokens.is_finite() && tokens >= 0.0 {
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        Some(tokens.trunc() as u64)
-    } else {
-        None
-    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    Ok(fs
+        .read_file_utf8(transcript_path)?
+        .as_deref()
+        .and_then(context_tokens_of_transcript)
+        .filter(|tokens| tokens.is_finite() && *tokens >= 0.0)
+        .map(|tokens| tokens.trunc() as u64))
 }
 
 /// Helper converting a stored [`SessionControl`] into plugin paths.
@@ -807,51 +871,46 @@ impl ConfigFs for FarmConfigFsAdapter<'_> {
 
     fn read_utf8(&self, path: &Path) -> io::Result<Option<String>> {
         let p = path.to_string_lossy();
-        Ok(self.0.read_file_utf8(&p))
+        Ok(self.0.read_file_utf8(&p)?)
     }
 
     fn write_utf8(&self, path: &Path, text: &str) -> io::Result<()> {
         let p = path.to_string_lossy();
-        self.0.write_file_utf8(&p, text);
-        Ok(())
+        Ok(self.0.write_file_utf8(&p, text)?)
     }
 
     fn create_dir_all(&self, path: &Path) -> io::Result<()> {
         let p = path.to_string_lossy();
-        self.0.mkdirp(&p);
-        Ok(())
+        Ok(self.0.mkdirp(&p)?)
     }
 
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
         let f = from.to_string_lossy();
         let t = to.to_string_lossy();
-        self.0.rename(&f, &t);
-        Ok(())
+        Ok(self.0.rename(&f, &t)?)
     }
 
     fn remove_file(&self, path: &Path) -> io::Result<()> {
         let p = path.to_string_lossy();
-        self.0.remove_recursive(&p);
-        Ok(())
+        Ok(self.0.remove_recursive(&p)?)
     }
 
     fn remove_dir_all(&self, path: &Path) -> io::Result<()> {
         let p = path.to_string_lossy();
-        self.0.remove_recursive(&p);
-        Ok(())
+        Ok(self.0.remove_recursive(&p)?)
     }
 
     fn list_dir(&self, path: &Path) -> io::Result<Option<Vec<String>>> {
         let p = path.to_string_lossy();
-        if self.0.lstat(&p).is_none() {
+        if self.0.lstat(&p)?.is_none() {
             return Ok(None);
         }
-        Ok(Some(self.0.readdir(&p)))
+        Ok(Some(self.0.readdir(&p)?))
     }
 
     fn lstat_kind(&self, path: &Path) -> io::Result<Option<FsEntryKind>> {
         let p = path.to_string_lossy();
-        Ok(self.0.lstat(&p).map(|st| match st.kind {
+        Ok(self.0.lstat(&p)?.map(|st| match st.kind {
             FarmNodeKind::Dir => FsEntryKind::Dir,
             FarmNodeKind::File => FsEntryKind::File,
             FarmNodeKind::Symlink => FsEntryKind::Symlink,
@@ -860,10 +919,10 @@ impl ConfigFs for FarmConfigFsAdapter<'_> {
 
     fn stat_kind(&self, path: &Path) -> io::Result<Option<FsEntryKind>> {
         let p = path.to_string_lossy();
-        if !self.0.resolves(&p) {
+        if !self.0.resolves(&p)? {
             return Ok(None);
         }
-        Ok(self.0.lstat(&p).map(|st| match st.kind {
+        Ok(self.0.lstat(&p)?.map(|st| match st.kind {
             FarmNodeKind::Dir => FsEntryKind::Dir,
             FarmNodeKind::File | FarmNodeKind::Symlink => FsEntryKind::File,
         }))
@@ -871,18 +930,16 @@ impl ConfigFs for FarmConfigFsAdapter<'_> {
 
     fn write_private(&self, path: &Path, text: &str, durable: bool) -> io::Result<()> {
         let p = path.to_string_lossy();
-        self.0.write_file_private(&p, text, durable);
-        Ok(())
+        Ok(self.0.write_file_private(&p, text, durable)?)
     }
 
     fn write_exclusive(&self, path: &Path, text: &str) -> io::Result<bool> {
         let p = path.to_string_lossy();
-        Ok(self.0.write_file_exclusive(&p, text))
+        Ok(self.0.write_file_exclusive(&p, text)?)
     }
 
     fn create_dir_private(&self, path: &Path) -> io::Result<()> {
         let p = path.to_string_lossy();
-        self.0.mkdir_private(&p);
-        Ok(())
+        Ok(self.0.mkdir_private(&p)?)
     }
 }

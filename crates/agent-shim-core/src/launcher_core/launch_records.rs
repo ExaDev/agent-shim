@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use crate::config_store::{ConfigFs, ConfigStoreError, io_error_with_code};
 use crate::iso_time::{iso_of, parse_iso_ms};
 use crate::path_join::join_path;
+use crate::system_fault::SystemFault;
 
 use super::farm::FarmFs;
 
@@ -79,20 +80,24 @@ fn record_of(raw: &str) -> Option<LaunchRecord> {
 }
 
 /// Registers an active launch after reaping dead-PID records; returns the created record path for [`unregister_launch`].
+///
+/// # Errors
+///
+/// Returns the fault of a record that cannot be read or written: an unrecorded launch could have its identity removed from under it.
 pub fn register_launch(
     fs: &dyn FarmFs,
     directory: &str,
     owner: &LaunchRecordOwner,
     is_running: &dyn Fn(u32) -> bool,
-) -> String {
-    fs.mkdir_private(directory);
-    for name in fs.readdir(directory) {
+) -> Result<String, SystemFault> {
+    fs.mkdir_private(directory)?;
+    for name in fs.readdir(directory)? {
         let file = join_path(directory, &name);
         if name.ends_with(RECORD_SUFFIX)
-            && let Some(record) = fs.read_file_utf8(&file).as_deref().and_then(record_of)
+            && let Some(record) = fs.read_file_utf8(&file)?.as_deref().and_then(record_of)
             && !is_running(record.pid)
         {
-            fs.remove_recursive(&file);
+            fs.remove_recursive(&file)?;
         }
     }
     let file = record_file(directory, owner.pid, &owner.token);
@@ -102,13 +107,17 @@ pub fn register_launch(
         "identity": owner.identity,
         "startedAt": started_at,
     });
-    fs.write_file_private(&file, &format!("{body}\n"), false);
-    file
+    fs.write_file_private(&file, &format!("{body}\n"), false)?;
+    Ok(file)
 }
 
 /// Idempotently removes a launch record previously returned by [`register_launch`].
-pub fn unregister_launch(fs: &dyn FarmFs, record_path: &str) {
-    fs.remove_recursive(record_path);
+///
+/// # Errors
+///
+/// Returns the fault of a record that cannot be removed.
+pub fn unregister_launch(fs: &dyn FarmFs, record_path: &str) -> Result<(), SystemFault> {
+    fs.remove_recursive(record_path)
 }
 
 /// Sorted PIDs of currently running launchers operating on `identity` (ignores stale records cleanly).

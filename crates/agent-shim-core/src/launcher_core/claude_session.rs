@@ -4,6 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::path_join::join_path;
 use crate::sanitise::is_js_space;
+use crate::system_fault::SystemFault;
 
 use super::farm::{FarmFs, FarmNodeKind};
 
@@ -91,15 +92,15 @@ pub fn context_tokens_of_transcript(text: &str) -> Option<f64> {
     None
 }
 
-fn newest_transcript(fs: &dyn FarmFs, project_dir: &str) -> Option<String> {
+fn newest_transcript(fs: &dyn FarmFs, project_dir: &str) -> Result<Option<String>, SystemFault> {
     let mut newest: Option<String> = None;
     let mut newest_ms = f64::NEG_INFINITY;
-    for name in fs.readdir(project_dir) {
+    for name in fs.readdir(project_dir)? {
         if !name.ends_with(".jsonl") {
             continue;
         }
         let candidate = join_path(project_dir, &name);
-        if let Some(stat) = fs.lstat(&candidate)
+        if let Some(stat) = fs.lstat(&candidate)?
             && stat.kind == FarmNodeKind::File
             && stat.mtime_ms > newest_ms
         {
@@ -107,36 +108,55 @@ fn newest_transcript(fs: &dyn FarmFs, project_dir: &str) -> Option<String> {
             newest = Some(candidate);
         }
     }
-    newest
+    Ok(newest)
 }
 
 /// Latest conversation id under `<claude_home>/projects/<encoded(cwd)>`.
-#[must_use]
-pub fn latest_conversation_id(fs: &dyn FarmFs, claude_home: &str, cwd: &str) -> Option<String> {
+///
+/// # Errors
+///
+/// Returns the fault of a path that cannot be read.
+pub fn latest_conversation_id(
+    fs: &dyn FarmFs,
+    claude_home: &str,
+    cwd: &str,
+) -> Result<Option<String>, SystemFault> {
     let projects = join_path(claude_home, "projects");
     let project_dir = join_path(&projects, &project_dir_name_of(cwd));
-    let file = newest_transcript(fs, &project_dir)?;
+    let Some(file) = newest_transcript(fs, &project_dir)? else {
+        return Ok(None);
+    };
     let base = file.rsplit('/').next().unwrap_or(&file);
-    Some(base.strip_suffix(".jsonl").unwrap_or(base).to_owned())
+    Ok(Some(base.strip_suffix(".jsonl").unwrap_or(base).to_owned()))
 }
 
 /// Context size of the conversation targeted by `passthrough` under `claude_home`.
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of a path that cannot be read.
 pub fn resumed_context_tokens(
     fs: &dyn FarmFs,
     claude_home: &str,
     cwd: &str,
     passthrough: &[String],
-) -> Option<f64> {
-    let target = resume_target_of(passthrough)?;
+) -> Result<Option<f64>, SystemFault> {
+    let Some(target) = resume_target_of(passthrough) else {
+        return Ok(None);
+    };
     let projects = join_path(claude_home, "projects");
     let project_dir = join_path(&projects, &project_dir_name_of(cwd));
     let file = match target {
         ResumeTarget::Id(id) => join_path(&project_dir, &format!("{id}.jsonl")),
-        ResumeTarget::Latest => newest_transcript(fs, &project_dir)?,
+        ResumeTarget::Latest => match newest_transcript(fs, &project_dir)? {
+            Some(file) => file,
+            None => return Ok(None),
+        },
     };
-    let text = fs.read_file_utf8(&file)?;
-    context_tokens_of_transcript(&text)
+    Ok(fs
+        .read_file_utf8(&file)?
+        .as_deref()
+        .and_then(context_tokens_of_transcript))
 }
 
 fn split_terminator(passthrough: &[String]) -> (&[String], &[String]) {
@@ -281,7 +301,7 @@ pub fn with_launcher_settings(passthrough: &[String], settings: Option<&str>) ->
 pub fn combine_caller_settings(
     passthrough: &[String],
     launcher_settings: &str,
-    read: &dyn Fn(&str) -> Option<String>,
+    read: &dyn Fn(&str) -> Result<Option<String>, SystemFault>,
 ) -> Result<String, String> {
     let (head, _) = split_terminator(passthrough);
     let mut argument: Option<String> = None;
@@ -304,7 +324,9 @@ pub fn combine_caller_settings(
     let contents = if arg.trim_start_matches(is_js_space).starts_with('{') {
         arg
     } else {
-        read(&arg).ok_or_else(|| format!("cannot read settings file {arg}"))?
+        read(&arg)
+            .map_err(|fault| fault.to_string())?
+            .ok_or_else(|| format!("cannot read settings file {arg}"))?
     };
     let caller: Value = serde_json::from_str(&contents)
         .map_err(|_| "settings must be JSON objects with launcher hooks".to_owned())?;
@@ -413,19 +435,22 @@ pub enum InitialConversationOutcome {
 }
 
 /// Determines the conversation id and supervision mode from `passthrough`.
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of `latest_id`, which is asked only for a launch that continues the latest conversation.
 pub fn initial_conversation_of(
     passthrough: &[String],
     new_id: &dyn Fn() -> String,
-    latest_id: &dyn Fn() -> Option<String>,
-) -> InitialConversationOutcome {
+    latest_id: &dyn Fn() -> Result<Option<String>, SystemFault>,
+) -> Result<InitialConversationOutcome, SystemFault> {
     if is_print_run(passthrough) {
-        return InitialConversationOutcome::Unsupervisable {
+        return Ok(InitialConversationOutcome::Unsupervisable {
             reason: "a print run ends by itself",
-        };
+        });
     }
     if let Some(target) = resume_target_of(passthrough) {
-        return match target {
+        return Ok(match target {
             ResumeTarget::Id(id) => {
                 if is_plain_conversation_id(&id) {
                     InitialConversationOutcome::Supervisable {
@@ -438,7 +463,7 @@ pub fn initial_conversation_of(
                     }
                 }
             }
-            ResumeTarget::Latest => match latest_id() {
+            ResumeTarget::Latest => match latest_id()? {
                 None => InitialConversationOutcome::Unsupervisable {
                     reason: "there is no conversation in this directory to continue",
                 },
@@ -455,15 +480,15 @@ pub fn initial_conversation_of(
                     }
                 }
             },
-        };
+        });
     }
     if opens_picker(passthrough) {
-        return InitialConversationOutcome::Unsupervisable {
+        return Ok(InitialConversationOutcome::Unsupervisable {
             reason: "the conversation picker names no conversation until one is chosen",
-        };
+        });
     }
-    InitialConversationOutcome::Supervisable {
+    Ok(InitialConversationOutcome::Supervisable {
         session_id: new_id(),
         conversation: ClaudeConversation::Start,
-    }
+    })
 }

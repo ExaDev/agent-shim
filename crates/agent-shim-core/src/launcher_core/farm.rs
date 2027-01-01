@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::io::ErrorKind;
 
 use serde_json::{Map, Value, json};
 
@@ -23,6 +24,7 @@ use crate::resolve::walk_policy::{DescendPolicy, descend_policy};
 use crate::runtime_shapes::farm_manifest_result;
 use crate::sha256::{hex, sha256};
 use crate::statusline_settings::SettingsError;
+use crate::system_fault::SystemFault;
 
 use super::lock::{AcquireIdentityLockParams, IdentityLockError, acquire_identity_lock};
 
@@ -46,22 +48,36 @@ pub struct FarmStat {
 }
 
 /// Abstract OS-free filesystem interface for farm builders, resync locks, launch records, and conflict resolution.
+///
+/// Every method returns the system's fault when it could not do what it says: only what a method names as an answer of its own (a path with nothing at it, a file that already exists) is not a fault.
 pub trait FarmFs {
-    fn lstat(&self, path: &str) -> Option<FarmStat>;
-    fn resolves(&self, path: &str) -> bool;
-    fn readdir(&self, path: &str) -> Vec<String>;
-    fn mkdirp(&self, path: &str);
-    fn symlink(&self, target: &str, link_path: &str);
-    fn rename(&self, from: &str, to: &str);
-    fn remove_recursive(&self, path: &str);
-    fn copy_recursive(&self, from: &str, to: &str);
-    fn read_file_utf8(&self, path: &str) -> Option<String>;
-    fn write_file_utf8(&self, path: &str, contents: &str);
-    fn mkdir_private(&self, path: &str);
-    fn write_file_private(&self, path: &str, contents: &str, durable: bool);
-    fn append_file_private(&self, path: &str, contents: &str);
-    fn write_file_exclusive(&self, path: &str, contents: &str) -> bool;
-    fn hash_file(&self, path: &str) -> Option<String>;
+    /// The entry at `path` itself, or none when nothing is there.
+    fn lstat(&self, path: &str) -> Result<Option<FarmStat>, SystemFault>;
+    /// Whether `path` leads to something once every symlink along it is followed; a loop or a refusal is a fault.
+    fn resolves(&self, path: &str) -> Result<bool, SystemFault>;
+    /// The names in a directory, or none when it is missing or is not a directory.
+    fn readdir(&self, path: &str) -> Result<Vec<String>, SystemFault>;
+    fn mkdirp(&self, path: &str) -> Result<(), SystemFault>;
+    fn symlink(&self, target: &str, link_path: &str) -> Result<(), SystemFault>;
+    fn rename(&self, from: &str, to: &str) -> Result<(), SystemFault>;
+    /// Removes a path and everything beneath it; one that is missing is no fault.
+    fn remove_recursive(&self, path: &str) -> Result<(), SystemFault>;
+    fn copy_recursive(&self, from: &str, to: &str) -> Result<(), SystemFault>;
+    /// A file's text, or none when it does not exist.
+    fn read_file_utf8(&self, path: &str) -> Result<Option<String>, SystemFault>;
+    fn write_file_utf8(&self, path: &str, contents: &str) -> Result<(), SystemFault>;
+    fn mkdir_private(&self, path: &str) -> Result<(), SystemFault>;
+    fn write_file_private(
+        &self,
+        path: &str,
+        contents: &str,
+        durable: bool,
+    ) -> Result<(), SystemFault>;
+    fn append_file_private(&self, path: &str, contents: &str) -> Result<(), SystemFault>;
+    /// Creates a file, answering `false` when something is already there.
+    fn write_file_exclusive(&self, path: &str, contents: &str) -> Result<bool, SystemFault>;
+    /// The hash of a file's contents, or none when it is missing or is a directory.
+    fn hash_file(&self, path: &str) -> Result<Option<String>, SystemFault>;
 }
 
 #[derive(Clone, Debug)]
@@ -82,6 +98,7 @@ struct MemoryFarmState {
     files: BTreeMap<String, MemFileEntry>,
     symlinks: BTreeMap<String, MemSymlinkEntry>,
     clock_ms: f64,
+    faults: BTreeMap<(String, String), ErrorKind>,
 }
 
 /// Pure OS-free in-memory [`FarmFs`] implementation for deterministic unit & conformance tests.
@@ -106,6 +123,7 @@ impl MemoryFarmFs {
                 files: BTreeMap::new(),
                 symlinks: BTreeMap::new(),
                 clock_ms: 1.0,
+                faults: BTreeMap::new(),
             }),
         }
     }
@@ -113,6 +131,37 @@ impl MemoryFarmFs {
     /// Sets the virtual mtime assigned to newly created/modified entries.
     pub fn set_clock_ms(&self, ms: f64) {
         self.state.borrow_mut().clock_ms = ms;
+    }
+
+    /// Makes every later `call` (Node's name for it, such as `open`) on `path` fail with `kind`.
+    pub fn refuse(&self, call: &str, path: &str, kind: ErrorKind) {
+        self.state
+            .borrow_mut()
+            .faults
+            .insert((call.to_owned(), path.to_owned()), kind);
+    }
+
+    fn allowed(&self, call: &str, path: &str) -> Result<(), SystemFault> {
+        match self
+            .state
+            .borrow()
+            .faults
+            .get(&(call.to_owned(), path.to_owned()))
+        {
+            Some(kind) => Err(SystemFault::of(&(*kind).into(), call, path)),
+            None => Ok(()),
+        }
+    }
+
+    /// Where `path` leads, a loop of symlinks being the one thing it cannot be followed through.
+    fn resolve(
+        state: &MemoryFarmState,
+        call: &str,
+        path: &str,
+        follow_last: bool,
+    ) -> Result<String, SystemFault> {
+        Self::resolve_path(state, path, follow_last)
+            .ok_or_else(|| SystemFault::of(&std::io::Error::other("ELOOP"), call, path))
     }
 
     fn clean(path: &str) -> String {
@@ -349,25 +398,24 @@ impl MemoryFarmFs {
 }
 
 impl FarmFs for MemoryFarmFs {
-    fn lstat(&self, path: &str) -> Option<FarmStat> {
-        Self::direct_lstat(&self.state.borrow(), path)
+    fn lstat(&self, path: &str) -> Result<Option<FarmStat>, SystemFault> {
+        self.allowed("lstat", path)?;
+        Ok(Self::direct_lstat(&self.state.borrow(), path))
     }
 
-    fn resolves(&self, path: &str) -> bool {
+    fn resolves(&self, path: &str) -> Result<bool, SystemFault> {
+        self.allowed("stat", path)?;
         let state = self.state.borrow();
-        let Some(resolved) = Self::resolve_path(&state, path, true) else {
-            return false;
-        };
-        state.files.contains_key(&resolved) || state.dirs.contains_key(&resolved)
+        let resolved = Self::resolve(&state, "stat", path, true)?;
+        Ok(state.files.contains_key(&resolved) || state.dirs.contains_key(&resolved))
     }
 
-    fn readdir(&self, path: &str) -> Vec<String> {
+    fn readdir(&self, path: &str) -> Result<Vec<String>, SystemFault> {
+        self.allowed("scandir", path)?;
         let state = self.state.borrow();
-        let Some(resolved) = Self::resolve_path(&state, path, true) else {
-            return Vec::new();
-        };
+        let resolved = Self::resolve(&state, "scandir", path, true)?;
         if !state.dirs.contains_key(&resolved) {
-            return Vec::new();
+            return Ok(Vec::new());
         }
         let prefix = if resolved == "/" {
             "/".to_owned()
@@ -388,19 +436,20 @@ impl FarmFs for MemoryFarmFs {
                 names.insert(rest.to_owned());
             }
         }
-        names.into_iter().collect()
+        Ok(names.into_iter().collect())
     }
 
-    fn mkdirp(&self, path: &str) {
+    fn mkdirp(&self, path: &str) -> Result<(), SystemFault> {
+        self.allowed("mkdir", path)?;
         let mut state = self.state.borrow_mut();
         Self::ensure_dirs_in(&mut state, path);
+        Ok(())
     }
 
-    fn symlink(&self, target: &str, link_path: &str) {
+    fn symlink(&self, target: &str, link_path: &str) -> Result<(), SystemFault> {
+        self.allowed("symlink", link_path)?;
         let mut state = self.state.borrow_mut();
-        let Some(resolved) = Self::resolve_path(&state, link_path, false) else {
-            return;
-        };
+        let resolved = Self::resolve(&state, "symlink", link_path, false)?;
         let parent = dirname(&resolved);
         if !parent.is_empty() {
             Self::ensure_dirs_in(&mut state, &parent);
@@ -415,54 +464,63 @@ impl FarmFs for MemoryFarmFs {
                 mtime_ms,
             },
         );
+        Ok(())
     }
 
-    fn rename(&self, from: &str, to: &str) {
+    fn rename(&self, from: &str, to: &str) -> Result<(), SystemFault> {
+        self.allowed("rename", from)?;
         let mut state = self.state.borrow_mut();
-        let Some(src) = Self::resolve_path(&state, from, false) else {
-            return;
-        };
-        let Some(dst) = Self::resolve_path(&state, to, false) else {
-            return;
-        };
+        let src = Self::resolve(&state, "rename", from, false)?;
+        let dst = Self::resolve(&state, "rename", to, false)?;
+        if Self::direct_lstat(&state, from).is_none() {
+            return Err(SystemFault::between(
+                &ErrorKind::NotFound.into(),
+                "rename",
+                from,
+                to,
+            ));
+        }
         if src == dst {
-            return;
+            return Ok(());
         }
         Self::remove_subtree(&mut state, &dst);
         Self::copy_subtree(&mut state, &src, &dst);
         Self::remove_subtree(&mut state, &src);
+        Ok(())
     }
 
-    fn remove_recursive(&self, path: &str) {
+    fn remove_recursive(&self, path: &str) -> Result<(), SystemFault> {
+        self.allowed("rm", path)?;
         let mut state = self.state.borrow_mut();
-        if let Some(resolved) = Self::resolve_path(&state, path, false) {
-            Self::remove_subtree(&mut state, &resolved);
+        let resolved = Self::resolve(&state, "rm", path, false)?;
+        Self::remove_subtree(&mut state, &resolved);
+        Ok(())
+    }
+
+    fn copy_recursive(&self, from: &str, to: &str) -> Result<(), SystemFault> {
+        self.allowed("cp", from)?;
+        let mut state = self.state.borrow_mut();
+        let src = Self::resolve(&state, "cp", from, false)?;
+        let dst = Self::resolve(&state, "cp", to, false)?;
+        if Self::direct_lstat(&state, from).is_none() {
+            return Err(SystemFault::of(&ErrorKind::NotFound.into(), "lstat", from));
         }
-    }
-
-    fn copy_recursive(&self, from: &str, to: &str) {
-        let mut state = self.state.borrow_mut();
-        let Some(src) = Self::resolve_path(&state, from, false) else {
-            return;
-        };
-        let Some(dst) = Self::resolve_path(&state, to, false) else {
-            return;
-        };
         Self::remove_subtree(&mut state, &dst);
         Self::copy_subtree(&mut state, &src, &dst);
+        Ok(())
     }
 
-    fn read_file_utf8(&self, path: &str) -> Option<String> {
+    fn read_file_utf8(&self, path: &str) -> Result<Option<String>, SystemFault> {
+        self.allowed("open", path)?;
         let state = self.state.borrow();
-        let resolved = Self::resolve_path(&state, path, true)?;
-        state.files.get(&resolved).map(|f| f.contents.clone())
+        let resolved = Self::resolve(&state, "open", path, true)?;
+        Ok(state.files.get(&resolved).map(|f| f.contents.clone()))
     }
 
-    fn write_file_utf8(&self, path: &str, contents: &str) {
+    fn write_file_utf8(&self, path: &str, contents: &str) -> Result<(), SystemFault> {
+        self.allowed("open", path)?;
         let mut state = self.state.borrow_mut();
-        let Some(resolved) = Self::resolve_path(&state, path, true) else {
-            return;
-        };
+        let resolved = Self::resolve(&state, "open", path, true)?;
         let parent = dirname(&resolved);
         if !parent.is_empty() {
             Self::ensure_dirs_in(&mut state, &parent);
@@ -475,29 +533,36 @@ impl FarmFs for MemoryFarmFs {
                 mtime_ms,
             },
         );
+        Ok(())
     }
 
-    fn mkdir_private(&self, path: &str) {
-        self.mkdirp(path);
+    fn mkdir_private(&self, path: &str) -> Result<(), SystemFault> {
+        self.mkdirp(path)
     }
 
-    fn write_file_private(&self, path: &str, contents: &str, _durable: bool) {
-        self.write_file_utf8(path, contents);
+    fn write_file_private(
+        &self,
+        path: &str,
+        contents: &str,
+        _durable: bool,
+    ) -> Result<(), SystemFault> {
+        self.write_file_utf8(path, contents)
     }
 
-    fn append_file_private(&self, path: &str, contents: &str) {
-        let existing = self.read_file_utf8(path).unwrap_or_default();
-        self.write_file_utf8(path, &format!("{existing}{contents}"));
+    fn append_file_private(&self, path: &str, contents: &str) -> Result<(), SystemFault> {
+        let existing = self.read_file_utf8(path)?.unwrap_or_default();
+        self.write_file_utf8(path, &format!("{existing}{contents}"))
     }
 
-    fn write_file_exclusive(&self, path: &str, contents: &str) -> bool {
+    fn write_file_exclusive(&self, path: &str, contents: &str) -> Result<bool, SystemFault> {
+        self.allowed("open", path)?;
         let mut state = self.state.borrow_mut();
         let cleaned = Self::clean(path);
         if state.files.contains_key(&cleaned)
             || state.dirs.contains_key(&cleaned)
             || state.symlinks.contains_key(&cleaned)
         {
-            return false;
+            return Ok(false);
         }
         let parent = dirname(&cleaned);
         if !parent.is_empty() {
@@ -511,14 +576,17 @@ impl FarmFs for MemoryFarmFs {
                 mtime_ms,
             },
         );
-        true
+        Ok(true)
     }
 
-    fn hash_file(&self, path: &str) -> Option<String> {
+    fn hash_file(&self, path: &str) -> Result<Option<String>, SystemFault> {
+        self.allowed("open", path)?;
         let state = self.state.borrow();
-        let resolved = Self::resolve_path(&state, path, false)?;
-        let file = state.files.get(&resolved)?;
-        Some(hex(&sha256(file.contents.as_bytes())))
+        let resolved = Self::resolve(&state, "open", path, true)?;
+        Ok(state
+            .files
+            .get(&resolved)
+            .map(|file| hex(&sha256(file.contents.as_bytes()))))
     }
 }
 
@@ -634,13 +702,20 @@ pub fn manifest_with_identity(raw: &str, identity: &str) -> Option<String> {
     Some(crate::config_store::format_json_pretty(&parsed.to_json()))
 }
 
-/// Reads and validates `<farm_root>/.agent-shim-farm.json` (falling back to `.claude-use-farm.json`).
-#[must_use]
-pub fn read_farm_manifest(fs: &dyn FarmFs, farm_root: &str) -> Option<FarmManifestData> {
-    let raw = fs
-        .read_file_utf8(&join_path(farm_root, FARM_MANIFEST_FILENAME))
-        .or_else(|| fs.read_file_utf8(&join_path(farm_root, LEGACY_FARM_MANIFEST_FILENAME)))?;
-    parse_farm_manifest(&raw)
+/// Reads and validates `<farm_root>/.agent-shim-farm.json` (falling back to `.claude-use-farm.json`); one that is missing or is not a manifest is none.
+///
+/// # Errors
+///
+/// Returns the fault of a manifest that cannot be read.
+pub fn read_farm_manifest(
+    fs: &dyn FarmFs,
+    farm_root: &str,
+) -> Result<Option<FarmManifestData>, SystemFault> {
+    let raw = match fs.read_file_utf8(&join_path(farm_root, FARM_MANIFEST_FILENAME))? {
+        Some(raw) => Some(raw),
+        None => fs.read_file_utf8(&join_path(farm_root, LEGACY_FARM_MANIFEST_FILENAME))?,
+    };
+    Ok(raw.as_deref().and_then(parse_farm_manifest))
 }
 
 /// Dangling symlink discovered inside a farm.
@@ -651,9 +726,15 @@ pub struct DanglingFarmLink {
 }
 
 /// Lists symlinks inside `farm_root` that do not resolve, in path order, read-only.
-#[must_use]
-pub fn dangling_farm_links(fs: &dyn FarmFs, farm_root: &str) -> Vec<DanglingFarmLink> {
-    let manifest = read_farm_manifest(fs, farm_root);
+///
+/// # Errors
+///
+/// Returns the fault of a path that cannot be read.
+pub fn dangling_farm_links(
+    fs: &dyn FarmFs,
+    farm_root: &str,
+) -> Result<Vec<DanglingFarmLink>, SystemFault> {
+    let manifest = read_farm_manifest(fs, farm_root)?;
     let recorded: BTreeMap<String, String> = manifest
         .as_ref()
         .map(|m| {
@@ -675,44 +756,45 @@ pub fn dangling_farm_links(fs: &dyn FarmFs, farm_root: &str) -> Vec<DanglingFarm
         materialised: &BTreeSet<String>,
         candidates: &mut BTreeSet<String>,
         rel: &str,
-    ) {
-        let Some(stat) = fs.lstat(&join_path(farm_root, rel)) else {
-            return;
+    ) -> Result<(), SystemFault> {
+        let Some(stat) = fs.lstat(&join_path(farm_root, rel))? else {
+            return Ok(());
         };
         if stat.kind == FarmNodeKind::Symlink {
             candidates.insert(rel.to_owned());
         } else if stat.kind == FarmNodeKind::Dir && materialised.contains(rel) {
-            for name in fs.readdir(&join_path(farm_root, rel)) {
+            for name in fs.readdir(&join_path(farm_root, rel))? {
                 walk(
                     fs,
                     farm_root,
                     materialised,
                     candidates,
                     &format!("{rel}/{name}"),
-                );
+                )?;
             }
         }
+        Ok(())
     }
 
-    for name in fs.readdir(farm_root) {
+    for name in fs.readdir(farm_root)? {
         if name != FARM_MANIFEST_FILENAME && name != LEGACY_FARM_MANIFEST_FILENAME {
-            walk(fs, farm_root, &materialised, &mut candidates, &name);
+            walk(fs, farm_root, &materialised, &mut candidates, &name)?;
         }
     }
 
-    candidates
-        .into_iter()
-        .filter(|rel| {
-            let abs = join_path(farm_root, rel);
-            fs.lstat(&abs)
-                .is_some_and(|s| s.kind == FarmNodeKind::Symlink)
-                && !fs.resolves(&abs)
-        })
-        .map(|rel| {
+    let mut dangling = Vec::new();
+    for rel in candidates {
+        let abs = join_path(farm_root, &rel);
+        if fs
+            .lstat(&abs)?
+            .is_some_and(|stat| stat.kind == FarmNodeKind::Symlink)
+            && !fs.resolves(&abs)?
+        {
             let target = recorded.get(&rel).cloned();
-            DanglingFarmLink { rel, target }
-        })
-        .collect()
+            dangling.push(DanglingFarmLink { rel, target });
+        }
+    }
+    Ok(dangling)
 }
 
 /// Inputs to [`build_entry_facts`].
@@ -728,30 +810,35 @@ pub struct BuildEntryFactsParams<'a> {
 }
 
 /// Walks `claude_home` without following symlinks and builds [`EntryFacts`] with subtree aggregates.
-#[must_use]
-pub fn build_entry_facts(params: &BuildEntryFactsParams<'_>) -> EntryFacts {
+///
+/// # Errors
+///
+/// Returns the fault of a path that cannot be read.
+pub fn build_entry_facts(params: &BuildEntryFactsParams<'_>) -> Result<EntryFacts, SystemFault> {
     let mut entries: Vec<(String, EntryFact)> = Vec::new();
 
     fn visit(
         params: &BuildEntryFactsParams<'_>,
         entries: &mut Vec<(String, EntryFact)>,
         rel: &str,
-    ) -> Option<(f64, f64)> {
+    ) -> Result<Option<(f64, f64)>, SystemFault> {
         let abs = join_path(params.claude_home, rel);
-        let stat = params.fs.lstat(&abs)?;
+        let Some(stat) = params.fs.lstat(&abs)? else {
+            return Ok(None);
+        };
         let is_directory = stat.kind == FarmNodeKind::Dir;
         let is_symlink = stat.kind == FarmNodeKind::Symlink;
-        let is_dangling = is_symlink && !params.fs.resolves(&abs);
+        let is_dangling = is_symlink && !params.fs.resolves(&abs)?;
 
         let mut latest_mtime_ms = stat.mtime_ms;
         let mut total_size_bytes = stat.size_bytes;
 
         if is_directory && params.descend.enters(rel) {
-            let mut children = params.fs.readdir(&abs);
+            let mut children = params.fs.readdir(&abs)?;
             children.sort();
             for name in children {
                 let child_rel = format!("{rel}/{name}");
-                if let Some((cm, cs)) = visit(params, entries, &child_rel) {
+                if let Some((cm, cs)) = visit(params, entries, &child_rel)? {
                     if cm > latest_mtime_ms {
                         latest_mtime_ms = cm;
                     }
@@ -778,16 +865,16 @@ pub fn build_entry_facts(params: &BuildEntryFactsParams<'_>) -> EntryFacts {
                 value,
             },
         ));
-        Some((latest_mtime_ms, total_size_bytes))
+        Ok(Some((latest_mtime_ms, total_size_bytes)))
     }
 
-    let mut top = params.fs.readdir(params.claude_home);
+    let mut top = params.fs.readdir(params.claude_home)?;
     top.sort();
     for name in top {
-        let _ = visit(params, &mut entries, &name);
+        visit(params, &mut entries, &name)?;
     }
 
-    EntryFacts {
+    Ok(EntryFacts {
         now_ms: params.now_ms,
         home: params.home.to_owned(),
         branch: params.branch.clone(),
@@ -798,15 +885,15 @@ pub fn build_entry_facts(params: &BuildEntryFactsParams<'_>) -> EntryFacts {
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect(),
         entries,
-    }
+    })
 }
 
-fn list_subtree(fs: &dyn FarmFs, root: &str, rel: &str) -> Vec<ListingEntry> {
+fn list_subtree(fs: &dyn FarmFs, root: &str, rel: &str) -> Result<Vec<ListingEntry>, SystemFault> {
     let abs = join_path(root, rel);
-    let Some(stat) = fs.lstat(&abs) else {
-        return Vec::new();
+    let Some(stat) = fs.lstat(&abs)? else {
+        return Ok(Vec::new());
     };
-    match stat.kind {
+    Ok(match stat.kind {
         FarmNodeKind::Symlink => vec![ListingEntry {
             rel: rel.to_owned(),
             kind: ListingKind::Symlink,
@@ -818,19 +905,19 @@ fn list_subtree(fs: &dyn FarmFs, root: &str, rel: &str) -> Vec<ListingEntry> {
                 kind: ListingKind::Directory,
                 content_hash: None,
             }];
-            let mut children = fs.readdir(&abs);
+            let mut children = fs.readdir(&abs)?;
             children.sort();
             for name in children {
-                out.extend(list_subtree(fs, root, &format!("{rel}/{name}")));
+                out.extend(list_subtree(fs, root, &format!("{rel}/{name}"))?);
             }
             out
         }
         FarmNodeKind::File => vec![ListingEntry {
             rel: rel.to_owned(),
             kind: ListingKind::File,
-            content_hash: fs.hash_file(&abs),
+            content_hash: fs.hash_file(&abs)?,
         }],
-    }
+    })
 }
 
 fn top_level_scope_roots(roots: &[String]) -> Vec<String> {
@@ -854,45 +941,46 @@ fn reconciliation_scope(
     fs: &dyn FarmFs,
     farm_root: &str,
     manifest: Option<&FarmManifestData>,
-) -> Vec<String> {
+) -> Result<Vec<String>, SystemFault> {
     if let Some(m) = manifest {
-        return top_level_scope_roots(&m.materialised);
+        return Ok(top_level_scope_roots(&m.materialised));
     }
-    let mut out: Vec<String> = fs
-        .readdir(farm_root)
-        .into_iter()
-        .filter(|name| {
-            name != FARM_MANIFEST_FILENAME
-                && name != LEGACY_FARM_MANIFEST_FILENAME
-                && fs
-                    .lstat(&join_path(farm_root, name))
-                    .is_some_and(|s| s.kind == FarmNodeKind::Dir)
-        })
-        .collect();
+    let mut out = Vec::new();
+    for name in fs.readdir(farm_root)? {
+        if name != FARM_MANIFEST_FILENAME
+            && name != LEGACY_FARM_MANIFEST_FILENAME
+            && fs
+                .lstat(&join_path(farm_root, &name))?
+                .is_some_and(|stat| stat.kind == FarmNodeKind::Dir)
+        {
+            out.push(name);
+        }
+    }
     out.sort();
-    out
+    Ok(out)
 }
 
 fn collect_farm_listing(
     fs: &dyn FarmFs,
     farm_root: &str,
     scope_roots: &[String],
-) -> Vec<ListingEntry> {
-    scope_roots
-        .iter()
-        .flat_map(|root| list_subtree(fs, farm_root, root))
-        .collect()
+) -> Result<Vec<ListingEntry>, SystemFault> {
+    let mut out = Vec::new();
+    for root in scope_roots {
+        out.extend(list_subtree(fs, farm_root, root)?);
+    }
+    Ok(out)
 }
 
 fn collect_canonical_counterparts(
     fs: &dyn FarmFs,
     claude_home: &str,
     farm_listing: &[ListingEntry],
-) -> Vec<ListingEntry> {
+) -> Result<Vec<ListingEntry>, SystemFault> {
     let mut out = Vec::new();
     for entry in farm_listing {
         let abs = join_path(claude_home, &entry.rel);
-        let Some(stat) = fs.lstat(&abs) else {
+        let Some(stat) = fs.lstat(&abs)? else {
             continue;
         };
         let kind = match stat.kind {
@@ -901,7 +989,7 @@ fn collect_canonical_counterparts(
             FarmNodeKind::Symlink => ListingKind::Symlink,
         };
         let content_hash = if kind == ListingKind::File {
-            fs.hash_file(&abs)
+            fs.hash_file(&abs)?
         } else {
             None
         };
@@ -911,7 +999,7 @@ fn collect_canonical_counterparts(
             content_hash,
         });
     }
-    out
+    Ok(out)
 }
 
 /// Classification defaults + optional overlay passed to [`carry_over`] and [`resync_farm`].
@@ -937,9 +1025,12 @@ pub struct CarryOverResult {
 }
 
 /// Moves identity-local state out of `previous_root` into `farm_root`, auto-discarding colliding `runtime` entries.
-#[must_use]
-pub fn carry_over(params: &CarryOverParams<'_>) -> CarryOverResult {
-    let manifest = read_farm_manifest(params.fs, params.previous_root);
+///
+/// # Errors
+///
+/// Returns the fault that stopped it; what was carried before it stays carried.
+pub fn carry_over(params: &CarryOverParams<'_>) -> Result<CarryOverResult, SystemFault> {
+    let manifest = read_farm_manifest(params.fs, params.previous_root)?;
     let mut accounted: BTreeSet<String> = [
         FARM_MANIFEST_FILENAME.to_owned(),
         LEGACY_FARM_MANIFEST_FILENAME.to_owned(),
@@ -955,37 +1046,37 @@ pub fn carry_over(params: &CarryOverParams<'_>) -> CarryOverResult {
     }
 
     let mut result = CarryOverResult::default();
-    let mut names = params.fs.readdir(params.previous_root);
+    let mut names = params.fs.readdir(params.previous_root)?;
     names.sort();
     for name in names {
         if accounted.contains(&name) {
             continue;
         }
         let prev_entry = join_path(params.previous_root, &name);
-        let Some(stat) = params.fs.lstat(&prev_entry) else {
+        let Some(stat) = params.fs.lstat(&prev_entry)? else {
             continue;
         };
         if stat.kind == FarmNodeKind::Symlink {
             continue;
         }
         let live_entry = join_path(params.farm_root, &name);
-        if params.fs.lstat(&live_entry).is_some() {
+        if params.fs.lstat(&live_entry)?.is_some() {
             let category = params.classification.as_ref().and_then(|pair| {
                 classify_entries(std::slice::from_ref(&name), pair.defaults, pair.overlay)
                     .category_of(&name)
             });
             if category == Some("runtime") {
-                params.fs.remove_recursive(&prev_entry);
+                params.fs.remove_recursive(&prev_entry)?;
                 result.auto_resolved.push(name);
             } else {
                 result.collided.push(name);
             }
             continue;
         }
-        params.fs.rename(&prev_entry, &live_entry);
+        params.fs.rename(&prev_entry, &live_entry)?;
         result.carried.push(name);
     }
-    result
+    Ok(result)
 }
 
 fn build_scratch_tree(
@@ -993,20 +1084,20 @@ fn build_scratch_tree(
     scratch_root: &str,
     plan: &FarmPlan,
     manifest: &FarmManifestData,
-) {
-    fs.mkdirp(scratch_root);
+) -> Result<(), SystemFault> {
+    fs.mkdirp(scratch_root)?;
     for entry in &plan.entries {
         match entry {
             FarmPlanEntry::Link { rel, target } => {
                 let abs = join_path(scratch_root, rel);
                 let parent = dirname(&abs);
                 if !parent.is_empty() {
-                    fs.mkdirp(&parent);
+                    fs.mkdirp(&parent)?;
                 }
-                fs.symlink(target, &abs);
+                fs.symlink(target, &abs)?;
             }
             FarmPlanEntry::Materialise { rel, .. } => {
-                fs.mkdirp(&join_path(scratch_root, rel));
+                fs.mkdirp(&join_path(scratch_root, rel))?;
             }
             FarmPlanEntry::Omit { .. } => {}
         }
@@ -1015,7 +1106,7 @@ fn build_scratch_tree(
     fs.write_file_utf8(
         &join_path(scratch_root, FARM_MANIFEST_FILENAME),
         &manifest_text,
-    );
+    )
 }
 
 struct SwapInResult {
@@ -1029,30 +1120,30 @@ fn swap_in(
     scratch_root: &str,
     previous_root: &str,
     classification: Option<ClassificationPair<'_>>,
-) -> SwapInResult {
-    if fs.lstat(farm_root).is_none() {
+) -> Result<SwapInResult, SystemFault> {
+    if fs.lstat(farm_root)?.is_none() {
         let parent = dirname(farm_root);
         if !parent.is_empty() {
-            fs.mkdirp(&parent);
+            fs.mkdirp(&parent)?;
         }
-        fs.rename(scratch_root, farm_root);
-        return SwapInResult {
+        fs.rename(scratch_root, farm_root)?;
+        return Ok(SwapInResult {
             retained_previous: None,
             collided: Vec::new(),
-        };
+        });
     }
 
-    fs.rename(farm_root, previous_root);
-    fs.rename(scratch_root, farm_root);
+    fs.rename(farm_root, previous_root)?;
+    fs.rename(scratch_root, farm_root)?;
 
     let carry = carry_over(&CarryOverParams {
         fs,
         previous_root,
         farm_root,
         classification,
-    });
-    if carry.collided.is_empty() {
-        fs.remove_recursive(previous_root);
+    })?;
+    Ok(if carry.collided.is_empty() {
+        fs.remove_recursive(previous_root)?;
         SwapInResult {
             retained_previous: None,
             collided: Vec::new(),
@@ -1062,7 +1153,7 @@ fn swap_in(
             retained_previous: Some(previous_root.to_owned()),
             collided: carry.collided,
         }
-    }
+    })
 }
 
 /// What interrupted-swap recovery found and performed.
@@ -1082,8 +1173,8 @@ fn recover_interrupted_swap(
     identity: &str,
     farm_root: &str,
     classification: Option<ClassificationPair<'_>>,
-) -> RecoveryResult {
-    let mut names = fs.readdir(identities_dir);
+) -> Result<RecoveryResult, SystemFault> {
+    let mut names = fs.readdir(identities_dir)?;
     names.sort();
 
     let mut removed_scratch = Vec::new();
@@ -1091,7 +1182,7 @@ fn recover_interrupted_swap(
         .iter()
         .filter(|c| is_resync_farm_of(c, identity, "scratch"))
     {
-        fs.remove_recursive(&join_path(identities_dir, name));
+        fs.remove_recursive(&join_path(identities_dir, name))?;
         removed_scratch.push(name.clone());
     }
 
@@ -1100,18 +1191,18 @@ fn recover_interrupted_swap(
         .filter(|c| is_resync_farm_of(c, identity, "previous"))
         .collect();
     let mut restored_from: Option<String> = None;
-    let live = previous
-        .iter()
-        .find(|c| {
-            let p = join_path(&join_path(identities_dir, c), IDENTITY_FILE);
-            fs.lstat(&p).is_some()
-        })
-        .or_else(|| previous.first())
-        .cloned();
+    let mut live = previous.first().cloned();
+    for candidate in &previous {
+        let file = join_path(&join_path(identities_dir, candidate), IDENTITY_FILE);
+        if fs.lstat(&file)?.is_some() {
+            live = Some(candidate.clone());
+            break;
+        }
+    }
     if let Some(live_name) = live
-        && fs.lstat(farm_root).is_none()
+        && fs.lstat(farm_root)?.is_none()
     {
-        fs.rename(&join_path(identities_dir, &live_name), farm_root);
+        fs.rename(&join_path(identities_dir, &live_name), farm_root)?;
         restored_from = Some(live_name.clone());
         previous.retain(|c| c != &live_name);
     }
@@ -1129,10 +1220,10 @@ fn recover_interrupted_swap(
                 defaults: c.defaults,
                 overlay: c.overlay,
             }),
-        });
+        })?;
         auto_resolved.extend(res.auto_resolved);
         if res.collided.is_empty() {
-            fs.remove_recursive(&previous_root);
+            fs.remove_recursive(&previous_root)?;
             completed.push(name);
         } else {
             retained.push(previous_root);
@@ -1145,14 +1236,14 @@ fn recover_interrupted_swap(
         || !auto_resolved.is_empty()
         || !retained.is_empty();
 
-    RecoveryResult {
+    Ok(RecoveryResult {
         removed_scratch,
         restored_from,
         completed,
         auto_resolved,
         retained,
         recovered,
-    }
+    })
 }
 
 /// Lock options forwarded into `acquire_identity_lock`.
@@ -1181,7 +1272,7 @@ pub struct RecoverFarmParams<'a> {
 ///
 /// # Errors
 ///
-/// Returns [`IdentityLockError`] if the per-identity lock could not be acquired.
+/// Returns [`IdentityLockError`] if the per-identity lock could not be acquired, or the fault that stopped the recovery.
 pub fn recover_farm(params: &RecoverFarmParams<'_>) -> Result<RecoveryResult, IdentityLockError> {
     let farm_root = join_path(params.identities_dir, params.identity);
     let lock = acquire_identity_lock(&AcquireIdentityLockParams {
@@ -1207,8 +1298,8 @@ pub fn recover_farm(params: &RecoverFarmParams<'_>) -> Result<RecoveryResult, Id
             overlay: c.overlay,
         }),
     );
-    lock.release(params.fs);
-    Ok(result)
+    lock.release(params.fs)?;
+    Ok(result?)
 }
 
 /// Formats a non-empty [`RecoveryResult`] into a `FARM_SWAP_RECOVERED` warning diagnostic.
@@ -1270,7 +1361,7 @@ pub fn recovery_diagnostics(recovery: &RecoveryResult, identity: &str) -> Vec<Di
 ///
 /// # Errors
 ///
-/// Returns [`IdentityLockError`] if the per-identity lock could not be acquired.
+/// Returns [`IdentityLockError`] if the per-identity lock could not be acquired, or the fault that stopped the recovery.
 pub fn recover_farm_warning(
     params: &RecoverFarmParams<'_>,
     warn: &mut dyn FnMut(&str),
@@ -1295,7 +1386,7 @@ fn execute_reconciliation(
     actions: &[ReconcileAction],
     now_ms: f64,
     classification: &ClassificationPair<'_>,
-) -> ReconciliationOutcome {
+) -> Result<ReconciliationOutcome, SystemFault> {
     let mut heads_set = BTreeSet::new();
     for action in actions {
         if matches!(action, ReconcileAction::Skip { .. }) {
@@ -1333,26 +1424,26 @@ fn execute_reconciliation(
                 let canonical = join_path(claude_home, rel);
                 let canonical_parent = dirname(&canonical);
                 if !canonical_parent.is_empty() {
-                    fs.mkdirp(&canonical_parent);
+                    fs.mkdirp(&canonical_parent)?;
                 }
                 if matches!(action, ReconcileAction::Adopt { .. }) {
-                    fs.copy_recursive(&from, &canonical);
+                    fs.copy_recursive(&from, &canonical)?;
                     adopted.push(rel.clone());
                 } else {
                     let preserved =
                         format!("{canonical}.farm-conflict-{}", js_number_string(now_ms));
-                    fs.copy_recursive(&from, &preserved);
+                    fs.copy_recursive(&from, &preserved)?;
                     conflicts.push(rel.clone());
                 }
             }
         }
     }
 
-    ReconciliationOutcome {
+    Ok(ReconciliationOutcome {
         adopted,
         conflicts,
         diagnostics,
-    }
+    })
 }
 
 /// Errors returned by [`resync_farm`].
@@ -1361,6 +1452,13 @@ pub enum ResyncFarmError {
     Lock(IdentityLockError),
     IdentityGone { identity: String, message: String },
     Settings(SettingsError),
+    Fs(SystemFault),
+}
+
+impl From<SystemFault> for ResyncFarmError {
+    fn from(fault: SystemFault) -> Self {
+        Self::Fs(fault)
+    }
 }
 
 impl fmt::Display for ResyncFarmError {
@@ -1369,6 +1467,7 @@ impl fmt::Display for ResyncFarmError {
             Self::Lock(err) => write!(f, "{err}"),
             Self::IdentityGone { message, .. } => write!(f, "{message}"),
             Self::Settings(err) => write!(f, "{}: {}", err.name(), err.message()),
+            Self::Fs(fault) => write!(f, "{fault}"),
         }
     }
 }
@@ -1419,7 +1518,7 @@ fn farm_already_matches(existing: &FarmManifestData, next: &FarmManifestData) ->
 ///
 /// # Errors
 ///
-/// Returns [`ResyncFarmError`] on lock contention, displaced/deleted identity, or invalid statusline settings.
+/// Returns [`ResyncFarmError`] on lock contention, displaced/deleted identity, invalid statusline settings, or a file operation the system refused.
 pub fn resync_farm(params: &ResyncFarmParams<'_>) -> Result<ResyncFarmResult, ResyncFarmError> {
     let farm_root = join_path(params.identities_dir, params.identity);
     let lock = acquire_identity_lock(&AcquireIdentityLockParams {
@@ -1447,7 +1546,7 @@ pub fn resync_farm(params: &ResyncFarmParams<'_>) -> Result<ResyncFarmResult, Re
                 defaults: params.classification.defaults,
                 overlay: params.classification.overlay,
             }),
-        );
+        )?;
 
         if params.identity_exists.is_some_and(|check| !check()) {
             return Err(ResyncFarmError::IdentityGone {
@@ -1459,11 +1558,11 @@ pub fn resync_farm(params: &ResyncFarmParams<'_>) -> Result<ResyncFarmResult, Re
             });
         }
 
-        let previous_manifest = read_farm_manifest(params.fs, &farm_root);
-        let scope = reconciliation_scope(params.fs, &farm_root, previous_manifest.as_ref());
-        let farm_listing = collect_farm_listing(params.fs, &farm_root, &scope);
+        let previous_manifest = read_farm_manifest(params.fs, &farm_root)?;
+        let scope = reconciliation_scope(params.fs, &farm_root, previous_manifest.as_ref())?;
+        let farm_listing = collect_farm_listing(params.fs, &farm_root, &scope)?;
         let canonical_listing =
-            collect_canonical_counterparts(params.fs, params.claude_home, &farm_listing);
+            collect_canonical_counterparts(params.fs, params.claude_home, &farm_listing)?;
 
         let (reconcile_actions, reconcile_diagnostics) = if scope.is_empty() {
             (Vec::new(), Vec::new())
@@ -1486,7 +1585,7 @@ pub fn resync_farm(params: &ResyncFarmParams<'_>) -> Result<ResyncFarmResult, Re
             &reconcile_actions,
             now_ms,
             &params.classification,
-        );
+        )?;
 
         let assembled_for_policy = assemble_cascade(params.cascade);
         let flattened_for_policy = flatten_layers(&assembled_for_policy.layers, params.home)
@@ -1508,7 +1607,7 @@ pub fn resync_farm(params: &ResyncFarmParams<'_>) -> Result<ResyncFarmResult, Re
             branch: params.branch.clone(),
             branch_detached: params.branch_detached,
             descend: &descend,
-        });
+        })?;
 
         let resolved = resolve_decisions(&ResolveDecisionsInput {
             facts: &facts,
@@ -1543,7 +1642,7 @@ pub fn resync_farm(params: &ResyncFarmParams<'_>) -> Result<ResyncFarmResult, Re
         diagnostics.extend(outcome.diagnostics);
         diagnostics.extend(recovery_diagnostics(&recovery, params.identity));
 
-        let farm_exists = params.fs.lstat(&farm_root).is_some();
+        let farm_exists = params.fs.lstat(&farm_root)?.is_some();
         let nothing_adopted = outcome.adopted.is_empty() && outcome.conflicts.is_empty();
         if farm_exists
             && !recovery.recovered
@@ -1572,7 +1671,7 @@ pub fn resync_farm(params: &ResyncFarmParams<'_>) -> Result<ResyncFarmResult, Re
             params.identities_dir,
             &format!(".{}.previous.{}", params.identity, params.unique_suffix),
         );
-        build_scratch_tree(params.fs, &scratch_root, &resolved.farm, &manifest);
+        build_scratch_tree(params.fs, &scratch_root, &resolved.farm, &manifest)?;
         let swap = swap_in(
             params.fs,
             &farm_root,
@@ -1582,7 +1681,7 @@ pub fn resync_farm(params: &ResyncFarmParams<'_>) -> Result<ResyncFarmResult, Re
                 defaults: params.classification.defaults,
                 overlay: params.classification.overlay,
             }),
-        );
+        )?;
 
         if let Some(ref retained) = swap.retained_previous {
             diagnostics.push(Diagnostic {
@@ -1611,7 +1710,7 @@ pub fn resync_farm(params: &ResyncFarmParams<'_>) -> Result<ResyncFarmResult, Re
         })
     })();
 
-    lock.release(params.fs);
+    lock.release(params.fs).map_err(ResyncFarmError::Lock)?;
     inner
 }
 
@@ -1658,14 +1757,18 @@ pub struct ResolveFarmConflictsResult {
 }
 
 /// Walks every `.<identity>.previous.*` directory on disk and applies `decide` to each non-runtime conflict.
+///
+/// # Errors
+///
+/// Returns the fault that stopped it; what was resolved before it stays resolved.
 pub fn resolve_farm_conflicts(
     params: &ResolveFarmConflictsParams<'_>,
     decide: &mut dyn FnMut(&FarmConflict) -> FarmConflictChoice,
-) -> ResolveFarmConflictsResult {
+) -> Result<ResolveFarmConflictsResult, SystemFault> {
     let farm_root = join_path(params.identities_dir, params.identity);
     let mut prev_names: Vec<String> = params
         .fs
-        .readdir(params.identities_dir)
+        .readdir(params.identities_dir)?
         .into_iter()
         .filter(|name| is_resync_farm_of(name, params.identity, "previous"))
         .collect();
@@ -1682,7 +1785,7 @@ pub fn resolve_farm_conflicts(
                 defaults: c.defaults,
                 overlay: c.overlay,
             }),
-        });
+        })?;
         out.auto_resolved.extend(carry.auto_resolved);
         let mut any_skipped = false;
 
@@ -1704,12 +1807,14 @@ pub fn resolve_farm_conflicts(
                 FarmConflictChoice::KeepNew => {
                     params
                         .fs
-                        .remove_recursive(&join_path(&previous_root, &name));
+                        .remove_recursive(&join_path(&previous_root, &name))?;
                 }
                 FarmConflictChoice::KeepOld => {
                     let target = join_path(&farm_root, &name);
-                    params.fs.remove_recursive(&target);
-                    params.fs.rename(&join_path(&previous_root, &name), &target);
+                    params.fs.remove_recursive(&target)?;
+                    params
+                        .fs
+                        .rename(&join_path(&previous_root, &name), &target)?;
                 }
             }
         }
@@ -1717,9 +1822,9 @@ pub fn resolve_farm_conflicts(
         if any_skipped {
             out.retained.push(previous_root);
         } else {
-            params.fs.remove_recursive(&previous_root);
+            params.fs.remove_recursive(&previous_root)?;
             out.removed.push(previous_root);
         }
     }
-    out
+    Ok(out)
 }

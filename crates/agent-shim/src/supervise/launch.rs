@@ -14,6 +14,7 @@ use agent_shim_core::path_join::join_path;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::sha256::{hex, sha256};
 use agent_shim_core::stores::identities::identity_records;
+use agent_shim_core::system_fault::SystemFault;
 use agent_shim_core::usage::pool_pick::PoolDefinition;
 use agent_shim_net::http_server::random_uuid_v4;
 use serde_json::Value;
@@ -105,7 +106,8 @@ impl StagedSupervisedSettings {
             .released
             .swap(true, std::sync::atomic::Ordering::SeqCst)
         {
-            self.fs.remove_recursive(&self.file);
+            // Named for a launcher that has gone once this one ends, and holding nothing but hook commands.
+            let _ = self.fs.remove_recursive(&self.file);
         }
     }
 }
@@ -117,7 +119,10 @@ impl Drop for StagedSupervisedSettings {
 }
 
 /// Stages merged caller+hook `--settings` JSON into a private file (`stageSupervisedSettings`).
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of a file that cannot be written.
 pub fn stage_supervised_settings(
     fs: Arc<dyn FarmFs + Send + Sync>,
     paths: &LayoutPaths,
@@ -125,16 +130,16 @@ pub fn stage_supervised_settings(
     session_id: &str,
     pid: u32,
     contents: &str,
-) -> StagedSupervisedSettings {
+) -> Result<StagedSupervisedSettings, SystemFault> {
     let directory = join_path(&supervise_dir_of(paths, pool), "settings");
     let file = join_path(&directory, &format!("{session_id}.{pid}.json"));
-    fs.mkdir_private(&directory);
-    fs.write_file_private(&file, &format!("{contents}\n"), false);
-    StagedSupervisedSettings {
+    fs.mkdir_private(&directory)?;
+    fs.write_file_private(&file, &format!("{contents}\n"), false)?;
+    Ok(StagedSupervisedSettings {
         file,
         fs,
         released: std::sync::atomic::AtomicBool::new(false),
-    }
+    })
 }
 
 /// Preparation callback invoked by the supervisor for the initial launch and every relaunch.
@@ -187,7 +192,8 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
     let farm_fs: Arc<dyn FarmFs + Send + Sync> = Arc::new(RealFarmFs::new());
     let first_outcome = initial_conversation_of(params.passthrough, &random_uuid_v4, &|| {
         latest_conversation_id(&*farm_fs, params.claude_home, params.cwd)
-    });
+    })
+    .map_err(|fault| LaunchError::Io(fault.to_string()))?;
     let (session_id, conversation) = match first_outcome {
         InitialConversationOutcome::Unsupervisable { reason } => {
             params.log.warn(&format!(
@@ -272,18 +278,19 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
                 is_running: Arc::new(real_is_pid_running),
                 sleep_u64: Arc::new(sleep_sync_u64),
                 hooks_finished: Arc::new(move |session, state| {
-                    if hooks_pending(&*fs_hooks, &paths_hooks, &pool_hooks, &session.session_id) {
-                        return false;
+                    if hooks_pending(&*fs_hooks, &paths_hooks, &pool_hooks, &session.session_id)? {
+                        return Ok(false);
                     }
                     let conv_id = state
                         .conversation_id
                         .as_deref()
                         .unwrap_or(&session.session_id);
-                    state
-                        .transcript_path
-                        .as_deref()
-                        .and_then(|tp| fs_hooks.read_file_utf8(tp))
-                        .is_some_and(|text| stop_hooks_finished(&text, conv_id, &state.at))
+                    let Some(transcript) = state.transcript_path.as_deref() else {
+                        return Ok(false);
+                    };
+                    Ok(fs_hooks
+                        .read_file_utf8(transcript)?
+                        .is_some_and(|text| stop_hooks_finished(&text, conv_id, &state.at)))
                 }),
                 compact: create_real_compactor(
                     params.paths.clone(),
@@ -339,16 +346,19 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
     let mover = Arc::new(create_mover(Arc::clone(&mover_deps)));
     let identity_mover = Arc::new(create_identity_mover(mover_deps));
 
-    let staged_settings = combined_settings.map(|contents| {
-        stage_supervised_settings(
-            farm_fs.clone(),
-            params.paths,
-            params.pool,
-            &session_id,
-            pid,
-            &contents,
-        )
-    });
+    let staged_settings = combined_settings
+        .map(|contents| {
+            stage_supervised_settings(
+                farm_fs.clone(),
+                params.paths,
+                params.pool,
+                &session_id,
+                pid,
+                &contents,
+            )
+        })
+        .transpose()
+        .map_err(|fault| LaunchError::Io(fault.to_string()))?;
 
     let first_launch = match staged_settings {
         Some(ref staged) => SupervisedLaunch {
@@ -491,12 +501,16 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
             let fs_c = farm_fs.clone();
             let p_c = paths_owned.clone();
             Arc::new(move |sid| {
-                let req = read_model_move(&*fs_c, &p_c, sid)?;
-                remove_model_move(&*fs_c, &p_c, sid);
-                Some(ClaimedModelMove {
+                let found =
+                    read_model_move(&*fs_c, &p_c, sid).map_err(|fault| fault.to_string())?;
+                let Some(req) = found else {
+                    return Ok(None);
+                };
+                remove_model_move(&*fs_c, &p_c, sid).map_err(|fault| fault.to_string())?;
+                Ok(Some(ClaimedModelMove {
                     to: req.to,
                     model: req.model,
-                })
+                }))
             })
         },
         decide_remodel: Arc::new(move |req| identity_mover(req)),
@@ -521,13 +535,17 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
             let launch_sid = session_id.clone();
             Arc::new(move |conv_id| {
                 read_supervised_context_tokens(&*fs_t, &p_t, &pool_t, &launch_sid, conv_id)
+                    .map_err(|fault| fault.to_string())
             })
         },
         current_conversation_id: {
             let fs_conv = farm_fs.clone();
             let p_conv = paths_owned.clone();
             let pool_conv = pool_owned.clone();
-            Arc::new(move |sid| current_conversation(&*fs_conv, &p_conv, &pool_conv, sid))
+            Arc::new(move |sid| {
+                current_conversation(&*fs_conv, &p_conv, &pool_conv, sid)
+                    .map_err(|fault| fault.to_string())
+            })
         },
         compaction,
         register: {
@@ -536,7 +554,7 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
             let pool_r = pool_owned.clone();
             let dir_r = plugin.directory().to_owned();
             Arc::new(move |session| {
-                register_supervised(&*fs_r, &p_r, session);
+                register_supervised(&*fs_r, &p_r, session).map_err(|fault| fault.to_string())?;
                 write_session_control(
                     &*fs_r,
                     &p_r,
@@ -546,7 +564,8 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
                         pid: session.pid,
                         directory: dir_r.clone(),
                     },
-                );
+                )
+                .map_err(|fault| fault.to_string())
             })
         },
         unregister: {
@@ -554,7 +573,8 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
             let p_u = paths_owned.clone();
             let pool_u = pool_owned.clone();
             Arc::new(move |sid| {
-                unregister_supervised(&*fs_u, &p_u, &pool_u, sid);
+                // An entry left behind names a launcher that has gone, which whoever lists the pool next removes.
+                let _ = unregister_supervised(&*fs_u, &p_u, &pool_u, sid);
             })
         },
         reset_terminal: Arc::new(reset_terminal),

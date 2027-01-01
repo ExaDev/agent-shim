@@ -422,7 +422,9 @@ pub fn handle_identity_lock_v1_with_ports(
         Err(IdentityLockError::Busy { .. }) => {
             Err(CliError::SilentExit(REMOTE_IDENTITY_BUSY_STATUS))
         }
-        Err(IdentityLockError::Lost { message, .. }) => Err(CliError::Failure(message)),
+        Err(other @ (IdentityLockError::Lost { .. } | IdentityLockError::Fs(_))) => {
+            Err(CliError::Failure(other.to_string()))
+        }
     }
 }
 

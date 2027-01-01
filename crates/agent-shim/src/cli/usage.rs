@@ -646,7 +646,8 @@ pub fn collect_accounts_with_runner(
             &farm_root.to_string_lossy(),
             has_cred_block,
             provider,
-        );
+        )
+        .map_err(|fault| CliError::Failure(fault.to_string()))?;
         let usage = read_usage_snapshot(&fs, snapshots_dir, &id)
             .map_err(|err| CliError::Failure(err.to_string()))?
             .map(|mut snap| {

@@ -644,9 +644,10 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
         },
         "team",
         &sid,
-    );
+    )
+    .unwrap();
     drop(stale_ann);
-    assert!(hooks_pending(&farm_fs, &paths, "team", &sid));
+    assert!(hooks_pending(&farm_fs, &paths, "team", &sid).unwrap());
     assert!(is_session_state_file(
         &sid,
         &format!("{sid}.json"),
@@ -667,7 +668,8 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
         },
         "team",
         &sid,
-    );
+    )
+    .unwrap();
     // While hook pending, current_conversation returns None
     write_transcript_context(&tp_str, 4200, Some("cse_sup_1"));
     let mark_ctx = MarkContext {
@@ -691,12 +693,15 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
         },
     )
     .expect("record busy");
-    assert_eq!(current_conversation(&farm_fs, &paths, "team", &sid), None);
+    assert_eq!(
+        current_conversation(&farm_fs, &paths, "team", &sid).unwrap(),
+        None
+    );
 
     let guard = ann.acquire().expect("acquire hook guard");
-    guard.finish(true, false);
+    guard.finish(true, false).unwrap();
     assert!(
-        hooks_pending(&farm_fs, &paths, "team", &sid),
+        hooks_pending(&farm_fs, &paths, "team", &sid).unwrap(),
         "dead-PID orphaned marker stays until new_turn=true"
     );
     let sweep_ann = announce_hook(
@@ -712,14 +717,18 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
         },
         "team",
         &sid,
-    );
+    )
+    .unwrap();
     sweep_ann
         .acquire()
         .expect("acquire sweep guard")
-        .finish(true, true);
-    assert!(!hooks_pending(&farm_fs, &paths, "team", &sid));
+        .finish(true, true)
+        .unwrap();
+    assert!(!hooks_pending(&farm_fs, &paths, "team", &sid).unwrap());
     assert_eq!(
-        current_conversation(&farm_fs, &paths, "team", &sid).as_deref(),
+        current_conversation(&farm_fs, &paths, "team", &sid)
+            .unwrap()
+            .as_deref(),
         Some(conv_a.as_str())
     );
 
@@ -740,6 +749,7 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
     .expect("stale prompt ignored");
     assert_eq!(
         read_session_state(&farm_fs, &paths, "team", &sid)
+            .unwrap()
             .expect("state exists")
             .mark,
         TurnMark::Busy
@@ -759,7 +769,9 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
         },
     )
     .expect("valid idle");
-    let st_after = read_session_state(&farm_fs, &paths, "team", &sid).expect("state");
+    let st_after = read_session_state(&farm_fs, &paths, "team", &sid)
+        .unwrap()
+        .expect("state");
     assert_eq!(st_after.mark, TurnMark::Idle);
     assert_eq!(st_after.context_tokens, Some(4200));
 
@@ -768,15 +780,17 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
         compacted: true,
         ..st_after
     };
-    write_session_state(&farm_fs, &paths, "team", &sid, &compacted_st);
-    record_unknown(&mark_ctx, "team", &sid);
+    write_session_state(&farm_fs, &paths, "team", &sid, &compacted_st).unwrap();
+    record_unknown(&mark_ctx, "team", &sid).unwrap();
     assert!(
         read_session_state(&farm_fs, &paths, "team", &sid)
+            .unwrap()
             .expect("after record_unknown")
             .unavailable
     );
     assert!(
         read_session_state(&farm_fs, &paths, "team", &sid)
+            .unwrap()
             .expect("still compacted")
             .compacted
     );
@@ -796,6 +810,7 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
     .expect("new conversation");
     assert!(
         !read_session_state(&farm_fs, &paths, "team", &sid)
+            .unwrap()
             .expect("new conv clears compacted")
             .compacted
     );
@@ -897,18 +912,20 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
     assert!(committed_context_tokens(std::slice::from_ref(&s1), &recs).is_empty());
 
     // 7. request_account_move + supervised_session_of_bridge + launched_session_of_bridge
-    register_supervised(&farm_fs, &paths, &s1);
+    register_supervised(&farm_fs, &paths, &s1).unwrap();
     assert_eq!(
-        live_supervised(&farm_fs, &paths, "team", &is_running_fn).len(),
+        live_supervised(&farm_fs, &paths, "team", &is_running_fn)
+            .unwrap()
+            .len(),
         1
     );
     let ctrl = SessionControl {
         pid: alive_pid,
         directory: "/tmp/fake-ctrl".to_owned(),
     };
-    write_session_control(&farm_fs, &paths, "team", &sid, &ctrl);
+    write_session_control(&farm_fs, &paths, "team", &sid, &ctrl).unwrap();
     assert_eq!(
-        read_session_control(&farm_fs, &paths, "team", &sid),
+        read_session_control(&farm_fs, &paths, "team", &sid).unwrap(),
         Some(ctrl)
     );
     assert_eq!(
@@ -942,10 +959,12 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
             .await
             .expect("the request is written")
         );
-        let mm = read_model_move(&farm_fs, &paths, &sid).expect("model move written");
+        let mm = read_model_move(&farm_fs, &paths, &sid)
+            .unwrap()
+            .expect("model move written");
         assert_eq!(mm.to, "id-b");
-        remove_model_move(&farm_fs, &paths, &sid);
-        assert_eq!(read_model_move(&farm_fs, &paths, &sid), None);
+        remove_model_move(&farm_fs, &paths, &sid).unwrap();
+        assert_eq!(read_model_move(&farm_fs, &paths, &sid).unwrap(), None);
 
         assert!(
             !request_account_move(
@@ -1016,7 +1035,7 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
             since: iso_of(t_now).unwrap(),
             carried_tokens: None,
         };
-        register_supervised(&farm_fs, &paths, &s2);
+        register_supervised(&farm_fs, &paths, &s2).unwrap();
         write_session_state(
             &farm_fs,
             &paths,
@@ -1032,7 +1051,8 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
                 compacted: false,
                 at: iso_of(t_now).unwrap(),
             },
-        );
+        )
+        .unwrap();
         match supervised_session_of_bridge(&farm_fs, &paths, "cse_sup_1", &mut run_set, &follower)
             .await
             .unwrap()
@@ -1058,7 +1078,8 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
                 directory: plugin.directory().to_owned(),
             },
             &|_p| true,
-        );
+        )
+        .unwrap();
         let unreg_live = register_launch_control(
             Arc::new(RealFarmFs::new()),
             &paths.launch_control_dir,
@@ -1067,7 +1088,8 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
                 directory: plugin.directory().to_owned(),
             },
             &|_p| true,
-        );
+        )
+        .unwrap();
         match launched_session_of_bridge(&farm_fs, &paths, "cse_sup_1", &mut run_set, &follower)
             .await
             .unwrap()
@@ -1084,8 +1106,8 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
             other => panic!("expected LaunchedBridgeLookup::Found, got {other:?}"),
         }
         unreg_live();
-        unregister_supervised(&farm_fs, &paths, "team", &sid);
-        unregister_supervised(&farm_fs, &paths, "team", &sid2);
+        unregister_supervised(&farm_fs, &paths, "team", &sid).unwrap();
+        unregister_supervised(&farm_fs, &paths, "team", &sid2).unwrap();
     });
 }
 
@@ -1491,7 +1513,8 @@ fn group3_control_plugin_staging_ipc_and_door_lookups() {
                 since: iso_of(1_700_000_000_000.0).unwrap(),
                 carried_tokens: None,
             },
-        );
+        )
+        .unwrap();
         write_session_state(
             &farm_fs,
             &door_paths,
@@ -1507,7 +1530,8 @@ fn group3_control_plugin_staging_ipc_and_door_lookups() {
                 compacted: false,
                 at: iso_of(1_700_000_000_000.0).unwrap(),
             },
-        );
+        )
+        .unwrap();
         write_session_control(
             &farm_fs,
             &door_paths,
@@ -1517,7 +1541,8 @@ fn group3_control_plugin_staging_ipc_and_door_lookups() {
                 pid: me,
                 directory: plugin.directory().to_owned(),
             },
-        );
+        )
+        .unwrap();
 
         let sup_lookup = door_supervised_rc_lookup_with(door_paths.clone(), Arc::clone(&follower));
         let mut found = sup_lookup(vec!["cse_missing".to_owned(), "cse_rc_live".to_owned()]).await;
@@ -1547,7 +1572,8 @@ fn group3_control_plugin_staging_ipc_and_door_lookups() {
                 directory: plugin.directory().to_owned(),
             },
             &|_p| true,
-        );
+        )
+        .unwrap();
         let launched_lookup = door_launched_rc_lookup_with(door_paths.clone(), follower);
         assert!(matches!(
             launched_lookup(vec!["cse_rc_live".to_owned()])
@@ -1556,7 +1582,7 @@ fn group3_control_plugin_staging_ipc_and_door_lookups() {
             Some(LocalTargetLookup::Found(_))
         ));
         unreg_ctrl();
-        unregister_supervised(&farm_fs, &door_paths, "team", &sid_sup);
+        unregister_supervised(&farm_fs, &door_paths, "team", &sid_sup).unwrap();
     });
 
     stop.store(true, Ordering::Release);
@@ -1763,7 +1789,7 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
         now_ms: Arc::new(move || t0 + 1_000.0),
         is_running: Arc::new(|p| p == std::process::id()),
         sleep_u64: Arc::new(|_| {}),
-        hooks_finished: Arc::new(move |_, _| hooks_ref.load(Ordering::Acquire)),
+        hooks_finished: Arc::new(move |_, _| Ok(hooks_ref.load(Ordering::Acquire))),
         compact: Arc::new(|_, _| {
             Box::pin(async {
                 Ok(CompactionResult::Compacted {
@@ -1786,7 +1812,8 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
             since: iso_of(t0).unwrap(),
             carried_tokens: None,
         },
-    );
+    )
+    .unwrap();
     write_session_state(
         &*farm_fs,
         &paths,
@@ -1802,7 +1829,8 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
             compacted: false,
             at: iso_of(t0).unwrap(),
         },
-    );
+    )
+    .unwrap();
     assert!(matches!(
         deps.should_compact(&id_a, &sid_a).unwrap(),
         CompactionDecision::No { .. }
@@ -1825,10 +1853,15 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
         "re-acquired after release"
     );
 
-    assert!(!deps.mark_compacted(&sid_a, true, Some("different-conv")));
-    assert!(deps.mark_compacted(&sid_a, true, Some(&sid_a)));
+    assert!(
+        !deps
+            .mark_compacted(&sid_a, true, Some("different-conv"))
+            .unwrap()
+    );
+    assert!(deps.mark_compacted(&sid_a, true, Some(&sid_a)).unwrap());
     assert!(
         read_session_state(&*farm_fs, &paths, "team", &sid_a)
+            .unwrap()
             .unwrap()
             .compacted
     );
@@ -1908,7 +1941,10 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
         from: id_a.clone(),
         context_tokens: Some(8_000),
     };
-    assert!(matches!(mover(&move_req), MoveOutcome::Stay { .. }));
+    assert!(matches!(
+        mover(&move_req).unwrap(),
+        MoveOutcome::Stay { .. }
+    ));
 
     // Write transcript under beta's projects/<proj>/<sid>.jsonl -> Move + updates SupervisedSession
     let beta_proj_tp = format!(
@@ -1916,14 +1952,14 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
         join_path(&paths.identities_dir, &id_b)
     );
     write_transcript_context(&beta_proj_tp, 8_000, None);
-    match mover(&move_req) {
+    match mover(&move_req).unwrap() {
         MoveOutcome::Move { to, explanation } => {
             assert_eq!(to, id_b);
             assert!(explanation.contains("beta"));
         }
         other => panic!("expected Move, got {other:?}"),
     }
-    let live = live_supervised(&*farm_fs, &paths, "team", &|p| p == std::process::id());
+    let live = live_supervised(&*farm_fs, &paths, "team", &|p| p == std::process::id()).unwrap();
     assert!(live.iter().any(|s| {
         s.session_id == exhausted_sid && s.identity == id_b && s.carried_tokens == Some(8_000)
     }));
@@ -1941,9 +1977,7 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
     });
     std::fs::remove_file(&paths.identities_dir).unwrap();
     std::fs::rename(&aside, &paths.identities_dir).unwrap();
-    let MoveOutcome::Stay { reason } = unlisted else {
-        panic!("moved to an identity that could not be read: {unlisted:?}");
-    };
+    let reason = unlisted.expect_err("a move to an identity that could not be read");
     assert!(reason.contains("Not a directory"), "{reason}");
 
     // Identity mover: equals from -> Stay; to beta -> Move
@@ -1954,7 +1988,8 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
             from: id_a.clone(),
             to: id_a.clone(),
             context_tokens: Some(8_000),
-        }),
+        })
+        .unwrap(),
         MoveOutcome::Stay { .. }
     ));
     assert!(matches!(
@@ -1964,12 +1999,12 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
             from: id_a,
             to: id_b.clone(),
             context_tokens: Some(8_000),
-        }),
+        }).unwrap(),
         MoveOutcome::Move { to, .. } if to == id_b
     ));
 
-    unregister_supervised(&*farm_fs, &paths, "team", &sid_a);
-    unregister_supervised(&*farm_fs, &paths, "team", &exhausted_sid);
+    unregister_supervised(&*farm_fs, &paths, "team", &sid_a).unwrap();
+    unregister_supervised(&*farm_fs, &paths, "team", &exhausted_sid).unwrap();
 }
 
 // ===========================================================================
@@ -2187,7 +2222,7 @@ impl CompactionController for FakeCompactionController {
             now_ms: Arc::new(|| 1_700_000_000_000.0),
             is_running: Arc::new(|_| true),
             sleep_u64: Arc::new(|_| {}),
-            hooks_finished: Arc::new(|_, _| true),
+            hooks_finished: Arc::new(|_, _| Ok(true)),
             compact: Arc::new(|_, _| Box::pin(async { unreachable!() })),
         };
         w.paths.supervise_dir = dir;
@@ -2217,12 +2252,12 @@ impl CompactionController for FakeCompactionController {
         session_id: &str,
         compacted: bool,
         _conversation_id: Option<&str>,
-    ) -> bool {
+    ) -> Result<bool, String> {
         self.marked_history
             .lock()
             .unwrap()
             .push((session_id.to_owned(), compacted));
-        true
+        Ok(true)
     }
 }
 
@@ -2255,20 +2290,22 @@ fn base_deps(
         quota_hit: Arc::new(|_, _, _| Ok(None)),
         decide_move: Arc::new(|req| {
             Box::pin(async move {
-                MoveOutcome::Stay {
+                Ok(MoveOutcome::Stay {
                     reason: format!("stay on {}", req.from),
-                }
+                })
             })
         }),
-        claim_model_move: Arc::new(|_| None),
-        decide_remodel: Arc::new(|_| MoveOutcome::Stay {
-            reason: "no remodel".to_owned(),
+        claim_model_move: Arc::new(|_| Ok(None)),
+        decide_remodel: Arc::new(|_| {
+            Ok(MoveOutcome::Stay {
+                reason: "no remodel".to_owned(),
+            })
         }),
         watch_model_moves: None,
-        context_tokens: Arc::new(|_| Some(9_000)),
-        current_conversation_id: Arc::new(|sid| Some(sid.to_owned())),
+        context_tokens: Arc::new(|_| Ok(Some(9_000))),
+        current_conversation_id: Arc::new(|sid| Ok(Some(sid.to_owned()))),
         compaction: None,
-        register: Arc::new(|_| {}),
+        register: Arc::new(|_| Ok(())),
         unregister: Arc::new(|_| {}),
         reset_terminal: Arc::new(|| {}),
         now_ms: Arc::new(|| 1_700_000_000_000.0),
@@ -2401,6 +2438,7 @@ fn group5_supervise_loop_normal_hold_cancel_move_sigkill_and_remodel() {
         deps.lifecycle = Some(lifecycle);
         deps.register = Arc::new(move |_| {
             reg_c.fetch_add(1, Ordering::AcqRel);
+            Ok(())
         });
         let code = rt.block_on(supervise(&deps, first_launch(&sid))).unwrap();
         assert_eq!(code, 0);
@@ -2490,10 +2528,10 @@ fn group5_supervise_loop_normal_hold_cancel_move_sigkill_and_remodel() {
         });
         deps.decide_move = Arc::new(|_| {
             Box::pin(async {
-                MoveOutcome::Move {
+                Ok(MoveOutcome::Move {
                     to: "id-b".to_owned(),
                     explanation: "beta fresh".to_owned(),
-                }
+                })
             })
         });
         deps.reset_terminal = Arc::new(move || {
@@ -2583,10 +2621,12 @@ fn group5_supervise_loop_normal_hold_cancel_move_sigkill_and_remodel() {
             }),
             &mut wake_holder,
         );
-        deps.claim_model_move = Arc::new(move |_| pending.lock().unwrap().take());
-        deps.decide_remodel = Arc::new(|req| MoveOutcome::Move {
-            to: req.to.clone(),
-            explanation: "model move".to_owned(),
+        deps.claim_model_move = Arc::new(move |_| Ok(pending.lock().unwrap().take()));
+        deps.decide_remodel = Arc::new(|req| {
+            Ok(MoveOutcome::Move {
+                to: req.to.clone(),
+                explanation: "model move".to_owned(),
+            })
         });
         if unreadable {
             deps.name_of = Arc::new(|_| {
@@ -2728,10 +2768,10 @@ fn group5_supervise_live_and_post_move_compaction_and_signal_forwarding() {
         });
         deps.decide_move = Arc::new(|_| {
             Box::pin(async {
-                MoveOutcome::Move {
+                Ok(MoveOutcome::Move {
                     to: "id-b".to_owned(),
                     explanation: "beta ready".to_owned(),
-                }
+                })
             })
         });
         deps.compaction = Some(SupervisorCompaction {
@@ -2858,10 +2898,10 @@ fn group5_supervise_live_and_post_move_compaction_and_signal_forwarding() {
         });
         deps.decide_move = Arc::new(|_| {
             Box::pin(async {
-                MoveOutcome::Move {
+                Ok(MoveOutcome::Move {
                     to: "id-b".to_owned(),
                     explanation: "beta fresh".to_owned(),
-                }
+                })
             })
         });
         deps.compaction = Some(SupervisorCompaction {
@@ -2987,10 +3027,10 @@ fn group5_supervise_live_and_post_move_compaction_and_signal_forwarding() {
         });
         deps_post.decide_move = Arc::new(|_| {
             Box::pin(async {
-                MoveOutcome::Move {
+                Ok(MoveOutcome::Move {
                     to: "id-b".to_owned(),
                     explanation: "beta fresh".to_owned(),
-                }
+                })
             })
         });
         deps_post.compaction = Some(SupervisorCompaction {
@@ -3035,7 +3075,8 @@ fn group5_supervise_live_and_post_move_compaction_and_signal_forwarding() {
             "sess-x",
             std::process::id(),
             "{\"hooks\":{}}",
-        );
+        )
+        .unwrap();
         assert!(Path::new(&staged.file).exists());
         staged.release();
         assert!(!Path::new(&staged.file).exists());

@@ -14,6 +14,7 @@ use agent_shim_core::launcher_core::lock::{
     AcquireIdentityLockParams, IdentityLockError, IdentityLockHandle, acquire_identity_lock,
 };
 use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::system_fault::SystemFault;
 use agent_shim_core::usage::pick::{PlanWindowName, utilisation_per_billed_token};
 use agent_shim_core::usage::store::{read_usage_log, read_usage_snapshot};
 use agent_shim_core::usage::windows::{UsageRecord, UsageSnapshot, effective_window};
@@ -230,7 +231,8 @@ impl SlotLockGuard {
     /// Releases the held identity compaction lock idempotently.
     pub fn release(&mut self) {
         if let Some(h) = self.handle.take() {
-            h.release(&*self.fs);
+            // A slot left behind names this launcher, whose going frees it, and goes stale before that.
+            let _ = h.release(&*self.fs);
         }
     }
 }
@@ -242,7 +244,8 @@ impl Drop for SlotLockGuard {
 }
 
 /// Callback proving that a session's transcript Stop hooks completed cleanly.
-pub type HooksFinishedFn = Arc<dyn Fn(&SupervisedSession, &SessionState) -> bool + Send + Sync>;
+pub type HooksFinishedFn =
+    Arc<dyn Fn(&SupervisedSession, &SessionState) -> Result<bool, SystemFault> + Send + Sync>;
 
 /// External dependencies supplied to [`create_compaction_deps`] (`CompactionWiring`).
 pub struct CompactionWiring {
@@ -277,7 +280,7 @@ pub trait CompactionController: Send + Sync {
         session_id: &str,
         compacted: bool,
         conversation_id: Option<&str>,
-    ) -> bool;
+    ) -> Result<bool, String>;
 }
 
 /// Shared pool compaction controller backed by disk locks and snapshot/usage stores (`createCompactionDeps`).
@@ -305,21 +308,26 @@ impl CompactionController for RegistryCompactionDeps {
             &self.wiring.pool,
             is_running,
         )
+        .map_err(|fault| fault.to_string())?
         .into_iter()
         .filter(|s| s.identity == identity)
         .collect();
         let sessions: Vec<CompactionCandidate> = registry
             .iter()
-            .map(|s| CompactionCandidate {
-                session_id: s.session_id.clone(),
-                state: read_session_state(
+            .map(|s| {
+                let state = read_session_state(
                     &*self.wiring.fs,
                     &self.wiring.paths,
                     &self.wiring.pool,
                     &s.session_id,
-                ),
+                )?;
+                Ok(CompactionCandidate {
+                    session_id: s.session_id.clone(),
+                    state,
+                })
             })
-            .collect();
+            .collect::<Result<_, SystemFault>>()
+            .map_err(|fault| fault.to_string())?;
 
         let adapter = FarmConfigFsAdapter(&*self.wiring.fs);
         let snapshot = read_usage_snapshot(
@@ -356,7 +364,11 @@ impl CompactionController for RegistryCompactionDeps {
             .find(|s| s.session_id == session_id)
             .and_then(|s| s.state.as_ref());
         match (own, state) {
-            (Some(s), Some(st)) if (self.wiring.hooks_finished)(s, st) => Ok(decision),
+            (Some(s), Some(st))
+                if (self.wiring.hooks_finished)(s, st).map_err(|fault| fault.to_string())? =>
+            {
+                Ok(decision)
+            }
             _ => Ok(CompactionDecision::No {
                 reason: "the turn's Stop hooks have not finished successfully".to_owned(),
             }),
@@ -403,12 +415,15 @@ impl CompactionController for RegistryCompactionDeps {
         session_id: &str,
         compacted: bool,
         conversation_id: Option<&str>,
-    ) -> bool {
+    ) -> Result<bool, String> {
         let dir = state_dir_of(&self.wiring.paths, &self.wiring.pool);
-        self.wiring.fs.mkdir_private(&dir);
+        self.wiring
+            .fs
+            .mkdir_private(&dir)
+            .map_err(|fault| fault.to_string())?;
         let lock_id = format!("mark-{session_id}");
         let token = (self.wiring.token_fn)();
-        let Ok(lock) = acquire_identity_lock(&AcquireIdentityLockParams {
+        let lock = acquire_identity_lock(&AcquireIdentityLockParams {
             identity: &lock_id,
             dir: &dir,
             fs: &*self.wiring.fs,
@@ -420,24 +435,23 @@ impl CompactionController for RegistryCompactionDeps {
             stale_after_ms: None,
             retry_delay_ms: None,
             max_attempts: None,
-        }) else {
-            return false;
-        };
+        })
+        .map_err(|error| error.to_string())?;
 
-        let result = (|| {
+        let result = (|| -> Result<bool, SystemFault> {
             let previous = read_session_state(
                 &*self.wiring.fs,
                 &self.wiring.paths,
                 &self.wiring.pool,
                 session_id,
-            );
+            )?;
             if let Some(conv) = conversation_id {
                 let prev_conv = previous
                     .as_ref()
                     .and_then(|s| s.conversation_id.as_deref())
                     .unwrap_or(session_id);
                 if previous.as_ref().is_some_and(|s| s.unavailable) || prev_conv != conv {
-                    return false;
+                    return Ok(false);
                 }
             }
             let next = SessionState {
@@ -457,12 +471,13 @@ impl CompactionController for RegistryCompactionDeps {
                 &self.wiring.pool,
                 session_id,
                 &next,
-            );
-            true
+            )?;
+            Ok(true)
         })();
 
-        lock.release(&*self.wiring.fs);
-        result
+        lock.release(&*self.wiring.fs)
+            .map_err(|error| error.to_string())?;
+        result.map_err(|fault| fault.to_string())
     }
 }
 

@@ -415,8 +415,8 @@ impl DirectoryWatchPort for RealDirectoryWatchPort {
         _log: &dyn LogPort,
         on_change: Arc<dyn Fn() + Send + Sync>,
     ) -> Box<dyn FnOnce() + Send> {
-        let farm_fs = RealFarmFs::new();
-        farm_fs.mkdir_private(dir);
+        // A directory that cannot be made is not there to list, which the watcher polls for.
+        let _ = RealFarmFs::new().mkdir_private(dir);
         let mut watcher = DirectoryWatcher::watch_directory(
             PathBuf::from(dir),
             DEFAULT_POLL_INTERVAL,
@@ -499,8 +499,24 @@ pub fn watch_session_files(
         let on_change = Arc::clone(&on_change);
 
         Arc::new(move || {
-            let transcript = read_session_state(&*fs, &paths, &pool, &session_id)
-                .and_then(|s| s.transcript_path);
+            let warn_once = |last: &mut String, fault: &str| {
+                let warning =
+                    format!("agent-shim: could not watch the session transcript: {fault}");
+                if warning != *last {
+                    last.clone_from(&warning);
+                    log.warn(&warning);
+                }
+            };
+            // A failure of the moment leaves what is watched as it is; the state's next change reads it again.
+            let transcript = match read_session_state(&*fs, &paths, &pool, &session_id) {
+                Ok(found) => found.and_then(|s| s.transcript_path),
+                Err(fault) => {
+                    if let Ok(mut guard) = state.lock() {
+                        warn_once(&mut guard.last_warning, &fault.message);
+                    }
+                    return;
+                }
+            };
             let directory = transcript
                 .as_deref()
                 .and_then(|t| Path::new(t).parent())
@@ -524,9 +540,14 @@ pub fn watch_session_files(
             }
             guard.watched_dir = None;
 
-            if let Some(ref dir) = directory
-                && fs.lstat(dir).is_some()
-            {
+            let Some(ref dir) = directory else {
+                return;
+            };
+            let there = fs.lstat(dir).unwrap_or_else(|fault| {
+                warn_once(&mut guard.last_warning, &fault.message);
+                None
+            });
+            if there.is_some() {
                 let name_ref = Arc::clone(&guard.transcript_name);
                 let filter: FilenameFilter = Box::new(move |filename: &str| {
                     name_ref
@@ -548,12 +569,7 @@ pub fn watch_session_files(
                         guard.last_warning.clear();
                     }
                     Err(err) => {
-                        let warning =
-                            format!("agent-shim: could not watch the session transcript: {err}");
-                        if warning != guard.last_warning {
-                            guard.last_warning.clone_from(&warning);
-                            log.warn(&warning);
-                        }
+                        warn_once(&mut guard.last_warning, &err);
                     }
                 }
             }

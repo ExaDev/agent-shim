@@ -213,15 +213,21 @@ fn claude_subcommand_and_session_rewriting() {
 
     let farm_fs = MemoryFarmFs::new();
     farm_fs.set_clock_ms(10.0);
-    farm_fs.write_file_utf8("/chome/projects/-proj/old.jsonl", "");
+    farm_fs
+        .write_file_utf8("/chome/projects/-proj/old.jsonl", "")
+        .unwrap();
     farm_fs.set_clock_ms(50.0);
-    farm_fs.write_file_utf8("/chome/projects/-proj/new.jsonl", transcript);
+    farm_fs
+        .write_file_utf8("/chome/projects/-proj/new.jsonl", transcript)
+        .unwrap();
     assert_eq!(
-        latest_conversation_id(&farm_fs, "/chome", "/proj").as_deref(),
+        latest_conversation_id(&farm_fs, "/chome", "/proj")
+            .unwrap()
+            .as_deref(),
         Some("new")
     );
     assert_eq!(
-        resumed_context_tokens(&farm_fs, "/chome", "/proj", &s(&["-c"])),
+        resumed_context_tokens(&farm_fs, "/chome", "/proj", &s(&["-c"])).unwrap(),
         Some(35.0)
     );
 
@@ -251,7 +257,7 @@ fn claude_subcommand_and_session_rewriting() {
             "{\"hooks\":{\"PreToolUse\":[\"a\"]},\"keep\":1}",
         ]),
         "{\"hooks\":{\"PreToolUse\":[\"b\"],\"Stop\":[\"c\"]}}",
-        &|_| None,
+        &|_| Ok(None),
     )
     .expect("combine settings");
     let combined_val: Value = serde_json::from_str(&combined).unwrap();
@@ -260,7 +266,7 @@ fn claude_subcommand_and_session_rewriting() {
 
     assert!(merge_settings(&[Some("{\"a\":1}"), Some("{\"a\":2}")]).is_err());
     assert!(matches!(
-        initial_conversation_of(&s(&["-p"]), &|| "new".to_owned(), &|| None),
+        initial_conversation_of(&s(&["-p"]), &|| "new".to_owned(), &|| Ok(None)).unwrap(),
         InitialConversationOutcome::Unsupervisable { .. }
     ));
 
@@ -764,7 +770,7 @@ fn report_lock_launch_records_and_farm_lifecycle() {
             ..
         }
     ));
-    lock.release(&fs);
+    lock.release(&fs).unwrap();
 
     let dead_rec = register_launch(
         &fs,
@@ -776,15 +782,20 @@ fn report_lock_launch_records_and_farm_lifecycle() {
             token: "u1".to_owned(),
         },
         &|pid| pid == 99,
-    );
-    unregister_launch(&fs, &dead_rec);
-    assert!(fs.read_file_utf8(&dead_rec).is_none());
+    )
+    .unwrap();
+    unregister_launch(&fs, &dead_rec).unwrap();
+    assert!(fs.read_file_utf8(&dead_rec).unwrap().is_none());
 
     // Farm resync + no-op + carry_over + resolve_conflicts + recover + dangling link check
-    fs.write_file_utf8("/home/.claude/skills/my.md", "hi");
-    fs.write_file_utf8("/home/.claude/settings.json", "{}");
-    fs.symlink("/missing-target", "/home/.claude/broken-link");
-    fs.write_file_utf8("/home/.agent-shim/identities/w-id/.claude.json", "{}");
+    fs.write_file_utf8("/home/.claude/skills/my.md", "hi")
+        .unwrap();
+    fs.write_file_utf8("/home/.claude/settings.json", "{}")
+        .unwrap();
+    fs.symlink("/missing-target", "/home/.claude/broken-link")
+        .unwrap();
+    fs.write_file_utf8("/home/.agent-shim/identities/w-id/.claude.json", "{}")
+        .unwrap();
     let cascade_src = CascadeInput {
         global_config: None,
         base_config_profile: None,
@@ -826,9 +837,14 @@ fn report_lock_launch_records_and_farm_lifecycle() {
     assert!(!res1.no_op);
     assert!(
         fs.read_file_utf8("/home/.agent-shim/identities/w-id/.claude.json")
+            .unwrap()
             .is_some()
     );
-    assert!(read_farm_manifest(&fs, "/home/.agent-shim/identities/w-id").is_some());
+    assert!(
+        read_farm_manifest(&fs, "/home/.agent-shim/identities/w-id")
+            .unwrap()
+            .is_some()
+    );
 
     let res2 = resync_farm(&ResyncFarmParams {
         fs: &fs,
@@ -899,13 +915,15 @@ fn report_lock_launch_records_and_farm_lifecycle() {
     fs.write_file_utf8(
         "/home/.agent-shim/identities/.w-id.previous.99.00000000-0000-4000-8000-000000000001/cache/old.log",
         "x",
-    );
+    ).unwrap();
     fs.write_file_utf8(
         "/home/.agent-shim/identities/.w-id.previous.99.00000000-0000-4000-8000-000000000001/custom.json",
         "old",
-    );
-    fs.write_file_utf8("/home/.agent-shim/identities/w-id/cache/new.log", "y");
-    fs.write_file_utf8("/home/.agent-shim/identities/w-id/custom.json", "new");
+    ).unwrap();
+    fs.write_file_utf8("/home/.agent-shim/identities/w-id/cache/new.log", "y")
+        .unwrap();
+    fs.write_file_utf8("/home/.agent-shim/identities/w-id/custom.json", "new")
+        .unwrap();
     let conflict_res = resolve_farm_conflicts(
         &ResolveFarmConflictsParams {
             fs: &fs,
@@ -920,17 +938,20 @@ fn report_lock_launch_records_and_farm_lifecycle() {
             assert_eq!(c.name, "custom.json");
             FarmConflictChoice::KeepOld
         },
-    );
+    )
+    .unwrap();
     assert_eq!(conflict_res.auto_resolved, vec!["cache"]);
     assert_eq!(conflict_res.removed.len(), 1);
     assert_eq!(
         fs.read_file_utf8("/home/.agent-shim/identities/w-id/custom.json")
+            .unwrap()
             .as_deref(),
         Some("old")
     );
 
-    fs.symlink("/nowhere", "/home/.agent-shim/identities/w-id/dead");
-    let dangling = dangling_farm_links(&fs, "/home/.agent-shim/identities/w-id");
+    fs.symlink("/nowhere", "/home/.agent-shim/identities/w-id/dead")
+        .unwrap();
+    let dangling = dangling_farm_links(&fs, "/home/.agent-shim/identities/w-id").unwrap();
     assert_eq!(dangling.len(), 1);
     assert_eq!(dangling[0].rel, "dead");
 
@@ -964,9 +985,11 @@ fn report_lock_launch_records_and_farm_lifecycle() {
         previous_root: "/nonexistent",
         farm_root: "/home/.agent-shim/identities/w-id",
         classification: None,
-    });
+    })
+    .unwrap();
     assert!(matches!(
         fs.lstat("/home/.agent-shim/identities/w-id")
+            .unwrap()
             .map(|s| s.kind),
         Some(FarmNodeKind::Dir)
     ));

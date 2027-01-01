@@ -90,6 +90,7 @@ pub mod statusline_settings;
 pub mod statusline_shape;
 pub mod stores;
 pub mod style;
+pub mod system_fault;
 pub mod tokens;
 pub mod transcript_identity;
 pub mod truncate;
