@@ -119,7 +119,7 @@
       }
     },
     "function/door.json": {
-      "cases": 1986,
+      "cases": 1983,
       "skip": {
         "rust": [],
         "ts": []

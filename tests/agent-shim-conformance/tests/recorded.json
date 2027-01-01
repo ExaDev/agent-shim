@@ -2950,6 +2950,47 @@
       ]
     },
     {
+      "from": "recorded: door.redactBody",
+      "id": "recorded.door.redactBody",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"access_token\":\"eyJaaaaaaaaaaaa.bbbb.ZmFrZQAA\",\"refresh_token\":\"opaque-refresh\",\"session_id\":\"keep-me\",\"nested\":{\"api_key\":\"sk-ant-REDACTED\",\"note\":\"keep\"}}"
+          ],
+          "expect": {
+            "value": "{\"access_token\":\"<redacted>\",\"refresh_token\":\"<redacted>\",\"session_id\":\"keep-me\",\"nested\":{\"api_key\":\"<redacted>\",\"note\":\"keep\"}}"
+          },
+          "fn": "door.redactBody"
+        },
+        {
+          "args": [
+            "data: {\"type\":\"command\"}\nAuthorization: Bearer FAKE2AAAAAAAA\nkey: sk-ant-REDACTED\n"
+          ],
+          "expect": {
+            "value": "data: {\"type\":\"command\"}\nAuthorization: Bearer <redacted>\nkey: <redacted>\n"
+          },
+          "fn": "door.redactBody"
+        }
+      ]
+    },
+    {
+      "from": "recorded: door.redactText",
+      "id": "recorded.door.redactText",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "Traceback: upstream refused key sk-ant-REDACTED\n"
+          ],
+          "expect": {
+            "value": "Traceback: upstream refused key <redacted>\n"
+          },
+          "fn": "door.redactText"
+        }
+      ]
+    },
+    {
       "from": "recorded: headroom.diagnoseAllowlistDrift",
       "id": "recorded.headroom.diagnoseAllowlistDrift",
       "kind": "function",

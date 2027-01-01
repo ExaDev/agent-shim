@@ -374,217 +374,217 @@
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1112/from",
+      "pointer": "/cases/1109/from",
       "sha256": "ba5b0dbf194e41b81c75ddc5505e01cb94d95fc5ed21f62f5c3f665a3d6a9cfe",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1112/steps/0/args/0",
+      "pointer": "/cases/1109/steps/0/args/0",
       "sha256": "ba5b0dbf194e41b81c75ddc5505e01cb94d95fc5ed21f62f5c3f665a3d6a9cfe",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1120/from",
+      "pointer": "/cases/1117/from",
       "sha256": "9f01888f46054395ba68ce29227f98b8961a3e4489d547f1da41fd3f21df63ba",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1120/steps/0/args/0",
+      "pointer": "/cases/1117/steps/0/args/0",
       "sha256": "9f01888f46054395ba68ce29227f98b8961a3e4489d547f1da41fd3f21df63ba",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1160/steps/0/args/0",
+      "pointer": "/cases/1157/steps/0/args/0",
       "sha256": "c77e473ca7d07f7addbaf0eb5e2a1c4ca664a2f832c38771d06fee5793704a64",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1161/steps/0/args/0",
+      "pointer": "/cases/1158/steps/0/args/0",
       "sha256": "0546412d61ba57f140cbc562c81ed83fb1b8aae26b57bb1ac00d5eddc798ac0f",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/0/args/0",
+      "pointer": "/cases/1206/steps/0/args/0",
       "sha256": "e14759884124ebda2598c31b6398bac1aa681bec9f10cf3937df021c72e9ea91",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/1/args/0",
+      "pointer": "/cases/1206/steps/1/args/0",
       "sha256": "838c4c2573848f58e74332341a7ca6bc5cd86a8aec7d644137d53b4d597f10f5",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/2/args/0",
+      "pointer": "/cases/1206/steps/2/args/0",
       "sha256": "b7bfe98de43dc31e3d974447168e8109e98c186a596606b4c12894176a6e68ad",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/3/args/0",
+      "pointer": "/cases/1206/steps/3/args/0",
       "sha256": "a07a1797704a5da07d0d6925b6a0d64aaf4eee0f0cfade9fbcddc2f5fd6edf4a",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/4/args/0",
+      "pointer": "/cases/1206/steps/4/args/0",
       "sha256": "51dcbd4d95fb6dfa95b989d4dd46e580146795b288aebc30395ca3aaa05f0c42",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/5/args/0",
+      "pointer": "/cases/1206/steps/5/args/0",
       "sha256": "88b5cb2b33617895b4943e08c52a724e0bf9e4b9a824ac1ad5c19e2db5ef1d84",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/8/args/0",
+      "pointer": "/cases/1206/steps/8/args/0",
       "sha256": "19e36255972107d42b8cecb77ef5622e842e8a50778a6ed8dd1ce94732daca9e",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/9/args/0",
+      "pointer": "/cases/1206/steps/9/args/0",
       "sha256": "8e099943f7370d7ecd46ad56442e02670e8ed1a8b2ba5c42a69f06f1c050189b",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/10/args/0",
+      "pointer": "/cases/1206/steps/10/args/0",
       "sha256": "f9863b6fa829fa6e80ffce0a30779b91c9affd96c0ee47f303c2c000b84a7b24",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1209/steps/11/args/0",
+      "pointer": "/cases/1206/steps/11/args/0",
       "sha256": "76c11b4f2e9e35f760810b5eedd19e3d7aaaf7efacf1b4104ea03dd55ceacf03",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1410/steps/0/args/0",
+      "pointer": "/cases/1407/steps/0/args/0",
       "sha256": "1a024fc7a38707366c2d320d00f7efee6f39a4a237a1d315026a0330abac2f8d",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1410/steps/0/expect/value/host",
+      "pointer": "/cases/1407/steps/0/expect/value/host",
       "sha256": "a07a1797704a5da07d0d6925b6a0d64aaf4eee0f0cfade9fbcddc2f5fd6edf4a",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1439/from",
+      "pointer": "/cases/1436/from",
       "sha256": "19e36255972107d42b8cecb77ef5622e842e8a50778a6ed8dd1ce94732daca9e",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1439/steps/0/args/0",
+      "pointer": "/cases/1436/steps/0/args/0",
       "sha256": "19e36255972107d42b8cecb77ef5622e842e8a50778a6ed8dd1ce94732daca9e",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1439/steps/0/expect/value/host",
+      "pointer": "/cases/1436/steps/0/expect/value/host",
       "sha256": "19e36255972107d42b8cecb77ef5622e842e8a50778a6ed8dd1ce94732daca9e",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1445/from",
+      "pointer": "/cases/1442/from",
       "sha256": "f5047344122f0dee9974ba6761e61c6b8649e1f3968d13a635ebbf7be53a3a0d",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1445/steps/0/args/0",
+      "pointer": "/cases/1442/steps/0/args/0",
       "sha256": "f5047344122f0dee9974ba6761e61c6b8649e1f3968d13a635ebbf7be53a3a0d",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1445/steps/0/expect/value/host",
+      "pointer": "/cases/1442/steps/0/expect/value/host",
       "sha256": "f5047344122f0dee9974ba6761e61c6b8649e1f3968d13a635ebbf7be53a3a0d",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1449/from",
+      "pointer": "/cases/1446/from",
       "sha256": "f45462bf3cd12ea2b347f32f6c4d0a0d36e01694de332b307af90d42951c5bd6",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1449/steps/0/args/0",
+      "pointer": "/cases/1446/steps/0/args/0",
       "sha256": "f45462bf3cd12ea2b347f32f6c4d0a0d36e01694de332b307af90d42951c5bd6",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1449/steps/0/expect/value/host",
+      "pointer": "/cases/1446/steps/0/expect/value/host",
       "sha256": "f45462bf3cd12ea2b347f32f6c4d0a0d36e01694de332b307af90d42951c5bd6",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1471/steps/1/args/0",
+      "pointer": "/cases/1468/steps/1/args/0",
       "sha256": "f45462bf3cd12ea2b347f32f6c4d0a0d36e01694de332b307af90d42951c5bd6",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv4-address",
       "file": "function/door.json",
-      "pointer": "/cases/1471/steps/1/expect/value/host",
+      "pointer": "/cases/1468/steps/1/expect/value/host",
       "sha256": "f45462bf3cd12ea2b347f32f6c4d0a0d36e01694de332b307af90d42951c5bd6",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1509/steps/2/args/0",
+      "pointer": "/cases/1506/steps/2/args/0",
       "sha256": "1a024fc7a38707366c2d320d00f7efee6f39a4a237a1d315026a0330abac2f8d",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },
     {
       "class": "ipv6-address",
       "file": "function/door.json",
-      "pointer": "/cases/1509/steps/2/expect/value/host",
+      "pointer": "/cases/1506/steps/2/expect/value/host",
       "sha256": "a07a1797704a5da07d0d6925b6a0d64aaf4eee0f0cfade9fbcddc2f5fd6edf4a",
       "reason": "The address is what the original test turns on: its range, or how it is spelt, decides the answer."
     },

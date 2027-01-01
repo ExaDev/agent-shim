@@ -201289,54 +201289,6 @@
       ]
     },
     {
-      "from": "frontdoor/capture.test.ts: redactBody > redacts credential-named keys in a JSON body, recursively, while keeping protocol fields like a session id",
-      "id": "door.redacts-credential-named-keys-in-a-json-body-recursively-while-keeping-protocol",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            "{\"access_token\":\"eyJaaaaaaaaaaaa.bbbb.ZmFrZQAA\",\"refresh_token\":\"opaque-refresh\",\"session_id\":\"keep-me\",\"nested\":{\"api_key\":\"sk-ant-REDACTED\",\"note\":\"keep\"}}"
-          ],
-          "expect": {
-            "value": "{\"access_token\":\"<redacted>\",\"refresh_token\":\"<redacted>\",\"session_id\":\"keep-me\",\"nested\":{\"api_key\":\"<redacted>\",\"note\":\"keep\"}}"
-          },
-          "fn": "door.redactBody"
-        }
-      ]
-    },
-    {
-      "from": "frontdoor/capture.test.ts: redactBody > redacts credential-shaped substrings in a non-JSON body, keeping the surrounding protocol lines",
-      "id": "door.redacts-credential-shaped-substrings-in-a-non-json-body-keeping-the-surrounding",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            "data: {\"type\":\"command\"}\nAuthorization: Bearer FAKE2AAAAAAAA\nkey: sk-ant-REDACTED\n"
-          ],
-          "expect": {
-            "value": "data: {\"type\":\"command\"}\nAuthorization: Bearer <redacted>\nkey: <redacted>\n"
-          },
-          "fn": "door.redactBody"
-        }
-      ]
-    },
-    {
-      "from": "headroom/supervisor.test.ts: runSupervisor > redacts credential-shaped text from the daemon output it records in lastError",
-      "id": "door.redacts-credential-shaped-text-from-the-daemon-output-it-records-in-lasterror",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            "Traceback: upstream refused key sk-ant-REDACTED\n"
-          ],
-          "expect": {
-            "value": "Traceback: upstream refused key <redacted>\n"
-          },
-          "fn": "door.redactText"
-        }
-      ]
-    },
-    {
       "from": "frontdoor/rcSessions.test.ts: the Remote Control session tracker > refreshes the retained OAuth bearer token latest-wins among OAuth-kind calls, and never lets a worker JWT displace it",
       "id": "door.refreshes-the-retained-oauth-bearer-latest-wins-among-oauth-kind-calls-and-never",
       "kind": "function",
