@@ -251,6 +251,7 @@ pub fn collect_headroom_status(
         .headroom_pid
         .is_some_and(|pid| (processes.is_running)(pid));
     let sessions = list_headroom_sessions(fs.as_ref(), Path::new(&paths.headroom_sessions_dir))
+        .map_err(|err| format!("could not list {}: {err}", paths.headroom_sessions_dir))?
         .into_iter()
         .map(|s| HeadroomSessionStatus {
             pid: s.pid,

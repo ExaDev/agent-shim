@@ -4108,14 +4108,17 @@ pub fn remove_headroom_session(fs: &dyn DoorFs, sessions_dir: &Path, pid: u32) {
     let _ = fs.remove_recursive(&sessions_dir.join(format!("{pid}.json")));
 }
 
-/// Reads all valid session entries sorted by PID (`listSessions`).
-#[must_use]
-pub fn list_headroom_sessions(fs: &dyn DoorFs, sessions_dir: &Path) -> Vec<HeadroomSessionRecord> {
-    let Ok(entries) = fs.readdir(sessions_dir) else {
-        return Vec::new();
-    };
+/// Reads all valid session entries sorted by PID (`listSessions`), and none when there is no registry.
+///
+/// # Errors
+///
+/// Returns the filesystem error when the registry cannot be listed, which says nothing about whether a session is using the daemon.
+pub fn list_headroom_sessions(
+    fs: &dyn DoorFs,
+    sessions_dir: &Path,
+) -> io::Result<Vec<HeadroomSessionRecord>> {
     let mut sessions = Vec::new();
-    for name in entries {
+    for name in fs.readdir(sessions_dir)? {
         if !name.ends_with(".json") {
             continue;
         }
@@ -4130,36 +4133,42 @@ pub fn list_headroom_sessions(fs: &dyn DoorFs, sessions_dir: &Path) -> Vec<Headr
         }
     }
     sessions.sort_by_key(|s| s.pid);
-    sessions
+    Ok(sessions)
 }
 
 /// Filters headroom sessions bound to `supervisor_pid`.
-#[must_use]
+///
+/// # Errors
+///
+/// As [`list_headroom_sessions`].
 pub fn sessions_for_supervisor(
     fs: &dyn DoorFs,
     sessions_dir: &Path,
     supervisor_pid: u32,
-) -> Vec<HeadroomSessionRecord> {
-    list_headroom_sessions(fs, sessions_dir)
-        .into_iter()
-        .filter(|s| s.supervisor_pid == supervisor_pid)
-        .collect()
+) -> io::Result<Vec<HeadroomSessionRecord>> {
+    let mut sessions = list_headroom_sessions(fs, sessions_dir)?;
+    sessions.retain(|s| s.supervisor_pid == supervisor_pid);
+    Ok(sessions)
 }
 
 /// Prunes dead launcher entries using zombie-aware `is_running`.
+///
+/// # Errors
+///
+/// As [`list_headroom_sessions`].
 pub fn prune_dead_headroom_sessions(
     fs: &dyn DoorFs,
     sessions_dir: &Path,
     is_running: &dyn Fn(u32) -> bool,
-) -> Vec<u32> {
+) -> io::Result<Vec<u32>> {
     let mut removed = Vec::new();
-    for session in list_headroom_sessions(fs, sessions_dir) {
+    for session in list_headroom_sessions(fs, sessions_dir)? {
         if !is_running(session.pid) {
             remove_headroom_session(fs, sessions_dir, session.pid);
             removed.push(session.pid);
         }
     }
-    removed
+    Ok(removed)
 }
 
 /// Reads the exclusive start lock record (`readStartLock`).
@@ -4295,7 +4304,9 @@ impl HeadroomKeeper {
             legacy_state_file: PathBuf::from(&self.deps.paths.headroom_legacy_state_file),
         };
         let sessions_dir = Path::new(&self.deps.paths.headroom_sessions_dir);
-        let sessions = list_headroom_sessions(self.deps.fs.as_ref(), sessions_dir);
+        // A registry that cannot be listed asks for no daemon until the next tick reads it.
+        let sessions =
+            list_headroom_sessions(self.deps.fs.as_ref(), sessions_dir).unwrap_or_default();
 
         let mut asked = BTreeSet::new();
         if let Some(pid) = read_headroom_state(self.deps.fs.as_ref(), &files.state_file)

@@ -591,12 +591,27 @@ pub async fn run_supervisor(
         owner.is_none_or(|pid| pid == ports.own_pid || !(ports.is_running)(pid))
     };
 
-    let write_own_state = |state: &HeadroomStateRecord| -> bool {
+    // Whether this supervisor owns the state file, once the state is written to it.
+    let record_state = |state: &HeadroomStateRecord| -> Result<bool, String> {
         if !owns_state() {
-            return false;
+            return Ok(false);
         }
-        let _ = write_headroom_state(fs.as_ref(), state_file, state);
-        true
+        write_headroom_state(fs.as_ref(), state_file, state).map_err(|err| {
+            format!(
+                "could not record the headroom supervisor's state in {}: {err}",
+                paths.headroom_state_file
+            )
+        })?;
+        Ok(true)
+    };
+    let write_own_state = |state: &HeadroomStateRecord| -> bool {
+        record_state(state).unwrap_or_else(|err| {
+            quiet_log_call(
+                &ports.log,
+                &format!("agent-shim headroom supervisor: {err}"),
+            );
+            true
+        })
     };
 
     let fail = |message: &str| -> i32 {
@@ -764,7 +779,7 @@ pub async fn run_supervisor(
         }
         ticks += 1;
 
-        let tick_res: Result<HeadroomAllowlistInputs, String> = (|| {
+        let tick_res: Result<(HeadroomAllowlistInputs, bool), String> = (|| {
             if (ports.rotate_daemon_log)(LogRotationLimits {
                 max_bytes: HEADROOM_LOG_MAX_BYTES,
                 kept_generations: HEADROOM_LOG_KEPT_GENERATIONS,
@@ -793,10 +808,17 @@ pub async fn run_supervisor(
                 direct_records_dir,
                 ports.is_running.as_ref(),
             );
-            Ok(current)
+            let unlisted = |err: std::io::Error| {
+                format!("could not list {}: {err}", paths.headroom_sessions_dir)
+            };
+            prune_dead_headroom_sessions(fs.as_ref(), sessions_dir, ports.is_running.as_ref())
+                .map_err(unlisted)?;
+            let sessions = sessions_for_supervisor(fs.as_ref(), sessions_dir, ports.own_pid)
+                .map_err(unlisted)?;
+            Ok((current, !sessions.is_empty()))
         })();
 
-        let inputs: HeadroomAllowlistInputs = match tick_res {
+        let (inputs, in_use) = match tick_res {
             Ok(current) => {
                 tick_faults.succeeded();
                 current
@@ -811,7 +833,6 @@ pub async fn run_supervisor(
         let settings_hash = hash_settings(&config.settings);
         let allowlist = &inputs.front_door_origins;
         let allowlist_hash = hash_allowlist(allowlist);
-        prune_dead_headroom_sessions(fs.as_ref(), sessions_dir, ports.is_running.as_ref());
 
         let owns_now = owns_state();
         if !owns_now && !superseded {
@@ -904,7 +925,7 @@ pub async fn run_supervisor(
                     headroom_pid = Some(pid);
                     running_hash = Some(allowlist_hash);
                     running_settings_hash = Some(settings_hash);
-                    if write_own_state(&HeadroomStateRecord {
+                    let recorded = record_state(&HeadroomStateRecord {
                         supervisor_pid: Some(ports.own_pid),
                         headroom_pid: Some(pid),
                         socket_path: Some(socket_path.clone()),
@@ -913,8 +934,17 @@ pub async fn run_supervisor(
                         settings_hash: running_settings_hash.clone(),
                         installed_source: installed_source.clone(),
                         ..HeadroomStateRecord::default()
-                    }) {
-                        let _ = fs.remove_recursive(lock_file);
+                    });
+                    match recorded {
+                        Ok(true) => {
+                            let _ = fs.remove_recursive(lock_file);
+                        }
+                        Ok(false) => {}
+                        Err(err) => {
+                            // No launch can find a daemon whose socket is not recorded.
+                            (ports.stop_process)(pid);
+                            return fail(&err);
+                        }
                     }
                     idle_since = None;
                     quiet_log_call(
@@ -976,9 +1006,7 @@ pub async fn run_supervisor(
 
             let config_drifted = running_settings_hash.as_deref() != Some(settings_hash.as_str())
                 || installed_source.as_deref() != Some(config.source.as_str());
-            if config_drifted
-                && sessions_for_supervisor(fs.as_ref(), sessions_dir, ports.own_pid).is_empty()
-            {
+            if config_drifted && !in_use {
                 quiet_log_call(
                     &ports.log,
                     "agent-shim headroom supervisor: configuration drifted and no sessions are live; restarting headroom",
@@ -990,7 +1018,7 @@ pub async fn run_supervisor(
                 continue;
             }
 
-            if sessions_for_supervisor(fs.as_ref(), sessions_dir, ports.own_pid).is_empty() {
+            if !in_use {
                 let start = *idle_since.get_or_insert_with(|| (ports.now_ms)());
                 let idle_ms = (ports.now_ms)() - start;
                 if idle_ms >= (config.idle_shutdown_minutes * MS_PER_MINUTE) as f64 {
@@ -1468,6 +1496,108 @@ mod tests {
                 log: Arc::new(move |line| logs.lock().expect("lock").push(line.to_owned())),
             }
         }
+    }
+
+    /// The world's files, of which writes of some content fail and, once `exhausted`, every listing of one directory.
+    struct Failing {
+        files: Arc<TestDoorFs>,
+        unwritable: fn(&str) -> bool,
+        unlisted: String,
+        exhausted: Arc<Mutex<bool>>,
+    }
+
+    impl DoorFs for Failing {
+        fn read_file_utf8(&self, path: &Path) -> std::io::Result<Option<String>> {
+            self.files.read_file_utf8(path)
+        }
+        fn write_file_private(&self, path: &Path, content: &str) -> std::io::Result<()> {
+            if (self.unwritable)(content) {
+                return Err(std::io::ErrorKind::StorageFull.into());
+            }
+            self.files.write_file_private(path, content)
+        }
+        fn write_file_exclusive(&self, path: &Path, content: &str) -> std::io::Result<bool> {
+            self.files.write_file_exclusive(path, content)
+        }
+        fn mkdirp(&self, dir: &Path) -> std::io::Result<()> {
+            self.files.mkdirp(dir)
+        }
+        fn mkdir_private(&self, dir: &Path) -> std::io::Result<()> {
+            self.files.mkdir_private(dir)
+        }
+        fn readdir(&self, dir: &Path) -> std::io::Result<Vec<String>> {
+            if *self.exhausted.lock().expect("lock") && dir == Path::new(&self.unlisted) {
+                return Err(std::io::Error::from_raw_os_error(24));
+            }
+            self.files.readdir(dir)
+        }
+        fn remove_recursive(&self, path: &Path) -> std::io::Result<()> {
+            self.files.remove_recursive(path)
+        }
+        fn lstat_fingerprint(
+            &self,
+            path: &Path,
+        ) -> std::io::Result<Option<agent_shim_door::state::FileFingerprint>> {
+            self.files.lstat_fingerprint(path)
+        }
+        fn is_dir(&self, path: &Path) -> bool {
+            self.files.is_dir(path)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_daemon_is_neither_restarted_nor_idled_out_while_what_uses_it_cannot_be_listed() {
+        let paths = SupWorld::new().paths;
+        for unlisted in [
+            paths.headroom_sessions_dir,
+            paths.frontdoor_direct_records_dir,
+        ] {
+            let w = SupWorld::new();
+            let exhausted = Arc::new(Mutex::new(false));
+            let mut ports = w.ports();
+            ports.fs = Arc::new(Failing {
+                files: Arc::clone(&w.fs),
+                unwritable: |_| false,
+                unlisted,
+                exhausted: Arc::clone(&exhausted),
+            });
+            // From the first wait on, with the daemon up: nothing can be listed, its source has changed and the idle window has passed.
+            let (changed, clock) = (Arc::clone(&w.config), Arc::clone(&w.clock));
+            *w.on_sleep.lock().expect("lock") = Some(Box::new(move || {
+                *exhausted.lock().expect("lock") = true;
+                "headroom>=0.1".clone_into(&mut changed.lock().expect("lock").source);
+                *clock.lock().expect("lock") += 1e12;
+            }));
+            let options = RunSupervisorOptions {
+                tick_limit: Some(4),
+            };
+            let config = w.config.lock().expect("lock").clone();
+            let code = run_supervisor(config, ports, options).await;
+            assert_eq!(code, HEADROOM_SUPERVISOR_STILL_RUNNING);
+            assert!(w.stops.lock().expect("lock").is_empty());
+            let logs = w.logs.lock().expect("lock").clone();
+            let failures = logs.iter().filter(|line| line.contains("could not list"));
+            assert_eq!(failures.count(), 1, "{logs:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_ready_daemon_no_launch_can_find_is_stopped_and_the_reason_recorded() {
+        let w = SupWorld::new();
+        let mut ports = w.ports();
+        ports.fs = Arc::new(Failing {
+            files: Arc::clone(&w.fs),
+            unwritable: |content| content.contains("socketPath"),
+            unlisted: String::new(),
+            exhausted: Arc::default(),
+        });
+        let config = w.config.lock().expect("lock").clone();
+        let code = run_supervisor(config, ports, RunSupervisorOptions::default()).await;
+        assert_eq!(code, 1);
+        assert_eq!(w.stops.lock().expect("lock").len(), 1);
+        let state = w.fs.read_file_utf8(Path::new(&w.paths.headroom_state_file));
+        let state = state.expect("read").expect("state");
+        assert!(state.contains("could not record"), "{state}");
     }
 
     #[test]
