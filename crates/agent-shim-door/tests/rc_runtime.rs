@@ -99,10 +99,14 @@ impl RcEventDial for RecordingDial {
                 .expect("recorded lock")
                 .push(format!("events:{session_id}:{platform}|{body}"));
 
-            // If this is a self-hosted `/goal tests pass` command, emit the synthetic worker reply.
+            // A self-hosted `/goal` read, then the set, each answered as the worker answers it.
             if let Ok(parsed) = serde_json::from_str::<Value>(body)
-                && parsed["events"][0]["payload"]["message"]["content"].as_str()
-                    == Some("/goal tests pass")
+                && let Some((args, answer)) =
+                    match parsed["events"][0]["payload"]["message"]["content"].as_str() {
+                        Some("/goal") => Some(("", "No goal set")),
+                        Some("/goal tests pass") => Some(("tests pass", "Goal set: tests pass")),
+                        _ => None,
+                    }
             {
                 let f = self.fanout.clone();
                 let sid = self.sid.clone();
@@ -117,9 +121,9 @@ impl RcEventDial for RecordingDial {
                                 "type": "assistant",
                                 "message": {
                                     "role": "assistant",
-                                    "content": [{ "type": "text", "text": "Goal set: tests pass" }]
+                                    "content": [{ "type": "text", "text": answer }]
                                 },
-                                "local_command_run": { "command": "goal", "args": "tests pass" }
+                                "local_command_run": { "command": "goal", "args": args }
                             }
                         }),
                     });

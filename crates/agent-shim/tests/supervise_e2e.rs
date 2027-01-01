@@ -1518,11 +1518,7 @@ fn group3_control_plugin_staging_ipc_and_door_lookups() {
             },
         );
 
-        let sup_lookup = door_supervised_rc_lookup_with(
-            door_paths.clone(),
-            Arc::clone(&follower),
-            Arc::clone(&read_port),
-        );
+        let sup_lookup = door_supervised_rc_lookup_with(door_paths.clone(), Arc::clone(&follower));
         let mut found = sup_lookup(vec!["cse_missing".to_owned(), "cse_rc_live".to_owned()]).await;
         assert!(!found.contains_key("cse_missing"));
         let Some(LocalTargetLookup::Found(target)) = found.remove("cse_rc_live") else {
@@ -1551,7 +1547,7 @@ fn group3_control_plugin_staging_ipc_and_door_lookups() {
             },
             &|_p| true,
         );
-        let launched_lookup = door_launched_rc_lookup_with(door_paths.clone(), follower, read_port);
+        let launched_lookup = door_launched_rc_lookup_with(door_paths.clone(), follower);
         assert!(matches!(
             launched_lookup(vec!["cse_rc_live".to_owned()])
                 .await

@@ -13,7 +13,7 @@ use agent_shim_core::path_join::join_path;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::version_discovery::{ClaudeCodeVersionGate, claude_code_version_gate};
 use agent_shim_door::rc_session_commands::{
-    LocalCompactReport, LocalTargetLookup, RcLocalCommandTarget, RcLocalLookupFn,
+    LocalCompactReport, LocalTargetLookup, RcLocalCommandTarget, RcLocalLookupFn, TranscriptGoal,
 };
 use agent_shim_net::http_server::random_uuid_v4;
 use serde_json::{Map, Value, json};
@@ -24,7 +24,7 @@ use crate::launcher::real_ports::RealFarmFs;
 use super::COMPACT_TIMEOUT_MS;
 use super::ports::{real_is_pid_running, real_running_among_set};
 use super::registry::{SupervisedBridgeLookup, supervised_sessions_by_bridge};
-use super::transcript::{RealTranscriptReadPort, TranscriptFollower, TranscriptReadPort};
+use super::transcript::{RealTranscriptReadPort, TranscriptFollower};
 
 /// Name recorded in `.claude-plugin/plugin.json` and stamped onto transcript plugin-turn origins
 /// (`SESSION_CONTROL_PLUGIN_NAME`).
@@ -978,7 +978,6 @@ struct LocalControlTarget {
     version: Option<String>,
     plugin: SessionControlPluginPaths,
     follower: Arc<TranscriptFollower>,
-    read_port: Arc<dyn TranscriptReadPort>,
 }
 
 struct AbortTimerGuard(tokio::task::JoinHandle<()>);
@@ -1003,28 +1002,26 @@ impl RcLocalCommandTarget for LocalControlTarget {
         self.version.as_deref()
     }
 
-    fn read_transcript<'a>(
+    fn goal<'a>(
         &'a self,
-    ) -> agent_shim_door::rc_writes::BoxFuture<'a, Result<String, String>> {
+    ) -> agent_shim_door::rc_writes::BoxFuture<'a, Result<Option<Option<TranscriptGoal>>, String>>
+    {
         Box::pin(async move {
-            let Some(ref path) = self.transcript_path else {
-                return Err(format!(
-                    "session {}'s transcript path is unknown",
-                    self.rc_session_id
-                ));
+            let Some(path) = &self.transcript_path else {
+                return Ok(None);
             };
-            let size = self
-                .read_port
-                .size_of(path)
-                .await
-                .map_err(|e| e.to_string())?
-                .ok_or_else(|| format!("transcript {path} does not exist"))?;
-            let bytes = self
-                .read_port
-                .read_range(path, 0, size)
+            let facts = self
+                .follower
+                .facts_of(path)
                 .await
                 .map_err(|e| e.to_string())?;
-            Ok(String::from_utf8_lossy(&bytes).into_owned())
+            Ok(facts.map(|facts| {
+                facts.goal.map(|goal| TranscriptGoal {
+                    condition: goal.condition,
+                    iterations: goal.iterations,
+                    last_check: goal.last_check,
+                })
+            }))
         })
     }
 
@@ -1035,7 +1032,6 @@ impl RcLocalCommandTarget for LocalControlTarget {
     ) -> agent_shim_door::rc_writes::BoxFuture<'a, Result<(), String>> {
         Box::pin(async move {
             let wait = wait_ms.unwrap_or(COMPACT_TIMEOUT_MS);
-            let target_condition = (args != "clear").then_some(args);
             let (abort, _timer) = bounded_abort(wait);
             let now = current_epoch_ms_u64;
             run_goal_in_session(
@@ -1049,28 +1045,8 @@ impl RcLocalCommandTarget for LocalControlTarget {
                     poll_ms: None,
                 },
             )
-            .await?;
-
-            // Wait for transcript goal_status settlement so immediate readback reflects the update.
-            let Some(ref tp) = self.transcript_path else {
-                return Ok(());
-            };
-            let deadline = tokio::time::Instant::now() + Duration::from_millis(wait.min(5_000));
-            loop {
-                if let Ok(Some(facts)) = self.follower.facts_of(tp).await {
-                    let settled = match target_condition {
-                        Some(cond) => facts.goal.as_ref().is_some_and(|g| g.condition == cond),
-                        None => facts.goal.is_none(),
-                    };
-                    if settled {
-                        return Ok(());
-                    }
-                }
-                if tokio::time::Instant::now() >= deadline {
-                    return Ok(());
-                }
-                tokio::time::sleep(Duration::from_millis(RESULT_POLL_MS)).await;
-            }
+            .await
+            .map(|_| ())
         })
     }
 
@@ -1190,22 +1166,19 @@ impl RcLocalCommandTarget for LocalControlTarget {
 /// Shared host-side resolver backing `FrontDoorRuntimeHooks::supervised_rc_lookup`.
 #[must_use]
 pub fn door_supervised_rc_lookup(paths: LayoutPaths) -> RcLocalLookupFn {
-    let read_port: Arc<dyn TranscriptReadPort> = Arc::new(RealTranscriptReadPort);
-    let follower = Arc::new(TranscriptFollower::new(Arc::clone(&read_port)));
-    door_supervised_rc_lookup_with(paths, follower, read_port)
+    let follower = Arc::new(TranscriptFollower::new(Arc::new(RealTranscriptReadPort)));
+    door_supervised_rc_lookup_with(paths, follower)
 }
 
-/// Testable helper accepting injected [`TranscriptFollower`] and [`TranscriptReadPort`].
+/// Testable helper accepting an injected [`TranscriptFollower`].
 #[must_use]
 pub fn door_supervised_rc_lookup_with(
     paths: LayoutPaths,
     follower: Arc<TranscriptFollower>,
-    read_port: Arc<dyn TranscriptReadPort>,
 ) -> RcLocalLookupFn {
     Arc::new(move |session_ids: Vec<String>| {
         let paths = paths.clone();
         let follower = Arc::clone(&follower);
-        let read_port = Arc::clone(&read_port);
         Box::pin(async move {
             let fs = RealFarmFs::new();
             let mut running_fn = |pids: Vec<u32>| async move { real_running_among_set(&pids) };
@@ -1237,7 +1210,6 @@ pub fn door_supervised_rc_lookup_with(
                                 version: session_control_version(&plugin),
                                 plugin,
                                 follower: Arc::clone(&follower),
-                                read_port: Arc::clone(&read_port),
                             }))
                         }
                     };
@@ -1251,22 +1223,19 @@ pub fn door_supervised_rc_lookup_with(
 /// Shared host-side resolver backing `FrontDoorRuntimeHooks::launched_rc_lookup`.
 #[must_use]
 pub fn door_launched_rc_lookup(paths: LayoutPaths) -> RcLocalLookupFn {
-    let read_port: Arc<dyn TranscriptReadPort> = Arc::new(RealTranscriptReadPort);
-    let follower = Arc::new(TranscriptFollower::new(Arc::clone(&read_port)));
-    door_launched_rc_lookup_with(paths, follower, read_port)
+    let follower = Arc::new(TranscriptFollower::new(Arc::new(RealTranscriptReadPort)));
+    door_launched_rc_lookup_with(paths, follower)
 }
 
-/// Testable helper accepting injected [`TranscriptFollower`] and [`TranscriptReadPort`].
+/// Testable helper accepting an injected [`TranscriptFollower`].
 #[must_use]
 pub fn door_launched_rc_lookup_with(
     paths: LayoutPaths,
     follower: Arc<TranscriptFollower>,
-    read_port: Arc<dyn TranscriptReadPort>,
 ) -> RcLocalLookupFn {
     Arc::new(move |session_ids: Vec<String>| {
         let paths = paths.clone();
         let follower = Arc::clone(&follower);
-        let read_port = Arc::clone(&read_port);
         Box::pin(async move {
             let fs = RealFarmFs::new();
             let mut running_fn = |pids: Vec<u32>| async move { real_running_among_set(&pids) };
@@ -1293,7 +1262,6 @@ pub fn door_launched_rc_lookup_with(
                                 version: session_control_version(&plugin),
                                 plugin,
                                 follower: Arc::clone(&follower),
-                                read_port: Arc::clone(&read_port),
                             }))
                         }
                     };

@@ -35,6 +35,7 @@ use crate::control_api::{
     CONTROL_BODY_CAP_BYTES, RcAnswerDecision, RcCommandResult, RcFailure, RcLifecycleResult,
     RcReadFileOptions, RcRuntimePort, RcTitleResult, RcWriteResult,
 };
+use crate::door_client::COMPACT_TIMEOUT_MS;
 use crate::events::{RcEventFanout, RcStreamEvent};
 use crate::rc_sessions::{
     RcLiveUsage, RcSessionRegistryReader, RcSessionTracker, rc_status_with_registry,
@@ -455,34 +456,36 @@ pub fn parse_rc_goal_output(text: &str) -> Option<Option<TranscriptGoal>> {
         return Some(None);
     }
     let rest = trimmed.strip_prefix("Goal active: ")?;
-    let (body, last_check) = if let Some(idx) = rest.rfind("\nLast check: ") {
-        let check = rest[idx + "\nLast check: ".len()..].trim();
-        (&rest[..idx], (!check.is_empty()).then(|| check.to_owned()))
-    } else {
-        (rest, None)
+    // The condition can hold the words of a last check, so the first split that leaves a counted line before it is the worker's own.
+    let counted = |body: &str| {
+        let (condition, tail) = body.rsplit_once(" (")?;
+        let iterations = match tail {
+            "not yet evaluated)" => 0,
+            _ => tail
+                .strip_suffix(" turns)")
+                .or_else(|| tail.strip_suffix(" turn)"))
+                .filter(|count| count.bytes().all(|b| b.is_ascii_digit()))?
+                .parse::<u64>()
+                .ok()?,
+        };
+        (!condition.is_empty()).then(|| (condition.to_owned(), iterations))
     };
-    let open_idx = body.rfind(" (")?;
-    let tail = &body[open_idx + 2..];
-    let num_str = tail
-        .strip_suffix(" turns)")
-        .or_else(|| tail.strip_suffix(" turn)"))?;
-    if num_str.is_empty() || !num_str.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let iterations = num_str.parse::<u64>().ok()?;
-    let condition = body[..open_idx].to_owned();
-    if condition.is_empty() {
-        return None;
-    }
+    const LAST_CHECK: &str = "\nLast check: ";
+    let split = rest
+        .match_indices(LAST_CHECK)
+        .find_map(|(at, _)| Some((counted(&rest[..at])?, Some(&rest[at + LAST_CHECK.len()..]))));
+    let ((condition, iterations), last_check) = match split {
+        Some(found) => found,
+        None => (counted(rest)?, None),
+    };
     Some(Some(TranscriptGoal {
         condition,
         iterations,
-        last_check,
+        last_check: last_check.map(str::to_owned),
     }))
 }
 
-/// Checks if `event` is the worker's echo of a user turn authored as a human/asUser plugin row
-/// matching `expected_text` verbatim (`rcPersonTurnOf`).
+/// The uuid of the worker's own entry for a turn a person's app wrote, when `event` is one and its text is exactly `expected_text`. A turn any other writer sent is never a person's.
 #[must_use]
 pub fn rc_person_turn_of(event: &RcStreamEvent, expected_text: &str) -> Option<String> {
     let env = event.envelope.as_object()?;
@@ -498,9 +501,7 @@ pub fn rc_person_turn_of(event: &RcStreamEvent, expected_text: &str) -> Option<S
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())?;
     let origin = payload.get("origin")?.as_object()?;
-    let kind = origin.get("kind").and_then(Value::as_str);
-    let is_person = kind == Some("human") || origin.get("asUser") == Some(&Value::Bool(true));
-    if !is_person {
+    if origin.get("kind").and_then(Value::as_str) != Some("human") {
         return None;
     }
     let content = extract_message_text(payload.get("message").and_then(Value::as_object))?;
@@ -554,14 +555,14 @@ impl RcWriteStatePort for PersonPlatformStatePort {
     }
 }
 
-fn check_self_host_write_size(text: &str) -> Result<(), RcFailure> {
+fn check_self_host_write_size(session_id: &str, text: &str) -> Result<(), RcFailure> {
     // Worst-case overhead of the {"events":[{"payload":...}]} user message wrapper plus JSON escaping.
     let estimated = serde_json::to_string(&json!({
         "events": [{
             "payload": {
                 "type": "user",
                 "uuid": "00000000-0000-4000-8000-000000000000",
-                "session_id": "cse_00000000-0000-4000-8000-000000000000",
+                "session_id": session_id,
                 "parent_tool_use_id": Value::Null,
                 "message": { "role": "user", "content": text }
             }
@@ -570,19 +571,25 @@ fn check_self_host_write_size(text: &str) -> Result<(), RcFailure> {
     .map_or(usize::MAX, |s| s.len());
     if estimated > CONTROL_BODY_CAP_BYTES {
         return Err(RcFailure::invalid_input(format!(
-            "encoded event write ({estimated} bytes) is over the {CONTROL_BODY_CAP_BYTES}-byte surface cap"
+            "the command for session {session_id} makes an event write of {estimated} bytes, over the {CONTROL_BODY_CAP_BYTES} bytes the door's self-hosted surface reads; shorten its arguments"
         )));
     }
     Ok(())
 }
 
-fn is_peer_message_payload(payload: &Map<String, Value>) -> bool {
+/// Whether the worker took `text` for a peer's message, which its model reads and no command runs from. Another peer's message says nothing of this write.
+fn is_peer_delivery(payload: &Map<String, Value>, text: &str) -> bool {
     payload.get("type").and_then(Value::as_str) == Some("user")
         && payload
             .get("origin")
             .and_then(|o| o.get("kind"))
             .and_then(Value::as_str)
             == Some("peer")
+        && payload
+            .get("message")
+            .and_then(|message| message.get("content"))
+            .and_then(Value::as_str)
+            .is_some_and(|content| content.contains(text))
 }
 
 fn extract_local_command_answer(
@@ -604,14 +611,14 @@ fn extract_local_command_answer(
         .get("message")
         .and_then(|m| m.get("content"))
         .and_then(Value::as_array)
-        .and_then(|blocks| {
+        .map(|blocks| {
             blocks
                 .iter()
+                .filter(|b| b.get("type").and_then(Value::as_str) == Some("text"))
                 .filter_map(|b| b.get("text").and_then(Value::as_str))
-                .next()
-        })
-        .unwrap_or("")
-        .to_owned();
+                .collect::<Vec<_>>()
+                .join("\n")
+        })?;
     let failed = payload
         .get("local_command_outcome")
         .and_then(|o| o.get("kind"))
@@ -629,7 +636,6 @@ async fn write_and_correlate_self_host<F>(
     deps: &RcSelfHostCommandDeps,
     session_id: &str,
     text: &str,
-    action_label: &str,
     wait_ms: Option<u64>,
     cancel: &mut tokio::sync::watch::Receiver<bool>,
     mut matcher: F,
@@ -637,7 +643,7 @@ async fn write_and_correlate_self_host<F>(
 where
     F: FnMut(&RcStreamEvent) -> Option<Result<Value, RcFailure>>,
 {
-    check_self_host_write_size(text)?;
+    check_self_host_write_size(session_id, text)?;
 
     let wait_duration = Duration::from_millis(
         wait_ms
@@ -684,6 +690,16 @@ where
             if ev.envelope.get("source").and_then(Value::as_str) != Some("worker") {
                 continue;
             }
+            if ev
+                .envelope
+                .get("payload")
+                .and_then(Value::as_object)
+                .is_some_and(|payload| is_peer_delivery(payload, text))
+            {
+                return Err(RcFailure::upstream(format!(
+                    "session {session_id}'s worker passed {text} to its model as a peer's message, so it did not read the write as a person's"
+                )));
+            }
             if let Some(res) = matcher(&ev) {
                 return res;
             }
@@ -691,51 +707,27 @@ where
 
         if *cancel.borrow() {
             return Err(RcFailure::upstream(format!(
-                "{action_label} aborted before the worker answered"
+                "the request for {text} on session {session_id} was aborted before the worker answered"
             )));
         }
 
         let now = tokio::time::Instant::now();
         if now >= deadline {
             return Err(RcFailure::upstream(format!(
-                "{action_label} (delivered as sequence_num {max_seq}) produced no outcome within {} ms",
+                "{text} was delivered to session {session_id} (sequence_num {max_seq}) but the worker reported no outcome within {} ms; it may still be queued behind a running turn, so read the session's stream before sending it again",
                 wait_duration.as_millis()
             )));
         }
 
         tokio::select! {
             _ = notify.notified() => {}
-            _ = tokio::time::sleep_until(deadline) => {
-                // Drain one final time after timer fires before reporting timeout.
-                let tail: Vec<RcStreamEvent> = {
-                    let b = buffer.lock().expect("selfhost buffer lock");
-                    b[processed..].to_vec()
-                };
-                for ev in tail {
-                    let Some(seq) = ev.sequence_num() else {
-                        continue;
-                    };
-                    #[allow(clippy::cast_precision_loss)]
-                    if (seq as f64) <= max_seq {
-                        continue;
-                    }
-                    if ev.envelope.get("source").and_then(Value::as_str) != Some("worker") {
-                        continue;
-                    }
-                    if let Some(res) = matcher(&ev) {
-                        return res;
-                    }
-                }
-                return Err(RcFailure::upstream(format!(
-                    "{action_label} (delivered as sequence_num {max_seq}) produced no outcome within {} ms",
-                    wait_duration.as_millis()
-                )));
-            }
+            // The next turn of the loop reads what arrived with the deadline before it gives up.
+            () = tokio::time::sleep_until(deadline) => {}
             _ = cancel.changed() => {
                 if *cancel.borrow() {
                     return Err(RcFailure::upstream(format!(
-                        "{action_label} aborted before the worker answered"
-                    )));
+                "the request for {text} on session {session_id} was aborted before the worker answered"
+            )));
                 }
             }
         }
@@ -761,45 +753,45 @@ pub async fn run_self_hosted_slash_command(
         } => format!("/compact {i}"),
     };
 
-    write_and_correlate_self_host(deps, session_id, &text, &text, wait_ms, cancel, |ev| {
+    write_and_correlate_self_host(deps, session_id, &text, wait_ms, cancel, |ev| {
         let payload = ev.envelope.get("payload")?.as_object()?;
-        if is_peer_message_payload(payload) {
-            return Some(Err(RcFailure::session_state(format!(
-                "the worker passed {text} to its model as a peer's message rather than running it"
-            ))));
-        }
         match command {
             SelfHostedSlashCommand::GoalGet => {
                 let (status, out) = extract_local_command_answer(payload, "goal", "")?;
                 if let Err(msg) = status {
                     return Some(Err(RcFailure::upstream(msg)));
                 }
-                let parsed = parse_rc_goal_output(&out)?;
-                Some(Ok(json!({
-                    "goal": parsed.map(|g| g.to_json()),
-                })))
+                Some(match parse_rc_goal_output(&out) {
+                    Some(goal) => Ok(json!({ "goal": goal.map(|g| g.to_json()) })),
+                    None => Err(RcFailure::upstream(format!(
+                        "the worker answered /goal with text the verified versions never produce: {out}"
+                    ))),
+                })
             }
             SelfHostedSlashCommand::GoalSet(cond) => {
-                let (status, _out) = extract_local_command_answer(payload, "goal", cond)?;
+                let (status, out) = extract_local_command_answer(payload, "goal", cond)?;
                 if let Err(msg) = status {
                     return Some(Err(RcFailure::upstream(msg)));
                 }
-                Some(Ok(json!({
-                    "condition": cond,
-                    "superseded": Value::Null,
-                })))
+                Some(match out.strip_prefix("Goal set: ") {
+                    Some(set) => Ok(json!({ "condition": set })),
+                    None => Err(RcFailure::upstream(format!(
+                        "the worker did not set the goal: {out}"
+                    ))),
+                })
             }
             SelfHostedSlashCommand::GoalClear => {
                 let (status, out) = extract_local_command_answer(payload, "goal", "clear")?;
                 if let Err(msg) = status {
                     return Some(Err(RcFailure::upstream(msg)));
                 }
-                let cleared = out
-                    .trim()
-                    .strip_prefix("Goal cleared: ")
-                    .map(|s| Value::String(s.to_owned()))
-                    .unwrap_or(Value::Null);
-                Some(Ok(json!({ "cleared": cleared })))
+                Some(match out.strip_prefix("Goal cleared: ") {
+                    Some(cleared) => Ok(json!({ "cleared": cleared })),
+                    None if out == "No goal set" => Ok(json!({ "cleared": Value::Null })),
+                    None => Err(RcFailure::upstream(format!(
+                        "the worker answered /goal clear with text the verified versions never produce: {out}"
+                    ))),
+                })
             }
             SelfHostedSlashCommand::Compact { instructions } => {
                 if payload.get("type").and_then(Value::as_str) == Some("system")
@@ -820,12 +812,12 @@ pub async fn run_self_hosted_slash_command(
                     return None;
                 }
                 let expected_args = instructions.unwrap_or("");
-                if let Some((_status, out)) =
+                if let Some((status, out)) =
                     extract_local_command_answer(payload, "compact", expected_args)
                 {
-                    return Some(Err(RcFailure::session_state(format!(
+                    return Some(Err(RcFailure::upstream(status.err().unwrap_or_else(|| format!(
                         "the worker did not compact the session: {out}"
-                    ))));
+                    )))));
                 }
                 None
             }
@@ -843,14 +835,7 @@ pub async fn run_self_hosted_turn(
     wait_ms: Option<u64>,
     cancel: &mut tokio::sync::watch::Receiver<bool>,
 ) -> Result<Value, RcFailure> {
-    write_and_correlate_self_host(deps, session_id, text, "turn", wait_ms, cancel, |ev| {
-        let payload = ev.envelope.get("payload")?.as_object()?;
-        if is_peer_message_payload(payload) {
-            return Some(Err(RcFailure::session_state(
-                "the worker passed the text on as a peer's message rather than a person's turn"
-                    .to_owned(),
-            )));
-        }
+    write_and_correlate_self_host(deps, session_id, text, wait_ms, cancel, |ev| {
         let uuid = rc_person_turn_of(ev, text)?;
         Some(Ok(json!({ "uuid": uuid })))
     })
@@ -872,7 +857,9 @@ pub struct LocalCompactReport {
 /// Handle to a local supervised or launched session control plugin (`RcSupervisedTarget`).
 pub trait RcLocalCommandTarget: Send + Sync {
     fn version(&self) -> Option<&str>;
-    fn read_transcript<'a>(&'a self) -> BoxFuture<'a, Result<String, String>>;
+    /// The session's goal as its transcript records it: an outer none when no transcript has been recorded yet, an inner one when it records no goal.
+    fn goal<'a>(&'a self) -> BoxFuture<'a, Result<Option<Option<TranscriptGoal>>, String>>;
+    /// Runs `/goal <args>` in the session. That it ran says nothing of what it did, which the transcript records.
     fn run_goal<'a>(
         &'a self,
         args: &'a str,
@@ -957,6 +944,68 @@ fn unsupported_message(session_id: &str) -> String {
     )
 }
 
+fn unrecorded(session_id: &str, reads: &str) -> String {
+    format!(
+        "session {session_id}'s transcript has not been recorded yet, which is where {reads}; retry once it has finished a turn"
+    )
+}
+
+async fn transcript_goal(
+    session_id: &str,
+    target: &dyn RcLocalCommandTarget,
+) -> Result<Option<TranscriptGoal>, RcFailure> {
+    target
+        .goal()
+        .await
+        .map_err(RcFailure::upstream)?
+        .ok_or_else(|| RcFailure::session_state(unrecorded(session_id, "its goal is read from")))
+}
+
+/// How often a transcript is read for the row that records what a command did.
+const GOAL_POLL: Duration = Duration::from_millis(250);
+
+/// The goal once it `holds`, since its row can land after the command returns, or as it stands at the deadline.
+async fn settled_goal(
+    session_id: &str,
+    target: &dyn RcLocalCommandTarget,
+    deadline: tokio::time::Instant,
+    holds: impl Fn(Option<&TranscriptGoal>) -> bool,
+) -> Result<Option<TranscriptGoal>, RcFailure> {
+    loop {
+        let goal = transcript_goal(session_id, target).await?;
+        if holds(goal.as_ref()) || tokio::time::Instant::now() >= deadline {
+            return Ok(goal);
+        }
+        tokio::time::sleep(GOAL_POLL).await;
+    }
+}
+
+/// Runs `act` on a session's control plugin, giving it the deadline its wait ends at. A failure once the deadline has passed is the wait's own.
+async fn on_plugin<T>(
+    session_id: &str,
+    wait_ms: Option<u64>,
+    act: impl AsyncFnOnce(tokio::time::Instant) -> Result<T, RcFailure>,
+) -> Result<T, RcFailure> {
+    let wait = wait_ms.unwrap_or(COMPACT_TIMEOUT_MS);
+    let deadline = tokio::time::Instant::now() + Duration::from_millis(wait);
+    act(deadline).await.map_err(|failure| {
+        // A confirmation that ran out of time already says what it waited for.
+        let explained = failure.refusal.is_some() || failure.message.starts_with("session ");
+        if explained {
+            failure
+        } else if tokio::time::Instant::now() >= deadline {
+            RcFailure::upstream(format!(
+                "session {session_id}'s control plugin did not answer within {wait} ms. A request the plugin had not started is withdrawn; one it had started runs once the session is idle (a turn waiting on a permission prompt holds it), so read the session's goal or transcript before asking again"
+            ))
+        } else {
+            RcFailure::upstream(format!(
+                "session {session_id}'s control plugin did not complete the request: {}",
+                failure.message
+            ))
+        }
+    })
+}
+
 /// Per-session serialized command router.
 pub struct RcSessionCommands {
     deps: RcSessionCommandDeps,
@@ -974,6 +1023,7 @@ impl RcSessionCommands {
 
     fn lock_for(&self, session_id: &str) -> Arc<AsyncMutex<()>> {
         let mut map = self.queues.lock().expect("session command queues lock");
+        map.retain(|_, queue| Arc::strong_count(queue) > 1);
         Arc::clone(
             map.entry(session_id.to_owned())
                 .or_insert_with(|| Arc::new(AsyncMutex::new(()))),
@@ -1125,12 +1175,14 @@ impl RcSessionCommands {
                 route_name,
                 target,
                 warnings,
-            }) => match target.read_transcript().await {
-                Ok(text) => {
-                    let goal = active_goal_of_transcript(&text).map(|g| g.to_json());
-                    Self::decorate_ok(session_id, route_name, warnings, json!({ "goal": goal }))
-                }
-                Err(err) => RcCommandResult::Err(RcFailure::session_state(err)),
+            }) => match transcript_goal(session_id, &*target).await {
+                Ok(goal) => Self::decorate_ok(
+                    session_id,
+                    route_name,
+                    warnings,
+                    json!({ "goal": goal.map(|g| g.to_json()) }),
+                ),
+                Err(err) => RcCommandResult::Err(err),
             },
             Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
                 match run_self_hosted_slash_command(
@@ -1163,16 +1215,20 @@ impl RcSessionCommands {
             ));
         }
         if trimmed.contains('\r') || trimmed.contains('\n') {
-            return RcCommandResult::Err(RcFailure::invalid_input("a goal condition is one line"));
+            return RcCommandResult::Err(RcFailure::invalid_input(
+                "a goal condition is one line: /goal reads its condition from the line it is typed on, and both routes confirm the goal by the exact condition, so a condition spanning lines is refused rather than set as something else",
+            ));
         }
         if CLEAR_WORDS.contains(&trimmed.to_ascii_lowercase().as_str()) {
             return RcCommandResult::Err(RcFailure::invalid_input(format!(
-                "{trimmed:?} is a goal-clear keyword; use goal.clear to clear a goal"
+                "\"{trimmed}\" cannot be set as a goal condition: /goal reads {} as a request to clear the goal, so use the clear verb for that",
+                CLEAR_WORDS.join(", ")
             )));
         }
         if utf16_len(trimmed) > RC_GOAL_CONDITION_MAX_CHARS {
             return RcCommandResult::Err(RcFailure::invalid_input(format!(
-                "a goal condition is limited to {RC_GOAL_CONDITION_MAX_CHARS} characters"
+                "a goal condition is limited to {RC_GOAL_CONDITION_MAX_CHARS} characters, and this one has {}",
+                utf16_len(trimmed)
             )));
         }
 
@@ -1185,34 +1241,64 @@ impl RcSessionCommands {
                 target,
                 warnings,
             }) => {
-                let before = target
-                    .read_transcript()
-                    .await
-                    .ok()
-                    .and_then(|t| active_goal_of_transcript(&t))
-                    .map(|g| Value::String(g.condition))
-                    .unwrap_or(Value::Null);
-                if let Err(err) = target.run_goal(trimmed, wait_ms).await {
-                    return RcCommandResult::Err(RcFailure::upstream(err));
+                let set = on_plugin(session_id, wait_ms, async |deadline| {
+                    let before = transcript_goal(session_id, &*target).await?;
+                    target.run_goal(trimmed, wait_ms).await.map_err(RcFailure::upstream)?;
+                    let after = settled_goal(session_id, &*target, deadline, |goal| {
+                        goal.is_some_and(|goal| goal.condition == trimmed)
+                    })
+                    .await?;
+                    if after.is_none_or(|goal| goal.condition != trimmed) {
+                        return Err(RcFailure::upstream(format!(
+                            "session {session_id} ran /goal but its transcript does not record the goal as set"
+                        )));
+                    }
+                    Ok(json!({ "condition": trimmed, "superseded": before.map(|goal| goal.condition) }))
+                })
+                .await;
+                match set {
+                    Ok(report) => Self::decorate_ok(session_id, route_name, warnings, report),
+                    Err(err) => RcCommandResult::Err(err),
                 }
-                Self::decorate_ok(
-                    session_id,
-                    route_name,
-                    warnings,
-                    json!({ "condition": trimmed, "superseded": before }),
-                )
             }
             Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
-                match run_self_hosted_slash_command(
+                // One deadline covers both commands.
+                let bound = wait_ms.unwrap_or(surface.default_wait_ms);
+                let started = tokio::time::Instant::now();
+                let read = run_self_hosted_slash_command(
                     &surface,
                     session_id,
-                    SelfHostedSlashCommand::GoalSet(trimmed),
-                    wait_ms,
+                    SelfHostedSlashCommand::GoalGet,
+                    Some(bound),
                     &mut cancel,
                 )
-                .await
-                {
+                .await;
+                let set = match read {
+                    Ok(before) => {
+                        let spent =
+                            u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+                        run_self_hosted_slash_command(
+                            &surface,
+                            session_id,
+                            SelfHostedSlashCommand::GoalSet(trimmed),
+                            Some(bound.saturating_sub(spent)),
+                            &mut cancel,
+                        )
+                        .await
+                        .map(|mut report| {
+                            report["superseded"] = before["goal"]["condition"].clone();
+                            report
+                        })
+                    }
+                    Err(err) => Err(err),
+                };
+                match set {
                     Ok(report) => Self::decorate_ok(session_id, "self-hosted", warnings, report),
+                    Err(_) if started.elapsed() >= Duration::from_millis(bound) => {
+                        RcCommandResult::Err(RcFailure::upstream(format!(
+                            "session {session_id}'s worker did not answer within {bound} ms in all; it may still be queued behind a running turn, so read the session's stream before asking again"
+                        )))
+                    }
                     Err(err) => RcCommandResult::Err(err),
                 }
             }
@@ -1230,22 +1316,26 @@ impl RcSessionCommands {
                 target,
                 warnings,
             }) => {
-                let cleared = target
-                    .read_transcript()
-                    .await
-                    .ok()
-                    .and_then(|t| active_goal_of_transcript(&t))
-                    .map(|g| Value::String(g.condition))
-                    .unwrap_or(Value::Null);
-                if let Err(err) = target.run_goal("clear", wait_ms).await {
-                    return RcCommandResult::Err(RcFailure::upstream(err));
+                let cleared = on_plugin(session_id, wait_ms, async |deadline| {
+                    let Some(before) = transcript_goal(session_id, &*target).await? else {
+                        return Ok(json!({ "cleared": Value::Null }));
+                    };
+                    target.run_goal("clear", wait_ms).await.map_err(RcFailure::upstream)?;
+                    let after =
+                        settled_goal(session_id, &*target, deadline, |goal| goal.is_none()).await?;
+                    if let Some(goal) = after {
+                        return Err(RcFailure::upstream(format!(
+                            "session {session_id} ran /goal clear but its transcript still records the goal \"{}\"",
+                            goal.condition
+                        )));
+                    }
+                    Ok(json!({ "cleared": before.condition }))
+                })
+                .await;
+                match cleared {
+                    Ok(report) => Self::decorate_ok(session_id, route_name, warnings, report),
+                    Err(err) => RcCommandResult::Err(err),
                 }
-                Self::decorate_ok(
-                    session_id,
-                    route_name,
-                    warnings,
-                    json!({ "cleared": cleared }),
-                )
             }
             Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
                 match run_self_hosted_slash_command(
@@ -1274,17 +1364,12 @@ impl RcSessionCommands {
         let normalized_instr = match instructions {
             Some(raw) => {
                 let t = raw.trim();
-                if t.is_empty() {
-                    return RcCommandResult::Err(RcFailure::invalid_input(
-                        "compaction instructions must not be blank",
-                    ));
-                }
                 if utf16_len(t) > RC_COMPACT_INSTRUCTIONS_MAX_CHARS {
                     return RcCommandResult::Err(RcFailure::invalid_input(format!(
                         "compaction instructions are limited to {RC_COMPACT_INSTRUCTIONS_MAX_CHARS} UTF-16 code units"
                     )));
                 }
-                Some(t)
+                (!t.is_empty()).then_some(t)
             }
             None => None,
         };
@@ -1297,7 +1382,14 @@ impl RcSessionCommands {
                 route_name,
                 target,
                 warnings,
-            }) => match target.compact(normalized_instr, wait_ms).await {
+            }) => match on_plugin(session_id, wait_ms, async |_| {
+                target
+                    .compact(normalized_instr, wait_ms)
+                    .await
+                    .map_err(RcFailure::upstream)
+            })
+            .await
+            {
                 Ok(rep) => {
                     let mut obj = Map::new();
                     obj.insert("trigger".to_owned(), Value::String(rep.trigger));
@@ -1309,7 +1401,7 @@ impl RcSessionCommands {
                     }
                     Self::decorate_ok(session_id, route_name, warnings, Value::Object(obj))
                 }
-                Err(err) => RcCommandResult::Err(RcFailure::upstream(err)),
+                Err(err) => RcCommandResult::Err(err),
             },
             Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
                 match run_self_hosted_slash_command(
@@ -1338,16 +1430,17 @@ impl RcSessionCommands {
         wait_ms: Option<u64>,
     ) -> RcCommandResult {
         if text.trim().is_empty() {
-            return RcCommandResult::Err(RcFailure::invalid_input("turn text must not be empty"));
+            return RcCommandResult::Err(RcFailure::invalid_input("a turn needs non-empty text"));
         }
         if text.trim_start().starts_with('/') {
             return RcCommandResult::Err(RcFailure::invalid_input(
-                "a turn cannot start with '/': run slash commands through their dedicated goal/compact procedures",
+                "a turn's text starts with /, which the session would read as a slash command rather than a message, and the turn could not be confirmed as one; use the goal or compaction verbs for those commands, or start the text with something else",
             ));
         }
         if utf16_len(text) > RC_TURN_TEXT_MAX_CHARS {
             return RcCommandResult::Err(RcFailure::invalid_input(format!(
-                "turn text is limited to {RC_TURN_TEXT_MAX_CHARS} UTF-16 code units"
+                "a turn's text is limited to {RC_TURN_TEXT_MAX_CHARS} characters, and this one has {}",
+                utf16_len(text)
             )));
         }
 
@@ -1359,11 +1452,30 @@ impl RcSessionCommands {
                 route_name,
                 target,
                 warnings,
-            }) => match target.submit_turn(text, wait_ms).await {
+            }) => match on_plugin(session_id, wait_ms, async |_| {
+                transcript_goal(session_id, &*target)
+                    .await
+                    .map_err(|failure| {
+                        if failure.refusal.is_some() {
+                            RcFailure::session_state(unrecorded(
+                                session_id,
+                                "a turn is confirmed from",
+                            ))
+                        } else {
+                            failure
+                        }
+                    })?;
+                target
+                    .submit_turn(text, wait_ms)
+                    .await
+                    .map_err(RcFailure::upstream)
+            })
+            .await
+            {
                 Ok(uuid) => {
                     Self::decorate_ok(session_id, route_name, warnings, json!({ "uuid": uuid }))
                 }
-                Err(err) => RcCommandResult::Err(RcFailure::upstream(err)),
+                Err(err) => RcCommandResult::Err(err),
             },
             Ok(ResolvedRoute::SelfHosted { warnings, surface }) => {
                 match run_self_hosted_turn(&surface, session_id, text, wait_ms, &mut cancel).await {
@@ -1799,7 +1911,13 @@ mod tests {
                     let f = self.fanout.clone();
                     let sid = self.sid.clone();
                     tokio::spawn(async move {
-                        if content == "/goal tests pass" {
+                        let args = content.trim_start_matches("/goal").trim().to_owned();
+                        let text = if args.is_empty() {
+                            "No goal set".to_owned()
+                        } else {
+                            format!("Goal set: {args}")
+                        };
+                        if content.starts_with("/goal") {
                             f.publish(&RcStreamEvent {
                                 session: sid,
                                 envelope: json!({
@@ -1808,8 +1926,8 @@ mod tests {
                                     "source": "worker",
                                     "payload": {
                                         "type": "assistant",
-                                        "message": { "role": "assistant", "content": [{ "type": "text", "text": "Goal set: tests pass" }] },
-                                        "local_command_run": { "command": "goal", "args": "tests pass" }
+                                        "message": { "role": "assistant", "content": [{ "type": "text", "text": text }] },
+                                        "local_command_run": { "command": "goal", "args": args }
                                     }
                                 }),
                             });
@@ -1892,7 +2010,7 @@ mod tests {
         );
         assert_eq!(
             *mock_dial.seen_platform.lock().unwrap(),
-            vec![Some("web_claude_ai".to_owned())]
+            vec![Some("web_claude_ai".to_owned()); 2]
         );
 
         // A session nobody routes is refused without the longer account the reads give.
