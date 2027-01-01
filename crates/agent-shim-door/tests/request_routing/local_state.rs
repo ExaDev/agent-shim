@@ -6,14 +6,19 @@ use std::sync::{Arc, Mutex};
 
 use agent_shim_core::selectors::Lookup;
 use agent_shim_core::stores::route_overrides::{RouteOverridesCache, RouteOverridesRead};
+use agent_shim_door::pipeline::{Admission, AdmissionRequest, admit_launch};
 use agent_shim_door::provider_route::{
     DoorConfigFs, LocalStateFault, ProviderRouteResolverDeps, RouteOverridesFn, SelectorStateLookup,
 };
+use agent_shim_door::registry::LiveSessionRegistry;
 use agent_shim_door::selector_state::ConfigSelectorState;
-use agent_shim_door::state::RealDoorFs;
+use agent_shim_door::state::{
+    FrontDoorSession, RealDoorFs, RouteContext, write_front_door_session, write_launch_route,
+};
+use http::{HeaderMap, HeaderValue};
 use serde_json::{Value, json};
 
-use crate::world::{Adjust, Sent, World, Z_OPUS, lines_saying, named};
+use crate::world::{Adjust, FaultyFs, LAUNCH, Sent, World, Z_OPUS, lines_saying, named};
 
 const TRANSIENT: [&str; 7] = [
     "EMFILE", "ENFILE", "EAGAIN", "EIO", "EBUSY", "EINTR", "ENOSPC",
@@ -459,4 +464,79 @@ async fn an_edit_that_keeps_the_files_size_and_modification_time_is_read() {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
     assert_eq!(world.upstream.models(), named(&["one", "two"]));
+}
+
+fn record_session(fs: &FaultyFs, directory: &Path, pid: u32, token: &str) {
+    write_front_door_session(
+        fs,
+        directory,
+        &FrontDoorSession {
+            pid,
+            started_at: 7,
+            token: token.to_owned(),
+            supervisor_pid: None,
+            session_id: Some("s-1".to_owned()),
+            identity: None,
+            models: None,
+            config_dir: None,
+            claude_version: None,
+        },
+    )
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_launch_registry_that_cannot_be_read_says_nothing_of_who_is_live() {
+    let world = World::start().await;
+    let fs = Arc::new(FaultyFs::default());
+    let directory = PathBuf::from(&world.paths.frontdoor_sessions_dir);
+    record_session(&fs, &directory, 41, "known");
+    for unreadable in [directory.clone(), directory.join("42.json")] {
+        let _ = std::fs::remove_file(directory.join("42.json"));
+        let registry = Arc::new(LiveSessionRegistry::new(fs.clone(), directory.clone()));
+        assert!(registry.admits("known").unwrap());
+        record_session(&fs, &directory, 42, "later");
+        let admit = admit_launch(Arc::clone(&registry));
+        let asking = |token: &str| {
+            let mut headers = HeaderMap::new();
+            headers.insert("x-agent-shim-auth", HeaderValue::from_str(token).unwrap());
+            admit(&AdmissionRequest {
+                url: "/v1/messages".to_owned(),
+                headers: headers.clone(),
+                forwardable: HeaderMap::new(),
+            })
+        };
+        fs.fail(&unreadable, Some("EMFILE"));
+        assert!(matches!(asking("later"), Admission::Transient(code) if code == "EMFILE"));
+        // What was already read still answers, and nothing held is taken to have ended.
+        assert!(matches!(asking("known"), Admission::Ok { .. }));
+        assert!(registry.holds_launch(LAUNCH).unwrap());
+        fs.fail(&unreadable, None);
+        assert!(matches!(asking("later"), Admission::Ok { .. }));
+        assert!(matches!(asking("nobody"), Admission::Rejected { .. }));
+        fs.fail(&unreadable, Some("EMFILE"));
+        assert!(registry.rescan().is_err());
+        fs.fail(&unreadable, None);
+        assert_eq!(registry.rescan().unwrap().len(), 2);
+    }
+}
+
+#[tokio::test]
+async fn a_helper_is_never_sent_to_another_login_because_its_main_loops_route_could_not_be_read() {
+    let world = World::start().await;
+    let directory = Path::new(&world.paths.frontdoor_sessions_dir);
+    record_session(&FaultyFs::default(), directory, LAUNCH.pid, "t");
+    write_launch_route(&RealDoorFs, directory, LAUNCH, &RouteContext::provider("z")).unwrap();
+    let helper = || Sent {
+        model: "claude-haiku-4-5",
+        class: Some("auxiliary"),
+        ..Sent::default()
+    };
+    let stored = directory.join("41.route.json");
+    world.fs.fail(&stored, Some("EMFILE"));
+    assert_eq!(world.send(helper()).await.status, 503);
+    world.fs.fail(&stored, None);
+    assert_eq!(world.send(helper()).await.status, 200);
+    assert_eq!(world.upstream.models(), named(&["glm-haiku"]));
+    assert_eq!(world.anthropic_models(), named(&[]));
 }

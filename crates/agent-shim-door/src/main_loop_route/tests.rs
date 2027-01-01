@@ -25,7 +25,7 @@ impl MainLoopRouteStore for MemoryStore {
         &self,
         launch: FrontDoorLaunch,
         _log: &dyn Fn(&str),
-    ) -> Result<Option<RouteContext>, String> {
+    ) -> Result<Option<RouteContext>, LocalStateFault> {
         Ok(self.0.lock().unwrap().get(&launch.pid).cloned())
     }
 
@@ -197,7 +197,10 @@ impl World {
     }
 
     fn context(&self) -> RouteContext {
-        self.record.route_of(LAUNCH).expect("a recorded context")
+        self.record
+            .route_of(LAUNCH)
+            .unwrap()
+            .expect("a recorded context")
     }
 
     fn report(&self, index: usize, model: &str) {
@@ -299,7 +302,7 @@ async fn a_session_launched_on_a_provider_routes_as_the_resolver_does() {
     request.session.provider = Some("z".to_owned());
     let (url, _) = world.served(request).await;
     assert_eq!(url, "/v1/messages");
-    assert_eq!(world.record.route_of(LAUNCH), None);
+    assert_eq!(world.record.route_of(LAUNCH).unwrap(), None);
 }
 
 #[tokio::test]

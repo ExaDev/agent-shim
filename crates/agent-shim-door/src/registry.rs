@@ -94,7 +94,13 @@ impl LiveSessionRegistry {
         }
     }
 
-    fn load_entry(&self, inner: &mut RegistryInner, name: &str, stat: FileFingerprint) {
+    /// Keeps a record's contents under its stat. One that could not be read just now is not kept, and fails the lookup it was read for.
+    fn load_entry(
+        &self,
+        inner: &mut RegistryInner,
+        name: &str,
+        stat: FileFingerprint,
+    ) -> io::Result<()> {
         match read_front_door_session_record(self.fs.as_ref(), &self.sessions_dir, name, true) {
             Ok(record) => {
                 inner.known.insert(
@@ -104,161 +110,150 @@ impl LiveSessionRegistry {
                         record,
                     },
                 );
+                Ok(())
             }
-            Err(_) => {
+            Err(error) => {
                 inner.known.remove(name);
+                Err(error)
             }
         }
     }
 
-    fn reconcile(&self, inner: &mut RegistryInner) -> bool {
-        let Ok(names_vec) = self.fs.readdir(&self.sessions_dir) else {
-            return false;
-        };
-        let names: HashSet<String> = names_vec
+    /// Brings the view up to the directory as it is now, and says whether that changed anything.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of a read that failed, which says nothing of which launches are live.
+    fn reconcile(&self, inner: &mut RegistryInner) -> io::Result<bool> {
+        let names: HashSet<String> = self
+            .fs
+            .readdir(&self.sessions_dir)?
             .into_iter()
             .filter(|n| is_session_record_name(n))
             .collect();
-        let mut changed = false;
-
-        let existing_keys: Vec<String> = inner.known.keys().cloned().collect();
-        for key in existing_keys {
-            if !names.contains(&key) {
-                inner.known.remove(&key);
-                changed = true;
-            }
-        }
-
+        let held = inner.known.len();
+        inner.known.retain(|name, _| names.contains(name));
+        let mut changed = inner.known.len() != held;
+        let mut failed = None;
         for name in &names {
             let held_stat = inner.known.get(name).and_then(|e| e.stat);
-            let Ok(cur_stat) = self.fs.lstat_fingerprint(&self.sessions_dir.join(name)) else {
-                continue;
+            let loaded = match self.fs.lstat_fingerprint(&self.sessions_dir.join(name)) {
+                Ok(None) => {
+                    changed |= inner.known.remove(name).is_some();
+                    Ok(())
+                }
+                Ok(Some(fp)) if same_stat(held_stat, fp) => Ok(()),
+                Ok(Some(fp)) => {
+                    changed = true;
+                    self.load_entry(inner, name, fp)
+                }
+                Err(error) => Err(error),
             };
-            match cur_stat {
-                None => {
-                    if inner.known.remove(name).is_some() {
-                        changed = true;
-                    }
-                }
-                Some(fp) => {
-                    if !same_stat(held_stat, fp) {
-                        self.load_entry(inner, name, fp);
-                        changed = true;
-                    }
-                }
-            }
+            failed = loaded.err().or(failed);
         }
-
         if changed {
             inner.rebuild_indexes();
         }
-        changed
+        // What was read stands, so one unreadable record hides no other launch for good.
+        failed.map_or(Ok(changed), Err)
     }
 
-    /// Constant-time check whether `token` belongs to a registered live launch. Reconciles on miss
-    /// so a just-launched session is admitted on its very first request.
-    #[must_use]
-    pub fn admits(&self, token: &str) -> bool {
-        let Ok(mut inner) = self.inner.lock() else {
-            return false;
-        };
-        let check = |tokens: &HashSet<String>| {
-            let live: Vec<&str> = tokens.iter().map(String::as_str).collect();
-            is_live_capability(token, &live)
-        };
-        if check(&inner.tokens) {
-            return true;
+    /// What `find` finds in the view, after one look at the directory when it finds nothing.
+    fn found<T>(&self, find: impl Fn(&RegistryInner) -> Option<T>) -> io::Result<Option<T>> {
+        let mut inner = self
+            .inner
+            .lock()
+            .map_err(|_| io::Error::other("registry lock poisoned"))?;
+        if let Some(found) = find(&inner) {
+            return Ok(Some(found));
         }
-        self.reconcile(&mut inner) && check(&inner.tokens)
+        let reconciled = self.reconcile(&mut inner);
+        match find(&inner) {
+            Some(found) => Ok(Some(found)),
+            None => reconciled.map(|_| None),
+        }
     }
 
-    /// Identity directory ID bound to `token` (reconciling on miss).
-    #[must_use]
-    pub fn identity_of(&self, token: &str) -> Option<String> {
-        let mut inner = self.inner.lock().ok()?;
-        if let Some(rec) = inner.by_token.get(token) {
-            return rec.identity.clone();
-        }
-        if self.reconcile(&mut inner) {
-            return inner.by_token.get(token).and_then(|r| r.identity.clone());
-        }
-        None
+    /// Whether `token` belongs to a live launch, compared in constant time. A launch just registered is found on its first request.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of a registry that could not be read just now, when nothing already read holds the token.
+    pub fn admits(&self, token: &str) -> io::Result<bool> {
+        let found = self.found(|inner| {
+            let live: Vec<&str> = inner.tokens.iter().map(String::as_str).collect();
+            is_live_capability(token, &live).then_some(())
+        })?;
+        Ok(found.is_some())
     }
 
-    /// Resolved models override block for `session_id` (reconciling on miss).
-    #[must_use]
-    pub fn models_of(&self, session_id: &str) -> Option<Value> {
-        let mut inner = self.inner.lock().ok()?;
-        if let Some(rec) = inner.by_session_id.get(session_id) {
-            return rec.models.clone();
-        }
-        if self.reconcile(&mut inner) {
-            return inner
-                .by_session_id
-                .get(session_id)
-                .and_then(|r| r.models.clone());
-        }
-        None
+    fn session_of_token(&self, token: &str) -> io::Result<Option<FrontDoorSession>> {
+        self.found(|inner| inner.by_token.get(token).cloned())
     }
 
-    /// Live launch owning `token` when the session record specifies a `sessionId`.
-    #[must_use]
-    pub fn launch_of_token(&self, token: &str) -> Option<FrontDoorLaunch> {
-        let mut inner = self.inner.lock().ok()?;
-        let rec = if let Some(r) = inner.by_token.get(token) {
-            r
-        } else if self.reconcile(&mut inner) {
-            inner.by_token.get(token)?
-        } else {
-            return None;
-        };
-        rec.session_id.as_ref().map(|_| FrontDoorLaunch {
-            pid: rec.pid,
-            started_at: rec.started_at,
-        })
+    /// Identity directory id bound to `token`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::admits`].
+    pub fn identity_of(&self, token: &str) -> io::Result<Option<String>> {
+        Ok(self.session_of_token(token)?.and_then(|r| r.identity))
     }
 
-    /// Whether `launch` still has an entry in the view/directory.
-    #[must_use]
-    pub fn holds_launch(&self, launch: FrontDoorLaunch) -> bool {
+    /// The models block the launch of `session_id` resolved for itself.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::admits`].
+    pub fn models_of(&self, session_id: &str) -> io::Result<Option<Value>> {
+        let record = self.found(|inner| inner.by_session_id.get(session_id).cloned())?;
+        Ok(record.and_then(|r| r.models))
+    }
+
+    /// The launch owning `token`, when its record names a session.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::admits`].
+    pub fn launch_of_token(&self, token: &str) -> io::Result<Option<FrontDoorLaunch>> {
+        Ok(self
+            .session_of_token(token)?
+            .filter(|r| r.session_id.is_some())
+            .map(|r| FrontDoorLaunch {
+                pid: r.pid,
+                started_at: r.started_at,
+            }))
+    }
+
+    /// Whether `launch` still has an entry.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::admits`].
+    pub fn holds_launch(&self, launch: FrontDoorLaunch) -> io::Result<bool> {
         let key = launch_key_of(launch);
-        let Ok(mut inner) = self.inner.lock() else {
-            return false;
-        };
-        if inner.launches.contains(&key) {
-            return true;
-        }
-        self.reconcile(&mut inner) && inner.launches.contains(&key)
+        let found = self.found(|inner| inner.launches.contains(&key).then_some(()))?;
+        Ok(found.is_some())
     }
 
-    /// Recorded Claude Code binary version for `launch`, if any.
-    #[must_use]
-    pub fn claude_version_of(&self, launch: FrontDoorLaunch) -> Option<String> {
+    /// The Claude Code version recorded for `launch`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::admits`].
+    pub fn claude_version_of(&self, launch: FrontDoorLaunch) -> io::Result<Option<String>> {
         let key = launch_key_of(launch);
-        let mut inner = self.inner.lock().ok()?;
-        if let Some(rec) = inner.by_launch.get(&key) {
-            return rec.claude_version.clone();
-        }
-        if self.reconcile(&mut inner) {
-            return inner
-                .by_launch
-                .get(&key)
-                .and_then(|r| r.claude_version.clone());
-        }
-        None
+        let record = self.found(|inner| inner.by_launch.get(&key).cloned())?;
+        Ok(record.and_then(|r| r.claude_version))
     }
 
-    /// Recorded configuration directory (`configDir`) for the launch presenting `token`.
-    #[must_use]
-    pub fn config_dir_of(&self, token: &str) -> Option<String> {
-        let mut inner = self.inner.lock().ok()?;
-        if let Some(rec) = inner.by_token.get(token) {
-            return rec.config_dir.clone();
-        }
-        if self.reconcile(&mut inner) {
-            return inner.by_token.get(token).and_then(|r| r.config_dir.clone());
-        }
-        None
+    /// The configuration directory recorded for the launch presenting `token`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::admits`].
+    pub fn config_dir_of(&self, token: &str) -> io::Result<Option<String>> {
+        Ok(self.session_of_token(token)?.and_then(|r| r.config_dir))
     }
 
     /// Re-reads all session records in `sessions_dir`, replacing the cache and returning token-free
@@ -278,7 +273,7 @@ impl LiveSessionRegistry {
                 continue;
             }
             if let Some(fp) = self.fs.lstat_fingerprint(&self.sessions_dir.join(&name))? {
-                self.load_entry(&mut inner, &name, fp);
+                self.load_entry(&mut inner, &name, fp)?;
             }
         }
         inner.rebuild_indexes();
@@ -334,7 +329,7 @@ mod tests {
         let fs = Arc::new(RealDoorFs);
         let reg = LiveSessionRegistry::new(Arc::clone(&fs) as Arc<dyn DoorFs>, tmp.0.clone());
 
-        assert!(!reg.admits("unknown"));
+        assert!(!reg.admits("unknown").unwrap());
 
         write_front_door_session(
             fs.as_ref(),
@@ -354,30 +349,40 @@ mod tests {
         .unwrap();
 
         // Newly written record is admitted immediately via reconcile without explicit rescan.
-        assert!(reg.admits("cap-201"));
-        assert_eq!(reg.identity_of("cap-201").as_deref(), Some("id-work"));
-        assert_eq!(reg.models_of("sess-201"), Some(json!({"hide": ["m1"]})));
+        assert!(reg.admits("cap-201").unwrap());
         assert_eq!(
-            reg.launch_of_token("cap-201"),
+            reg.identity_of("cap-201").unwrap().as_deref(),
+            Some("id-work")
+        );
+        assert_eq!(
+            reg.models_of("sess-201").unwrap(),
+            Some(json!({"hide": ["m1"]}))
+        );
+        assert_eq!(
+            reg.launch_of_token("cap-201").unwrap(),
             Some(FrontDoorLaunch {
                 pid: 201,
                 started_at: 1000
             })
         );
-        assert!(reg.holds_launch(FrontDoorLaunch {
-            pid: 201,
-            started_at: 1000
-        }));
+        assert!(
+            reg.holds_launch(FrontDoorLaunch {
+                pid: 201,
+                started_at: 1000
+            })
+            .unwrap()
+        );
         assert_eq!(
             reg.claude_version_of(FrontDoorLaunch {
                 pid: 201,
                 started_at: 1000
             })
+            .unwrap()
             .as_deref(),
             Some("2.1.50")
         );
         assert_eq!(
-            reg.config_dir_of("cap-201").as_deref(),
+            reg.config_dir_of("cap-201").unwrap().as_deref(),
             Some("/home/u/.claude")
         );
 
@@ -385,7 +390,7 @@ mod tests {
         reg.forget(&[201]);
         // (File still exists on disk until pruned; if removed on disk too, admits returns false)
         std::fs::remove_file(tmp.0.join("201.json")).unwrap();
-        assert!(!reg.admits("cap-201"));
+        assert!(!reg.admits("cap-201").unwrap());
         assert!(reg.rescan().unwrap().is_empty());
     }
 }

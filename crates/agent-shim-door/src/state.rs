@@ -10,6 +10,8 @@ use agent_shim_core::config_parse::parse_global_config;
 use agent_shim_core::config_store::{is_file_fault_code, system_error_code};
 use serde_json::{Map, Value, json};
 
+use crate::provider_route::LocalStateFault;
+
 /// Launcher-to-door wire protocol spoken by this release (`FRONT_DOOR_PROTOCOL`).
 pub const FRONT_DOOR_PROTOCOL: u64 = 12;
 /// Lowest protocol version supporting `SIGUSR2` / socket handover (`FRONT_DOOR_HANDOVER_PROTOCOL`).
@@ -620,7 +622,7 @@ pub trait MainLoopRouteStore: Send + Sync {
         &self,
         launch: FrontDoorLaunch,
         log: &dyn Fn(&str),
-    ) -> Result<Option<RouteContext>, String>;
+    ) -> Result<Option<RouteContext>, LocalStateFault>;
     /// Persists `context` for `launch` iff the session record still matches `launch.started_at`.
     fn write(&self, launch: FrontDoorLaunch, context: &RouteContext) -> Result<(), String>;
     /// Returns a cheap `(route_stat)|(facts_stat)` fingerprint without reading JSON.
@@ -660,7 +662,7 @@ impl MainLoopRouteStore for FsMainLoopRouteStore {
         &self,
         launch: FrontDoorLaunch,
         log: &dyn Fn(&str),
-    ) -> Result<Option<RouteContext>, String> {
+    ) -> Result<Option<RouteContext>, LocalStateFault> {
         let key = launch_key_of(launch);
         read_launch_route(self.fs.as_ref(), &self.sessions_dir, launch, &|msg| {
             let first = self
@@ -992,45 +994,46 @@ pub fn read_launch_route(
     sessions_dir: &Path,
     launch: FrontDoorLaunch,
     facts_problem: &dyn Fn(&str),
-) -> Result<Option<RouteContext>, String> {
+) -> Result<Option<RouteContext>, LocalStateFault> {
     let name = launch_route_name(launch.pid);
     let Some(text) = fs
         .read_file_utf8(&sessions_dir.join(&name))
-        .map_err(|err| err.to_string())?
+        .map_err(|err| LocalStateFault::from_io(&err))?
     else {
         return Ok(None);
     };
-    let json: Value = serde_json::from_str(&text).map_err(|_| format!("{name} is not JSON"))?;
-    let obj = json
-        .as_object()
-        .ok_or_else(|| format!("{name} is not a route file this door reads"))?;
+    let unusable =
+        || LocalStateFault::Config(format!("{name} is not a route file this door reads"));
+    let json: Value = serde_json::from_str(&text)
+        .map_err(|_| LocalStateFault::Config(format!("{name} is not JSON")))?;
+    let obj = json.as_object().ok_or_else(unusable)?;
     if let Some(ver) = obj.get("version").and_then(Value::as_u64)
         && ver > LAUNCH_ROUTE_FILE_VERSION
     {
-        return Err(format!(
+        return Err(LocalStateFault::Config(format!(
             "{name} is version {ver}, written by a newer door than this one reads (version {LAUNCH_ROUTE_FILE_VERSION})"
-        ));
+        )));
     }
     if !check_allowed_keys(obj, &["version", "startedAt", "route"])
         || obj.get("version").and_then(Value::as_u64) != Some(LAUNCH_ROUTE_FILE_VERSION)
     {
-        return Err(format!("{name} is not a route file this door reads"));
+        return Err(unusable());
     }
     let Some(started_at) = obj.get("startedAt").and_then(Value::as_u64) else {
-        return Err(format!("{name} is not a route file this door reads"));
+        return Err(unusable());
     };
     let Some(route_obj) = obj.get("route").and_then(Value::as_object) else {
-        return Err(format!("{name} is not a route file this door reads"));
+        return Err(unusable());
     };
     let kind = match route_obj.get("kind").and_then(Value::as_str) {
         Some("anthropic") if check_allowed_keys(route_obj, &["kind"]) => LaunchRouteKind::Anthropic,
         Some("provider") if check_allowed_keys(route_obj, &["kind", "provider"]) => {
             let Some(p) = parse_non_empty_string(route_obj, "provider").ok().flatten() else {
-                return Err(format!("{name} is not a route file this door reads"));
+                return Err(unusable());
             };
             LaunchRouteKind::Provider { provider: p }
         }
-        _ => return Err(format!("{name} is not a route file this door reads")),
+        _ => return Err(unusable()),
     };
     if started_at != launch.started_at {
         return Ok(None);

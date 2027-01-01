@@ -277,9 +277,6 @@ type StreamTargetResolver = Arc<dyn Fn() -> Option<RcDialTarget> + Send + Sync>;
 type StreamDialFactory = Arc<dyn Fn(RcDialTarget) -> Arc<dyn RcStreamDial> + Send + Sync>;
 type CachedStreamDial = Option<(RcDialTarget, Arc<dyn RcStreamDial>)>;
 
-/// Callback notified once per receipt failure streak when `mark_read` fails.
-pub type RcReceiptErrorCb = Arc<dyn Fn(&str) + Send + Sync>;
-
 /// Late-binding [`RcStreamDial`] wrapper caching per resolved [`RcDialTarget`].
 #[derive(Clone)]
 pub struct LateRcStreamDial {
@@ -536,14 +533,12 @@ pub struct RcStreamHubConfig {
     pub store: Option<Arc<dyn RcCredentialStore>>,
     pub backoff_ms: Vec<u64>,
     pub presence_interval_ms: u64,
-    pub client_id: String,
-    pub on_receipt_error: Option<RcReceiptErrorCb>,
+    pub log: Arc<dyn Fn(&str) + Send + Sync>,
 }
 
 struct SessionTaskControl {
     cancel_tx: watch::Sender<bool>,
     wake_notify: Arc<Notify>,
-    permanent_detach: Arc<AtomicBool>,
 }
 
 struct HubInner {
@@ -562,9 +557,6 @@ impl RcStreamHub {
     pub fn new(mut cfg: RcStreamHubConfig) -> Arc<Self> {
         if cfg.backoff_ms.is_empty() {
             cfg.backoff_ms = RC_STREAM_BACKOFF_MS.to_vec();
-        }
-        if cfg.client_id.is_empty() {
-            cfg.client_id = format!("door-{}", random_uuid_v4());
         }
         Arc::new(Self {
             cfg: Arc::new(cfg),
@@ -587,13 +579,11 @@ impl RcStreamHub {
         }
         let (cancel_tx, cancel_rx) = watch::channel(false);
         let wake_notify = Arc::new(Notify::new());
-        let permanent_detach = Arc::new(AtomicBool::new(false));
         inner.tasks.insert(
             session_id.to_owned(),
             SessionTaskControl {
                 cancel_tx,
                 wake_notify: Arc::clone(&wake_notify),
-                permanent_detach: Arc::clone(&permanent_detach),
             },
         );
         drop(inner);
@@ -603,15 +593,7 @@ impl RcStreamHub {
         let sid = session_id.to_owned();
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             handle.spawn(async move {
-                run_session_attachment(
-                    cfg,
-                    hub_inner,
-                    sid,
-                    cancel_rx,
-                    wake_notify,
-                    permanent_detach,
-                )
-                .await;
+                run_session_attachment(cfg, hub_inner, sid, cancel_rx, wake_notify).await;
             });
         }
     }
@@ -680,7 +662,6 @@ impl RcStreamHub {
             inner.tasks.remove(session_id)
         };
         if let Some(ctrl) = removed {
-            ctrl.permanent_detach.store(true, Ordering::Release);
             let _ = ctrl.cancel_tx.send(true);
             ctrl.wake_notify.notify_one();
         }
@@ -696,7 +677,6 @@ impl RcStreamHub {
             inner.tasks.drain().map(|(_, v)| v).collect()
         };
         for ctrl in drained {
-            ctrl.permanent_detach.store(true, Ordering::Release);
             let _ = ctrl.cancel_tx.send(true);
             ctrl.wake_notify.notify_one();
         }
@@ -708,198 +688,284 @@ impl RcStreamHub {
     }
 }
 
+/// How one attempt to hold a session's stream open ended, when it did not fail.
+enum AttemptEnd {
+    Dropped,
+    Unauthorized,
+}
+
+/// One client the door is to one session: its own id, and the cursor it last stored.
+struct Attachment {
+    cfg: Arc<RcStreamHubConfig>,
+    session_id: String,
+    client_id: String,
+    stored_cursor: Mutex<Option<u64>>,
+    /// Set while receipts fail, so a host that refuses them is named once and not once a chunk.
+    receipts_failing: Arc<AtomicBool>,
+}
+
+impl Attachment {
+    fn log(&self, line: &str) {
+        (self.cfg.log)(&format!("rc stream {}: {line}", self.session_id));
+    }
+
+    /// Stores how far the session's events have been filed, at the end of an attempt and not once an event.
+    fn persist_cursor(&self) {
+        let Some(store) = &self.cfg.store else {
+            return;
+        };
+        if let Some(cursor) = self.cfg.tracker.highest_sequence_num_of(&self.session_id)
+            && let Ok(mut stored) = self.stored_cursor.lock()
+            && *stored != Some(cursor)
+        {
+            store.write_cursor(&self.session_id, cursor);
+            *stored = Some(cursor);
+        }
+    }
+
+    /// Tells the host the last event of a chunk was read. Nothing waits for it, so a slow host holds no event back.
+    fn send_receipt(&self, headers: &BTreeMap<String, String>, event_id: String) {
+        let cfg = Arc::clone(&self.cfg);
+        let failing = Arc::clone(&self.receipts_failing);
+        let (session_id, headers) = (self.session_id.clone(), headers.clone());
+        tokio::spawn(async move {
+            match cfg
+                .dial
+                .mark_read(&session_id, &headers, Some(&event_id))
+                .await
+            {
+                Ok(_) => failing.store(false, Ordering::Release),
+                Err(error) => {
+                    if !failing.swap(true, Ordering::AcqRel) {
+                        (cfg.log)(&format!(
+                            "rc stream {session_id}: the read receipt for event {event_id} could not be sent ({error}); further receipt failures stay quiet until one lands"
+                        ));
+                    }
+                }
+            }
+        });
+    }
+
+    async fn clear_presence(&self) {
+        let credential = self
+            .cfg
+            .tracker
+            .credential_of(&self.session_id)
+            .or_else(|| {
+                self.cfg
+                    .store
+                    .as_ref()
+                    .and_then(|store| store.read(&self.session_id))
+            });
+        if let Some(credential) = credential.filter(|held| held.authorization.is_some()) {
+            // The host forgets a client that stops announcing itself, so a failure costs nothing.
+            let _ = self
+                .cfg
+                .dial
+                .announce_presence(
+                    &self.session_id,
+                    &rc_read_headers(&credential),
+                    &self.client_id,
+                    true,
+                )
+                .await;
+        }
+    }
+
+    /// Files one chunk's events and returns the id of the last one a receipt is owed for. A receipt is itself an event of the stream, and answering it would never end.
+    fn file(&self, events: Vec<SseParsedEvent>) -> Option<String> {
+        let mut last = None;
+        for event in events {
+            let Some(envelope) = parse_rc_stream_envelope(&event) else {
+                continue;
+            };
+            self.cfg
+                .tracker
+                .file_stream_event(&self.session_id, &envelope);
+            if envelope.get("event_type").and_then(Value::as_str) != Some("mark_read")
+                && let Some(id) = envelope.get("event_id").and_then(Value::as_str)
+            {
+                last = Some(id.to_owned());
+            }
+            self.cfg.fanout.publish(&RcStreamEvent {
+                session: self.session_id.clone(),
+                envelope,
+            });
+        }
+        last
+    }
+
+    /// Announces the client, holds the stream open and files what it carries until it ends.
+    async fn attempt(
+        &self,
+        headers: &BTreeMap<String, String>,
+        cancel: watch::Receiver<bool>,
+    ) -> Result<AttemptEnd, String> {
+        let cfg = &self.cfg;
+        let presence = cfg
+            .dial
+            .announce_presence(&self.session_id, headers, &self.client_id, false)
+            .await?;
+        if presence.status == 401 {
+            return Ok(AttemptEnd::Unauthorized);
+        }
+        if !(200..300).contains(&presence.status) {
+            return Err(format!(
+                "the presence call answered HTTP {}: {}",
+                presence.status, presence.body
+            ));
+        }
+        let cursor = cfg
+            .tracker
+            .highest_sequence_num_of(&self.session_id)
+            .or_else(|| {
+                cfg.store
+                    .as_ref()
+                    .and_then(|store| store.read_cursor(&self.session_id))
+            });
+        let answer = cfg
+            .dial
+            .open_stream(&self.session_id, headers, cursor, cancel)
+            .await?;
+        if answer.status == 401 {
+            return Ok(AttemptEnd::Unauthorized);
+        }
+        if !(200..300).contains(&answer.status) {
+            return Err(format!(
+                "the client read stream answered HTTP {}",
+                answer.status
+            ));
+        }
+        self.log(&format!(
+            "attached as client {}{}",
+            self.client_id,
+            cursor.map_or_else(
+                || ", reading from the stream's own head".to_owned(),
+                |cursor| format!(", resuming after sequence number {cursor}")
+            )
+        ));
+        let Some(mut body) = answer.chunks else {
+            return Ok(AttemptEnd::Dropped);
+        };
+        let mut parser = SseParser::new();
+        let mut presence_tick =
+            tokio::time::interval(Duration::from_millis(cfg.presence_interval_ms.max(100)));
+        presence_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        presence_tick.tick().await;
+        loop {
+            tokio::select! {
+                frame = body.frame() => match frame {
+                    Some(frame) => {
+                        let frame = frame.map_err(|error| error.to_string())?;
+                        if let Some(data) = frame.data_ref()
+                            && let Some(event_id) = self.file(parser.feed(data))
+                        {
+                            self.send_receipt(headers, event_id);
+                        }
+                    }
+                    None => return Ok(AttemptEnd::Dropped),
+                },
+                _ = presence_tick.tick() => {
+                    // A pulse that fails is made again at the next one, and the stream says when the session is lost.
+                    let _ = cfg
+                        .dial
+                        .announce_presence(&self.session_id, headers, &self.client_id, false)
+                        .await;
+                }
+            }
+        }
+    }
+
+    /// Keeps the session attached until the tracker gives it up or its client credential is no longer known. A bearer the host refused twice is not tried again until a fresh one is observed.
+    async fn run(&self, cancel: &watch::Receiver<bool>, wake: &Notify) {
+        let mut refused: Option<String> = None;
+        let mut retried_unauthorized = false;
+        let mut backoff = self.cfg.backoff_ms.iter().copied();
+        let last_backoff = self.cfg.backoff_ms.last().copied().unwrap_or(0);
+        loop {
+            let tracked = self
+                .cfg
+                .tracker
+                .list()
+                .iter()
+                .any(|held| held.get("id").and_then(Value::as_str) == Some(&self.session_id));
+            let credential = self.cfg.tracker.credential_of(&self.session_id);
+            let Some((credential, bearer)) = credential
+                .filter(|_| tracked)
+                .and_then(|held| held.authorization.clone().map(|bearer| (held, bearer)))
+            else {
+                self.log(if tracked {
+                    "the attachment ended (the session's client credential is no longer known)"
+                } else {
+                    "the attachment ended (the tracker gave up on the session)"
+                });
+                return;
+            };
+            if refused.as_ref() == Some(&bearer) {
+                tokio::select! {
+                    () = tokio::time::sleep(Duration::from_millis(last_backoff)) => {}
+                    () = wake.notified() => {}
+                }
+                continue;
+            }
+            let ended = self
+                .attempt(&rc_read_headers(&credential), cancel.clone())
+                .await;
+            self.persist_cursor();
+            match ended {
+                Ok(AttemptEnd::Dropped) => {
+                    self.log("the stream ended of its own accord, reconnecting");
+                    retried_unauthorized = false;
+                    backoff = self.cfg.backoff_ms.iter().copied();
+                }
+                // The session's own client can have refreshed the bearer meanwhile, so one refusal is tried again at once.
+                Ok(AttemptEnd::Unauthorized) if !retried_unauthorized => {
+                    retried_unauthorized = true;
+                }
+                Ok(AttemptEnd::Unauthorized) => {
+                    self.log("the client read stream refused the observed Authorization bearer past one retry; waiting for a fresh one");
+                    refused = Some(bearer);
+                    retried_unauthorized = false;
+                }
+                Err(error) => {
+                    self.log(&format!("attachment failed ({error}); backing off"));
+                    retried_unauthorized = false;
+                    let wait = backoff.next().unwrap_or(last_backoff);
+                    tokio::select! {
+                        () = tokio::time::sleep(Duration::from_millis(wait)) => {}
+                        () = wake.notified() => {}
+                    }
+                }
+            }
+        }
+    }
+}
+
 async fn run_session_attachment(
     cfg: Arc<RcStreamHubConfig>,
     hub_inner: Arc<Mutex<HubInner>>,
     session_id: String,
     mut cancel_rx: watch::Receiver<bool>,
     wake_notify: Arc<Notify>,
-    permanent_detach: Arc<AtomicBool>,
 ) {
-    let mut persisted_cursor = cfg.store.as_ref().and_then(|s| s.read_cursor(&session_id));
-    let mut current_cursor = cfg
-        .tracker
-        .highest_sequence_num_of(&session_id)
-        .or(persisted_cursor);
-    let mut backoff_idx = 0_usize;
-    let mut receipt_error_latched = false;
-
-    loop {
-        if *cancel_rx.borrow() || hub_inner.lock().is_ok_and(|g| g.closed) {
-            break;
-        }
-        let Some(cred) = cfg.tracker.credential_of(&session_id) else {
-            break;
-        };
-        let Some(ref oauth) = cred.authorization else {
-            // Wait until an OAuth bearer is observed or attachment is cancelled.
-            tokio::select! {
-                _ = wake_notify.notified() => continue,
-                _ = cancel_rx.changed() => break,
-            }
-        };
-        let last_oauth_seen = Some(oauth.clone());
-        let headers = rc_read_headers(&cred);
-
-        // Initial presence ping (clear: false).
-        let _ = cfg
-            .dial
-            .announce_presence(&session_id, &headers, &cfg.client_id, false)
-            .await;
-
-        let stream_res = cfg
-            .dial
-            .open_stream(&session_id, &headers, current_cursor, cancel_rx.clone())
-            .await;
-
-        let mut immediate_retry = false;
-        let mut got_auth_401 = false;
-        let mut saw_stream_success = false;
-
-        match stream_res {
-            Ok(open_ans) if (200..300).contains(&open_ans.status) => {
-                saw_stream_success = true;
-                backoff_idx = 0;
-                if let Some(mut body) = open_ans.chunks {
-                    let mut parser = SseParser::new();
-                    let mut presence_tick = tokio::time::interval(Duration::from_millis(
-                        cfg.presence_interval_ms.max(100),
-                    ));
-                    presence_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-                    presence_tick.tick().await; // Skip immediate initial tick
-
-                    loop {
-                        tokio::select! {
-                            frame_opt = body.frame() => {
-                                match frame_opt {
-                                    Some(Ok(frame)) => {
-                                        if let Some(data) = frame.data_ref() {
-                                            for sse_ev in parser.feed(data) {
-                                                let Some(envelope) = parse_rc_stream_envelope(&sse_ev) else {
-                                                    continue;
-                                                };
-                                                let seq = envelope.get("sequence_num").and_then(Value::as_u64);
-                                                if let Some(s) = seq {
-                                                    current_cursor = Some(current_cursor.map_or(s, |p| p.max(s)));
-                                                }
-                                                let stream_event = RcStreamEvent {
-                                                    session: session_id.clone(),
-                                                    envelope: envelope.clone(),
-                                                };
-                                                cfg.tracker.file_stream_event(&session_id, &envelope);
-                                                cfg.fanout.publish(&stream_event);
-
-                                                // Skip self-receipt loop on mark_read events.
-                                                let is_mark_read = envelope.get("event_type").and_then(Value::as_str) == Some("mark_read");
-                                                if !is_mark_read {
-                                                    let event_id = envelope.get("event_id").and_then(Value::as_str);
-                                                    match cfg.dial.mark_read(&session_id, &headers, event_id).await {
-                                                        Ok(r) if (200..300).contains(&r.status) => {
-                                                            receipt_error_latched = false;
-                                                        }
-                                                        Ok(r) => {
-                                                            if !receipt_error_latched {
-                                                                receipt_error_latched = true;
-                                                                if let Some(ref cb) = cfg.on_receipt_error {
-                                                                    cb(&format!("mark_read answered HTTP {} for {session_id}", r.status));
-                                                                }
-                                                            }
-                                                        }
-                                                        Err(err) => {
-                                                            if !receipt_error_latched {
-                                                                receipt_error_latched = true;
-                                                                if let Some(ref cb) = cfg.on_receipt_error {
-                                                                    cb(&format!("mark_read failed for {session_id}: {err}"));
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    Some(Err(_)) | None => break,
-                                }
-                            }
-                            _ = presence_tick.tick() => {
-                                let _ = cfg
-                                    .dial
-                                    .announce_presence(&session_id, &headers, &cfg.client_id, false)
-                                    .await;
-                            }
-                            _ = wake_notify.notified() => {
-                                if cfg.tracker.credential_of(&session_id).and_then(|c| c.authorization) != last_oauth_seen {
-                                    immediate_retry = true;
-                                    break;
-                                }
-                            }
-                            _ = cancel_rx.changed() => break,
-                        }
-                    }
-                }
-            }
-            Ok(open_ans) if open_ans.status == 401 => {
-                got_auth_401 = true;
-            }
-            Ok(_) | Err(_) => {}
-        }
-
-        // Persist advanced sequence cursor at boundary (only when changed!).
-        if let Some(seq) = current_cursor
-            && persisted_cursor != Some(seq)
-        {
-            if let Some(ref store) = cfg.store {
-                store.write_cursor(&session_id, seq);
-            }
-            persisted_cursor = Some(seq);
-        }
-
-        if *cancel_rx.borrow() || hub_inner.lock().is_ok_and(|g| g.closed) {
-            break;
-        }
-        if immediate_retry {
-            continue;
-        }
-        if got_auth_401 {
-            // Single immediate check in case bearer already refreshed, otherwise backoff / wait refresh.
-            if let Some(latest_cred) = cfg.tracker.credential_of(&session_id)
-                && latest_cred.authorization != last_oauth_seen
-            {
-                backoff_idx = 0;
-                continue;
-            }
-        }
-        if !saw_stream_success {
-            let wait_ms = cfg.backoff_ms[backoff_idx.min(cfg.backoff_ms.len() - 1)];
-            backoff_idx = (backoff_idx + 1).min(cfg.backoff_ms.len() - 1);
-            tokio::select! {
-                _ = tokio::time::sleep(Duration::from_millis(wait_ms)) => {}
-                _ = wake_notify.notified() => {
-                    backoff_idx = 0;
-                }
-                _ = cancel_rx.changed() => break,
-            }
-        }
+    let attachment = Attachment {
+        cfg,
+        session_id,
+        client_id: random_uuid_v4(),
+        stored_cursor: Mutex::new(None),
+        receipts_failing: Arc::new(AtomicBool::new(false)),
+    };
+    let cancel = cancel_rx.clone();
+    let stopped = tokio::select! {
+        () = attachment.run(&cancel, &wake_notify) => false,
+        _ = cancel_rx.wait_for(|stopped| *stopped) => true,
+    };
+    attachment.persist_cursor();
+    // A stopped attachment was already let go, and another may hold its place.
+    if !stopped && let Ok(mut inner) = hub_inner.lock() {
+        inner.tasks.remove(&attachment.session_id);
     }
-
-    // Best-effort clear presence ONLY on permanent detach or hub shutdown.
-    if permanent_detach.load(Ordering::Acquire)
-        && let Some(cred) = cfg
-            .tracker
-            .credential_of(&session_id)
-            .or_else(|| cfg.store.as_ref().and_then(|s| s.read(&session_id)))
-        && cred.authorization.is_some()
-    {
-        let headers = rc_read_headers(&cred);
-        let _ = cfg
-            .dial
-            .announce_presence(&session_id, &headers, &cfg.client_id, true)
-            .await;
-    }
-
-    if let Ok(mut inner) = hub_inner.lock() {
-        inner.tasks.remove(&session_id);
-    }
+    attachment.clear_presence().await;
 }
 
 // ===========================================================================
@@ -1708,8 +1774,7 @@ mod tests {
             store: Some(Arc::clone(&store) as Arc<dyn RcCredentialStore>),
             backoff_ms: vec![10_000],
             presence_interval_ms: 60_000,
-            client_id: "door-test".to_owned(),
-            on_receipt_error: None,
+            log: Arc::new(|_| {}),
         });
         hub.attach(sid);
         tokio::time::sleep(Duration::from_millis(30)).await;

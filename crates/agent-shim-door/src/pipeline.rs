@@ -22,6 +22,7 @@ use crate::headroom_routing::{
     HeadroomDecision, HeadroomHopDeps, HeadroomSocketTarget, apply_headroom_hop, headroom_ready,
 };
 use crate::lineage::Lineage;
+use crate::provider_route::LocalStateFault;
 use crate::registry::LiveSessionRegistry;
 use crate::request_scan::{LendWebSearchFn, with_lent_web_search};
 use crate::route::{
@@ -880,16 +881,22 @@ pub fn admit_launch(registry: Arc<LiveSessionRegistry>) -> AdmitFn {
                 message: "agent-shim front door: this request carries no capability from a live agent-shim launch".to_owned(),
             };
         };
-        if !registry.admits(tok) {
-            return Admission::Rejected {
-                message: "agent-shim front door: this request carries no capability from a live agent-shim launch".to_owned(),
-            };
-        }
-        Admission::Ok {
-            headers: req.forwardable.clone(),
-            identity: registry.identity_of(tok),
-            launch: registry.launch_of_token(tok),
-        }
+        let admitted = || {
+            if !registry.admits(tok)? {
+                return Ok(Admission::Rejected {
+                    message: "agent-shim front door: this request carries no capability from a live agent-shim launch".to_owned(),
+                });
+            }
+            Ok(Admission::Ok {
+                headers: req.forwardable.clone(),
+                identity: registry.identity_of(tok)?,
+                launch: registry.launch_of_token(tok)?,
+            })
+        };
+        // A registry that cannot be read says nothing of the launch, so the request is asked for again and never refused as no launch's.
+        admitted().unwrap_or_else(|error: std::io::Error| {
+            Admission::Transient(LocalStateFault::from_io(&error).detail().to_owned())
+        })
     })
 }
 

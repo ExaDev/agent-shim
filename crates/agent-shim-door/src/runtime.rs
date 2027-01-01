@@ -1799,7 +1799,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
 
     let launch_version_of_reg = {
         let reg = Arc::clone(&registry);
-        Arc::new(move |launch: &FrontDoorLaunch| reg.claude_version_of(*launch))
+        Arc::new(move |launch: &FrontDoorLaunch| reg.claude_version_of(*launch).ok().flatten())
     };
 
     let rc_self_host = rc_self_host_from_env(&clean_env).then(|| {
@@ -1883,8 +1883,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         store: Some(rc_cred_store),
         backoff_ms: vec![1_000, 2_000, 5_000, 10_000],
         presence_interval_ms: RC_PRESENCE_INTERVAL_MS,
-        client_id: format!("door-{pid}"),
-        on_receipt_error: Some(Arc::clone(&log)),
+        log: Arc::clone(&log),
     });
 
     let self_host_handle_ref = rc_self_host.as_ref().map(|h| Arc::clone(&h.surface));
@@ -1986,7 +1985,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let main_loop_record = Arc::new(MainLoopRouteRecord::new(
         Arc::new({
             let reg = Arc::clone(&registry);
-            move |launch| reg.holds_launch(launch)
+            // What a launch is known by is dropped only when the registry says it has ended.
+            move |launch| reg.holds_launch(launch).unwrap_or(true)
         }),
         Arc::new(FsMainLoopRouteStore::new(
             Arc::clone(&fs),
@@ -2095,13 +2095,16 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         let fs = DoorConfigFs(Arc::clone(&fs));
         let paths = paths.clone();
         // The block the session launched with when its own files added definitions, else the global one, read live so an edit reaches the next request.
-        Arc::new(
-            move |session_id| match session_id.and_then(|sid| reg.models_of(sid)) {
+        Arc::new(move |session_id| {
+            match session_id
+                .map_or(Ok(None), |sid| reg.models_of(sid))
+                .map_err(|error| LocalStateFault::from_io(&error))?
+            {
                 Some(models) => Ok(Some(models)),
                 None => read_models(&fs, &paths, &is_time_zone)
                     .map_err(|error| LocalStateFault::from_config_error(&error)),
-            },
-        )
+            }
+        })
     };
     let usage_snapshot_of: UsageSnapshotOfFn = {
         let f = Arc::clone(&fs);
@@ -2254,7 +2257,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     });
     let identity_of_token: crate::lending::IdentityOfTokenFn = Arc::new({
         let reg = Arc::clone(&registry);
-        move |tok| reg.identity_of(tok)
+        move |tok| reg.identity_of(tok).ok().flatten()
     });
     let lending_name_of: crate::lending::IdentityNameFn = Arc::new({
         let nl = Arc::clone(&name_lookup);
@@ -2647,7 +2650,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                 upstream_for: Arc::clone(&upstream_for),
                 is_live_capability: Arc::new({
                     let r = Arc::clone(&reg);
-                    move |tok| r.admits(tok)
+                    move |tok| r.admits(tok).map_err(|error| error.to_string())
                 }),
                 serve_routed: Arc::clone(&serve_routed),
                 rewrite_forwarded_authorization: Some(Arc::clone(&rewrite_forwarded)),

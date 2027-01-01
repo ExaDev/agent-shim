@@ -119,6 +119,9 @@ pub enum ForwardRewriteOutcome {
     Answer(Response<BoxBody>),
 }
 
+/// Answers whether a live launch holds a capability.
+pub type LiveCapabilityFn = Arc<dyn Fn(&str) -> Result<bool, String> + Send + Sync>;
+
 pub type ServeRoutedFn = Arc<
     dyn Fn(Request<BoxBody>) -> Pin<Box<dyn Future<Output = Response<BoxBody>> + Send>>
         + Send
@@ -147,7 +150,8 @@ pub struct ConnectServerConfig {
     pub dialer: Arc<DoorDialer>,
     pub http_client: Arc<PooledHttpClient>,
     pub upstream_for: Arc<dyn Fn(&str) -> HttpTarget + Send + Sync>,
-    pub is_live_capability: Arc<dyn Fn(&str) -> bool + Send + Sync>,
+    /// Whether a live launch holds the capability, or why that cannot be told just now.
+    pub is_live_capability: LiveCapabilityFn,
     pub serve_routed: ServeRoutedFn,
     pub rewrite_forwarded_authorization: Option<RewriteForwardedFn>,
     pub local_surface: Option<Arc<dyn ConnectLocalSurface>>,
@@ -912,31 +916,32 @@ async fn handle_connect_connection(state: Arc<ServerState>, mut stream: TcpStrea
         }
     };
 
-    let (capability, target) =
-        match parse_connect_head_text(&head, &|tok| (state.config.is_live_capability)(tok)) {
-            ConnectHeadDecision::Unauthorized => {
-                let challenge = format!("Basic realm=\"{CONNECT_PROXY_REALM}\"");
-                write_refusal(
-                    stream,
-                    "407 Proxy Authentication Required",
-                    &[("Proxy-Authenticate", &challenge)],
-                    "",
-                )
-                .await;
-                state.ledger.finish_connection(conn_id).await;
-                return;
+    let (capability, target) = match parse_connect_head_text(&head, &|tok| {
+        (state.config.is_live_capability)(tok) == Ok(true)
+    }) {
+        ConnectHeadDecision::Unauthorized => {
+            let challenge = format!("Basic realm=\"{CONNECT_PROXY_REALM}\"");
+            write_refusal(
+                stream,
+                "407 Proxy Authentication Required",
+                &[("Proxy-Authenticate", &challenge)],
+                "",
+            )
+            .await;
+            state.ledger.finish_connection(conn_id).await;
+            return;
+        }
+        ConnectHeadDecision::BadRequest { refusal } => {
+            if let Some(ref reason) = refusal {
+                write_refusal(stream, "400 Bad Request", &[(REFUSAL_HEADER, reason)], "").await;
+            } else {
+                write_refusal(stream, "400 Bad Request", &[], "").await;
             }
-            ConnectHeadDecision::BadRequest { refusal } => {
-                if let Some(ref reason) = refusal {
-                    write_refusal(stream, "400 Bad Request", &[(REFUSAL_HEADER, reason)], "").await;
-                } else {
-                    write_refusal(stream, "400 Bad Request", &[], "").await;
-                }
-                state.ledger.finish_connection(conn_id).await;
-                return;
-            }
-            ConnectHeadDecision::Authorized { capability, target } => (capability, target),
-        };
+            state.ledger.finish_connection(conn_id).await;
+            return;
+        }
+        ConnectHeadDecision::Authorized { capability, target } => (capability, target),
+    };
 
     state.check_generation().await;
     let is_owned = state
@@ -1204,7 +1209,10 @@ pub async fn start_connect_server(
             state_reval.check_generation().await;
             let dead = state_reval
                 .ledger
-                .take_dead_capabilities(&|tok| (state_reval.config.is_live_capability)(tok))
+                .take_dead_capabilities(&|tok| {
+                    // A tunnel ends only when its launch is known to have.
+                    (state_reval.config.is_live_capability)(tok) != Ok(false)
+                })
                 .await;
             for tx in dead {
                 let _ = tx.send(());
@@ -1595,7 +1603,7 @@ mod tests {
                     t.extra_ca_pems = vec![ca_cert_for_upstreams.clone()];
                     t
                 }),
-                is_live_capability: Arc::new(|tok| tok == "live-cap" || tok == "owned-cap"),
+                is_live_capability: Arc::new(|tok| Ok(tok == "live-cap" || tok == "owned-cap")),
                 serve_routed: Arc::new(|req| {
                     Box::pin(async move {
                         let auth = req
@@ -2062,7 +2070,7 @@ mod tests {
                     dialer: test_dialer(),
                     http_client: Arc::new(PooledHttpClient::new(test_dialer())),
                     upstream_for: Arc::new(|_| HttpTarget::https("127.0.0.1", 1)),
-                    is_live_capability: Arc::new(|tok| tok == "cap"),
+                    is_live_capability: Arc::new(|tok| Ok(tok == "cap")),
                     serve_routed: Arc::new(|_| Box::pin(async { Response::new(full_body("ok")) })),
                     rewrite_forwarded_authorization: None,
                     local_surface: None,

@@ -27,5 +27,8 @@ agent-shim-os = { path = "../agent-shim-os" }
 [target.'cfg(windows)'.dependencies]
 agent-shim-win = { path = "../agent-shim-win" }
 
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+
 [lints]
 workspace = true

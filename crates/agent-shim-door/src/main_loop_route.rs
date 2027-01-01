@@ -2,6 +2,7 @@
 //!
 //! A session picks a provider by model name (`/model <provider>/<model>`), after which its context names that provider. A bare Claude name, which no provider claims, follows the context: it is sent to that provider under the provider's own tier mapping, so neither the main loop nor a helper (a title, a compaction, a subagent) reaches the launch's Anthropic login by naming a Claude model.
 
+use std::cell::RefCell;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -298,18 +299,20 @@ impl Following {
         }
     }
 
-    fn arrival_of(&self, request: &RoutedRequest) -> Option<Arrival> {
-        let launch = request.session.launch?;
+    fn arrival_of(&self, request: &RoutedRequest) -> Result<Option<Arrival>, LocalStateFault> {
+        let Some(launch) = request.session.launch else {
+            return Ok(None);
+        };
         if request.session.provider.is_some()
             || !is_messages_inference_path(extract_pathname(&request.url))
         {
-            return None;
+            return Ok(None);
         }
-        Some(Arrival {
+        Ok(Some(Arrival {
             launch,
             ticket: self.deps.record.begin(launch),
-            current: self.deps.record.route_of(launch),
-        })
+            current: self.deps.record.route_of(launch)?,
+        }))
     }
 
     /// The request with its model renamed, or as it came when nothing renames it.
@@ -340,18 +343,31 @@ impl Following {
             self.deps.record.note_claude_name(launch, &asked);
         }
         let main = is_main(&request);
-        let route_provider = || {
-            let looked_up;
-            let context = match arrival {
-                Some(arrival) => arrival.current.as_ref(),
-                None => {
-                    looked_up = launch.and_then(|launch| self.deps.record.route_of(launch));
-                    looked_up.as_ref()
-                }
+        let renamed = {
+            let unread = RefCell::new(None);
+            let route_provider = || {
+                let looked_up;
+                let context = match arrival {
+                    Some(arrival) => arrival.current.as_ref(),
+                    None => {
+                        looked_up = launch.and_then(|launch| {
+                            self.deps.record.route_of(launch).unwrap_or_else(|fault| {
+                                unread.replace(Some(fault));
+                                None
+                            })
+                        });
+                        looked_up.as_ref()
+                    }
+                };
+                session_route_provider(request.session.provider.as_deref(), context)
             };
-            session_route_provider(request.session.provider.as_deref(), context)
+            let outcome = (self.deps.rename)(&asked, &request, main, &route_provider);
+            match unread.take() {
+                Some(fault) => Err(fault),
+                None => outcome,
+            }
         };
-        match (self.deps.rename)(&asked, &request, main, &route_provider) {
+        match renamed {
             Err(error) => {
                 abandon_body(request.body);
                 Err(self.fault(&error))
@@ -564,7 +580,13 @@ impl Following {
     }
 
     async fn route(&self, request: RoutedRequest) -> RouteResolution {
-        let arrival = self.arrival_of(&request);
+        let arrival = match self.arrival_of(&request) {
+            Ok(arrival) => arrival,
+            Err(error) => {
+                abandon_body(request.body);
+                return self.fault(&error);
+            }
+        };
         let renamed = match self.renamed(request, arrival.as_ref()).await {
             Ok(renamed) => renamed,
             Err(refused) => return refused,

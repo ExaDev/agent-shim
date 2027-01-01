@@ -1742,10 +1742,17 @@ impl MainLoopRouteRecord {
         );
     }
 
-    #[must_use]
-    pub fn route_of(&self, launch: FrontDoorLaunch) -> Option<RouteContext> {
+    /// Where the launch's latest main-loop request went, from memory or the durable copy another door may have rewritten.
+    ///
+    /// # Errors
+    ///
+    /// Returns the fault of a read that failed for the moment. Nothing is kept, so the next lookup reads again, and no helper is sent to another login meanwhile.
+    pub fn route_of(
+        &self,
+        launch: FrontDoorLaunch,
+    ) -> Result<Option<RouteContext>, LocalStateFault> {
         let Ok(mut inner) = self.inner.lock() else {
-            return None;
+            return Ok(None);
         };
         let key = launch_key_of(launch);
         Self::drop_ended(&mut inner, &key, self.holds_launch.as_ref());
@@ -1755,15 +1762,26 @@ impl MainLoopRouteRecord {
                 && entry.persisted.as_ref() != Some(&route)
             {
                 self.keep(&mut inner, key, launch, route.clone());
-                return Some(route);
+                return Ok(Some(route));
             }
             let current_id = self.stored.identity(launch, self.log.as_ref());
             if current_id.is_none() || entry.identity == current_id {
-                return entry.route.clone();
+                return Ok(entry.route.clone());
             }
         }
-        let read_res = self.stored.read(launch, self.log.as_ref()).ok().flatten();
+        // Taken before the read, so a copy rewritten in between is read again at the next lookup.
         let identity = self.stored.identity(launch, self.log.as_ref());
+        let read_res = match self.stored.read(launch, self.log.as_ref()) {
+            Ok(route) => route,
+            Err(fault @ LocalStateFault::Transient(_)) => return Err(fault),
+            Err(LocalStateFault::Config(why)) => {
+                (self.log)(&format!(
+                    "front door: could not read where launch {}'s main loop went ({why}), so its helpers go the route the launch was launched on until its next main-loop request",
+                    launch.pid
+                ));
+                None
+            }
+        };
         inner.routes.insert(
             key,
             MainLoopRouteEntry {
@@ -1773,7 +1791,7 @@ impl MainLoopRouteRecord {
                 identity,
             },
         );
-        read_res
+        Ok(read_res)
     }
 
     pub fn note_claude_name(&self, launch: FrontDoorLaunch, model: &str) {
@@ -3951,7 +3969,7 @@ mod tests {
             panic!("expected Ok resolution, got {res:?}");
         };
         assert_eq!(resolved.route.name(), "codex:cx");
-        assert!(record.route_of(launch).unwrap().moved_by_override);
+        assert!(record.route_of(launch).unwrap().unwrap().moved_by_override);
 
         // Background helper follows main loop's recorded provider `cx`
         let mut bg_headers = HeaderMap::new();
