@@ -342,17 +342,74 @@ async fn a_name_an_override_moved_goes_back_to_the_chosen_provider_once_none_app
     assert!(!back.moved_by_override);
 }
 
+#[test]
+fn a_session_route_is_the_one_the_person_chose_and_never_an_overrides() {
+    let context = |provider: Option<&str>, moved_by_override, chosen: Option<&str>| RouteContext {
+        kind: provider.map_or(LaunchRouteKind::Anthropic, on),
+        moved_by_override,
+        chosen_provider: chosen.map(str::to_owned),
+        ..RouteContext::anthropic()
+    };
+    for (what, launched, context, expected) in [
+        (
+            "launched on a provider",
+            Some("m"),
+            Some(context(Some("z"), true, None)),
+            Some("m"),
+        ),
+        (
+            "moved to a provider by the person",
+            None,
+            Some(context(Some("z"), false, None)),
+            Some("z"),
+        ),
+        (
+            "moved to a provider by an override",
+            None,
+            Some(context(Some("z"), true, None)),
+            None,
+        ),
+        (
+            "moved off the chosen provider by an override",
+            None,
+            Some(context(None, true, Some("z"))),
+            Some("z"),
+        ),
+        (
+            "moved from the chosen provider to another by an override",
+            None,
+            Some(context(Some("m"), true, Some("z"))),
+            Some("z"),
+        ),
+        (
+            "on the Anthropic route",
+            None,
+            Some(context(None, false, None)),
+            None,
+        ),
+        ("without a context", None, None, None),
+    ] {
+        assert_eq!(
+            session_route_provider(launched, context.as_ref()).as_deref(),
+            expected,
+            "{what}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn every_rewrite_refuses_a_body_that_names_the_model_twice() {
     let world = world(Arc::new(|model, _, _, _| {
-        Ok(if model == "claude-renamed" {
-            RenameOutcome::Renamed {
-                name: "z/glm-5".to_owned(),
-                overridden: true,
-                on_anthropic: false,
-            }
-        } else {
-            RenameOutcome::Unchanged
+        let renamed = |name: &str, overridden, on_anthropic| RenameOutcome::Renamed {
+            name: name.to_owned(),
+            overridden,
+            on_anthropic,
+        };
+        Ok(match model {
+            "claude-renamed" => renamed("z/glm-5", true, false),
+            "claude-moved" => renamed("claude-opus-4-8", true, true),
+            "claude-selector" => renamed("z/glm-5", false, false),
+            _ => RenameOutcome::Unchanged,
         })
     }));
     world.served(naming("main", "z/glm-5")).await;
@@ -362,6 +419,8 @@ async fn every_rewrite_refuses_a_body_that_names_the_model_twice() {
         ("main", "anthropic/claude-opus-4-8"),
         ("auxiliary", "anthropic/claude-haiku-4-5"),
         ("main", "claude-renamed"),
+        ("main", "claude-moved"),
+        ("main", "claude-selector"),
     ] {
         let body = format!(r#"{{"model":"{model}","model":"{model}"}}"#);
         let answered = world.send(request("/v1/messages", class, body)).await;
