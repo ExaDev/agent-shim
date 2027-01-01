@@ -538,9 +538,9 @@ impl ConnectorOwnersMemo {
             .insert(server_id.to_owned(), owner);
     }
 
-    /// Clears every remembered owner entry for `borrower_id`.
-    pub fn forget_borrower(&mut self, borrower_id: &str) {
-        self.by_borrower.remove(borrower_id);
+    /// Replaces everything known of `borrower_id` with the owners in the list it was just served, so a revoked lender's connectors are forgotten.
+    pub fn remember(&mut self, borrower_id: &str, owners: BTreeMap<String, ConnectorOwner>) {
+        self.by_borrower.insert(borrower_id.to_owned(), owners);
     }
 }
 

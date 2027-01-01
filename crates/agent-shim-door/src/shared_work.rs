@@ -1,10 +1,40 @@
 //! Work that many callers ask for at once and that is done once for all of them.
 
 use std::collections::BTreeMap;
-use std::future::Future;
+use std::future::{Future, poll_fn};
+use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
+use std::task::Poll;
 
 use tokio::sync::watch;
+
+/// A piece of work [`all_at_once`] waits for.
+pub type Work<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// Waits for every piece of `work` together and answers their outcomes in the order given, so that one that is slow costs no more than itself.
+pub async fn all_at_once<T>(work: Vec<Work<'_, T>>) -> Vec<T> {
+    let mut work: Vec<_> = work.into_iter().map(|piece| (piece, None)).collect();
+    poll_fn(|cx| {
+        let mut waiting = false;
+        for (piece, outcome) in &mut work {
+            if outcome.is_none() {
+                match piece.as_mut().poll(cx) {
+                    Poll::Ready(done) => *outcome = Some(done),
+                    Poll::Pending => waiting = true,
+                }
+            }
+        }
+        if waiting {
+            Poll::Pending
+        } else {
+            Poll::Ready(())
+        }
+    })
+    .await;
+    work.into_iter()
+        .filter_map(|(_, outcome)| outcome)
+        .collect()
+}
 
 type Running<T> = Arc<Mutex<BTreeMap<String, watch::Receiver<Option<T>>>>>;
 

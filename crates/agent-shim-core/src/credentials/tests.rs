@@ -1062,7 +1062,7 @@ fn lending_logins_rc_artifacts_connectors_tool_surfaces_and_web_search() {
         },
     );
     assert!(memo.lookup("borrower", "srv-2").is_some());
-    memo.forget_borrower("borrower");
+    memo.remember("borrower", BTreeMap::new());
     assert!(memo.lookup("borrower", "srv-2").is_none());
     assert_eq!(connector_lenders_of(&views, "borrower").len(), 1);
     assert_eq!(

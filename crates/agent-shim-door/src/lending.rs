@@ -37,7 +37,7 @@ use crate::codex::{UpstreamFetch, UpstreamRequest};
 use crate::pipeline::MergeConnectorListFn;
 use crate::provider_route::DoorConfigFs;
 use crate::request_scan::{CappedBody, LendWebSearchFn, read_capped_body};
-use crate::shared_work::SharedWork;
+use crate::shared_work::{SharedWork, Work, all_at_once};
 use crate::state::DoorFs;
 
 /// Maximum request body size read when routing or rewriting an artifact request (`8 MiB`).
@@ -347,6 +347,25 @@ pub type ConnectorOwnersCallback<'a> =
 pub type BearerOfFn =
     Arc<dyn Fn(String) -> Pin<Box<dyn Future<Output = Option<String>> + Send>> + Send + Sync>;
 
+/// The stored login of an identity that lends, while it is good for a lent request.
+pub fn stored_bearer_of(
+    login_port: Arc<dyn LenderLoginPort + Send + Sync>,
+    identities_dir: String,
+    now_ms: Arc<dyn Fn() -> u64 + Send + Sync>,
+) -> BearerOfFn {
+    Arc::new(move |id| {
+        let (port, dir, now) = (Arc::clone(&login_port), identities_dir.clone(), now_ms());
+        Box::pin(async move {
+            let login =
+                tokio::task::spawn_blocking(move || read_lender_login(port.as_ref(), &dir, &id))
+                    .await
+                    .ok()
+                    .flatten()?;
+            lender_login_usable(&login, now, LENDER_LOGIN_GRACE_MS).then_some(login.token)
+        })
+    })
+}
+
 /// Dependencies injected into [`artifact_authorization_rewriter`].
 pub struct ArtifactLendingDeps {
     pub identity_of_token: IdentityOfTokenFn,
@@ -454,6 +473,14 @@ fn frames_of_list_body(body: &Value) -> Option<Vec<Value>> {
     None
 }
 
+/// The frames of a list answered with success, or `None` when it cannot be read as one.
+fn frames_of_answer(answer: &ArtifactHttpResponse) -> Option<Vec<Value>> {
+    if answer.status != 200 {
+        return None;
+    }
+    frames_of_list_body(&serde_json::from_str(&answer.text).ok()?)
+}
+
 fn slug_of_frame(frame: &Value) -> Option<&str> {
     frame.get("slug").and_then(Value::as_str)
 }
@@ -513,11 +540,7 @@ async fn discover_owners(
     };
 
     let own_resp = call_list(own_authorization.to_owned()).await;
-    let own_frames = own_resp
-        .as_ref()
-        .filter(|r| r.status == 200)
-        .and_then(|r| serde_json::from_str::<Value>(&r.text).ok())
-        .and_then(|v| frames_of_list_body(&v));
+    let own_frames = own_resp.as_ref().and_then(frames_of_answer);
 
     let Some(own) = own_frames else {
         if let Some(ref log) = deps.log {
@@ -536,37 +559,35 @@ async fn discover_owners(
         }
     }
 
-    let mut lender_listings = Vec::with_capacity(lenders.len());
-    for lender in lenders {
-        let Some(token) = (deps.bearer_of)(lender.id.clone()).await else {
-            if let Some(ref log) = deps.log {
-                let bname = (deps.name_of)(borrower_id);
-                log(&format!(
-                    "artifacts: {}'s login cannot be read right now, so its artifacts are not looked for in {bname}'s requests",
-                    lender.name
+    let call_list = &call_list;
+    let asked = lenders.iter().map(|lender| -> Work<'_, _> {
+        Box::pin(async move {
+            let log = |line: String| {
+                if let Some(ref log) = deps.log {
+                    log(&line);
+                }
+            };
+            let Some(token) = (deps.bearer_of)(lender.id.clone()).await else {
+                log(format!(
+                    "artifacts: {}'s login cannot be read right now, so its artifacts are not looked for in {}'s requests",
+                    lender.name,
+                    (deps.name_of)(borrower_id)
+                ));
+                return (lender, Vec::new());
+            };
+            let listed = call_list(format!("Bearer {token}")).await;
+            let frames = listed.as_ref().and_then(frames_of_answer);
+            if frames.is_none() {
+                log(format!(
+                    "artifacts: {}'s artifact list could not be read, so its artifacts are not looked for in {}'s requests",
+                    lender.name,
+                    (deps.name_of)(borrower_id)
                 ));
             }
-            lender_listings.push((lender.clone(), Vec::new()));
-            continue;
-        };
-        let auth = format!("Bearer {token}");
-        let resp = call_list(auth).await;
-        let frames = resp
-            .as_ref()
-            .filter(|r| r.status == 200)
-            .and_then(|r| serde_json::from_str::<Value>(&r.text).ok())
-            .and_then(|v| frames_of_list_body(&v));
-        if frames.is_none()
-            && let Some(ref log) = deps.log
-        {
-            let bname = (deps.name_of)(borrower_id);
-            log(&format!(
-                "artifacts: {}'s artifact list could not be read, so its artifacts are not looked for in {bname}'s requests",
-                lender.name
-            ));
-        }
-        lender_listings.push((lender.clone(), frames.unwrap_or_default()));
-    }
+            (lender, frames.unwrap_or_default())
+        })
+    });
+    let lender_listings = all_at_once(asked.collect()).await;
 
     for only_owned in [true, false] {
         for (lender, frames) in &lender_listings {
@@ -827,8 +848,27 @@ pub fn artifact_authorization_rewriter(deps: Arc<ArtifactLendingDeps>) -> Rewrit
                             }
 
                             let mut lender_frames = Vec::new();
-                            for lender in &lenders {
-                                let Some(tok) = (deps.bearer_of)(lender.id.clone()).await else {
+                            let asked = lenders.iter().map(|lender| -> Work<'_, _> {
+                                let (deps, text, target, req_hdrs) =
+                                    (&deps, &text, &target, &req_hdrs);
+                                Box::pin(async move {
+                                    let bearer = (deps.bearer_of)(lender.id.clone()).await?;
+                                    let request = ArtifactHttpRequest {
+                                        method: Method::POST,
+                                        path: target.clone(),
+                                        headers: replayed_headers(
+                                            req_hdrs,
+                                            &format!("Bearer {bearer}"),
+                                        ),
+                                        body: Some(text.clone()),
+                                    };
+                                    let limit = Duration::from_millis(LENDER_CALL_TIMEOUT_MS);
+                                    Some(deps.http.call(request, limit).await)
+                                })
+                            });
+                            let answers = all_at_once(asked.collect()).await;
+                            for (lender, answer) in lenders.iter().zip(answers) {
+                                let Some(ans) = answer else {
                                     if let Some(ref log) = deps.log {
                                         let bname = (deps.name_of)(&borrower_id);
                                         log(&format!(
@@ -838,24 +878,7 @@ pub fn artifact_authorization_rewriter(deps: Arc<ArtifactLendingDeps>) -> Rewrit
                                     }
                                     continue;
                                 };
-                                let auth = format!("Bearer {tok}");
-                                let ans = deps
-                                    .http
-                                    .call(
-                                        ArtifactHttpRequest {
-                                            method: Method::POST,
-                                            path: target.clone(),
-                                            headers: replayed_headers(&req_hdrs, &auth),
-                                            body: Some(text.clone()),
-                                        },
-                                        Duration::from_millis(LENDER_CALL_TIMEOUT_MS),
-                                    )
-                                    .await;
-                                let listed = ans
-                                    .as_ref()
-                                    .filter(|r| r.status == 200)
-                                    .and_then(|r| serde_json::from_str::<Value>(&r.text).ok())
-                                    .and_then(|v| frames_of_list_body(&v));
+                                let listed = ans.as_ref().and_then(frames_of_answer);
                                 let Some(frames) = listed else {
                                     if let Some(ref log) = deps.log {
                                         let bname = (deps.name_of)(&borrower_id);
@@ -993,11 +1016,13 @@ pub async fn merged_connector_list_body(
         return borrower_body_text.to_owned();
     }
 
+    let asked = lenders.iter().map(|lender| -> Work<'_, _> {
+        Box::pin(fetch_lender_connectors(http_get, api_base, &lender.bearer))
+    });
+    let lists = all_at_once(asked.collect()).await;
     let mut fetched = Vec::with_capacity(lenders.len());
-    for lender in lenders {
-        let entries = fetch_lender_connectors(http_get, api_base, &lender.bearer)
-            .await
-            .unwrap_or_default();
+    for (lender, list) in lenders.iter().zip(lists) {
+        let entries = list.unwrap_or_default();
         if entries.is_empty() {
             if let (Some(b), Some(l)) = (borrower_name, log) {
                 l(&format!(
@@ -1092,9 +1117,7 @@ pub fn wired_merge_connector_list(deps: Arc<ConnectorListMergeDeps>) -> MergeCon
                 deps.log.as_ref(),
                 Some(&|owner_map| {
                     if let Ok(mut g) = owners.lock() {
-                        for (server_id, owner) in owner_map {
-                            g.learn(&bid, server_id, owner.clone());
-                        }
+                        g.remember(&bid, owner_map.clone());
                     }
                 }),
             )
@@ -1753,5 +1776,25 @@ mod tests {
             None,
         );
         assert_eq!(lend("borrower").await, Err("no listing".to_owned()));
+    }
+
+    #[tokio::test]
+    async fn a_lenders_login_is_lent_until_half_a_minute_before_it_expires() {
+        struct ExpiresAt(u64);
+        impl LenderLoginPort for ExpiresAt {
+            fn read_credentials_file(&self, _: &str) -> Option<String> {
+                let login = json!({ "accessToken": "lent", "expiresAt": self.0 });
+                Some(json!({ "claudeAiOauth": login }).to_string())
+            }
+            fn read_keychain_login(&self, _: &str) -> Option<String> {
+                None
+            }
+        }
+        const NOW_MS: u64 = 1_000_000;
+        for (left_ms, lent) in [(45_000, Some("lent")), (20_000, None)] {
+            let port = Arc::new(ExpiresAt(NOW_MS + left_ms));
+            let bearer_of = stored_bearer_of(port, "/ids".to_owned(), Arc::new(|| NOW_MS));
+            assert_eq!(bearer_of("lender".to_owned()).await.as_deref(), lent);
+        }
     }
 }

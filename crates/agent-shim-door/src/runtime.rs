@@ -18,9 +18,7 @@ use agent_shim_core::agents::sessions::{
 use agent_shim_core::check_report::{CheckReport, PoolPickReport};
 use agent_shim_core::claude_shim::{ShimFs, ShimLinkError};
 use agent_shim_core::config_store::{ConfigFs, is_file_fault_code};
-use agent_shim_core::credentials::lending::{
-    ConnectorOwnersMemo, LENDER_LOGIN_GRACE_MS, LenderLoginPort,
-};
+use agent_shim_core::credentials::lending::{ConnectorOwnersMemo, LenderLoginPort};
 use agent_shim_core::doctor::report::DoctorReport;
 use agent_shim_core::identity_records::{
     NameRead, RecordsPort, identity_id_in, read_identity_records,
@@ -102,7 +100,7 @@ use crate::lending::{
     DoorLenderLoginPort, FetchArtifactHttp, IdentitiesFn, SharedConnectorOwners,
     ToolSurfaceAuthDeps, artifact_authorization_rewriter, compose_rewrite_forwarded,
     connector_http_get_from_fetch, connector_proxy_authorization_rewriter,
-    create_lender_connector_id_lookup, lenders_of, stored_lending_identities,
+    create_lender_connector_id_lookup, lenders_of, stored_bearer_of, stored_lending_identities,
     tool_surface_authorization_rewriter, wired_lend_web_search, wired_merge_connector_list,
 };
 use crate::listeners::{FrontDoorListenerHandle, build_frontdoor_http_handler};
@@ -2043,30 +2041,11 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     });
     let lender_login_port: Arc<dyn LenderLoginPort + Send + Sync> =
         Arc::new(DoorLenderLoginPort::new(Arc::clone(&fs)));
-    let bearer_of: crate::lending::BearerOfFn = Arc::new({
-        let lp = Arc::clone(&lender_login_port);
-        let dir = paths.identities_dir.clone();
-        let now_fn = Arc::clone(&now_u64);
-        move |id| {
-            let lp = Arc::clone(&lp);
-            let dir = dir.clone();
-            let now = now_fn();
-            Box::pin(async move {
-                let login = tokio::task::spawn_blocking(move || {
-                    agent_shim_core::credentials::lending::read_lender_login(lp.as_ref(), &dir, &id)
-                })
-                .await
-                .ok()
-                .flatten()?;
-                agent_shim_core::credentials::lending::lender_login_usable(
-                    &login,
-                    now,
-                    LENDER_LOGIN_GRACE_MS,
-                )
-                .then_some(login.token)
-            })
-        }
-    });
+    let bearer_of = stored_bearer_of(
+        Arc::clone(&lender_login_port),
+        paths.identities_dir.clone(),
+        Arc::clone(&now_u64),
+    );
     let identity_of_token: crate::lending::IdentityOfTokenFn = Arc::new({
         let reg = Arc::clone(&registry);
         move |tok| reg.identity_of(tok).map_err(|error| error.to_string())
