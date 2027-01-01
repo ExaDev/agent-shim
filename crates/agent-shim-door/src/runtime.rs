@@ -3208,7 +3208,7 @@ fn listen_for_signals(assembled: &AssembledFrontDoor, started: Instant, signals:
                 _ = usr2.recv() => "SIGUSR2",
             };
             let open = match tunnels.get() {
-                Some(server) => server.open_tunnels().await,
+                Some(server) => server.open_tunnels(),
                 None => 0,
             };
             let facts = DoorExitFacts {

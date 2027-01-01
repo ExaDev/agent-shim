@@ -1,28 +1,30 @@
 //! Multi-mode CONNECT proxy, TLS MITM, ALPN-mirrored byte tap, verbatim WebSocket upgrade splicer, and fail-closed transparent SNI listener.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::convert::Infallible;
+mod ledger;
+mod session;
+
+use std::collections::BTreeMap;
 use std::future::Future;
 use std::net::SocketAddr;
 #[cfg(unix)]
 use std::os::fd::{AsFd, OwnedFd};
 use std::pin::Pin;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex as StdMutex, PoisonError};
 use std::time::Duration;
 
 use agent_shim_host::canonical_request_target;
 use bytes::Bytes;
-use http::header::{CONNECTION, CONTENT_LENGTH, HOST, HeaderName, HeaderValue, UPGRADE};
+use http::header::{CONNECTION, CONTENT_LENGTH, HOST, HeaderName, HeaderValue};
 use http::{Request, Response, StatusCode};
-use hyper::body::Incoming;
 use hyper::client::conn::http1 as client_http1;
-use hyper::server::conn::http1 as server_http1;
-use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{Mutex, Notify, oneshot, watch};
+use tokio::sync::{Mutex, watch};
+use tokio::task::JoinHandle;
+
+use self::ledger::{Cancelled, Connection, ConnectionLedger};
+use self::session::{RelaySlot, Session, asks_to_upgrade, serve_parsed_tls_session};
 
 use crate::accept::accepted;
 use crate::authority::{DialAuthority, parse_dial_authority};
@@ -51,6 +53,8 @@ pub const SELF_HOSTED_TUNNEL_REFUSAL: &str = "self-hosted-remote-control";
 /// ALPN protocols advertised by tap-host TLS acceptors (`platform.claude.com`).
 pub const TAP_ALPN_PROTOCOLS: &[&[u8]] = &[b"h2", b"http/1.1"];
 
+/// How long a client may take over its TLS handshake, the bound Node's TLS server sets.
+const TLS_HANDSHAKE_DEADLINE: Duration = Duration::from_secs(120);
 const REFUSAL_HEADER: &str = "x-agent-shim-refusal";
 const HEAD_TERMINATOR: &[u8; 4] = b"\r\n\r\n";
 
@@ -218,202 +222,16 @@ pub fn parse_connect_head_text(head: &str, is_live: &dyn Fn(&str) -> bool) -> Co
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ConnectionKind {
-    Blind,
-    Terminated,
-}
-
-#[derive(Clone)]
-struct ConnectionControl {
-    kind: ConnectionKind,
-    capability: String,
-    cancel_tx: Arc<Mutex<Option<oneshot::Sender<()>>>>,
-}
-
-#[derive(Default)]
-struct LedgerState {
-    next_id: u64,
-    pending: VecDeque<(u64, oneshot::Sender<()>)>,
-    authenticated: HashMap<u64, ConnectionControl>,
-    redirected: HashMap<u64, oneshot::Sender<()>>,
-    live_count: usize,
-    tunnels_count: usize,
-    retiring: bool,
-}
-
-struct ConnectionLedger {
-    limits: ConnectLimits,
-    state: Mutex<LedgerState>,
-    all_closed: Notify,
-}
-
-impl ConnectionLedger {
-    fn new(limits: ConnectLimits) -> Self {
-        Self {
-            limits,
-            state: Mutex::new(LedgerState::default()),
-            all_closed: Notify::new(),
-        }
-    }
-
-    async fn register_pending(&self) -> (u64, oneshot::Receiver<()>, Option<oneshot::Sender<()>>) {
-        let (tx, rx) = oneshot::channel();
-        let mut st = self.state.lock().await;
-        st.next_id += 1;
-        let id = st.next_id;
-        st.live_count += 1;
-        let evicted = if st.pending.len() >= self.limits.max_pending_heads {
-            st.pending.pop_front().map(|(_, evict_tx)| evict_tx)
-        } else {
-            None
-        };
-        st.pending.push_back((id, tx));
-        (id, rx, evicted)
-    }
-
-    async fn leave_pending(&self, id: u64) {
-        let mut st = self.state.lock().await;
-        if let Some(pos) = st.pending.iter().position(|(pid, _)| *pid == id) {
-            st.pending.remove(pos);
-        }
-    }
-
-    async fn establish(
-        &self,
-        id: u64,
-        capability: String,
-        kind: ConnectionKind,
-    ) -> Option<oneshot::Receiver<()>> {
-        let (tx, rx) = oneshot::channel();
-        let mut st = self.state.lock().await;
-        if st.tunnels_count >= self.limits.max_tunnels {
-            return None;
-        }
-        st.tunnels_count += 1;
-        st.authenticated.insert(
-            id,
-            ConnectionControl {
-                kind,
-                capability,
-                cancel_tx: Arc::new(Mutex::new(Some(tx))),
-            },
-        );
-        Some(rx)
-    }
-
-    async fn register_redirected(&self) -> (u64, oneshot::Receiver<()>) {
-        let (tx, rx) = oneshot::channel();
-        let mut st = self.state.lock().await;
-        st.next_id += 1;
-        let id = st.next_id;
-        st.live_count += 1;
-        st.redirected.insert(id, tx);
-        (id, rx)
-    }
-
-    async fn finish_connection(&self, id: u64) {
-        let mut st = self.state.lock().await;
-        if let Some(pos) = st.pending.iter().position(|(pid, _)| *pid == id) {
-            st.pending.remove(pos);
-        }
-        if st.authenticated.remove(&id).is_some() {
-            st.tunnels_count = st.tunnels_count.saturating_sub(1);
-        }
-        st.redirected.remove(&id);
-        st.live_count = st.live_count.saturating_sub(1);
-        if st.live_count == 0 {
-            self.all_closed.notify_waiters();
-        }
-    }
-
-    async fn open_tunnels(&self) -> usize {
-        self.state.lock().await.tunnels_count
-    }
-
-    async fn is_retiring(&self) -> bool {
-        self.state.lock().await.retiring
-    }
-
-    async fn take_dead_capabilities(
-        &self,
-        is_live: &(dyn Fn(&str) -> bool + Send + Sync),
-    ) -> Vec<oneshot::Sender<()>> {
-        let st = self.state.lock().await;
-        let mut cancels = Vec::new();
-        for ctrl in st.authenticated.values() {
-            if !is_live(&ctrl.capability)
-                && let Some(tx) = ctrl.cancel_tx.lock().await.take()
-            {
-                cancels.push(tx);
-            }
-        }
-        cancels
-    }
-
-    async fn cancel_all_authenticated_and_redirected(&self) -> Vec<oneshot::Sender<()>> {
-        let mut st = self.state.lock().await;
-        let mut cancels = Vec::new();
-        for ctrl in st.authenticated.values() {
-            if let Some(tx) = ctrl.cancel_tx.lock().await.take() {
-                cancels.push(tx);
-            }
-        }
-        for (_, tx) in st.redirected.drain() {
-            cancels.push(tx);
-        }
-        cancels
-    }
-
-    async fn retire_terminated(&self) -> Vec<oneshot::Sender<()>> {
-        let mut st = self.state.lock().await;
-        st.retiring = true;
-        let mut cancels = Vec::new();
-        for ctrl in st.authenticated.values() {
-            if ctrl.kind == ConnectionKind::Terminated
-                && let Some(tx) = ctrl.cancel_tx.lock().await.take()
-            {
-                cancels.push(tx);
-            }
-        }
-        for (_, tx) in st.redirected.drain() {
-            cancels.push(tx);
-        }
-        cancels
-    }
-
-    async fn cancel_all_connections(&self) -> Vec<oneshot::Sender<()>> {
-        let mut cancels = self.cancel_all_authenticated_and_redirected().await;
-        let mut st = self.state.lock().await;
-        st.retiring = true;
-        while let Some((_, tx)) = st.pending.pop_front() {
-            cancels.push(tx);
-        }
-        cancels
-    }
-
-    async fn wait_all_closed(&self) {
-        loop {
-            let notified = self.all_closed.notified();
-            if self.state.lock().await.live_count == 0 {
-                return;
-            }
-            notified.await;
-        }
-    }
-}
-
 /// Handle to a running CONNECT / MITM / SNI server surface.
 pub struct ConnectServerHandle {
     port: u16,
     transparent_port: Option<u16>,
     #[cfg(unix)]
     listening_fd: Mutex<Option<OwnedFd>>,
-    accept_done: Arc<AtomicBool>,
-    accept_stopped: Arc<Notify>,
+    accepting: Mutex<Vec<JoinHandle<()>>>,
     ledger: Arc<ConnectionLedger>,
-    stop_tx: Arc<Mutex<Option<watch::Sender<bool>>>>,
-    revalidator_handle: tokio::task::JoinHandle<()>,
+    stop_tx: watch::Sender<bool>,
+    revalidator_handle: JoinHandle<()>,
 }
 
 impl std::fmt::Debug for ConnectServerHandle {
@@ -453,22 +271,22 @@ impl ConnectServerHandle {
         fd.as_fd().try_clone_to_owned()
     }
 
+    /// Returns once neither port is held.
     async fn stop_accepting(&self) {
         #[cfg(unix)]
         {
             *self.listening_fd.lock().await = None;
         }
-        if let Some(tx) = self.stop_tx.lock().await.take() {
-            let _ = tx.send(true);
-        }
-        let notified = self.accept_stopped.notified();
-        if !self.accept_done.load(Ordering::SeqCst) {
-            notified.await;
+        self.stop_tx.send_replace(true);
+        for listener in self.accepting.lock().await.drain(..) {
+            let _ = listener.await;
         }
     }
 
-    pub async fn open_tunnels(&self) -> usize {
-        self.ledger.open_tunnels().await
+    /// The connections open under a launch's capability.
+    #[must_use]
+    pub fn open_tunnels(&self) -> usize {
+        self.ledger.open_tunnels()
     }
 
     /// Stops accepting new connections immediately (releasing listening ports), terminates HTTP/MITM
@@ -476,9 +294,7 @@ impl ConnectServerHandle {
     /// connections have closed.
     pub async fn drain(&self) {
         self.stop_accepting().await;
-        for tx in self.ledger.retire_terminated().await {
-            let _ = tx.send(());
-        }
+        self.ledger.retire();
         self.ledger.wait_all_closed().await;
         self.revalidator_handle.abort();
     }
@@ -487,9 +303,7 @@ impl ConnectServerHandle {
     /// tunnel connection.
     pub async fn close(&self) {
         self.stop_accepting().await;
-        for tx in self.ledger.cancel_all_connections().await {
-            let _ = tx.send(());
-        }
+        self.ledger.close();
         self.ledger.wait_all_closed().await;
         self.revalidator_handle.abort();
     }
@@ -498,29 +312,37 @@ impl ConnectServerHandle {
 struct ServerState {
     config: ConnectServerConfig,
     ledger: Arc<ConnectionLedger>,
-    generation: Mutex<String>,
+    /// The mint every open connection was decided under.
+    generation: StdMutex<String>,
 }
 
 impl ServerState {
-    async fn check_generation(&self) {
+    /// The self-hosted mint as it is now, after ending every connection decided under an earlier one.
+    fn current_generation(&self) -> String {
         let Some(ref surface) = self.config.local_surface else {
-            return;
+            return String::new();
         };
         let current = surface.mint_generation();
-        let mut current_gen = self.generation.lock().await;
-        if *current_gen == current {
-            return;
+        let mut decided = self
+            .generation
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if *decided != current {
+            self.log("connect: the self-hosted mint changed, so every intercepted session and tunnel is ended and decided again on reconnection");
+            decided.clone_from(&current);
+            self.ledger.end_decided();
         }
+        current
+    }
+
+    fn log(&self, line: &str) {
         if let Some(ref log) = self.config.log {
-            log(
-                "connect: the self-hosted mint changed, so every intercepted session and tunnel is ended and decided again on reconnection",
-            );
+            log(line);
         }
-        *current_gen = current;
-        drop(current_gen);
-        for tx in self.ledger.cancel_all_authenticated_and_redirected().await {
-            let _ = tx.send(());
-        }
+    }
+
+    fn is_tap(&self, host: &str, is_owned: bool) -> bool {
+        !is_owned && self.config.tap_hosts.iter().any(|tap| tap == host)
     }
 }
 
@@ -552,7 +374,7 @@ enum HeadReadResult {
 async fn read_connect_head(
     stream: &mut TcpStream,
     deadline: Duration,
-    mut evict_rx: oneshot::Receiver<()>,
+    mut evict_rx: Cancelled,
 ) -> HeadReadResult {
     let mut buf = Vec::with_capacity(1024);
     let mut chunk = [0u8; 4096];
@@ -602,6 +424,7 @@ async fn relay_http_upgrade(
     host: String,
     mut req: Request<BoxBody>,
     is_owned: bool,
+    relay: &RelaySlot,
 ) -> Response<BoxBody> {
     if let Some(ref capture) = state.config.capture {
         capture.upgrade(req.method().as_str(), &req.uri().to_string(), req.headers());
@@ -650,7 +473,7 @@ async fn relay_http_upgrade(
         .capture
         .as_ref()
         .and_then(|c| c.tap_stream(&host));
-    tokio::spawn(async move {
+    relay.fill(async move {
         if let (Ok(client), Ok(upstream)) = tokio::join!(from_client, from_upstream) {
             pump_bidirectional(
                 TokioIo::new(client),
@@ -711,14 +534,18 @@ async fn send_rewritten_request(
     }
 }
 
-async fn handle_host_http_request(
+async fn serve_host_http_request(
     state: Arc<ServerState>,
-    host: String,
-    tunnel_token: Option<String>,
-    is_owned: bool,
+    session: Session,
+    relay: RelaySlot,
     mut req: Request<BoxBody>,
 ) -> Response<BoxBody> {
-    state.check_generation().await;
+    let Session {
+        host,
+        capability: tunnel_token,
+        is_owned,
+        generation: _,
+    } = session;
 
     let raw_target = req
         .uri()
@@ -732,8 +559,8 @@ async fn handle_host_http_request(
     };
     *req.uri_mut() = parsed_uri;
 
-    if req.headers().contains_key(UPGRADE) {
-        return relay_http_upgrade(state, host, req, is_owned).await;
+    if asks_to_upgrade(req.headers()) {
+        return relay_http_upgrade(state, host, req, is_owned, &relay).await;
     }
 
     if is_owned && let Some(ref surface) = state.config.local_surface {
@@ -790,80 +617,11 @@ async fn handle_host_http_request(
         .await
 }
 
-async fn serve_parsed_tls_session<S>(
-    state: Arc<ServerState>,
-    tls_stream: S,
-    host: String,
-    capability: Option<String>,
-    is_owned: bool,
-    mut cancel_rx: oneshot::Receiver<()>,
-) where
-    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
-{
-    let retiring_at_start = state.ledger.is_retiring().await;
-    let served_one = Arc::new(AtomicBool::new(false));
-    let conn_notify = Arc::new(Notify::new());
-
-    // Keep hyper::ext::OnUpgrade alive on `req` by converting body in-place using `.map(...)`.
-    let state_svc = Arc::clone(&state);
-    let host_svc = host;
-    let cap_svc = capability;
-    let close_notify = Arc::clone(&conn_notify);
-    let svc = service_fn(move |incoming: Request<Incoming>| {
-        let state = Arc::clone(&state_svc);
-        let host = host_svc.clone();
-        let cap = cap_svc.clone();
-        let served = Arc::clone(&served_one);
-        let notify = Arc::clone(&close_notify);
-        async move {
-            let req = incoming.map(|body| {
-                BoxBody::new(http_body_util::BodyExt::map_err(
-                    body,
-                    std::io::Error::other,
-                ))
-            });
-            let mut resp = handle_host_http_request(state, host, cap, is_owned, req).await;
-            if retiring_at_start && !served.swap(true, Ordering::SeqCst) {
-                resp.headers_mut()
-                    .insert(CONNECTION, HeaderValue::from_static("close"));
-                notify.notify_waiters();
-            }
-            Ok::<_, Infallible>(resp)
-        }
-    });
-
-    let conn = server_http1::Builder::new()
-        .serve_connection(TokioIo::new(tls_stream), svc)
-        .with_upgrades();
-    tokio::pin!(conn);
-
-    if retiring_at_start {
-        let late_timer = tokio::time::sleep(state.config.limits.head_deadline);
-        tokio::select! {
-            _ = &mut conn => {}
-            () = late_timer => {}
-            () = conn_notify.notified() => {
-                conn.as_mut().graceful_shutdown();
-                let _ = conn.await;
-            }
-            _ = &mut cancel_rx => {}
-        }
-    } else {
-        tokio::select! {
-            _ = &mut conn => {}
-            _ = &mut cancel_rx => {
-                conn.as_mut().graceful_shutdown();
-                let _ = tokio::time::timeout(Duration::from_millis(50), conn).await;
-            }
-        }
-    }
-}
-
 async fn serve_tap_tls_session<S>(
     state: Arc<ServerState>,
     tls_stream: tokio_rustls::server::TlsStream<S>,
     host: String,
-    mut cancel_rx: oneshot::Receiver<()>,
+    mut cancel_rx: Cancelled,
 ) where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
@@ -874,44 +632,52 @@ async fn serve_tap_tls_session<S>(
         .map(|proto| proto.to_vec());
     let alpn_offer: Vec<Vec<u8>> = client_alpn.into_iter().collect();
     let target = (state.config.upstream_for)(&host);
-    let Ok(upstream) = dial_http_target_stream(&state.config.dialer, &target, alpn_offer).await
-    else {
-        return;
+    let pump = async {
+        let dialled = dial_http_target_stream(&state.config.dialer, &target, alpn_offer).await;
+        let Ok(upstream) = dialled else {
+            return;
+        };
+        let capture = state.config.capture.as_ref();
+        let tap = capture.and_then(|c| c.tap_stream(&host));
+        pump_bidirectional(tls_stream, upstream, Bytes::new(), tap).await;
     };
-    let tap = state
-        .config
-        .capture
-        .as_ref()
-        .and_then(|c| c.tap_stream(&host));
     tokio::select! {
-        () = pump_bidirectional(tls_stream, upstream, Bytes::new(), tap) => {}
+        () = pump => {}
         _ = &mut cancel_rx => {}
     }
 }
 
-async fn handle_connect_connection(state: Arc<ServerState>, mut stream: TcpStream) {
-    let (conn_id, rx, evicted) = state.ledger.register_pending().await;
-    if let Some(evict_tx) = evicted {
-        let _ = evict_tx.send(());
+/// Completes a client's TLS handshake, or returns `None` when it fails, is not finished in time or the connection is told to end.
+async fn handshake<T>(
+    accepting: impl Future<Output = std::io::Result<T>>,
+    cancelled: &mut Cancelled,
+) -> Option<T> {
+    tokio::select! {
+        accepted = tokio::time::timeout(TLS_HANDSHAKE_DEADLINE, accepting) => accepted.ok()?.ok(),
+        _ = cancelled => None,
     }
+}
 
-    let outcome = read_connect_head(&mut stream, state.config.limits.head_deadline, rx).await;
-    state.ledger.leave_pending(conn_id).await;
+async fn handle_connect_connection(
+    state: Arc<ServerState>,
+    mut stream: TcpStream,
+    connection: Connection,
+    evicted: Cancelled,
+) {
+    let outcome = read_connect_head(&mut stream, state.config.limits.head_deadline, evicted).await;
+    connection.head_received();
 
     let (head, trailing) = match outcome {
         HeadReadResult::Complete { head, trailing } => (head, trailing),
         HeadReadResult::TooLarge => {
             write_refusal(stream, "431 Request Header Fields Too Large", &[], "").await;
-            state.ledger.finish_connection(conn_id).await;
             return;
         }
         HeadReadResult::Timeout | HeadReadResult::Evicted => {
             write_refusal(stream, "408 Request Timeout", &[], "").await;
-            state.ledger.finish_connection(conn_id).await;
             return;
         }
         HeadReadResult::Closed => {
-            state.ledger.finish_connection(conn_id).await;
             return;
         }
     };
@@ -928,7 +694,6 @@ async fn handle_connect_connection(state: Arc<ServerState>, mut stream: TcpStrea
                 "",
             )
             .await;
-            state.ledger.finish_connection(conn_id).await;
             return;
         }
         ConnectHeadDecision::BadRequest { refusal } => {
@@ -937,13 +702,12 @@ async fn handle_connect_connection(state: Arc<ServerState>, mut stream: TcpStrea
             } else {
                 write_refusal(stream, "400 Bad Request", &[], "").await;
             }
-            state.ledger.finish_connection(conn_id).await;
             return;
         }
         ConnectHeadDecision::Authorized { capability, target } => (capability, target),
     };
 
-    state.check_generation().await;
+    let generation = state.current_generation();
     let is_owned = state
         .config
         .local_surface
@@ -970,22 +734,11 @@ async fn handle_connect_connection(state: Arc<ServerState>, mut stream: TcpStrea
             &reason,
         )
         .await;
-        state.ledger.finish_connection(conn_id).await;
         return;
     }
 
-    let kind = if intercepted {
-        ConnectionKind::Terminated
-    } else {
-        ConnectionKind::Blind
-    };
-    let Some(mut cancel_rx) = state
-        .ledger
-        .establish(conn_id, capability.clone(), kind)
-        .await
-    else {
+    let Some(mut cancel_rx) = connection.establish(&capability, !intercepted) else {
         write_refusal(stream, "503 Service Unavailable", &[], "").await;
-        state.ledger.finish_connection(conn_id).await;
         return;
     };
 
@@ -999,7 +752,6 @@ async fn handle_connect_connection(state: Arc<ServerState>, mut stream: TcpStrea
         .is_err()
         || stream.flush().await.is_err()
     {
-        state.ledger.finish_connection(conn_id).await;
         return;
     }
 
@@ -1007,12 +759,10 @@ async fn handle_connect_connection(state: Arc<ServerState>, mut stream: TcpStrea
         let dial_res = tokio::select! {
             res = state.config.dialer.dial_tcp_ephemeral(&target.host, target.port) => res,
             _ = &mut cancel_rx => {
-                state.ledger.finish_connection(conn_id).await;
                 return;
             }
         };
         let Ok(upstream) = dial_res else {
-            state.ledger.finish_connection(conn_id).await;
             return;
         };
         let prefixed = PrefixedIo::new(trailing, stream);
@@ -1020,37 +770,24 @@ async fn handle_connect_connection(state: Arc<ServerState>, mut stream: TcpStrea
             () = pump_bidirectional(prefixed, upstream, Bytes::new(), None) => {}
             _ = &mut cancel_rx => {}
         }
-        state.ledger.finish_connection(conn_id).await;
         return;
     }
 
     let Ok(leaf) = state.config.leaf_cache.get_or_mint(&target.host) else {
-        state.ledger.finish_connection(conn_id).await;
         return;
     };
-    let is_tap = !is_owned && state.config.tap_hosts.iter().any(|h| h == &target.host);
+    let is_tap = state.is_tap(&target.host, is_owned);
     let alpn: Vec<Vec<u8>> = if is_tap {
         TAP_ALPN_PROTOCOLS.iter().map(|s| (*s).to_vec()).collect()
     } else {
         Vec::new()
     };
     let Ok(acceptor) = tls_acceptor_for_leaf(&leaf, &alpn) else {
-        state.ledger.finish_connection(conn_id).await;
         return;
     };
     let prefixed = PrefixedIo::new(trailing, stream);
-    let tls_stream = match tokio::select! {
-        res = acceptor.accept(prefixed) => res,
-        _ = &mut cancel_rx => {
-            state.ledger.finish_connection(conn_id).await;
-            return;
-        }
-    } {
-        Ok(s) => s,
-        Err(_) => {
-            state.ledger.finish_connection(conn_id).await;
-            return;
-        }
+    let Some(tls_stream) = handshake(acceptor.accept(prefixed), &mut cancel_rx).await else {
+        return;
     };
 
     if is_tap {
@@ -1059,14 +796,16 @@ async fn handle_connect_connection(state: Arc<ServerState>, mut stream: TcpStrea
         serve_parsed_tls_session(
             Arc::clone(&state),
             tls_stream,
-            target.host,
-            Some(capability),
-            is_owned,
+            Session {
+                host: target.host,
+                capability: Some(capability),
+                is_owned,
+                generation,
+            },
             cancel_rx,
         )
         .await;
     }
-    state.ledger.finish_connection(conn_id).await;
 }
 
 async fn handle_transparent_connection(
@@ -1074,66 +813,51 @@ async fn handle_transparent_connection(
     stream: TcpStream,
     sni_acceptor: tokio_rustls::TlsAcceptor,
     transparent_cap: Option<String>,
+    connection: Connection,
+    mut cancelled: Cancelled,
 ) {
     let peer_port = stream.peer_addr().ok().map_or(0, |a| a.port());
-    let (conn_id, mut cancel_rx) = state.ledger.register_redirected().await;
-
-    let tls_stream = match tokio::select! {
-        res = sni_acceptor.accept(stream) => res,
-        _ = &mut cancel_rx => {
-            state.ledger.finish_connection(conn_id).await;
-            return;
-        }
-    } {
-        Ok(s) => s,
-        Err(_) => {
-            state.ledger.finish_connection(conn_id).await;
-            return;
-        }
+    let Some(tls_stream) = handshake(sni_acceptor.accept(stream), &mut cancelled).await else {
+        return;
     };
 
     let Some(host) = tls_stream.get_ref().1.server_name().map(str::to_owned) else {
-        state.ledger.finish_connection(conn_id).await;
         return;
     };
+    let generation = state.current_generation();
     let is_owned = match state.config.local_surface {
-        Some(ref surface) => {
-            state.check_generation().await;
-            match surface.owns_peer(peer_port).await {
-                Ok(v) => v,
-                Err(err) => {
-                    if let Some(ref log) = state.config.log {
-                        log(&format!(
-                            "connect: attributing a redirected {host} connection failed, so it is served as the local surface's: {err}"
-                        ));
-                    }
-                    true
-                }
-            }
-        }
+        Some(ref surface) => surface.owns_peer(peer_port).await.unwrap_or_else(|err| {
+            state.log(&format!(
+                "connect: attributing a redirected {host} connection failed, so it is served as the local surface's: {err}"
+            ));
+            true
+        }),
         None => false,
+    };
+    let Some(cancel_rx) = connection.decided() else {
+        return;
     };
 
     if is_owned && host == CONNECT_CONNECTOR_PROXY_HOST {
-        state.ledger.finish_connection(conn_id).await;
         return;
     }
 
-    let is_tap = !is_owned && state.config.tap_hosts.iter().any(|h| h == &host);
-    if is_tap {
+    if state.is_tap(&host, is_owned) {
         serve_tap_tls_session(Arc::clone(&state), tls_stream, host, cancel_rx).await;
     } else {
         serve_parsed_tls_session(
             Arc::clone(&state),
             tls_stream,
-            host,
-            transparent_cap,
-            is_owned,
+            Session {
+                host,
+                capability: transparent_cap,
+                is_owned,
+                generation,
+            },
             cancel_rx,
         )
         .await;
     }
-    state.ledger.finish_connection(conn_id).await;
 }
 
 /// Starts the multi-mode CONNECT / MITM / SNI proxy server and returns [`ConnectServerHandle`].
@@ -1160,8 +884,6 @@ pub async fn start_connect_server(
             .try_clone_to_owned()
             .map_err(NetError::Io)?,
     ));
-    let accept_done = Arc::new(AtomicBool::new(false));
-    let accept_stopped = Arc::new(Notify::new());
 
     let transparent_listener = match config.transparent_source.take() {
         Some(src)
@@ -1193,7 +915,7 @@ pub async fn start_connect_server(
     let state = Arc::new(ServerState {
         config,
         ledger: Arc::clone(&ledger),
-        generation: Mutex::new(initial_gen),
+        generation: StdMutex::new(initial_gen),
     });
 
     let (stop_tx, mut stop_rx) = watch::channel(false);
@@ -1206,26 +928,17 @@ pub async fn start_connect_server(
         ticker.tick().await;
         loop {
             ticker.tick().await;
-            state_reval.check_generation().await;
-            let dead = state_reval
+            state_reval.current_generation();
+            state_reval
                 .ledger
-                .take_dead_capabilities(&|tok| {
-                    // A tunnel ends only when its launch is known to have.
-                    (state_reval.config.is_live_capability)(tok) != Ok(false)
-                })
-                .await;
-            for tx in dead {
-                let _ = tx.send(());
-            }
+                .end_launches(&|token| (state_reval.config.is_live_capability)(token) == Ok(false));
         }
     });
 
     // CONNECT accept loop (owns the TcpListener and drops it immediately when stop fires).
     let state_accept = Arc::clone(&state);
     let mut stop_rx_connect = stop_rx.clone();
-    let accept_done_task = Arc::clone(&accept_done);
-    let accept_stopped_task = Arc::clone(&accept_stopped);
-    tokio::spawn(async move {
+    let mut accepting = vec![tokio::spawn(async move {
         loop {
             tokio::select! {
                 res = stop_rx_connect.changed() => {
@@ -1233,22 +946,18 @@ pub async fn start_connect_server(
                     break;
                 }
                 (stream, _) = accepted(|| listener.accept()) => {
+                    let (connection, evicted) = state_accept.ledger.accept_pending();
                     let st = Arc::clone(&state_accept);
-                    tokio::spawn(async move {
-                        handle_connect_connection(st, stream).await;
-                    });
+                    tokio::spawn(handle_connect_connection(st, stream, connection, evicted));
                 }
             }
         }
-        drop(listener);
-        accept_done_task.store(true, Ordering::SeqCst);
-        accept_stopped_task.notify_waiters();
-    });
+    })];
 
     if let Some(t_listener) = transparent_listener {
         let state_trans = Arc::clone(&state);
         let t_cap = state.config.transparent_capability.clone();
-        tokio::spawn(async move {
+        accepting.push(tokio::spawn(async move {
             loop {
                 tokio::select! {
                     res = stop_rx.changed() => {
@@ -1256,16 +965,19 @@ pub async fn start_connect_server(
                         break;
                     }
                     (stream, _) = accepted(|| t_listener.accept()) => {
-                        let st = Arc::clone(&state_trans);
-                        let acc = sni_acceptor.clone();
-                        let cap = t_cap.clone();
-                        tokio::spawn(async move {
-                            handle_transparent_connection(st, stream, acc, cap).await;
-                        });
+                        let (connection, cancelled) = state_trans.ledger.accept_redirected();
+                        tokio::spawn(handle_transparent_connection(
+                            Arc::clone(&state_trans),
+                            stream,
+                            sni_acceptor.clone(),
+                            t_cap.clone(),
+                            connection,
+                            cancelled,
+                        ));
                     }
                 }
             }
-        });
+        }));
     }
 
     Ok(ConnectServerHandle {
@@ -1273,10 +985,9 @@ pub async fn start_connect_server(
         transparent_port,
         #[cfg(unix)]
         listening_fd,
-        accept_done,
-        accept_stopped,
+        accepting: Mutex::new(accepting),
         ledger,
-        stop_tx: Arc::new(Mutex::new(Some(stop_tx))),
+        stop_tx,
         revalidator_handle,
     })
 }
@@ -1289,9 +1000,11 @@ mod tests {
     use crate::http_client::full_body;
     use crate::tls::{TlsClientOptions, server_config_for_leaf, tls_connector};
     use crate::x509::{generate_ca, mint_leaf, now_unix_secs};
+    use http::header::UPGRADE;
     use http::{HeaderMap, Method};
     use http_body_util::BodyExt;
     use std::net::Ipv4Addr;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use tokio::sync::Mutex as TokioMutex;
     use tokio_rustls::TlsAcceptor;
 
@@ -2127,7 +1840,7 @@ mod tests {
         let mut est = [0u8; 39];
         t1.read_exact(&mut est).await.unwrap();
         assert_eq!(&est, b"HTTP/1.1 200 Connection Established\r\n\r\n");
-        assert_eq!(server.open_tunnels().await, 1);
+        assert_eq!(server.open_tunnels(), 1);
 
         let mut t2 = TcpStream::connect(proxy_addr).await.unwrap();
         t2.write_all(
