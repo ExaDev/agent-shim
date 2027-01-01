@@ -223,38 +223,6 @@ where
     }
 }
 
-/// Attributes the remote process holding `client_port` on loopback connecting to `server_port`,
-/// returning `None` if unavailable or on non-Unix platforms.
-#[must_use]
-pub fn peer_pid_for_port(client_port: u16, server_port: u16) -> Option<u32> {
-    #[cfg(unix)]
-    {
-        agent_shim_os::process::peer_pid_of_local_port(client_port, server_port)
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = (client_port, server_port);
-        None
-    }
-}
-
-/// Returns ancestor `(pid, comm, ppid)` chain starting from `pid` for transparent-surface attribution.
-#[must_use]
-pub fn ancestor_pids(pid: u32, max_depth: usize) -> Vec<u32> {
-    #[cfg(unix)]
-    {
-        agent_shim_os::process::walk_ancestors(pid, max_depth)
-            .into_iter()
-            .map(|a| a.pid)
-            .collect()
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = (pid, max_depth);
-        Vec::new()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -133,99 +133,6 @@ pub fn parse_ps_zombies(output: &str) -> HashSet<u32> {
     zombies
 }
 
-/// Parse `/proc/net/tcp` or `/proc/net/tcp6` contents for a loopback
-/// `ESTABLISHED` socket matching `client_port -> server_port` and return its
-/// kernel socket inode.
-pub fn parse_proc_net_tcp_inode(
-    proc_tcp: &str,
-    client_port: u16,
-    server_port: u16,
-    is_v6: bool,
-) -> Option<u64> {
-    for line in proc_tcp.lines().skip(1) {
-        let cols: Vec<&str> = line.split_whitespace().collect();
-        if cols.len() < 10 {
-            continue;
-        }
-        // State 01 = TCP_ESTABLISHED.
-        if cols[3] != "01" {
-            continue;
-        }
-        let Some((local_ip, local_p)) = split_proc_addr_port(cols[1]) else {
-            continue;
-        };
-        let Some((rem_ip, rem_p)) = split_proc_addr_port(cols[2]) else {
-            continue;
-        };
-        if local_p != client_port || rem_p != server_port {
-            continue;
-        }
-        if !is_proc_loopback(local_ip, is_v6) || !is_proc_loopback(rem_ip, is_v6) {
-            continue;
-        }
-        if let Ok(inode) = cols[9].parse::<u64>()
-            && inode > 0
-        {
-            return Some(inode);
-        }
-    }
-    None
-}
-
-fn split_proc_addr_port(field: &str) -> Option<(&str, u16)> {
-    let (ip, port_hex) = field.rsplit_once(':')?;
-    let port = u16::from_str_radix(port_hex, 16).ok()?;
-    Some((ip, port))
-}
-
-fn is_proc_loopback(hex_ip: &str, is_v6: bool) -> bool {
-    if !is_v6 {
-        let Ok(word) = u32::from_str_radix(hex_ip, 16) else {
-            return false;
-        };
-        #[cfg(target_endian = "little")]
-        {
-            word.to_le_bytes()[0] == 127
-        }
-        #[cfg(target_endian = "big")]
-        {
-            word.to_be_bytes()[0] == 127
-        }
-    } else {
-        if hex_ip.len() != 32 {
-            return false;
-        }
-        #[cfg(target_endian = "little")]
-        {
-            // ::1 in Linux /proc/net/tcp6 (4 x u32 little-endian formatted words)
-            hex_ip.eq_ignore_ascii_case("00000000000000000000000001000000")
-                || hex_ip[..24].eq_ignore_ascii_case("0000000000000000FFFF0000")
-                    && is_proc_loopback(&hex_ip[24..], false)
-        }
-        #[cfg(target_endian = "big")]
-        {
-            hex_ip.eq_ignore_ascii_case("00000000000000000000000000000001")
-                || hex_ip[..24].eq_ignore_ascii_case("00000000000000000000FFFF")
-                    && is_proc_loopback(&hex_ip[24..], false)
-        }
-    }
-}
-
-/// Parse `lsof -F p` output and return the first positive PID found.
-pub fn parse_lsof_pids(output: &str) -> Vec<u32> {
-    let mut pids = Vec::new();
-    for line in output.lines() {
-        if let Some(rest) = line.strip_prefix('p')
-            && let Ok(pid) = rest.trim().parse::<u32>()
-            && pid > 0
-            && !pids.contains(&pid)
-        {
-            pids.push(pid);
-        }
-    }
-    pids
-}
-
 /// Return the current process ID.
 #[cfg(unix)]
 pub fn current_pid() -> u32 {
@@ -397,36 +304,6 @@ impl SharedRead {
 #[cfg(unix)]
 pub fn running_among(pids: &[u32]) -> Vec<u32> {
     let mut seen = HashSet::new();
-/// The session `pid` is in, named by its leader's process id.
-///
-/// # Errors
-///
-/// Returns the OS error when the process does not exist or cannot be asked about.
-#[cfg(unix)]
-pub fn session_of(pid: u32) -> io::Result<u32> {
-    let target = to_rustix_pid(pid).ok_or(io::ErrorKind::InvalidInput)?;
-    Ok(getsid(Some(target))?.as_raw_nonzero().get().unsigned_abs())
-}
-
-/// Puts this process in a session of its own, so that no terminal is its own. A daemon that kept its launcher's terminal would be stopped, with every session it serves, the first time a child of it read from there.
-///
-/// # Errors
-///
-/// Returns the OS error when the process leads a group and its parent, whose group it has to join first, is gone.
-#[cfg(unix)]
-pub fn lead_own_session() -> io::Result<()> {
-    let own = rustix::process::getpid();
-    if getsid(None)? == own {
-        return Ok(());
-    }
-    // The leader of a process group may not start a session.
-    if getpgid(None)? == own {
-        setpgid(None, Some(getpgid(getppid())?))?;
-    }
-    setsid()?;
-    Ok(())
-}
-
     let mut alive = Vec::new();
     for &pid in pids {
         if pid == 0 || !seen.insert(pid) {
@@ -520,6 +397,36 @@ pub fn spawn_detached(spec: SpawnDetachedSpec<'_>) -> io::Result<Child> {
     cmd.spawn()
 }
 
+/// The session `pid` is in, named by its leader's process id.
+///
+/// # Errors
+///
+/// Returns the OS error when the process does not exist or cannot be asked about.
+#[cfg(unix)]
+pub fn session_of(pid: u32) -> io::Result<u32> {
+    let target = to_rustix_pid(pid).ok_or(io::ErrorKind::InvalidInput)?;
+    Ok(getsid(Some(target))?.as_raw_nonzero().get().unsigned_abs())
+}
+
+/// Puts this process in a session of its own, so that no terminal is its own. A daemon that kept its launcher's terminal would be stopped, with every session it serves, the first time a child of it read from there.
+///
+/// # Errors
+///
+/// Returns the OS error when the process leads a group and its parent, whose group it has to join first, is gone.
+#[cfg(unix)]
+pub fn lead_own_session() -> io::Result<()> {
+    let own = rustix::process::getpid();
+    if getsid(None)? == own {
+        return Ok(());
+    }
+    // The leader of a process group may not start a session.
+    if getpgid(None)? == own {
+        setpgid(None, Some(getpgid(getppid())?))?;
+    }
+    setsid()?;
+    Ok(())
+}
+
 /// Read the command-line arguments of `pid` if accessible.
 #[cfg(unix)]
 pub fn process_cmdline(pid: u32) -> Option<Vec<String>> {
@@ -602,89 +509,6 @@ pub fn walk_ancestors(start_pid: u32, max_depth: usize) -> Vec<ProcessAncestor> 
         current = ppid;
     }
     out
-}
-
-/// Attribute a local loopback TCP peer (`client_port -> server_port`) to its
-/// owning OS process ID.
-///
-/// Matches the client endpoint (`local_address = loopback:client_port`,
-/// `rem_address = loopback:server_port`) so the server listener's own socket is
-/// never misattributed.
-#[cfg(unix)]
-pub fn peer_pid_of_local_port(client_port: u16, server_port: u16) -> Option<u32> {
-    if client_port == 0 || server_port == 0 {
-        return None;
-    }
-    if let Some(pid) = peer_pid_procfs(client_port, server_port) {
-        return Some(pid);
-    }
-    #[cfg(target_os = "macos")]
-    {
-        peer_pid_lsof(client_port, server_port)
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        None
-    }
-}
-
-#[cfg(unix)]
-fn peer_pid_procfs(client_port: u16, server_port: u16) -> Option<u32> {
-    let inode = std::fs::read_to_string("/proc/net/tcp")
-        .ok()
-        .and_then(|s| parse_proc_net_tcp_inode(&s, client_port, server_port, false))
-        .or_else(|| {
-            std::fs::read_to_string("/proc/net/tcp6")
-                .ok()
-                .and_then(|s| parse_proc_net_tcp_inode(&s, client_port, server_port, true))
-        })?;
-
-    let target = format!("socket:[{inode}]");
-    let proc_entries = std::fs::read_dir("/proc").ok()?;
-    for entry in proc_entries.flatten() {
-        let name = entry.file_name();
-        let Some(name_str) = name.to_str() else {
-            continue;
-        };
-        let Ok(pid) = name_str.parse::<u32>() else {
-            continue;
-        };
-        let fd_dir = entry.path().join("fd");
-        let Ok(fds) = std::fs::read_dir(&fd_dir) else {
-            continue;
-        };
-        for fd_entry in fds.flatten() {
-            if let Ok(link) = std::fs::read_link(fd_entry.path())
-                && link.as_os_str() == OsStr::new(&target)
-            {
-                return Some(pid);
-            }
-        }
-    }
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn peer_pid_lsof(client_port: u16, server_port: u16) -> Option<u32> {
-    let out = Command::new("lsof")
-        .args([
-            "-nP",
-            &format!("-iTCP:{client_port}"),
-            "-a",
-            &format!("-iTCP:{server_port}"),
-            "-sTCP:ESTABLISHED",
-            "-F",
-            "p",
-        ])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&out.stdout);
-    parse_lsof_pids(&text).into_iter().next()
 }
 
 /// Parses `/proc/net/tcp` or `/proc/net/tcp6` for the socket inode of an `ESTABLISHED`
@@ -937,37 +761,6 @@ mod tests {
         assert!(!zombies.contains(&123));
     }
 
-    #[test]
-    fn parse_proc_net_tcp_inode_matches_client_port_and_server_port() {
-        let v4 = "\
-  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
-   0: 0100007F:9C40 0100007F:EA60 01 00000000:00000000 00:00000000 00000000  1000        0 551234 1 00000000 20 4 30 10 -1
-   1: 0100007F:EA60 0100007F:9C40 0A 00000000:00000000 00:00000000 00000000  1000        0 999999 1 00000000
-";
-        assert_eq!(
-            parse_proc_net_tcp_inode(v4, 0x9C40, 0xEA60, false),
-            Some(551234)
-        );
-        assert_eq!(parse_proc_net_tcp_inode(v4, 0xEA60, 0x9C40, false), None);
-
-        let v6 = "\
-  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
-   0: 00000000000000000000000001000000:C350 00000000000000000000000001000000:1F90 01 00000000:00000000 00:00000000 00000000  1000        0 778899 1 00000000
-";
-        assert_eq!(
-            parse_proc_net_tcp_inode(v6, 0xC350, 0x1F90, true),
-            Some(778899)
-        );
-    }
-
-    #[test]
-    fn parse_lsof_pids_extracts_unique_pids() {
-        assert_eq!(
-            parse_lsof_pids("p1234\nf10\np1234\np5678\n"),
-            vec![1234, 5678]
-        );
-    }
-
     #[cfg(unix)]
     #[test]
     fn a_process_that_exited_without_being_reaped_is_not_running() {
@@ -1062,12 +855,7 @@ mod tests {
         let _accepted = listener.accept().expect("accept loopback");
         let client_port = client.local_addr().expect("client addr").port();
 
-        if Path::new("/proc/net/tcp").exists() {
-            assert_eq!(
-                peer_pid_of_local_port(client_port, server_port),
-                Some(current_pid())
-            );
-        }
+        assert_eq!(peer_pid_by_local_port(client_port), Some(current_pid()));
     }
 
     #[test]
