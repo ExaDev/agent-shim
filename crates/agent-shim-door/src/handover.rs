@@ -321,35 +321,36 @@ pub async fn serve_handover_listener(
     let sock_buf = sock_path.to_path_buf();
     let deadline = tokio::time::Instant::now() + budget;
 
-    let work = tokio::task::spawn_blocking(move || {
-        let _cleanup = CleanupSocket(&sock_buf);
-        let _ = unix_listener.set_nonblocking(true);
-        let start = std::time::Instant::now();
-        let stream = loop {
-            match unix_listener.accept() {
-                Ok((s, _)) => break s,
-                Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
-                    if start.elapsed() >= budget {
-                        return HandoverOutcome::Failed {
-                            reason: format!(
-                                "successor {successor_pid} did not connect within {}ms",
-                                budget.as_millis()
-                            ),
-                        };
-                    }
-                    std::thread::sleep(Duration::from_millis(5));
-                }
-                Err(err) => {
-                    return HandoverOutcome::Failed {
-                        reason: format!("handover socket accept failed: {err}"),
-                    };
-                }
-            }
-        };
+    let _cleanup = CleanupSocket(&sock_buf);
 
+    // Awaited here, so a handover given up before the successor connects lets the listeners' descriptors go at once.
+    let accepted = async {
+        unix_listener.set_nonblocking(true)?;
+        let listener = tokio::net::UnixListener::from_std(unix_listener)?;
+        let (stream, _) = listener.accept().await?;
+        stream.into_std()
+    };
+    let stream = match tokio::time::timeout_at(deadline, accepted).await {
+        Ok(Ok(stream)) => stream,
+        Ok(Err(err)) => {
+            return HandoverOutcome::Failed {
+                reason: format!("handover socket accept failed: {err}"),
+            };
+        }
+        Err(_) => {
+            return HandoverOutcome::Failed {
+                reason: format!(
+                    "successor {successor_pid} did not connect within {}ms",
+                    budget.as_millis()
+                ),
+            };
+        }
+    };
+
+    let work = tokio::task::spawn_blocking(move || {
         let _ = stream.set_nonblocking(false);
-        let remaining = budget
-            .saturating_sub(start.elapsed())
+        let remaining = deadline
+            .saturating_duration_since(tokio::time::Instant::now())
             .max(Duration::from_millis(1));
         let _ = stream.set_read_timeout(Some(remaining));
         let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
@@ -418,21 +419,22 @@ pub async fn serve_handover_listener(
         Ok(Err(err)) => HandoverOutcome::Failed {
             reason: format!("handover task panicked: {err}"),
         },
-        Err(_) => {
-            let _ = std::fs::remove_file(sock_path);
-            HandoverOutcome::Failed {
-                reason: format!(
-                    "successor {successor_pid} was not serving within {}ms",
-                    budget.as_millis()
-                ),
-            }
-        }
+        Err(_) => HandoverOutcome::Failed {
+            reason: format!(
+                "successor {successor_pid} was not serving within {}ms",
+                budget.as_millis()
+            ),
+        },
     }
 }
 
 /// Where a handover's socket directory is made: a short fixed path, since a socket address holds about a hundred bytes and a state root can be longer than that.
 #[cfg(unix)]
 const HANDOVER_SOCKET_PARENT: &str = "/tmp";
+
+/// How often a successor that has not served yet is checked for having ended.
+#[cfg(unix)]
+const SUCCESSOR_POLL: Duration = Duration::from_millis(50);
 
 /// The directory holding one handover's socket, removed with it.
 #[cfg(unix)]
@@ -547,8 +549,21 @@ pub async fn real_hand_over_listeners(
         };
 
     let successor_pid = child.id();
-    let outcome =
-        serve_handover_listener(unix_listener, &sock_path, fds, successor_pid, budget).await;
+    let ended = async {
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) | Err(_) => tokio::time::sleep(SUCCESSOR_POLL).await,
+            }
+        }
+    };
+    let outcome = tokio::select! {
+        biased;
+        outcome = serve_handover_listener(unix_listener, &sock_path, fds, successor_pid, budget) => outcome,
+        status = ended => HandoverOutcome::Failed {
+            reason: format!("successor {successor_pid} ended ({status}) before it was serving"),
+        },
+    };
     if !matches!(outcome, HandoverOutcome::Ok { .. }) {
         let _ = agent_shim_os::process::force_kill_pid(successor_pid);
         let _ = child.wait();
@@ -580,6 +595,38 @@ mod tests {
             "type": "serving",
         });
         assert_eq!(HandoverMessage::from_json(&bad_ver), None);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_successor_that_ends_first_fails_the_handover_at_once_and_lets_the_listeners_go() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let root = std::env::temp_dir().join(format!("handover-ends-{}", std::process::id()));
+        let arguments = ["-c".to_owned(), "exit 3".to_owned()];
+        let outcome = tokio::time::timeout(
+            Duration::from_secs(60),
+            real_hand_over_listeners(
+                &root.join("door.log"),
+                &root,
+                Path::new("/bin/sh"),
+                &arguments,
+                HandoverFds {
+                    provider: Some(listener.into()),
+                    connect: None,
+                    direct: None,
+                },
+                Duration::from_secs(3600),
+            ),
+        )
+        .await
+        .expect("well before the budget");
+        let HandoverOutcome::Failed { reason } = outcome else {
+            panic!("{outcome:?}")
+        };
+        assert!(reason.contains("before it was serving"), "{reason}");
+        std::net::TcpListener::bind(address).expect("the address is free again");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[cfg(unix)]
