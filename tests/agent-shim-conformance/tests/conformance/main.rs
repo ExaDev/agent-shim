@@ -2,6 +2,8 @@
 //!
 //! It is a plain `main` (the test target sets `harness = false`) so that, once a case fails, the output names the case id. A corpus case is run when every function its steps name is registered below, and counted as not yet run otherwise, so a module's cases start running in the change that ports it.
 
+mod door;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -91,6 +93,9 @@ fn command_line(args: &[String]) -> Value {
 
 /// Whether the function `name` is registered.
 fn registered(name: &str) -> bool {
+    if door::FUNCTIONS.contains(&name) {
+        return true;
+    }
     matches!(
         name,
         "commandHelp"
@@ -554,6 +559,9 @@ fn sample_arg(args: &[Value], index: usize) -> Option<SpeedSample> {
 
 /// The result of calling the registered function `name` with the case's arguments.
 fn call(name: &str, args: &[Value]) -> Option<Value> {
+    if door::FUNCTIONS.contains(&name) {
+        return door::call(name, args);
+    }
     let strings: Vec<String> = args
         .iter()
         .filter_map(|arg| arg.as_str().map(str::to_owned))

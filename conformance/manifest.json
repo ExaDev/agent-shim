@@ -1,5 +1,12 @@
 {
   "files": {
+    "function/antigravity.json": {
+      "cases": 170,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/canonical-json.json": {
       "cases": 4,
       "skip": {
@@ -44,6 +51,13 @@
     },
     "function/cli-usage.json": {
       "cases": 1,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
+    "function/codex.json": {
+      "cases": 108,
       "skip": {
         "rust": [],
         "ts": []
@@ -104,8 +118,22 @@
         "ts": []
       }
     },
+    "function/door.json": {
+      "cases": 86,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
     "function/elapsed-window.json": {
       "cases": 13,
+      "skip": {
+        "rust": [],
+        "ts": []
+      }
+    },
+    "function/headroom.json": {
+      "cases": 304,
       "skip": {
         "rust": [],
         "ts": []

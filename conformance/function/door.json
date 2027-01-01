@@ -1,0 +1,1807 @@
+{
+  "cases": [
+    {
+      "from": "frontdoor/headroomHop.test.ts: the headroom hop > admits on the direct listener only a live hop id for its own provider with this generation's secret, and never a reused one",
+      "id": "door.admits-on-the-direct-listener-only-a-live-hop-id-for-its-own-provider-with-this",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/other/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "other",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/transientReadFaults.test.ts: a local read that fails for the moment > answers a EMFILE reading a provider's stored catalogue as retryable, never as the file's permissions to fix",
+      "id": "door.answers-a-emfile-reading-a-provider-s-stored-catalogue-as-retryable-never-as-the",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/c/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "c",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRouteNames.test.ts: a name in a request cannot reach a file outside its directory > answers a provider path whose encoded name would reach a file outside the providers directory as an unknown provider, not an internal error",
+      "id": "door.answers-a-provider-path-whose-encoded-name-would-reach-a-file-outside-the-provid",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/..%2f..%2fx/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "../../x",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/providers/%2e%2e%2fx/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "../x",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/providers/a%2fb/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "a/b",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "headroom/supervisor.test.ts: runSupervisor > caps each line of daemon output it records in lastError",
+      "id": "door.caps-each-line-of-daemon-output-it-records-in-lasterror",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+          ],
+          "expect": {
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+          },
+          "fn": "door.redactText"
+        }
+      ]
+    },
+    {
+      "from": "headroom/supervisor.test.ts: runSupervisor > ends an attempt the moment the daemon exits before it is ready, and gives up with the end of the daemon's log in lastError",
+      "id": "door.ends-an-attempt-the-moment-the-daemon-exits-before-it-is-ready-and-gives-up-with",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "attempt 1\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 1\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        },
+        {
+          "args": [
+            "attempt 2\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 2\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        },
+        {
+          "args": [
+            "attempt 3\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 3\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        },
+        {
+          "args": [
+            "attempt 4\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 4\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        },
+        {
+          "args": [
+            "attempt 5\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 5\nUsage: headroom proxy [OPTIONS]\nTry 'headroom proxy --help' for help.\n\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: refusals and quota > estimates count_tokens locally",
+      "id": "door.estimates-count-tokens-locally",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/codex/v1/messages/count_tokens"
+          ],
+          "expect": {
+            "value": {
+              "provider": "codex",
+              "rest": "/v1/messages/count_tokens"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a provider-less session's helper requests follow its main loop > fails a helper naming the provider when the provider its main loop was on is no longer defined",
+      "id": "door.fails-a-helper-naming-the-provider-when-the-provider-its-main-loop-was-on-is-no",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/removed/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "removed",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/wholeScanCap.test.ts: a body past the Messages limit on a path that is not a Messages request > goes through /v1/files (routes: false, declared: false) to the provider whole, with no 413 and no read of it beyond its head",
+      "id": "door.goes-through-v1-files-routes-false-declared-false-to-the-provider-whole-with-no",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/spark/v1/files"
+          ],
+          "expect": {
+            "value": {
+              "provider": "spark",
+              "rest": "/v1/files"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/wholeScanCap.test.ts: a body past the Messages limit on a path that is not a Messages request > goes through /v1/files (routes: true, declared: false) to the provider whole, with no 413 and no read of it beyond its head",
+      "id": "door.goes-through-v1-files-routes-true-declared-false-to-the-provider-whole-with-no-4",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/other/v1/files"
+          ],
+          "expect": {
+            "value": {
+              "provider": "other",
+              "rest": "/v1/files"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/wholeScanCap.test.ts: a body past the Messages limit on a path that is not a Messages request > goes through /v1/messages/batches (routes: true, declared: false) to the provider whole, with no 413 and no read of it beyond its head",
+      "id": "door.goes-through-v1-messages-batches-routes-true-declared-false-to-the-provider-whol",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/other/v1/messages/batches"
+          ],
+          "expect": {
+            "value": {
+              "provider": "other",
+              "rest": "/v1/messages/batches"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/headroomHop.test.ts: the headroom hop > hands headroom the whole body of a request a provider's routes read and redirected, and serves the target the hop forwards back",
+      "id": "door.hands-headroom-the-whole-body-of-a-request-a-provider-s-routes-read-and-redirect",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/router/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "router",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRouteHeadOnlyFacts.test.ts: a fact read off the text of the body is decided from the whole body, and from a head only when the head matched > 'hasImage' on 'a batch', the fact 'head'",
+      "id": "door.hasimage-on-a-batch-the-fact-head",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/main/v1/messages/batches"
+          ],
+          "expect": {
+            "value": {
+              "provider": "main",
+              "rest": "/v1/messages/batches"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRouteHeadOnlyFacts.test.ts: a fact read off the text of the body is decided from the whole body, and from a head only when the head matched > 'hasImage' on 'a count_tokens request', the fact 'absent'",
+      "id": "door.hasimage-on-a-count-tokens-request-the-fact-absent",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/cheap/v1/messages/count_tokens"
+          ],
+          "expect": {
+            "value": {
+              "provider": "cheap",
+              "rest": "/v1/messages/count_tokens"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRouteHeadOnlyFacts.test.ts: a fact read off the text of the body is decided from the whole body, and from a head only when the head matched > 'hasImage' on 'a file upload', the fact 'head'",
+      "id": "door.hasimage-on-a-file-upload-the-fact-head",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/main/v1/files"
+          ],
+          "expect": {
+            "value": {
+              "provider": "main",
+              "rest": "/v1/files"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/routeContext.test.ts: the route context the door keeps for a launch > holds no value of any credential source: a literal, a command's arguments or an environment variable's value reach neither the route file, nor a log line, nor the usage log",
+      "id": "door.holds-no-value-of-any-credential-source-a-literal-a-command-s-arguments-or-an-en",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/q/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "q",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByNameTierMapping.test.ts: the model a bare provider name selects when its env sets ANTHROPIC_MODEL > is ANTHROPIC_MODEL, ahead of the tier variables, and the only one needed",
+      "id": "door.is-anthropic-model-ahead-of-the-tier-variables-and-the-only-one-needed",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/quiet/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "quiet",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByName.test.ts: a bare provider name selects that provider's default model on any session > is case-sensitive on a file system that ignores case: Spark is not the provider spark, which stays the one pool",
+      "id": "door.is-case-sensitive-on-a-file-system-that-ignores-case-spark-is-not-the-provider-s",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/Spark/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "Spark",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/doubledFieldWalks.test.ts: the walk over every model field of a body > is made a provider's qualified name, which is rewritten: spark/chosen times",
+      "id": "door.is-made-a-provider-s-qualified-name-which-is-rewritten-spark-chosen-times",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/spark/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "spark",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRouteRecording.test.ts: what a main-loop request records of the model `auto` > is no model for a provider whose list could not be read, never the word `auto`, since nothing was sent",
+      "id": "door.is-no-model-for-a-provider-whose-list-could-not-be-read-never-the-word-auto-sinc",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/dead/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "dead",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByName.test.ts: a route's model rewrite of a body with two top-level model fields > is refused, forwarding nothing to either provider",
+      "id": "door.is-refused-forwarding-nothing-to-either-provider",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/main/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "main",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByName.test.ts: a bare provider name selects that provider's default model on any session > leaves a batch request naming a provider alone (scoped path): it is no Messages request, so its body is never read and its model never resolved",
+      "id": "door.leaves-a-batch-request-naming-a-provider-alone-scoped-path-it-is-no-messages-req",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/messages/batches"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/messages/batches"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRouteHelperModel.test.ts: the model a helper is sent under, by the provider its main loop is on > leaves a helper whose main loop was recorded on an invalid provider file to the routing loop's own refusal, never mapped and never sent on to the launch's account",
+      "id": "door.leaves-a-helper-whose-main-loop-was-recorded-on-an-invalid-provider-file-to-the",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/bad/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "bad",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByName.test.ts: a bare provider name selects that provider's default model on any session > leaves a request that is no Messages request alone whatever its encoding, as it forwards its body unread",
+      "id": "door.leaves-a-request-that-is-no-messages-request-alone-whatever-its-encoding-as-it-f",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/files"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a provider-less session's helper requests follow its main loop > maps a helper of a session whose main loop is on a router provider through the models block's tier pointer",
+      "id": "door.maps-a-helper-of-a-session-whose-main-loop-is-on-a-router-provider-through-the-m",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/r/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "r",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRouteHeadOnlyFacts.test.ts: a fact read off the text of the body is decided from the whole body, and from a head only when the head matched > 'maxTokens' on 'a batch', the fact 'head'",
+      "id": "door.maxtokens-on-a-batch-the-fact-head",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/cheap/v1/messages/batches"
+          ],
+          "expect": {
+            "value": {
+              "provider": "cheap",
+              "rest": "/v1/messages/batches"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRouteHeadOnlyFacts.test.ts: a fact read off the text of the body is decided from the whole body, and from a head only when the head matched > 'maxTokens' on 'a file upload', the fact 'head'",
+      "id": "door.maxtokens-on-a-file-upload-the-fact-head",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/cheap/v1/files"
+          ],
+          "expect": {
+            "value": {
+              "provider": "cheap",
+              "rest": "/v1/files"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRouteHelperModel.test.ts: the usage log's requested model > names the model the client asked for when the routing scans the request a second time, as a provider with routes does",
+      "id": "door.names-the-model-the-client-asked-for-when-the-routing-scans-the-request-a-second",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/m/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "m",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByNameRouteContext.test.ts: a bare provider name and the route context > never lets a provider file called \"auto\" claim that bare name: it follows the session's route, and the provider stays reachable qualified",
+      "id": "door.never-lets-a-provider-file-called-auto-claim-that-bare-name-it-follows-the-sessi",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/auto/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "auto",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByNameRouteContext.test.ts: a bare provider name and the route context > never lets a provider file called \"claude-opus-5-5\" claim that bare name: it follows the session's route, and the provider stays reachable qualified",
+      "id": "door.never-lets-a-provider-file-called-claude-opus-5-5-claim-that-bare-name-it-follow",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/claude-opus-5-5/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "claude-opus-5-5",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByNameRouteContext.test.ts: a bare provider name and the route context > never lets a provider file called \"opus\" claim that bare name: it follows the session's route, and the provider stays reachable qualified",
+      "id": "door.never-lets-a-provider-file-called-opus-claim-that-bare-name-it-follows-the-sessi",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/opus/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "opus",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByNameTierMapping.test.ts: a Claude name an http provider serves itself > reaches it as asked when its env maps a model to the name through a variable that is no tier",
+      "id": "door.reaches-it-as-asked-when-its-env-maps-a-model-to-the-name-through-a-variable-tha",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/relay/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "relay",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/headroomHopServedModel.test.ts: a request with no model from a session on a provider context, going through the headroom hop > reaches the provider with GET /v1/messages/batches/abc/results as it was sent, and the answer is the provider's",
+      "id": "door.reaches-the-provider-with-get-v1-messages-batches-abc-results-as-it-was-sent-and",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/messages/batches/abc/results"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/providers/spark/v1/messages/batches/abc/results"
+          ],
+          "expect": {
+            "value": {
+              "provider": "spark",
+              "rest": "/v1/messages/batches/abc/results"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/headroomHopServedModel.test.ts: a request with no model from a session on a provider context, going through the headroom hop > reaches the provider with GET /v1/messages/batches?limit=2 as it was sent, and the answer is the provider's",
+      "id": "door.reaches-the-provider-with-get-v1-messages-batches-limit-2-as-it-was-sent-and-the",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/messages/batches"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/providers/spark/v1/messages/batches"
+          ],
+          "expect": {
+            "value": {
+              "provider": "spark",
+              "rest": "/v1/messages/batches"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/capture.test.ts: createFileCapture > records a tapped stream: text chunks as bodies, binary chunks as base64, capped per direction",
+      "id": "door.records-a-tapped-stream-text-chunks-as-bodies-binary-chunks-as-base64-capped-per",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "PRI * HTTP/2.0 plain-text"
+          ],
+          "expect": {
+            "value": "PRI * HTTP/2.0 plain-text"
+          },
+          "fn": "door.redactText"
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expect": {
+            "value": ""
+          },
+          "fn": "door.redactText"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByNameRouteContext.test.ts: a bare provider name and the route context > when a route of the provider the name chose names the model auto, or matches nothing > records the live model that was sent when a route sends the request on under auto",
+      "id": "door.records-the-live-model-that-was-sent-when-a-route-sends-the-request-on-under-aut",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/a/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "a",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/providers/b/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "b",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/routeContext.test.ts: the route context the door keeps for a launch > records the model a tier the provider's env does not name was served by, not the Claude name sent",
+      "id": "door.records-the-model-a-tier-the-provider-s-env-does-not-name-was-served-by-not-the",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/sparse/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "sparse",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "headroom/supervisor.test.ts: runSupervisor > redacts credential-shaped text from the daemon output it records in lastError",
+      "id": "door.redacts-credential-shaped-text-from-the-daemon-output-it-records-in-lasterror",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "Traceback: upstream refused key sk-ant-REDACTED\n"
+          ],
+          "expect": {
+            "value": "Traceback: upstream refused key <redacted>\n"
+          },
+          "fn": "door.redactText"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRoute.test.ts: createProviderRouteResolver > refuses a provider file that fails validation, naming what is wrong",
+      "id": "door.refuses-a-provider-file-that-fails-validation-naming-what-is-wrong",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/broken/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "broken",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/modelRewriteSites.repo.test.ts: every rewrite of the model field refuses a body that names it twice > refuses a route's model rewrite with the 400, forwarding nothing",
+      "id": "door.refuses-a-route-s-model-rewrite-with-the-400-forwarding-nothing",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/rw/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "rw",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRoute.test.ts: createProviderRouteResolver > refuses an unknown provider and any path that names no provider and is not a bare /v1/ path",
+      "id": "door.refuses-an-unknown-provider-and-any-path-that-names-no-provider-and-is-not-a-bar",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/missing/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "missing",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/api/oauth/token"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/route.test.ts: provider paths > refuses any path that names no provider",
+      "id": "door.refuses-any-path-that-names-no-provider",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/providers/"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/providers/codex"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRouteNotJson.test.ts: createProviderRouteResolver and a provider file that is not JSON > refuses it by name with none of its text, reading it as the real reader does",
+      "id": "door.refuses-it-by-name-with-none-of-its-text-reading-it-as-the-real-reader-does",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/garbled/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "garbled",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "headroom/supervisorLog.test.ts: the supervisor's daemon log rotation > reports an early exit from the start attempt's own output even when the log was rotated between attempts",
+      "id": "door.reports-an-early-exit-from-the-start-attempt-s-own-output-even-when-the-log-was",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "attempt 1\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 1\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        },
+        {
+          "args": [
+            "attempt 2\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 2\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        },
+        {
+          "args": [
+            "attempt 3\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 3\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        },
+        {
+          "args": [
+            "attempt 4\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 4\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        },
+        {
+          "args": [
+            "attempt 5\nError: No such option: --allowed-base-urls-file\n"
+          ],
+          "expect": {
+            "value": "attempt 5\nError: No such option: --allowed-base-urls-file\n"
+          },
+          "fn": "door.redactText"
+        }
+      ]
+    },
+    {
+      "from": "antigravity/route.test.ts: createAntigravityRoute > returns 400 on malformed JSON body",
+      "id": "door.returns-400-on-malformed-json-body",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/ag/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "ag",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "antigravity/route.test.ts: createAntigravityRoute > returns 404 when path does not contain provider name",
+      "id": "door.returns-404-when-path-does-not-contain-provider-name",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: streaming > returns Codex web search sources as Claude Code search results",
+      "id": "door.returns-codex-web-search-sources-as-claude-code-search-results",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/codex/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "codex",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "antigravity/route.test.ts: createAntigravityRoute > returns lookup failure status when provider not found",
+      "id": "door.returns-lookup-failure-status-when-provider-not-found",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/unknown/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "unknown",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRoute.test.ts: per-request routing by model > rewrites the model field for a route that names another form, changing exactly that one field",
+      "id": "door.rewrites-the-model-field-for-a-route-that-names-another-form-changing-exactly-th",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/openrouter/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "openrouter",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRoute.test.ts: createProviderRouteResolver > routes a provider-qualified model name from a provider-less (OAuth) session that asked to route by name onto that provider's route",
+      "id": "door.routes-a-provider-qualified-model-name-from-a-provider-less-oauth-session-that-a",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/code/sessions/s-1/events"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRoute.test.ts: createProviderRouteResolver > routes a provider-qualified model name on every session, whatever it launched on, with no flag asked or given",
+      "id": "door.routes-a-provider-qualified-model-name-on-every-session-whatever-it-launched-on",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/s/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "s",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: refusals and quota > routes {\"method\":\"POST\",\"path\":\"/providers/codex/v1/other\"} to 404",
+      "id": "door.routes-method-post-path-providers-codex-v1-other-to-404",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/codex/v1/other"
+          ],
+          "expect": {
+            "value": {
+              "provider": "codex",
+              "rest": "/v1/other"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRoute.test.ts: per-request routing by model > routes on an image anywhere in the conversation, which the whole-body scan the predicate chooses can see",
+      "id": "door.routes-on-an-image-anywhere-in-the-conversation-which-the-whole-body-scan-the-pr",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/vision/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "vision",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRoute.test.ts: per-request routing by model > routes on the further request facts: tools, thinking, max_tokens and count_tokens calls",
+      "id": "door.routes-on-the-further-request-facts-tools-thinking-max-tokens-and-count-tokens-c",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/heavy/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "heavy",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/providers/main/v1/messages/count_tokens"
+          ],
+          "expect": {
+            "value": {
+              "provider": "main",
+              "rest": "/v1/messages/count_tokens"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        },
+        {
+          "args": [
+            "/providers/heavy/v1/messages/count_tokens"
+          ],
+          "expect": {
+            "value": {
+              "provider": "heavy",
+              "rest": "/v1/messages/count_tokens"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRouteReads.test.ts: how many configuration files the door reads to resolve one request > sees a provider file added after the directory was listed, and stops matching its name once the file is deleted",
+      "id": "door.sees-a-provider-file-added-after-the-directory-was-listed-and-stops-matching-its",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/late/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "late",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRouteReads.test.ts: how many configuration files the door reads to resolve one request > sees a same-size rewrite of a provider file, and stops matching its name once the file is deleted",
+      "id": "door.sees-a-same-size-rewrite-of-a-provider-file-and-stops-matching-its-name-once-the",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/w/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "w",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByName.test.ts: a bare provider name selects that provider's default model on any session > selects an antigravity provider's configured default model, or its auto alias",
+      "id": "door.selects-an-antigravity-provider-s-configured-default-model-or-its-auto-alias",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/agy/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "agy",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/headroomHop.test.ts: the headroom hop > sends a native session's helper through the hop to the provider its main loop is on, under the provider's tier mapping",
+      "id": "door.sends-a-native-session-s-helper-through-the-hop-to-the-provider-its-main-loop-is",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRoute.test.ts: per-request routing by model > sends a request whose model matches to the entry's provider, its body replayed whole and its credential attached",
+      "id": "door.sends-a-request-whose-model-matches-to-the-entry-s-provider-its-body-replayed-wh",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/cheap/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "cheap",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a provider-less session's helper requests follow its main loop > sends an auxiliary request for a Claude haiku name to the provider the main loop is on, under that provider's haiku mapping",
+      "id": "door.sends-an-auxiliary-request-for-a-claude-haiku-name-to-the-provider-the-main-loop",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/cx/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "cx",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a native session on antigravity/auto > sends the /goal judge's auxiliary request for a Claude haiku name to antigravity under its haiku mapping, and nothing to the Anthropic route",
+      "id": "door.sends-the-goal-judge-s-auxiliary-request-for-a-claude-haiku-name-to-antigravity",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/antigravity/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "antigravity",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/antigravityMount.test.ts: createAntigravityRouteMount > serves a translated request end-to-end",
+      "id": "door.serves-a-translated-request-end-to-end",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/my-ag/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "my-ag",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerRoute.test.ts: per-request routing by model > skips a target whose quota the condition says is spent, falling through to the provider itself",
+      "id": "door.skips-a-target-whose-quota-the-condition-says-is-spent-falling-through-to-the-pr",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/fresh/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "fresh",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/route.test.ts: provider paths > splits a provider-scoped path into its name and the rest",
+      "id": "door.splits-a-provider-scoped-path-into-its-name-and-the-rest",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/work%20codex/v1/messages/count_tokens"
+          ],
+          "expect": {
+            "value": {
+              "provider": "work codex",
+              "rest": "/v1/messages/count_tokens"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/ownLoginAnthropic.test.ts: the session's own login beside a provider file called anthropic > still lets the provider claim `anthropic/<model>` when the session itself writes it",
+      "id": "door.still-lets-the-provider-claim-anthropic-model-when-the-session-itself-writes-it",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/anthropic/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "anthropic",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "antigravity/route.test.ts: createAntigravityRoute > streams Anthropic SSE responses for local ACP daemon",
+      "id": "door.streams-anthropic-sse-responses-for-local-acp-daemon",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/ag-local/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "ag-local",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: upstream request > uses the named provider's translation settings",
+      "id": "door.uses-the-named-provider-s-translation-settings",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/work%20codex/v1/messages"
+          ],
+          "expect": {
+            "value": {
+              "provider": "work codex",
+              "rest": "/v1/messages"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'no context' > sends 'POST count_tokens' > with a length: it is answered, reaches the Anthropic route, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-anthropic-route-and-leaves-the-context",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/messages/count_tokens"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'no context' > sends 'POST a trailing slash' > with a length: it is answered, reaches the Anthropic route, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-anthropic-route-and-leaves-the-context-2",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/messages/"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'no context' > sends 'POST cancel a batch' > with a length: it is answered, reaches the Anthropic route, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-anthropic-route-and-leaves-the-context-3",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/messages/batches/abc/cancel"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'no context' > sends 'GET a batch' > with a length: it is answered, reaches the Anthropic route, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-anthropic-route-and-leaves-the-context-4",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/messages/batches/abc"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'no context' > sends 'GET /v1/models' > with a length: it is answered, reaches the Anthropic route, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-anthropic-route-and-leaves-the-context-5",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/models"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'no context' > sends 'GET /v1/organizations' > with a length: it is answered, reaches the Anthropic route, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-anthropic-route-and-leaves-the-context-6",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/organizations/o/usage"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'no context' > sends 'GET a Remote Control self-host path' > with a length: it is answered, reaches the Anthropic route, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-anthropic-route-and-leaves-the-context-7",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/code/sessions/abc"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'no context' > sends 'POST a Remote Control self-host path' > with a length: it is answered, reaches the Anthropic route, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-anthropic-route-and-leaves-the-context-8",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/v1/sessions"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'no context' > sends 'GET a scoped provider batch result' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/messages/batches/abc/results"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/messages/batches/abc/results"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'a session launched on the provider' > sends 'GET /v1/models' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-10",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/models"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/models"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'a session launched on the provider' > sends 'GET /v1/organizations' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-11",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/organizations/o/usage"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/organizations/o/usage"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'a session launched on the provider' > sends 'POST another API path' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-12",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/files"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/files"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'provider context chosen by a qualifie…' > sends 'POST count_tokens' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-2",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/messages/count_tokens"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/messages/count_tokens"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'provider context chosen by a qualifie…' > sends 'POST a trailing slash' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-3",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/messages/"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/messages/"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'provider context chosen by a qualifie…' > sends 'POST cancel a batch' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-4",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/messages/batches/abc/cancel"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/messages/batches/abc/cancel"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'provider context chosen by a qualifie…' > sends 'GET a batch' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-5",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/z/v1/messages/batches/abc"
+          ],
+          "expect": {
+            "value": {
+              "provider": "z",
+              "rest": "/v1/messages/batches/abc"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'provider context chosen by a bare pro…' > sends 'POST count_tokens' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-6",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/spark/v1/messages/count_tokens"
+          ],
+          "expect": {
+            "value": {
+              "provider": "spark",
+              "rest": "/v1/messages/count_tokens"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'provider context chosen by a bare pro…' > sends 'POST a trailing slash' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-7",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/spark/v1/messages/"
+          ],
+          "expect": {
+            "value": {
+              "provider": "spark",
+              "rest": "/v1/messages/"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'provider context chosen by a bare pro…' > sends 'POST cancel a batch' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-8",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/spark/v1/messages/batches/abc/cancel"
+          ],
+          "expect": {
+            "value": {
+              "provider": "spark",
+              "rest": "/v1/messages/batches/abc/cancel"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/requestPathsBySession.test.ts: a request of a session with 'provider context chosen by a bare pro…' > sends 'GET a batch' > with a length: it is answered, reaches the provider unchanged, and leaves the context",
+      "id": "door.with-a-length-it-is-answered-reaches-the-provider-unchanged-and-leaves-the-conte-9",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/providers/spark/v1/messages/batches/abc"
+          ],
+          "expect": {
+            "value": {
+              "provider": "spark",
+              "rest": "/v1/messages/batches/abc"
+            }
+          },
+          "fn": "door.parseProviderPath"
+        }
+      ]
+    }
+  ]
+}

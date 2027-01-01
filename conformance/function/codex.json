@@ -1,0 +1,4992 @@
+{
+  "cases": [
+    {
+      "from": "frontdoor/routeContextTable.test.ts: under a provider context, a request that chose no route never reaches the launch's account, whatever it names and whichever class it is > a codex provider, main, a name of another vendor",
+      "id": "codex.a-codex-provider-main-a-name-of-another-vendor",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "gpt-5",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/routeContextTable.test.ts: under a provider context, a request that chose no route never reaches the launch's account, whatever it names and whichever class it is > a codex provider, main, a name that only contains a tier word",
+      "id": "codex.a-codex-provider-main-a-name-that-only-contains-a-tier-word",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "magnum-opus",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/routeContextTable.test.ts: under a provider context, a request that chose no route never reaches the launch's account, whatever it names and whichever class it is > a codex provider, main, a typo of a Claude name",
+      "id": "codex.a-codex-provider-main-a-typo-of-a-claude-name",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "claude-sonet-5",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/routeContextTable.test.ts: under a provider context, a request that chose no route never reaches the launch's account, whatever it names and whichever class it is > a codex provider, main, a typo of a provider prefix",
+      "id": "codex.a-codex-provider-main-a-typo-of-a-provider-prefix",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "nope/model",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/routeContextTable.test.ts: under a provider context, a request that chose no route never reaches the launch's account, whatever it names and whichever class it is > a codex provider, main, a virtual model nobody defined",
+      "id": "codex.a-codex-provider-main-a-virtual-model-nobody-defined",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "fast-undefined",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/routeContextTable.test.ts: under a provider context, a request that chose no route never reaches the launch's account, whatever it names and whichever class it is > a codex provider, main, an empty name",
+      "id": "codex.a-codex-provider-main-an-empty-name",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/routeContextTable.test.ts: under a provider context, a request that chose no route never reaches the launch's account, whatever it names and whichever class it is > a codex provider, main, no model field",
+      "id": "codex.a-codex-provider-main-no-model-field",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 5,
+              "messages": []
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "program.test.ts: provider commands > adds a codex provider with translation settings, merges tier updates, and refuses options that do not fit a kind",
+      "id": "codex.adds-a-codex-provider-with-translation-settings-merges-tier-updates-and-refuses",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "defaultModel": "gpt-c",
+              "effort": "medium",
+              "models": {
+                "haiku": "gpt-b",
+                "sonnet": "gpt-a"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-c",
+              "effort": "medium",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-b",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-a"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            {
+              "defaultModel": "gpt-c",
+              "effort": "medium",
+              "login": "chatgpt-sign-in",
+              "models": {
+                "haiku": "gpt-b",
+                "sonnet": "gpt-a"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-c",
+              "effort": "medium",
+              "login": "chatgpt-sign-in",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-b",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-a"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: single response > aggregates the stream into one Anthropic message",
+      "id": "codex.aggregates-the-stream-into-one-anthropic-message",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "Hi",
+                  "role": "user"
+                }
+              ],
+              "model": "claude-opus-4-7"
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "Hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > always streams upstream, even when the client asked for a single response",
+      "id": "codex.always-streams-upstream-even-when-the-client-asked-for-a-single-response",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcLogin.test.ts: runSiwcLogin > authorises again with the issued client, and no new registration, when the first code is refused as invalid_grant",
+      "id": "codex.authorises-again-with-the-issued-client-and-no-new-registration-when-the-first-c",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "agentName": "agent-shim",
+              "challenge": "T2o7tabHLReFa-FfYudH74jfgTnww4QRyFARZMHBvdg",
+              "clientId": "fake-issued-client",
+              "nonce": "BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY",
+              "redirectUri": "http://127.0.0.1:1455/auth/callback",
+              "state": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU"
+            }
+          ],
+          "expect": {
+            "value": "https://auth.openai.com/api/accounts/authorize?client_id=fake-issued-client&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=openid+profile+email+offline_access+resource.invoke+chatgpt.tokens.use.direct&resource=https%3A%2F%2Fapi.openai.com%2Fv1&state=BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU&nonce=BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY&code_challenge_method=S256&code_challenge=T2o7tabHLReFa-FfYudH74jfgTnww4QRyFARZMHBvdg"
+          },
+          "fn": "codex.buildAuthorizeUrl"
+        },
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?code=the-code&state=BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU&client_id=fake-issued-client&scope=openid+chatgpt.tokens.use.direct",
+            "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU"
+          ],
+          "expect": {
+            "value": {
+              "clientId": "fake-issued-client",
+              "code": "the-code",
+              "scopes": [
+                "openid",
+                "chatgpt.tokens.use.direct"
+              ]
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "catalogueRefresh.test.ts: refreshProviderCatalogue > binds the stored model list to the credential that fetched it",
+      "id": "codex.binds-the-stored-model-list-to-the-credential-that-fetched-it",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            false,
+            "first-account"
+          ],
+          "expect": {
+            "value": "80b0778a980af18a135a4b078b23cc4d1ba39482b2ac34816cd0d1d2ad603528"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "second-account"
+          ],
+          "expect": {
+            "value": "d2112d28b9877226b8097fc2e88151bf15c221533c6bf82f68a3abb26637d68f"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/launch.test.ts: Codex native identities > checks Codex ambient authentication even without a selected identity",
+      "id": "codex.checks-codex-ambient-authentication-even-without-a-selected-identity",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WXiGQn/home/.codex",
+              "CODEX_API_KEY": "test-secret"
+            },
+            "/tmp/h"
+          ],
+          "expect": {
+            "value": "/tmp/agent-shim-codex-launch-WXiGQn/home/.codex"
+          },
+          "fn": "codex.canonicalCodexHome"
+        },
+        {
+          "args": [
+            {
+              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WXiGQn/home/.codex",
+              "CODEX_API_KEY": "test-secret"
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "message": "Ambient Codex credential variable CODEX_API_KEY overrides the selected login. Unset it or explicitly allow ambient credentials with AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL=1 or identity set <name> --allow-ambient-credential.",
+              "ok": false,
+              "variable": "CODEX_API_KEY"
+            }
+          },
+          "fn": "codex.codexCredentialGuard"
+        }
+      ]
+    },
+    {
+      "from": "codex/launch.test.ts: Codex native identities > checks Codex sharing and ambient credentials without changing the farm or probing Claude's Keychain",
+      "id": "codex.checks-codex-sharing-and-ambient-credentials-without-changing-the-farm-or-probin",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WlbLsq/home/.codex",
+              "CLAUDE_CONFIG_DIR": "irrelevant",
+              "CODEX_API_KEY": "test-secret"
+            },
+            "/tmp/h"
+          ],
+          "expect": {
+            "value": "/tmp/agent-shim-codex-launch-WlbLsq/home/.codex"
+          },
+          "fn": "codex.canonicalCodexHome"
+        },
+        {
+          "args": [
+            {
+              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WlbLsq/home/.codex",
+              "CLAUDE_CONFIG_DIR": "irrelevant",
+              "CODEX_API_KEY": "test-secret"
+            },
+            false
+          ],
+          "expect": {
+            "value": {
+              "message": "Ambient Codex credential variable CODEX_API_KEY overrides the selected login. Unset it or explicitly allow ambient credentials with AGENT_SHIM_ALLOW_AMBIENT_CREDENTIAL=1 or identity set <name> --allow-ambient-credential.",
+              "ok": false,
+              "variable": "CODEX_API_KEY"
+            }
+          },
+          "fn": "codex.codexCredentialGuard"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcLogin.test.ts: runSiwcLogin > closes the listener when the flow fails",
+      "id": "codex.closes-the-listener-when-the-flow-fails",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?error=access_denied",
+            "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "the sign-in was refused: access_denied"
+              },
+              "name": "Error"
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/realFrontDoorPort.inDoor.test.ts: a launch the front door plans for itself > does not apply an unbound Codex failure to a new account",
+      "id": "codex.does-not-apply-an-unbound-codex-failure-to-a-new-account",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "new-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "ede715ca4454c90aef386b582b200d68b08eb38368864be74d79060563b7681b"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/codex/catalogueCredential.ts (does not expose a catalogue whose supervisor is another process)",
+      "id": "codex.does-not-expose-a-catalogue-whose-supervisor-is-another-process",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "2ec9024091b538f9adcba674f690e999f83c8b1465fbae020b532ae71e32b3cf"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "catalogueRefresh.test.ts: refreshProviderCatalogue > does not publish a catalogue if the account changes during the request",
+      "id": "codex.does-not-publish-a-catalogue-if-the-account-changes-during-the-request",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            false,
+            "old-token"
+          ],
+          "expect": {
+            "value": "b27735feaa869144e68aecc3c15e7c501ca372cfe056351d697246d59cbac090"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "new-token"
+          ],
+          "expect": {
+            "value": "9514830890f0d05ca98a9309a30323fc3008956226f0eb68799ea48281fb8397"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "launcherResolve.test.ts: resolveLaunch > does not report another Codex account's cached models in read-only resolution",
+      "id": "codex.does-not-report-another-codex-account-s-cached-models-in-read-only-resolution",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "previous-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "0f472ba34f8df78d355dcee3a22ff4c378a54928cab53cd260f78699bc77f237"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "current-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "e9a43396c1162dc8380666f83f3506dadfa2e8a0cc1ba88800d4cc0803ce6764"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcStore.test.ts: createSiwcStore credentials > does not restore a grant after logout during a refresh",
+      "id": "codex.does-not-restore-a-grant-after-logout-during-a-refresh",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"registeredClientId\":\"fake-client\"}",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "registeredClientId": "fake-client"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "launcherProvider.test.ts: runLauncher /model picker > a provider's fetched catalogue > does not use the CLI account to validate a separate ChatGPT sign-in catalogue",
+      "id": "codex.does-not-use-the-cli-account-to-validate-a-separate-chatgpt-sign-in-catalogue",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "login": "chatgpt-sign-in",
+              "models": {
+                "fable": "big",
+                "haiku": "small",
+                "opus": "big",
+                "sonnet": "mid"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "chatgpt-sign-in",
+              "models": {
+                "fable": "big",
+                "haiku": "small",
+                "opus": "big",
+                "sonnet": "mid"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > drops whitespace-only text and never emits an empty message item",
+      "id": "codex.drops-whitespace-only-text-and-never-emits-an-empty-message-item",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "   ",
+                  "role": "user"
+                },
+                {
+                  "content": [],
+                  "role": "assistant"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapEffort > falls back to the configured effort for a level the backend does not accept",
+      "id": "codex.falls-back-to-the-configured-effort-for-a-level-the-backend-does-not-accept",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "effort": "medium"
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "medium",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            {
+              "messages": [],
+              "output_config": {
+                "effort": "max"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "medium",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "medium"
+          },
+          "fn": "codex.mapEffort"
+        },
+        {
+          "args": [
+            {
+              "messages": []
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "low"
+          },
+          "fn": "codex.mapEffort"
+        }
+      ]
+    },
+    {
+      "from": "catalogueRefresh.test.ts: refreshProviderCatalogue > fetches the Codex CLI account's catalogue with its workspace identifier",
+      "id": "codex.fetches-the-codex-cli-account-s-catalogue-with-its-workspace-identifier",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "cli-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "e71a702965fddd38d6bf323ae04486bfa94f44f2ad59ad9d30510e289c0a7f51"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "catalogueRefresh.test.ts: refreshProviderCatalogue > fetches the signed-in account's visible models using its own grant",
+      "id": "codex.fetches-the-signed-in-account-s-visible-models-using-its-own-grant",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            false,
+            "test-token"
+          ],
+          "expect": {
+            "value": "cef9e55d542b5ac388272a01da428eca96f36ae6a8f27e3fcf85d344606b61a4"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > folds mid-conversation system turns into user turns wrapped as reminders",
+      "id": "codex.folds-mid-conversation-system-turns-into-user-turns-wrapped-as-reminders",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "Start",
+                  "role": "user"
+                },
+                {
+                  "content": "Agent listing",
+                  "role": "system"
+                },
+                {
+                  "content": "Done",
+                  "role": "assistant"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "Start",
+                        "type": "input_text"
+                      },
+                      {
+                        "text": "<system-reminder>\nAgent listing\n</system-reminder>",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "Done",
+                        "type": "output_text"
+                      }
+                    ],
+                    "role": "assistant",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        },
+        {
+          "args": [
+            "Agent listing"
+          ],
+          "expect": {
+            "value": "<system-reminder>\nAgent listing\n</system-reminder>"
+          },
+          "fn": "codex.systemReminder"
+        },
+        {
+          "args": [
+            "x"
+          ],
+          "expect": {
+            "value": "<system-reminder>\nx\n</system-reminder>"
+          },
+          "fn": "codex.systemReminder"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > forces native search when another tool is also offered",
+      "id": "codex.forces-native-search-when-another-tool-is-also-offered",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "tool_choice": {
+                "name": "web_search",
+                "type": "tool"
+              },
+              "tools": [
+                {
+                  "name": "web_search",
+                  "type": "web_search_20250305"
+                },
+                {
+                  "input_schema": {
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "name": "other_tool"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "include": [
+                  "web_search_call.action.sources"
+                ],
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tool_choice": {
+                  "mode": "required",
+                  "tools": [
+                    {
+                      "type": "web_search"
+                    }
+                  ],
+                  "type": "allowed_tools"
+                },
+                "tools": [
+                  {
+                    "type": "web_search"
+                  },
+                  {
+                    "description": "",
+                    "name": "other_tool",
+                    "parameters": {
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "strict": false,
+                    "type": "function"
+                  }
+                ]
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapEffort > honours a requested high effort",
+      "id": "codex.honours-a-requested-high-effort",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "output_config": {
+                "effort": "high"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "high"
+          },
+          "fn": "codex.mapEffort"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapEffort > honours a requested low effort",
+      "id": "codex.honours-a-requested-low-effort",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "output_config": {
+                "effort": "low"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "low"
+          },
+          "fn": "codex.mapEffort"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapEffort > honours a requested medium effort",
+      "id": "codex.honours-a-requested-medium-effort",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "output_config": {
+                "effort": "medium"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "medium"
+          },
+          "fn": "codex.mapEffort"
+        }
+      ]
+    },
+    {
+      "from": "codex/catalogueCredential.test.ts: the login a Codex catalogue is bound to > is, for a Sign in with ChatGPT provider, the grant in the sign-in file, which differs with the grant, and none without one",
+      "id": "codex.is-for-a-sign-in-with-chatgpt-provider-the-grant-in-the-sign-in-file-which-diffe",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            false,
+            "token-one"
+          ],
+          "expect": {
+            "value": "f593921436bba1f0df214fa7cce6f02ede68badc691baa11fb06c7e7ec57a942"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "token-two"
+          ],
+          "expect": {
+            "value": "a5993d6ce3b64949a827dcd0aca720fb657318c60230a5e37b50a3f722e8781d"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/catalogueCredential.test.ts: the login a Codex catalogue is bound to > is, for the CLI's own login, the account file of the Codex home the environment names, else of the home directory, and reads no other",
+      "id": "codex.is-for-the-cli-s-own-login-the-account-file-of-the-codex-home-the-environment-na",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "named",
+            "workspace"
+          ],
+          "expect": {
+            "value": "e7f0f83eac3dba322ea6b8b7ab07bff8134600866379638f08f270721ff03e03"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "home",
+            "workspace"
+          ],
+          "expect": {
+            "value": "d5f0a1b0f34b04dda98e58b2b93d45f8743cae9bddef89af15e5b0d5bee08656"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "doctor.test.ts: runDoctor: Sign in with ChatGPT provider > is quiet when a grant with the plan scope exists",
+      "id": "codex.is-quiet-when-a-grant-with-the-plan-scope-exists",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"registeredClientId\":\"c\",\"grant\":{\"clientId\":\"c\",\"sub\":\"s\",\"idToken\":\"i\",\"accessToken\":\"a\",\"refreshToken\":\"r\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":0}}",
+            "/agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "grant": {
+                "accessToken": "a",
+                "clientId": "c",
+                "expiresAt": 0,
+                "idToken": "i",
+                "refreshToken": "r",
+                "scopes": [
+                  "openid",
+                  "chatgpt.tokens.use.direct"
+                ],
+                "sub": "s"
+              },
+              "registeredClientId": "c"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > joins system text blocks and strips Claude Code's billing line",
+      "id": "codex.joins-system-text-blocks-and-strips-claude-code-s-billing-line",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "system": [
+                {
+                  "text": "x-anthropic-billing-header: cc_version=2.1\nFirst",
+                  "type": "text"
+                },
+                {
+                  "source": {
+                    "data": "AAAA",
+                    "media_type": "image/png",
+                    "type": "base64"
+                  },
+                  "type": "image"
+                },
+                {
+                  "cache_control": {
+                    "type": "ephemeral"
+                  },
+                  "text": "Second",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "First\nSecond",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/codex/translate.ts (keeps a successor's real catalogue readable when an older refresh finishes after handover)",
+      "id": "codex.keeps-a-successor-s-real-catalogue-readable-when-an-older-refresh-finishes-after",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            true,
+            "account-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "d01d55c72a4afcda1f9a190bedf49b68f63533b3ca9bd833aaeb3055be48cb4f"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcStore.test.ts: createSiwcStore credentials > keeps the old refresh token and scopes when the endpoint rotates neither",
+      "id": "codex.keeps-the-old-refresh-token-and-scopes-when-the-endpoint-rotates-neither",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-old\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791201600000}}",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "grant": {
+                "accessToken": "fake-access-old",
+                "clientId": "fake-client",
+                "expiresAt": 1791201600000,
+                "idToken": "fake-id",
+                "refreshToken": "fake-refresh-old",
+                "scopes": [
+                  "openid",
+                  "chatgpt.tokens.use.direct"
+                ],
+                "sub": "fake-subject"
+              },
+              "registeredClientId": "fake-client"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > leaves a name within the limit untouched and unrecorded",
+      "id": "codex.leaves-a-name-within-the-limit-untouched-and-unrecorded",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            {}
+          ],
+          "expect": {
+            "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "fn": "codex.shortToolName"
+        },
+        {
+          "args": [
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+            {}
+          ],
+          "expect": {
+            "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_3e63da2d"
+          },
+          "fn": "codex.shortToolName"
+        },
+        {
+          "args": [
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac",
+            {
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_3e63da2d": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"
+            }
+          ],
+          "expect": {
+            "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_e644caa9"
+          },
+          "fn": "codex.shortToolName"
+        }
+      ]
+    },
+    {
+      "from": "launcher/modelPicker.test.ts: providerModelRows > lists a codex provider's distinct models once each, naming the tiers that reach them",
+      "id": "codex.lists-a-codex-provider-s-distinct-models-once-each-naming-the-tiers-that-reach-t",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "models": {
+                "fable": "big",
+                "haiku": "small",
+                "opus": "big",
+                "sonnet": "mid"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "big",
+                "haiku": "small",
+                "opus": "big",
+                "sonnet": "mid"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        }
+      ]
+    },
+    {
+      "from": "launcherProvider.test.ts: runLauncher /model picker > lists the provider's real models in /model through the launch's one --settings value",
+      "id": "codex.lists-the-provider-s-real-models-in-model-through-the-launch-s-one-settings-valu",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "cli-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "929b495195fafb2e62f820c6a25e4f5a9f331f0e7cc68b913a33a74d747be866"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > maps claude-fable-5 to gpt-5.6-sol by tier",
+      "id": "codex.maps-claude-fable-5-to-gpt-5-6-sol-by-tier",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "claude-fable-5",
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-5.6-sol"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > maps claude-haiku-4-5 to gpt-5.6-luna by tier",
+      "id": "codex.maps-claude-haiku-4-5-to-gpt-5-6-luna-by-tier",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "claude-haiku-4-5",
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-5.6-luna"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > maps Claude-HAIKU-latest to gpt-5.6-luna by tier",
+      "id": "codex.maps-claude-haiku-latest-to-gpt-5-6-luna-by-tier",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "Claude-HAIKU-latest",
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-5.6-luna"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > maps claude-opus-4-7 to gpt-5.6-sol by tier",
+      "id": "codex.maps-claude-opus-4-7-to-gpt-5-6-sol-by-tier",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "claude-opus-4-7",
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-5.6-sol"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > maps claude-sonnet-4-5-20250929 to gpt-5.6-terra by tier",
+      "id": "codex.maps-claude-sonnet-4-5-20250929-to-gpt-5-6-terra-by-tier",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "claude-sonnet-4-5-20250929",
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-5.6-terra"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > maps something-else to gpt-5.6-sol by tier",
+      "id": "codex.maps-something-else-to-gpt-5-6-sol-by-tier",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "something-else",
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-5.6-sol"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > maps  to gpt-5.6-sol by tier",
+      "id": "codex.maps-to-gpt-5-6-sol-by-tier",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "",
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-5.6-sol"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > maps tool_choice {\"type\":\"auto\"}",
+      "id": "codex.maps-tool-choice-type-auto",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "tool_choice": {
+                "type": "auto"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tool_choice": "auto"
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > maps tool_choice {\"type\":\"none\"}",
+      "id": "codex.maps-tool-choice-type-none",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "tool_choice": {
+                "type": "none"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tool_choice": "none"
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > maps tool_choice {\"type\":\"tool\",\"name\":\"Bash\"}",
+      "id": "codex.maps-tool-choice-type-tool-name-bash",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "tool_choice": {
+                "name": "Bash",
+                "type": "tool"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tool_choice": {
+                  "name": "Bash",
+                  "type": "function"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > matches tiers in order, so a name mentioning two tiers takes the first",
+      "id": "codex.matches-tiers-in-order-so-a-name-mentioning-two-tiers-takes-the-first",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "models": {
+                "fable": "gpt-f",
+                "opus": "gpt-o"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-f",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-o",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            "fable-opus-hybrid",
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-f",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-o",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-f"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwc.test.ts: buildAuthorizeUrl > names the issued client and hints the account on a returning sign-in",
+      "id": "codex.names-the-issued-client-and-hints-the-account-on-a-returning-sign-in",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "agentName": "agent-shim",
+              "challenge": "c",
+              "clientId": "fake-issued-client",
+              "nonce": "n",
+              "redirectUri": "http://127.0.0.1:1455/auth/callback",
+              "returning": {
+                "idToken": "fake-id-token",
+                "loginHint": "person@example.com"
+              },
+              "state": "s"
+            }
+          ],
+          "expect": {
+            "value": "https://auth.openai.com/api/accounts/authorize?client_id=fake-issued-client&id_token_hint=fake-id-token&login_hint=person%40example.com&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=openid+profile+email+offline_access+resource.invoke+chatgpt.tokens.use.direct&resource=https%3A%2F%2Fapi.openai.com%2Fv1&state=s&nonce=n&code_challenge_method=S256&code_challenge=c"
+          },
+          "fn": "codex.buildAuthorizeUrl"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcLogin.test.ts: runSiwcLogin > names the issued client and hints the account on a returning sign-in",
+      "id": "codex.names-the-issued-client-and-hints-the-account-on-a-returning-sign-in-2",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "agentName": "agent-shim",
+              "challenge": "VtX6czP210fbQsI5QH5dpMMvTHnzXQkrE0_TWkAtnFw",
+              "clientId": "fake-old-client",
+              "nonce": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
+              "redirectUri": "http://127.0.0.1:1455/auth/callback",
+              "returning": {
+                "idToken": "fake-old-id",
+                "loginHint": "person@example.com"
+              },
+              "state": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"
+            }
+          ],
+          "expect": {
+            "value": "https://auth.openai.com/api/accounts/authorize?client_id=fake-old-client&id_token_hint=fake-old-id&login_hint=person%40example.com&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=openid+profile+email+offline_access+resource.invoke+chatgpt.tokens.use.direct&resource=https%3A%2F%2Fapi.openai.com%2Fv1&state=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI&nonce=AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM&code_challenge_method=S256&code_challenge=VtX6czP210fbQsI5QH5dpMMvTHnzXQkrE0_TWkAtnFw"
+          },
+          "fn": "codex.buildAuthorizeUrl"
+        },
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?code=c&state=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI&scope=openid+chatgpt.tokens.use.direct",
+            "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"
+          ],
+          "expect": {
+            "value": {
+              "code": "c",
+              "scopes": [
+                "openid",
+                "chatgpt.tokens.use.direct"
+              ]
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapEffort > omits the reasoning block entirely for effort none",
+      "id": "codex.omits-the-reasoning-block-entirely-for-effort-none",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "effort": "none"
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "none",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            {
+              "messages": []
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "none",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a subagent or workflow request follows the provider its main loop is on, under that provider's tier mapping > on a codex provider: 'subagent' asking for 'claude-opus-5-5' is served as the codex 'opus' model",
+      "id": "codex.on-a-codex-provider-subagent-asking-for-claude-opus-5-5-is-served-as-the-codex-o",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "claude-opus-5-5",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a subagent or workflow request follows the provider its main loop is on, under that provider's tier mapping > on a codex provider: 'subagent' asking for 'claude-sonnet-5-5' is served as the codex 'sonnet' model",
+      "id": "codex.on-a-codex-provider-subagent-asking-for-claude-sonnet-5-5-is-served-as-the-codex",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "claude-sonnet-5-5",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-terra",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a subagent or workflow request follows the provider its main loop is on, under that provider's tier mapping > on a codex provider: 'subagent' asking for 'haiku' is served as the codex 'haiku' model",
+      "id": "codex.on-a-codex-provider-subagent-asking-for-haiku-is-served-as-the-codex-haiku-model",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "haiku",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-luna",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a subagent or workflow request follows the provider its main loop is on, under that provider's tier mapping > on a codex provider: 'subagent' asking for 'opus' is served as the codex 'opus' model",
+      "id": "codex.on-a-codex-provider-subagent-asking-for-opus-is-served-as-the-codex-opus-model",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "opus",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a subagent or workflow request follows the provider its main loop is on, under that provider's tier mapping > on a codex provider: 'subagent' asking for 'sonnet' is served as the codex 'sonnet' model",
+      "id": "codex.on-a-codex-provider-subagent-asking-for-sonnet-is-served-as-the-codex-sonnet-mod",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "sonnet",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-terra",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: resolveCodexConfig > overrides only the tiers a provider names",
+      "id": "codex.overrides-only-the-tiers-a-provider-names",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "defaultModel": "gpt-default",
+              "effort": "high",
+              "models": {
+                "sonnet": "gpt-custom"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-default",
+              "effort": "high",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-custom"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > passes a codex model name through untouched",
+      "id": "codex.passes-a-codex-model-name-through-untouched",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "models": {
+                "sonnet": "gpt-other"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-other"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            "gpt-5.6-terra",
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-other"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-5.6-terra"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > preserves native web search domain filters",
+      "id": "codex.preserves-native-web-search-domain-filters",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "tools": [
+                {
+                  "allowed_domains": [
+                    "example.org"
+                  ],
+                  "blocked_domains": [
+                    "example.net"
+                  ],
+                  "name": "web_search",
+                  "type": "web_search_20250305"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "include": [
+                  "web_search_call.action.sources"
+                ],
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tools": [
+                  {
+                    "filters": {
+                      "allowed_domains": [
+                        "example.org"
+                      ],
+                      "blocked_domains": [
+                        "example.net"
+                      ]
+                    },
+                    "type": "web_search"
+                  }
+                ]
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > preserves the goal evaluator's structured output schema",
+      "id": "codex.preserves-the-goal-evaluator-s-structured-output-schema",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "output_config": {
+                "format": {
+                  "schema": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "impossible": {
+                        "type": "boolean"
+                      },
+                      "ok": {
+                        "type": "boolean"
+                      },
+                      "reason": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "ok",
+                      "reason"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "json_schema"
+                }
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "format": {
+                    "name": "response",
+                    "schema": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "impossible": {
+                          "type": "boolean"
+                        },
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "reason"
+                      ],
+                      "type": "object"
+                    },
+                    "strict": false,
+                    "type": "json_schema"
+                  },
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcStore.test.ts: createSiwcStore credentials > refreshes ahead of expiry and persists the rotated refresh token before handing the new access token out",
+      "id": "codex.refreshes-ahead-of-expiry-and-persists-the-rotated-refresh-token-before-handing",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-old\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791201659999}}",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "grant": {
+                "accessToken": "fake-access-old",
+                "clientId": "fake-client",
+                "expiresAt": 1791201659999,
+                "idToken": "fake-id",
+                "refreshToken": "fake-refresh-old",
+                "scopes": [
+                  "openid",
+                  "chatgpt.tokens.use.direct"
+                ],
+                "sub": "fake-subject"
+              },
+              "registeredClientId": "fake-client"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwc.test.ts: parseCallback > refuses a callback whose state differs, without echoing the code",
+      "id": "codex.refuses-a-callback-whose-state-differs-without-echoing-the-code",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?code=secret-code&state=other",
+            "s"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "the sign-in callback's state did not match the request, so it was discarded"
+              },
+              "name": "Error"
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcLogin.test.ts: runSiwcLogin > refuses a callback whose state does not match, before any token call",
+      "id": "codex.refuses-a-callback-whose-state-does-not-match-before-any-token-call",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?code=c&state=forged&client_id=fake-issued-client",
+            "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "the sign-in callback's state did not match the request, so it was discarded"
+              },
+              "name": "Error"
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwc.test.ts: parseCallback > refuses a callback with no code",
+      "id": "codex.refuses-a-callback-with-no-code",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?state=s",
+            "s"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "the sign-in callback carried no authorization code"
+              },
+              "name": "Error"
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcStore.test.ts: createSiwcStore refusals > refuses a file that is not a sign-in file",
+      "id": "codex.refuses-a-file-that-is-not-a-sign-in-file",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"tokens\":{}}",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json is not a Sign in with ChatGPT file: run `agent-shim codex login` again"
+              },
+              "name": "Error"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        },
+        {
+          "args": [
+            "{not json",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json is not valid JSON: run `agent-shim codex login` again"
+              },
+              "name": "Error"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcStore.test.ts: createSiwcStore refusals > refuses a grant that was not given permission to use the plan",
+      "id": "codex.refuses-a-grant-that-was-not-given-permission-to-use-the-plan",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-old\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\"],\"expiresAt\":1791205200000}}",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "grant": {
+                "accessToken": "fake-access-old",
+                "clientId": "fake-client",
+                "expiresAt": 1791205200000,
+                "idToken": "fake-id",
+                "refreshToken": "fake-refresh-old",
+                "scopes": [
+                  "openid"
+                ],
+                "sub": "fake-subject"
+              },
+              "registeredClientId": "fake-client"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcLogin.test.ts: runSiwcLogin > refuses a grant that was not given the plan scope, and stores nothing",
+      "id": "codex.refuses-a-grant-that-was-not-given-the-plan-scope-and-stores-nothing",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?code=c&state=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI&client_id=fake-issued-client&scope=openid",
+            "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"
+          ],
+          "expect": {
+            "value": {
+              "clientId": "fake-issued-client",
+              "code": "c",
+              "scopes": [
+                "openid"
+              ]
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwc.test.ts: buildAuthorizeUrl > registers dynamically on a first sign-in",
+      "id": "codex.registers-dynamically-on-a-first-sign-in",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "agentName": "agent-shim",
+              "challenge": "c",
+              "nonce": "n",
+              "redirectUri": "http://127.0.0.1:1455/auth/callback",
+              "state": "s"
+            }
+          ],
+          "expect": {
+            "value": "https://auth.openai.com/api/accounts/authorize?client_id=dynamic_agent_client&agent_name_hint=agent-shim&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=openid+profile+email+offline_access+resource.invoke+chatgpt.tokens.use.direct&resource=https%3A%2F%2Fapi.openai.com%2Fv1&state=s&nonce=n&code_challenge_method=S256&code_challenge=c"
+          },
+          "fn": "codex.buildAuthorizeUrl"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcLogin.test.ts: runSiwcLogin > registers dynamically on a first sign-in, records the issued client before the exchange and stores a verified grant",
+      "id": "codex.registers-dynamically-on-a-first-sign-in-records-the-issued-client-before-the-ex",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "agentName": "agent-shim",
+              "challenge": "VtX6czP210fbQsI5QH5dpMMvTHnzXQkrE0_TWkAtnFw",
+              "nonce": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
+              "redirectUri": "http://127.0.0.1:1455/auth/callback",
+              "state": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"
+            }
+          ],
+          "expect": {
+            "value": "https://auth.openai.com/api/accounts/authorize?client_id=dynamic_agent_client&agent_name_hint=agent-shim&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=openid+profile+email+offline_access+resource.invoke+chatgpt.tokens.use.direct&resource=https%3A%2F%2Fapi.openai.com%2Fv1&state=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI&nonce=AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM&code_challenge_method=S256&code_challenge=VtX6czP210fbQsI5QH5dpMMvTHnzXQkrE0_TWkAtnFw"
+          },
+          "fn": "codex.buildAuthorizeUrl"
+        },
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?code=the-code&state=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI&client_id=fake-issued-client&scope=openid+chatgpt.tokens.use.direct",
+            "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"
+          ],
+          "expect": {
+            "value": {
+              "clientId": "fake-issued-client",
+              "code": "the-code",
+              "scopes": [
+                "openid",
+                "chatgpt.tokens.use.direct"
+              ]
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: streaming > relays a text turn as Anthropic SSE, skipping reasoning, with cache-aware usage",
+      "id": "codex.relays-a-text-turn-as-anthropic-sse-skipping-reasoning-with-cache-aware-usage",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "Hi",
+                  "role": "user"
+                }
+              ],
+              "model": "claude-sonnet-4-5",
+              "stream": true
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "Hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-terra",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: streaming > relays a tool call with the original long tool name restored",
+      "id": "codex.relays-a-tool-call-with-the-original-long-tool-name-restored",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "go",
+                  "role": "user"
+                }
+              ],
+              "stream": true,
+              "tools": [
+                {
+                  "input_schema": {
+                    "type": "object"
+                  },
+                  "name": "mcp__xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "go",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tools": [
+                  {
+                    "description": "",
+                    "name": "mcp__xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_58aa533a",
+                    "parameters": {
+                      "type": "object"
+                    },
+                    "strict": false,
+                    "type": "function"
+                  }
+                ]
+              },
+              "toolNames": {
+                "mcp__xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_58aa533a": "mcp__xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: streaming > reports an incomplete response as max_tokens",
+      "id": "codex.reports-an-incomplete-response-as-max-tokens",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "stream": true
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "doctor.test.ts: runDoctor: Sign in with ChatGPT provider > reports an unreadable sign-in file instead of failing",
+      "id": "codex.reports-an-unreadable-sign-in-file-instead-of-failing",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{not json",
+            "/agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "/agent-shim/codex/chatgpt-sign-in.json is not valid JSON: run `agent-shim codex login` again"
+              },
+              "name": "Error"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: streaming > reports Codex context exhaustion in the form Claude Code can compact",
+      "id": "codex.reports-codex-context-exhaustion-in-the-form-claude-code-can-compact",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": []
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/codex/catalogueCredential.ts (reports malformed CLI auth without exposing file contents)",
+      "id": "codex.reports-malformed-cli-auth-without-exposing-file-contents",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"tokens\":{\"access_token\":\"secret-marker\",INVALID"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "invalid Codex login file"
+              },
+              "name": "Error"
+            }
+          },
+          "fn": "codex.cliCatalogueFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "launcherResolve.test.ts: resolveLaunch > reports the same Codex picker arguments as a real launch",
+      "id": "codex.reports-the-same-codex-picker-arguments-as-a-real-launch",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "fake-access",
+            "workspace"
+          ],
+          "expect": {
+            "value": "cb5407d5ca989a219135444e9f6b64f23b168b97bd6d6b1b122c7f17af41470d"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: streaming > returns Codex web search sources as Claude Code search results",
+      "id": "codex.returns-codex-web-search-sources-as-claude-code-search-results",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "tools": [
+                {
+                  "name": "web_search",
+                  "type": "web_search_20250305"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "include": [
+                  "web_search_call.action.sources"
+                ],
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tools": [
+                  {
+                    "type": "web_search"
+                  }
+                ]
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwc.test.ts: parseCallback > returns the code, the issued client id and the granted scopes",
+      "id": "codex.returns-the-code-the-issued-client-id-and-the-granted-scopes",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?code=abc&state=s&client_id=fake-issued-client&scope=openid+offline_access",
+            "s"
+          ],
+          "expect": {
+            "value": {
+              "clientId": "fake-issued-client",
+              "code": "abc",
+              "scopes": [
+                "openid",
+                "offline_access"
+              ]
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcStore.test.ts: createSiwcStore credentials > reuses a token another process already replaced instead of refreshing",
+      "id": "codex.reuses-a-token-another-process-already-replaced-instead-of-refreshing",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-elsewhere\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791205200000}}",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "grant": {
+                "accessToken": "fake-access-elsewhere",
+                "clientId": "fake-client",
+                "expiresAt": 1791205200000,
+                "idToken": "fake-id",
+                "refreshToken": "fake-refresh-old",
+                "scopes": [
+                  "openid",
+                  "chatgpt.tokens.use.direct"
+                ],
+                "sub": "fake-subject"
+              },
+              "registeredClientId": "fake-client"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/providerByName.test.ts: a bare provider name selects that provider's default model on any session > selects a codex provider's configured default model, or the shipped one",
+      "id": "codex.selects-a-codex-provider-s-configured-default-model-or-the-shipped-one",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "defaultModel": "gpt-test"
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-test",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: login selection > sends a chatgpt-sign-in provider to the public Responses API with a bearer token only",
+      "id": "codex.sends-a-chatgpt-sign-in-provider-to-the-public-responses-api-with-a-bearer-token",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "login": "chatgpt-sign-in"
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "chatgpt-sign-in",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "Hi",
+                  "role": "user"
+                }
+              ],
+              "model": "claude-sonnet-4-5",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "chatgpt-sign-in",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "Hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-terra",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: login selection > sends a codex-cli provider to the Codex backend with its account headers",
+      "id": "codex.sends-a-codex-cli-provider-to-the-codex-backend-with-its-account-headers",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "login": "codex-cli"
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "Hi",
+                  "role": "user"
+                }
+              ],
+              "model": "claude-sonnet-4-5",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "Hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-terra",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/mainLoopRoute.test.ts: a provider-less session's helper requests follow its main loop > sends an auxiliary request for a Claude haiku name to the provider the main loop is on, under that provider's haiku mapping",
+      "id": "codex.sends-an-auxiliary-request-for-a-claude-haiku-name-to-the-provider-the-main-loop",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "gpt-5.6",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        },
+        {
+          "args": [
+            {
+              "max_tokens": 16,
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "model": "claude-haiku-5-5",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-luna",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: upstream request > sends the auth headers, and a session_id derived per session from metadata.user_id",
+      "id": "codex.sends-the-auth-headers-and-a-session-id-derived-per-session-from-metadata-user-i",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "metadata": {
+                "user_id": "session-a"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "prompt_cache_key": "session-a",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        },
+        {
+          "args": [
+            {
+              "messages": [],
+              "metadata": {
+                "user_id": "session-b"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "prompt_cache_key": "session-b",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/server.test.ts: createFrontDoorServer > serves the codex translation through the whole listener: provider resolution, mount, pipeline, transport",
+      "id": "codex.serves-the-codex-translation-through-the-whole-listener-provider-resolution-moun",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "metadata": {
+                "user_id": "user-a"
+              },
+              "model": "claude-sonnet-4-5",
+              "stream": true
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-terra",
+                "prompt_cache_key": "user-a",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > shortens long tool names identically in the tool list, the history and tool_choice, and records the originals",
+      "id": "codex.shortens-long-tool-names-identically-in-the-tool-list-the-history-and-tool-choic",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": [
+                    {
+                      "id": "t1",
+                      "input": {},
+                      "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool",
+                      "type": "tool_use"
+                    }
+                  ],
+                  "role": "assistant"
+                }
+              ],
+              "tool_choice": {
+                "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool",
+                "type": "tool"
+              },
+              "tools": [
+                {
+                  "input_schema": {
+                    "type": "object"
+                  },
+                  "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "arguments": "{}",
+                    "call_id": "t1",
+                    "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac",
+                    "type": "function_call"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tool_choice": {
+                  "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac",
+                  "type": "function"
+                },
+                "tools": [
+                  {
+                    "description": "",
+                    "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac",
+                    "parameters": {
+                      "type": "object"
+                    },
+                    "strict": false,
+                    "type": "function"
+                  }
+                ]
+              },
+              "toolNames": {
+                "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool"
+              }
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/headroomHop.test.ts: the headroom hop > sits before the translator: headroom receives the Anthropic-shaped request, and the translator serves what headroom forwards back through the direct listener",
+      "id": "codex.sits-before-the-translator-headroom-receives-the-anthropic-shaped-request-and-th",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "hi",
+                  "role": "user"
+                }
+              ],
+              "metadata": {
+                "user_id": "user-a"
+              },
+              "model": "claude-sonnet-4-5",
+              "stream": false
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "hi",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-terra",
+                "prompt_cache_key": "user-a",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwc.test.ts: parseCallback > surfaces a refused sign-in with the provider's error",
+      "id": "codex.surfaces-a-refused-sign-in-with-the-provider-s-error",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "http://127.0.0.1:1455/auth/callback?error=access_denied&error_description=no&state=s",
+            "s"
+          ],
+          "expect": {
+            "throws": {
+              "message": {
+                "startsWith": "the sign-in was refused: access_denied (no)"
+              },
+              "name": "Error"
+            }
+          },
+          "fn": "codex.parseCallback"
+        }
+      ]
+    },
+    {
+      "from": "frontdoor/realFrontDoorPort.inDoor.test.ts: a launch the front door plans for itself > takes a Codex provider's refresh failure recorded a moment ago as final: 0",
+      "id": "codex.takes-a-codex-provider-s-refresh-failure-recorded-a-moment-ago-as-final-0",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "13e2e16c146eaece2f5cf1df17ae6e26b5e15a21eb476b87cddd9469e956af6a"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > translates a plain text conversation",
+      "id": "codex.translates-a-plain-text-conversation",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "Hello",
+                  "role": "user"
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Hi there",
+                      "type": "text"
+                    }
+                  ],
+                  "role": "assistant"
+                },
+                {
+                  "content": [
+                    {
+                      "text": "How are you?",
+                      "type": "text"
+                    }
+                  ],
+                  "role": "user"
+                }
+              ],
+              "model": "claude-sonnet-4-5",
+              "stream": true,
+              "system": "You are helpful."
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "Hello",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "Hi there",
+                        "type": "output_text"
+                      }
+                    ],
+                    "role": "assistant",
+                    "type": "message"
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "How are you?",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "You are helpful.",
+                "model": "gpt-5.6-terra",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > translates Claude Code's hosted web search to Codex's native search",
+      "id": "codex.translates-claude-code-s-hosted-web-search-to-codex-s-native-search",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "Find a source",
+                  "role": "user"
+                }
+              ],
+              "tool_choice": {
+                "name": "web_search",
+                "type": "tool"
+              },
+              "tools": [
+                {
+                  "name": "web_search",
+                  "type": "web_search_20250305"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "include": [
+                  "web_search_call.action.sources"
+                ],
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "Find a source",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tool_choice": {
+                  "mode": "required",
+                  "tools": [
+                    {
+                      "type": "web_search"
+                    }
+                  ],
+                  "type": "allowed_tools"
+                },
+                "tools": [
+                  {
+                    "type": "web_search"
+                  }
+                ]
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > translates images, base64 and URL, into input_image parts batched with the turn's text",
+      "id": "codex.translates-images-base64-and-url-into-input-image-parts-batched-with-the-turn-s",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": [
+                    {
+                      "text": "Look",
+                      "type": "text"
+                    },
+                    {
+                      "source": {
+                        "data": "QUJD",
+                        "media_type": "image/png",
+                        "type": "base64"
+                      },
+                      "type": "image"
+                    },
+                    {
+                      "source": {
+                        "type": "url",
+                        "url": "https://example.com/a.png"
+                      },
+                      "type": "image"
+                    }
+                  ],
+                  "role": "user"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "Look",
+                        "type": "input_text"
+                      },
+                      {
+                        "image_url": "data:image/png;base64,QUJD",
+                        "type": "input_image"
+                      },
+                      {
+                        "image_url": "https://example.com/a.png",
+                        "type": "input_image"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > translates tool calls and tool results, linked by call id",
+      "id": "codex.translates-tool-calls-and-tool-results-linked-by-call-id",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": "List files",
+                  "role": "user"
+                },
+                {
+                  "content": [
+                    {
+                      "signature": "sig",
+                      "thinking": "hmm",
+                      "type": "thinking"
+                    },
+                    {
+                      "text": "Checking",
+                      "type": "text"
+                    },
+                    {
+                      "id": "toolu_1",
+                      "input": {
+                        "command": "ls"
+                      },
+                      "name": "Bash",
+                      "type": "tool_use"
+                    }
+                  ],
+                  "role": "assistant"
+                },
+                {
+                  "content": [
+                    {
+                      "content": [
+                        {
+                          "text": "a.txt",
+                          "type": "text"
+                        },
+                        {
+                          "source": {
+                            "data": "AA",
+                            "media_type": "image/png",
+                            "type": "base64"
+                          },
+                          "type": "image"
+                        }
+                      ],
+                      "tool_use_id": "toolu_1",
+                      "type": "tool_result"
+                    },
+                    {
+                      "content": "plain",
+                      "tool_use_id": "toolu_2",
+                      "type": "tool_result"
+                    },
+                    {
+                      "tool_use_id": "toolu_3",
+                      "type": "tool_result"
+                    },
+                    {
+                      "text": "Continue",
+                      "type": "text"
+                    }
+                  ],
+                  "role": "user"
+                }
+              ],
+              "tool_choice": {
+                "type": "any"
+              },
+              "tools": [
+                {
+                  "description": "Run a command",
+                  "input_schema": {
+                    "properties": {
+                      "command": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "name": "Bash"
+                },
+                {
+                  "name": "web_search"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "content": [
+                      {
+                        "text": "List files",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "Checking",
+                        "type": "output_text"
+                      }
+                    ],
+                    "role": "assistant",
+                    "type": "message"
+                  },
+                  {
+                    "arguments": "{\"command\":\"ls\"}",
+                    "call_id": "toolu_1",
+                    "name": "Bash",
+                    "type": "function_call"
+                  },
+                  {
+                    "call_id": "toolu_1",
+                    "output": "a.txt\n[non-text tool result omitted]",
+                    "type": "function_call_output"
+                  },
+                  {
+                    "call_id": "toolu_2",
+                    "output": "plain",
+                    "type": "function_call_output"
+                  },
+                  {
+                    "call_id": "toolu_3",
+                    "output": "",
+                    "type": "function_call_output"
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "Continue",
+                        "type": "input_text"
+                      }
+                    ],
+                    "role": "user",
+                    "type": "message"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tool_choice": "required",
+                "tools": [
+                  {
+                    "description": "Run a command",
+                    "name": "Bash",
+                    "parameters": {
+                      "properties": {
+                        "command": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "strict": false,
+                    "type": "function"
+                  },
+                  {
+                    "description": "",
+                    "name": "web_search",
+                    "parameters": {
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "strict": false,
+                    "type": "function"
+                  }
+                ]
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcStore.test.ts: createSiwcStore credentials > uses an externally switched account on the next request",
+      "id": "codex.uses-an-externally-switched-account-on-the-next-request",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-old\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791205200000}}",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "grant": {
+                "accessToken": "fake-access-old",
+                "clientId": "fake-client",
+                "expiresAt": 1791205200000,
+                "idToken": "fake-id",
+                "refreshToken": "fake-refresh-old",
+                "scopes": [
+                  "openid",
+                  "chatgpt.tokens.use.direct"
+                ],
+                "sub": "fake-subject"
+              },
+              "registeredClientId": "fake-client"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        },
+        {
+          "args": [
+            "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"other-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-other\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791205200000}}",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "grant": {
+                "accessToken": "fake-access-other",
+                "clientId": "fake-client",
+                "expiresAt": 1791205200000,
+                "idToken": "fake-id",
+                "refreshToken": "fake-refresh-old",
+                "scopes": [
+                  "openid",
+                  "chatgpt.tokens.use.direct"
+                ],
+                "sub": "other-subject"
+              },
+              "registeredClientId": "fake-client"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: translateRequest > uses metadata.user_id as the prompt cache key, and sets none without it",
+      "id": "codex.uses-metadata-user-id-as-the-prompt-cache-key-and-sets-none-without-it",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [],
+              "metadata": {
+                "user_id": "user_abc_session_1"
+              }
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "prompt_cache_key": "user_abc_session_1",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/codex/catalogueCredential.ts (uses the Codex CLI login and its installed version for a real catalogue refresh)",
+      "id": "codex.uses-the-codex-cli-login-and-its-installed-version-for-a-real-catalogue-refresh",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "cli-grant",
+            "workspace"
+          ],
+          "expect": {
+            "value": "bbe8eff4299fb2b4c64dc671df67d7a711857d8f635f88c52c420f91a6942355"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/translate.test.ts: mapModel > uses the configured default for a model that names no tier",
+      "id": "codex.uses-the-configured-default-for-a-model-that-names-no-tier",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "defaultModel": "gpt-default"
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-default",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            "mystery",
+            {
+              "defaultModel": "gpt-default",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": "gpt-default"
+          },
+          "fn": "codex.mapModel"
+        }
+      ]
+    },
+    {
+      "from": "launcherResolve.test.ts: resolveLaunch > uses the launcher's account when the recorded front door has exited",
+      "id": "codex.uses-the-launcher-s-account-when-the-recorded-front-door-has-exited",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "local-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "1cc64c0e62950e23f014a188b3e6bb88bd26cb6708aeed270a5dd6a2ddeb6075"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/codex/catalogueCredential.ts (uses the local Codex account when the recorded front door has exited)",
+      "id": "codex.uses-the-local-codex-account-when-the-recorded-front-door-has-exited",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "local-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "ad2baf9239aa1fdc238b4638410f4bba127d6432013193b41d9c75f2574c8278"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "codex/route.test.ts: codex route: upstream request > uses the named provider's translation settings",
+      "id": "codex.uses-the-named-provider-s-translation-settings",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "effort": "high",
+              "models": {
+                "sonnet": "gpt-custom"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "high",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-custom"
+              }
+            }
+          },
+          "fn": "codex.resolveCodexConfig"
+        },
+        {
+          "args": [
+            {
+              "messages": [],
+              "model": "claude-sonnet-4-5"
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "high",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-custom"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [],
+                "instructions": "",
+                "model": "gpt-custom",
+                "reasoning": {
+                  "effort": "high",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                }
+              },
+              "toolNames": {}
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/codex/catalogueCredential.ts (uses the selected Sign in with ChatGPT grant for a real catalogue refresh)",
+      "id": "codex.uses-the-selected-sign-in-with-chatgpt-grant-for-a-real-catalogue-refresh",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            false,
+            "selected-grant"
+          ],
+          "expect": {
+            "value": "a06a2ffe6fef9933c09fe2745533fb96955ceb2cb341bb1a0c6a597e37c866e0"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "recorded: src/codex/catalogueCredential.ts (uses the serving door's Codex account when the launch environment names another home)",
+      "id": "codex.uses-the-serving-door-s-codex-account-when-the-launch-environment-names-another",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "door-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "51eb39c46b8f024b456611084e019b15a973b7ab6bc9c7d96b9cb6fd7bc7e475"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "launcherResolve.test.ts: resolveLaunch > uses the serving front door's Codex account for the model picker",
+      "id": "codex.uses-the-serving-front-door-s-codex-account-for-the-model-picker",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            true,
+            "door-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "27e2185011117067a6c644f4a54a01945f49d288f610212d1cc138cf040ecc3d"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "doctor.test.ts: runDoctor: Sign in with ChatGPT provider > warns, naming the login command, when nobody is signed in",
+      "id": "codex.warns-naming-the-login-command-when-nobody-is-signed-in",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"registeredClientId\":\"c\"}",
+            "/agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "registeredClientId": "c"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "doctor.test.ts: runDoctor: Sign in with ChatGPT provider > warns when the grant was not given permission to use the plan",
+      "id": "codex.warns-when-the-grant-was-not-given-permission-to-use-the-plan",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"registeredClientId\":\"c\",\"grant\":{\"clientId\":\"c\",\"sub\":\"s\",\"idToken\":\"i\",\"accessToken\":\"a\",\"refreshToken\":\"r\",\"scopes\":[\"openid\"],\"expiresAt\":0}}",
+            "/agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "grant": {
+                "accessToken": "a",
+                "clientId": "c",
+                "expiresAt": 0,
+                "idToken": "i",
+                "refreshToken": "r",
+                "scopes": [
+                  "openid"
+                ],
+                "sub": "s"
+              },
+              "registeredClientId": "c"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "codex/siwcStore.test.ts: createSiwcStore write > writes atomically and serves the new grant from memory",
+      "id": "codex.writes-atomically-and-serves-the-new-grant-from-memory",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\n  \"registeredClientId\": \"fake-client\",\n  \"grant\": {\n    \"clientId\": \"fake-client\",\n    \"sub\": \"fake-subject\",\n    \"idToken\": \"fake-id\",\n    \"accessToken\": \"fake-access-old\",\n    \"refreshToken\": \"fake-refresh-old\",\n    \"scopes\": [\n      \"openid\",\n      \"chatgpt.tokens.use.direct\"\n    ],\n    \"expiresAt\": 1791205200000\n  }\n}\n",
+            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+          ],
+          "expect": {
+            "value": {
+              "grant": {
+                "accessToken": "fake-access-old",
+                "clientId": "fake-client",
+                "expiresAt": 1791205200000,
+                "idToken": "fake-id",
+                "refreshToken": "fake-refresh-old",
+                "scopes": [
+                  "openid",
+                  "chatgpt.tokens.use.direct"
+                ],
+                "sub": "fake-subject"
+              },
+              "registeredClientId": "fake-client"
+            }
+          },
+          "fn": "codex.parseSiwcFile"
+        }
+      ]
+    }
+  ]
+}
