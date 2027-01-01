@@ -1878,4 +1878,75 @@ mod tests {
         assert_eq!(final_state.supervisor_pid, Some(OTHER_SUPERVISOR_PID));
         assert_eq!(final_state.headroom_pid, Some(OTHER_DAEMON_PID));
     }
+
+    #[tokio::test]
+    async fn a_start_that_fails_reports_its_own_output_from_a_log_rotated_between_attempts() {
+        let world = SupWorld::new();
+        *world.auto_ready.lock().expect("lock") = false;
+        let mut ports = world.ports();
+        let log = PathBuf::from(&world.paths.headroom_log_path);
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        ports.rotate_daemon_log = {
+            let (fs, log, asked) = (Arc::clone(&world.fs), log.clone(), Arc::clone(&asked));
+            Arc::new(move |limits| {
+                asked
+                    .lock()
+                    .expect("lock")
+                    .push((limits.max_bytes, limits.kept_generations));
+                let held = fs
+                    .read_file_utf8(&log)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|text| !text.is_empty());
+                fs.write_file_private(&log, "")
+                    .map_err(|error| error.to_string())?;
+                Ok(held)
+            })
+        };
+        let spawn = Arc::clone(&ports.spawn_headroom);
+        let attempts = Arc::new(Mutex::new(0_u32));
+        ports.spawn_headroom = {
+            let (fs, alive, attempts) = (
+                Arc::clone(&world.fs),
+                Arc::clone(&world.alive),
+                Arc::clone(&attempts),
+            );
+            Arc::new(move |socket, allowlist, settings| {
+                let pid = spawn(socket, allowlist, settings)?;
+                let mut attempt = attempts.lock().expect("lock");
+                *attempt += 1;
+                let before = fs.read_file_utf8(&log).ok().flatten().unwrap_or_default();
+                let said = format!("{before}attempt {attempt}\nError: No such option\n");
+                fs.write_file_private(&log, &said)
+                    .map_err(|error| error.to_string())?;
+                alive.lock().expect("lock").remove(&pid);
+                Ok(pid)
+            })
+        };
+        let config = world.config.lock().expect("lock").clone();
+        assert_eq!(
+            run_supervisor(config, ports, RunSupervisorOptions::default()).await,
+            1
+        );
+
+        assert_eq!(*attempts.lock().expect("lock"), HEADROOM_START_RETRY_BUDGET);
+        let state = world
+            .fs
+            .read_file_utf8(Path::new(&world.paths.headroom_state_file));
+        let state = state.expect("read").expect("a state");
+        assert!(
+            state.contains(&format!("attempt {HEADROOM_START_RETRY_BUDGET}")),
+            "{state}"
+        );
+        assert!(!state.contains("attempt 1"), "{state}");
+        let asked = asked.lock().expect("lock");
+        let limits = (HEADROOM_LOG_MAX_BYTES, HEADROOM_LOG_KEPT_GENERATIONS);
+        assert!(asked.iter().all(|asked| *asked == limits));
+        let logs = world.logs.lock().expect("lock");
+        let rotated = logs
+            .iter()
+            .filter(|line| line.contains("rotated the daemon log"))
+            .count();
+        assert_eq!(u32::try_from(rotated), Ok(HEADROOM_START_RETRY_BUDGET));
+    }
 }

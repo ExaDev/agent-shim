@@ -1609,6 +1609,74 @@ mod tests {
     }
 
     #[test]
+    fn a_status_is_read_from_an_earlier_releases_record_only_without_one_of_this() {
+        let (paths, fs, alive, sock, _) = alive_world();
+        let trust = |home_mode| StaticTrust {
+            allowlist_file: paths.headroom_allowlist_file.clone(),
+            overrides: BTreeMap::from([(
+                "/home/testuser".to_owned(),
+                SocketPathStat {
+                    kind: SocketKind::Dir,
+                    uid: 1000,
+                    mode: home_mode,
+                },
+            )]),
+        };
+        let status = |fs: &Arc<MemFs>, alive: &BTreeSet<u32>, trust: &StaticTrust| {
+            collect_headroom_status(
+                fs.clone(),
+                &paths,
+                &HeadroomStatusProcesses {
+                    is_running: &|pid| alive.contains(&pid),
+                    command_line: &|_| None,
+                    path_trust: trust,
+                    front_door_liveness: &|pids| FrontDoorLiveness {
+                        doors: pids.iter().copied().collect(),
+                        unknown: BTreeMap::new(),
+                    },
+                },
+            )
+            .unwrap()
+        };
+        let legacy = |supervisor: u32, socket: &str| {
+            write_headroom_state(
+                fs.as_ref(),
+                Path::new(&paths.headroom_legacy_state_file),
+                &HeadroomStateRecord {
+                    supervisor_pid: Some(supervisor),
+                    headroom_pid: Some(HEADROOM_PID),
+                    socket_path: Some(socket.to_owned()),
+                    ..HeadroomStateRecord::default()
+                },
+            )
+            .unwrap();
+        };
+        legacy(SESSION_PID, "/another.sock");
+        let shared = status(&fs, &alive, &trust(0o700));
+        assert_eq!(shared.state.socket_path.as_deref(), Some(sock.as_str()));
+
+        fs.remove_recursive(Path::new(&paths.headroom_state_file))
+            .unwrap();
+        legacy(SUPERVISOR_PID, &sock);
+        let earlier = status(&fs, &alive, &trust(0o700));
+        assert!(earlier.supervisor_alive && earlier.headroom_alive);
+        assert_eq!(earlier.state.socket_path.as_deref(), Some(sock.as_str()));
+
+        // With no daemon serving, only what no launch could repair is reported.
+        let (none, nobody) = (Arc::new(MemFs::default()), BTreeSet::new());
+        let absent = status(&none, &nobody, &trust(0o700));
+        assert!(!absent.supervisor_alive && absent.allowlist.is_empty());
+        assert!(absent.allowlist_file_problem.is_none());
+        let refused = status(&none, &nobody, &trust(0o775));
+        assert_eq!(
+            refused
+                .allowlist_file_problem
+                .map(|problem| problem.repairable),
+            Some(false)
+        );
+    }
+
+    #[test]
     fn spawn_env_proxy_args_trust_bundle_and_routing_commands_work() {
         let env = headroom_spawn_env(
             &BTreeMap::from([
