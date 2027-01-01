@@ -30,7 +30,7 @@ pub fn handle_headroom(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<bool
     let json = parsed.flag("json");
     match parsed.path.get(2).copied() {
         Some("status") => {
-            let status = run_headroom_status_command(&ctx.paths)?;
+            let status = run_headroom_status_command(&ctx.paths).map_err(CliError::Failure)?;
             if json {
                 print_json(&mut ctx.io, &status.to_json());
             } else {

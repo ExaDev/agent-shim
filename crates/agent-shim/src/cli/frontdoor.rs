@@ -375,16 +375,13 @@ pub fn serve_front_door(ctx: &CliContext<'_>) -> Result<(), CliError> {
 ///
 /// # Errors
 ///
-/// Returns [`CliError::Failure`] when a door cannot be started or replaced, and whatever an `rc` verb refuses. `status` never fails: every file it reads is reported in the status, not refused.
+/// Returns [`CliError::Failure`] when a door cannot be started or replaced, and whatever an `rc` verb refuses. `status` fails only when a directory it lists cannot be read; a file it cannot use is reported in the status.
 pub fn handle_frontdoor(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     match parsed.path.get(2).copied() {
         Some("restart") => restart(parsed, ctx),
         Some("start") => start(parsed, ctx),
         Some("rc") => handle_rc(parsed, ctx),
-        _ => {
-            status(parsed, ctx);
-            Ok(())
-        }
+        _ => status(parsed, ctx),
     }
 }
 
@@ -431,13 +428,14 @@ fn start(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     Ok(())
 }
 
-fn status(parsed: &Parsed, ctx: &mut CliContext<'_>) {
+fn status(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let status = collect_front_door_status(
         &RealDoorFs,
         &RealHeadroomSocketTrust,
         &ctx.paths,
         &real_is_process_running,
-    );
+    )
+    .map_err(|err| CliError::Failure(format!("could not read the front door's status: {err}")))?;
     // Probed here and not in the collected status: the collection is read-only and shared with the door's own typed API, while this is the command asking the listeners themselves whether they accept.
     let listeners = read_front_door_listeners(
         &status.state,
@@ -454,4 +452,5 @@ fn status(parsed: &Parsed, ctx: &mut CliContext<'_>) {
             ctx.io.out_line(&line);
         }
     }
+    Ok(())
 }

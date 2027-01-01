@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 use std::fmt;
+use std::io;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -134,8 +135,16 @@ pub fn ensure_front_door(
     let mut last_rejection: Option<String> = None;
     let mut busy_door: Option<(u32, usize)> = None;
 
-    let live_sessions_on = |door_pid: u32| -> usize {
-        list_front_door_sessions(ports.fs.as_ref(), sessions_dir)
+    // A registry that cannot be listed is not an empty one: a door counted as idle on its word would be stopped under the sessions it serves.
+    let live_sessions_on = |door_pid: u32| -> Result<usize, FrontDoorStartError> {
+        let sessions =
+            list_front_door_sessions(ports.fs.as_ref(), sessions_dir).map_err(|err| {
+                FrontDoorStartError(format!(
+                    "could not list the sessions the front door serves in {}: {err}",
+                    paths.frontdoor_sessions_dir
+                ))
+            })?;
+        Ok(sessions
             .into_iter()
             .filter(|s| {
                 s.pid != params.launcher_pid
@@ -144,7 +153,7 @@ pub fn ensure_front_door(
                         || s.supervisor_pid == Some(door_pid)
                         || s.supervisor_pid.is_some_and(|sp| !(ports.is_running)(sp)))
             })
-            .count()
+            .count())
     };
 
     let verify_with_retry = |port: u16| -> ListenerVerdict {
@@ -162,7 +171,8 @@ pub fn ensure_front_door(
     let record_replacement = |door_pid: u32,
                               door_protocol: u64,
                               reason: ReplacementReason,
-                              signal: ReplacementSignal| {
+                              signal: ReplacementSignal|
+     -> Result<(), FrontDoorStartError> {
         let line = replacement_line(ReplacementFacts {
             reason,
             signal,
@@ -170,9 +180,10 @@ pub fn ensure_front_door(
             launcher_protocol: FRONT_DOOR_PROTOCOL,
             door_pid,
             door_protocol,
-            live_sessions: live_sessions_on(door_pid),
+            live_sessions: live_sessions_on(door_pid)?,
         });
         (ports.record_replacement)(&line);
+        Ok(())
     };
 
     let stop_and_await_exit = |supervisor_pid: u32,
@@ -186,7 +197,7 @@ pub fn ensure_front_door(
             door_protocol,
             reason,
             ReplacementSignal::SigTerm,
-        );
+        )?;
         (ports.stop_supervisor)(supervisor_pid);
         let grace_ends = (ports.now)().saturating_add(FRONTDOOR_EXIT_GRACE_MS);
         let mut killed = false;
@@ -206,7 +217,7 @@ pub fn ensure_front_door(
                     door_protocol,
                     reason,
                     ReplacementSignal::SigKill,
-                );
+                )?;
                 (ports.kill_supervisor)(supervisor_pid);
                 killed = true;
             }
@@ -291,7 +302,7 @@ pub fn ensure_front_door(
                             door_protocol,
                             req_reason.into(),
                             ReplacementSignal::SigUsr2,
-                        );
+                        )?;
                         request_handover(sup_pid);
                         let ext = FRONTDOOR_START_TIMEOUT_MS + FRONTDOOR_EXIT_GRACE_MS;
                         let wait_ends = (ports.now)().saturating_add(ext);
@@ -352,7 +363,7 @@ pub fn ensure_front_door(
                 last_rejection = Some(msg);
 
                 if (ports.is_front_door_supervisor)(sup_pid) {
-                    let stranded = live_sessions_on(sup_pid);
+                    let stranded = live_sessions_on(sup_pid)?;
                     if params.replace.is_some() && !replaced {
                         stop_and_await_exit(
                             sup_pid,
@@ -392,7 +403,13 @@ pub fn ensure_front_door(
                 )));
             }
         } else if !spawned {
-            let _ = ports.fs.mkdirp(frontdoor_dir);
+            let unlocked = |err: io::Error| {
+                FrontDoorStartError(format!(
+                    "the front door could not be started: {} could not be created: {err}",
+                    paths.frontdoor_lock_file
+                ))
+            };
+            ports.fs.mkdirp(frontdoor_dir).map_err(unlocked)?;
             let lock_body = serde_json::json!({
                 "pid": params.launcher_pid,
                 "at": (ports.now)()
@@ -402,22 +419,20 @@ pub fn ensure_front_door(
             if ports
                 .fs
                 .write_file_exclusive(lock_file, &lock_body)
-                .unwrap_or(false)
+                .map_err(unlocked)?
             {
                 (ports.spawn_supervisor)(paths).map_err(FrontDoorStartError)?;
                 spawned = true;
             } else {
                 let lock = read_start_lock(ports.fs.as_ref(), lock_file);
                 if lock.is_none_or(|l| !(ports.is_running)(l.pid)) {
-                    let _ = ports.fs.remove_recursive(lock_file);
+                    ports.fs.remove_recursive(lock_file).map_err(unlocked)?;
                     continue;
                 }
             }
         }
 
         if (ports.now)() >= deadline {
-            let elapsed = (ports.now)().saturating_sub(started_at);
-            let _ = elapsed;
             let budget = deadline.saturating_sub(started_at);
             let last_error = state.as_ref().and_then(|s| s.last_error.as_deref());
             let err_suffix = last_error.map_or_else(String::new, |e| format!(" (last error: {e})"));
@@ -644,7 +659,8 @@ mod tests {
         assert_eq!(ensured.connect_port, 18101);
         assert_eq!(ensured.supervisor_pid, 500);
         let listed =
-            list_front_door_sessions(fs.as_ref(), Path::new(&home.paths.frontdoor_sessions_dir));
+            list_front_door_sessions(fs.as_ref(), Path::new(&home.paths.frontdoor_sessions_dir))
+                .unwrap();
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].pid, 42);
     }

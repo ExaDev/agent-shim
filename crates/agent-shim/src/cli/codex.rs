@@ -108,6 +108,12 @@ fn collect_codex_status(ctx: &CliContext<'_>) -> Result<CodexStatus, CliError> {
         .supervisor_pid
         .is_some_and(real_is_process_running);
     let sessions = list_front_door_sessions(&fs, Path::new(&paths.frontdoor_sessions_dir))
+        .map_err(|err| {
+            CliError::Failure(format!(
+                "could not list {}: {err}",
+                paths.frontdoor_sessions_dir
+            ))
+        })?
         .into_iter()
         .map(|session| {
             let alive = real_is_process_running(session.pid);

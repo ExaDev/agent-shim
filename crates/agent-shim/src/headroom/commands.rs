@@ -198,12 +198,15 @@ pub struct HeadroomStatusProcesses<'a> {
 }
 
 /// Collects read-only headroom supervisor, process, allowlist, session, and log status.
-#[must_use]
+///
+/// # Errors
+///
+/// Names the directory of front doors' direct records when it cannot be listed.
 pub fn collect_headroom_status(
     fs: Arc<dyn DoorFs>,
     paths: &LayoutPaths,
     processes: &HeadroomStatusProcesses<'_>,
-) -> HeadroomStatus {
+) -> Result<HeadroomStatus, String> {
     let state_files = HeadroomStateFiles {
         state_file: Path::new(&paths.headroom_state_file).to_path_buf(),
         legacy_state_file: Path::new(&paths.headroom_legacy_state_file).to_path_buf(),
@@ -212,7 +215,7 @@ pub fn collect_headroom_status(
         .map(|s| s.state)
         .unwrap_or_default();
     let inputs =
-        current_headroom_allowlist_inputs(fs.as_ref(), paths, processes.front_door_liveness);
+        current_headroom_allowlist_inputs(fs.as_ref(), paths, processes.front_door_liveness)?;
     let allowlist = inputs.front_door_origins.clone();
     let allowlist_content = fs
         .read_file_utf8(Path::new(&paths.headroom_allowlist_file))
@@ -270,7 +273,7 @@ pub fn collect_headroom_status(
         .ok()
         .flatten()
         .is_some();
-    HeadroomStatus {
+    Ok(HeadroomStatus {
         settings_drifted: state
             .settings_hash
             .as_deref()
@@ -287,7 +290,7 @@ pub fn collect_headroom_status(
         settings,
         log_path: paths.headroom_log_path.clone(),
         log_exists,
-    }
+    })
 }
 
 fn core_drift_ref(drift: &AllowlistDrift) -> &agent_shim_core::doctor::AllowlistDrift {
@@ -1252,13 +1255,11 @@ pub fn run_headroom_routing_command(
 ///
 /// # Errors
 ///
-/// Returns the store's refusal when the global configuration is not valid JSON or does not validate, as agent-shim 18 does, since the settings the daemon would be started with come from it.
-pub fn run_headroom_status_command(
-    paths: &LayoutPaths,
-) -> Result<HeadroomStatus, ConfigStoreError> {
-    read_global_config(&RealConfigFs, paths, &is_time_zone)?;
+/// Returns the store's refusal when the global configuration is not valid JSON or does not validate, as agent-shim 18 does, since the settings the daemon would be started with come from it, and what [`collect_headroom_status`] returns.
+pub fn run_headroom_status_command(paths: &LayoutPaths) -> Result<HeadroomStatus, String> {
+    read_global_config(&RealConfigFs, paths, &is_time_zone).map_err(|err| err.to_string())?;
     let fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
-    Ok(collect_headroom_status(
+    collect_headroom_status(
         fs,
         paths,
         &HeadroomStatusProcesses {
@@ -1267,7 +1268,7 @@ pub fn run_headroom_status_command(
             path_trust: &RealHeadroomSocketTrust,
             front_door_liveness: &real_front_door_liveness,
         },
-    ))
+    )
 }
 
 #[cfg(test)]
@@ -1507,7 +1508,8 @@ mod tests {
                     unknown: BTreeMap::new(),
                 },
             },
-        );
+        )
+        .unwrap();
         assert!(status.supervisor_alive);
         assert!(status.headroom_alive);
         assert_eq!(status.allowlist, allowlist);
@@ -1560,7 +1562,8 @@ mod tests {
                     unknown: BTreeMap::new(),
                 },
             },
-        );
+        )
+        .unwrap();
         assert_eq!(
             bad_status
                 .allowlist_file_problem
@@ -1594,7 +1597,8 @@ mod tests {
                         .collect(),
                 },
             },
-        );
+        )
+        .unwrap();
         assert_eq!(unk_status.undetermined_front_doors.len(), 1);
         assert!(
             format_headroom_status(&unk_status)

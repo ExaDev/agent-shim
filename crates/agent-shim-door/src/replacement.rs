@@ -74,7 +74,8 @@ pub struct ReplacementFacts {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DoorExitFacts {
     pub tunnels: usize,
-    pub live_sessions: usize,
+    /// `None` when the session registry could not be listed.
+    pub live_sessions: Option<usize>,
     pub protocol: u64,
     pub uptime_seconds: u64,
 }
@@ -94,12 +95,19 @@ pub fn replacement_line(facts: ReplacementFacts) -> String {
     )
 }
 
+fn counted(live_sessions: Option<usize>) -> String {
+    live_sessions.map_or_else(|| "unknown".to_owned(), |count| count.to_string())
+}
+
 /// Formats `frontdoor <pid>: received <signal>; retiring; ...` matching `retireLine`.
 #[must_use]
 pub fn retire_line(door_pid: u32, signal: &str, facts: DoorExitFacts) -> String {
     format!(
         "frontdoor {door_pid}: received {signal}; retiring; tunnelsOpen={} liveSessions={} protocol={} uptimeSeconds={}",
-        facts.tunnels, facts.live_sessions, facts.protocol, facts.uptime_seconds
+        facts.tunnels,
+        counted(facts.live_sessions),
+        facts.protocol,
+        facts.uptime_seconds
     )
 }
 
@@ -108,7 +116,8 @@ pub fn retire_line(door_pid: u32, signal: &str, facts: DoorExitFacts) -> String 
 pub fn exit_now_line(door_pid: u32, facts: DoorExitFacts) -> String {
     format!(
         "frontdoor {door_pid}: received SIGINT again; exiting now; tunnelsDropped={} liveSessions={}",
-        facts.tunnels, facts.live_sessions
+        facts.tunnels,
+        counted(facts.live_sessions)
     )
 }
 
@@ -123,7 +132,10 @@ pub fn already_retiring_line(door_pid: u32) -> String {
 pub fn handover_line(door_pid: u32, facts: DoorExitFacts) -> String {
     format!(
         "frontdoor {door_pid}: received SIGUSR2; handing the listeners to a successor; tunnelsOpen={} liveSessions={} protocol={} uptimeSeconds={}",
-        facts.tunnels, facts.live_sessions, facts.protocol, facts.uptime_seconds
+        facts.tunnels,
+        counted(facts.live_sessions),
+        facts.protocol,
+        facts.uptime_seconds
     )
 }
 
@@ -156,7 +168,7 @@ mod tests {
                 99,
                 DoorExitFacts {
                     tunnels: 2,
-                    live_sessions: 4,
+                    live_sessions: Some(4),
                     protocol: 12,
                     uptime_seconds: 600,
                 }

@@ -314,20 +314,24 @@ fn utf16_cmp(left: &str, right: &str) -> std::cmp::Ordering {
 }
 
 /// Computes current allowlist inputs from `frontdoor/state.json` and live direct records.
-#[must_use]
+///
+/// # Errors
+///
+/// Names the directory of direct records when it cannot be listed, since an allowlist made without it would cut off every door it left out.
 pub fn current_headroom_allowlist_inputs(
     fs: &dyn DoorFs,
     paths: &LayoutPaths,
     front_door_liveness: &dyn Fn(&[u32]) -> FrontDoorLiveness,
-) -> HeadroomAllowlistInputs {
+) -> Result<HeadroomAllowlistInputs, String> {
     let named = front_door_origin(
         read_front_door_state(fs, Path::new(&paths.frontdoor_state_file), false)
             .ok()
             .flatten()
             .as_ref(),
     );
-    let records =
-        list_front_door_direct_records(fs, Path::new(&paths.frontdoor_direct_records_dir));
+    let records_dir = &paths.frontdoor_direct_records_dir;
+    let records = list_front_door_direct_records(fs, Path::new(records_dir))
+        .map_err(|err| format!("could not list {records_dir}: {err}"))?;
     let pids: Vec<u32> = records.iter().map(|r| r.pid).collect();
     let liveness = front_door_liveness(&pids);
     let mut origins: BTreeSet<String> = named.into_iter().collect();
@@ -336,11 +340,11 @@ pub fn current_headroom_allowlist_inputs(
     }
     let mut front_door_origins: Vec<String> = origins.into_iter().collect();
     front_door_origins.sort_by(|l, r| utf16_cmp(l, r));
-    HeadroomAllowlistInputs {
+    Ok(HeadroomAllowlistInputs {
         front_door_records: records,
         front_door_liveness: liveness,
         front_door_origins,
-    }
+    })
 }
 
 /// Returns the serving door direct origin required by a provider launch through headroom (`launchRequiredUpstreams`).
@@ -682,8 +686,14 @@ pub async fn run_supervisor(
         ..HeadroomStateRecord::default()
     });
 
-    let initial_inputs =
-        current_headroom_allowlist_inputs(fs.as_ref(), paths, ports.front_door_liveness.as_ref());
+    let initial_inputs = match current_headroom_allowlist_inputs(
+        fs.as_ref(),
+        paths,
+        ports.front_door_liveness.as_ref(),
+    ) {
+        Ok(inputs) => inputs,
+        Err(err) => return fail(&err),
+    };
     quiet_log_call(
         &ports.log,
         &format!(
@@ -771,7 +781,7 @@ pub async fn run_supervisor(
                 fs.as_ref(),
                 paths,
                 ports.front_door_liveness.as_ref(),
-            );
+            )?;
             prune_dead_front_door_direct_records(
                 fs.as_ref(),
                 direct_records_dir,
@@ -1688,7 +1698,8 @@ mod tests {
             list_front_door_direct_records(
                 w.fs.as_ref(),
                 Path::new(&w.paths.frontdoor_direct_records_dir)
-            ),
+            )
+            .unwrap(),
             vec![FrontDoorDirectRecord {
                 pid: 7001,
                 direct_port: DOOR_DIRECT_PORT,

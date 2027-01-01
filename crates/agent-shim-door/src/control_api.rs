@@ -250,22 +250,25 @@ pub fn headroom_socket_target(
 }
 
 /// Collects the front door's read-only status without starting or mutating anything.
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the filesystem error when the sessions or the draining doors cannot be listed.
 pub fn collect_front_door_status(
     fs: &dyn DoorFs,
     socket_trust: &dyn HeadroomSocketTrustPorts,
     paths: &LayoutPaths,
     is_running: &dyn Fn(u32) -> bool,
-) -> FrontDoorStatus {
+) -> std::io::Result<FrontDoorStatus> {
     let state = read_front_door_state(fs, Path::new(&paths.frontdoor_state_file), false)
         .ok()
         .flatten()
         .unwrap_or_default();
     let supervisor_alive = state.supervisor_pid.is_some_and(is_running);
     let mut draining =
-        list_draining_front_doors(fs, Path::new(&paths.frontdoor_draining_dir), is_running);
+        list_draining_front_doors(fs, Path::new(&paths.frontdoor_draining_dir), is_running)?;
     draining.sort_unstable();
-    let sessions = list_front_door_sessions(fs, Path::new(&paths.frontdoor_sessions_dir));
+    let sessions = list_front_door_sessions(fs, Path::new(&paths.frontdoor_sessions_dir))?;
     let sessions = sessions
         .into_iter()
         .map(|s| FrontDoorSessionStatus {
@@ -282,7 +285,7 @@ pub fn collect_front_door_status(
         .ok()
         .flatten()
         .is_some();
-    FrontDoorStatus {
+    Ok(FrontDoorStatus {
         state,
         supervisor_alive,
         draining,
@@ -290,7 +293,7 @@ pub fn collect_front_door_status(
         headroom_socket,
         log_path,
         log_exists,
-    }
+    })
 }
 
 /// Formats [`FrontDoorStatus`] into CLI output lines (`formatFrontDoorStatus`).
@@ -1889,9 +1892,9 @@ impl DoorApiDeps {
         DoorConfigFs(Arc::clone(&self.fs))
     }
 
-    fn read_door_status(&self) -> FrontDoorStatus {
+    fn read_door_status(&self) -> Result<FrontDoorStatus, DoorApiError> {
         if let Some(ref f) = self.frontdoor_status_override {
-            return f();
+            return Ok(f());
         }
         collect_front_door_status(
             self.fs.as_ref(),
@@ -1899,6 +1902,7 @@ impl DoorApiDeps {
             &self.paths,
             self.is_running.as_ref(),
         )
+        .map_err(|err| DoorApiError::internal_error(err.to_string()))
     }
 
     fn read_usage_snapshots(&self) -> Result<Vec<UsageSnapshot>, DoorApiError> {
@@ -3988,12 +3992,12 @@ async fn dispatch_procedure(
         // --- frontdoor ---
         "frontdoor.status" => Ok(DispatchOutcome::Json(
             off_the_event_loop(deps, DoorApiDeps::read_door_status)
-                .await?
+                .await??
                 .to_json(),
         )),
 
         "frontdoor.sessions" => {
-            let status = off_the_event_loop(deps, DoorApiDeps::read_door_status).await?;
+            let status = off_the_event_loop(deps, DoorApiDeps::read_door_status).await??;
             let sessions: Vec<Value> = status
                 .sessions
                 .iter()

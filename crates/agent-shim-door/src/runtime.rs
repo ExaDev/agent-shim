@@ -3214,9 +3214,15 @@ fn listen_for_signals(assembled: &AssembledFrontDoor, started: Instant, signals:
             let facts = DoorExitFacts {
                 tunnels: open,
                 live_sessions: list_front_door_sessions(fs.as_ref(), &sessions_dir)
-                    .into_iter()
-                    .filter(|session| session.pid != pid && real_is_process_alive(session.pid))
-                    .count(),
+                    .ok()
+                    .map(|sessions| {
+                        sessions
+                            .iter()
+                            .filter(|session| {
+                                session.pid != pid && real_is_process_alive(session.pid)
+                            })
+                            .count()
+                    }),
                 protocol: FRONT_DOOR_PROTOCOL,
                 uptime_seconds: started.elapsed().as_secs_f64().round() as u64,
             };

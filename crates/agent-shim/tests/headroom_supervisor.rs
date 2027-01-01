@@ -403,7 +403,8 @@ async fn real_supervisor_uds_ensure_status_and_rotation_work_end_to_end() {
                 unknown: BTreeMap::new(),
             },
         },
-    );
+    )
+    .unwrap();
     assert!(status.supervisor_alive);
     assert!(status.headroom_alive);
     assert_eq!(status.allowlist, vec!["http://127.0.0.1:50123"]);

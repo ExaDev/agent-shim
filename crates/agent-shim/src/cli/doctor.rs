@@ -704,7 +704,8 @@ pub fn collect_doctor_report(
     let allowlist_read = read_for_doctor(Path::new(&ctx.paths.headroom_allowlist_file));
     let allowlist_content = allowlist_read.raw.clone();
     let allowlist_inputs =
-        current_headroom_allowlist_inputs(&RealDoorFs, &ctx.paths, ports.front_door_liveness);
+        current_headroom_allowlist_inputs(&RealDoorFs, &ctx.paths, ports.front_door_liveness)
+            .map_err(CliError::Failure)?;
     let state_files = HeadroomStateFiles {
         state_file: PathBuf::from(&ctx.paths.headroom_state_file),
         legacy_state_file: PathBuf::from(&ctx.paths.headroom_legacy_state_file),
@@ -783,7 +784,11 @@ pub fn collect_doctor_report(
         }),
     };
 
-    let front_door = ports.uid.map(|uid| {
+    let unlisted = |dir: &str| {
+        let dir = dir.to_owned();
+        move |err: std::io::Error| CliError::Failure(format!("could not list {dir}: {err}"))
+    };
+    let read_front_door = |uid: u32| -> Result<DoctorFrontDoorInput, CliError> {
         let fd_state = read_for_doctor(Path::new(&ctx.paths.frontdoor_state_file));
         let supervisors = match ports.front_door_supervisors {
             Some(f) => f(uid),
@@ -791,6 +796,7 @@ pub fn collect_doctor_report(
         };
         let live_sessions =
             list_front_door_sessions(&RealDoorFs, Path::new(&ctx.paths.frontdoor_sessions_dir))
+                .map_err(unlisted(&ctx.paths.frontdoor_sessions_dir))?
                 .into_iter()
                 .filter(|s| (ports.is_running)(s.pid))
                 .map(|s| FrontDoorSessionSummary {
@@ -803,7 +809,8 @@ pub fn collect_doctor_report(
             &RealDoorFs,
             Path::new(&ctx.paths.frontdoor_draining_dir),
             ports.is_running,
-        );
+        )
+        .map_err(unlisted(&ctx.paths.frontdoor_draining_dir))?;
         let listeners = Some(match ports.serving_door_listeners {
             Some(f) => f(&ctx.paths),
             None => live_serving_door_listeners(&ctx.paths),
@@ -817,15 +824,16 @@ pub fn collect_doctor_report(
             attributable: f.attributable,
             holders: f.holders,
         });
-        DoctorFrontDoorInput {
+        Ok(DoctorFrontDoorInput {
             state: fd_state,
             supervisors,
             live_sessions,
             draining,
             listeners,
             rc_self_host_mint,
-        }
-    });
+        })
+    };
+    let front_door = ports.uid.map(read_front_door).transpose()?;
 
     let make_selector_ports = |route_provider: Option<&str>| -> Box<dyn SelectorPorts> {
         Box::new(CliSelectorPorts::new(

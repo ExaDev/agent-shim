@@ -857,8 +857,8 @@ pub fn write_front_door_session(
     session: &FrontDoorSession,
 ) -> io::Result<()> {
     fs.mkdir_private(sessions_dir)?;
-    let _ = fs.remove_recursive(&sessions_dir.join(launch_route_name(session.pid)));
-    let _ = fs.remove_recursive(&sessions_dir.join(launch_facts_name(session.pid)));
+    fs.remove_recursive(&sessions_dir.join(launch_route_name(session.pid)))?;
+    fs.remove_recursive(&sessions_dir.join(launch_facts_name(session.pid)))?;
     let text = agent_shim_core::config_store::json_pretty(&session.to_json());
     fs.write_file_private(
         &sessions_dir.join(session_record_name(session.pid)),
@@ -866,15 +866,16 @@ pub fn write_front_door_session(
     )
 }
 
-/// Lists all valid session summaries sorted ascending by PID (never exposes capability tokens).
-#[must_use]
+/// Lists all valid session summaries sorted ascending by PID (never exposes capability tokens), and none when the registry does not exist.
+///
+/// # Errors
+///
+/// Returns the filesystem error when the registry cannot be listed, which says nothing about whether a launch is using the door.
 pub fn list_front_door_sessions(
     fs: &dyn DoorFs,
     sessions_dir: &Path,
-) -> Vec<FrontDoorSessionSummary> {
-    let Ok(entries) = fs.readdir(sessions_dir) else {
-        return Vec::new();
-    };
+) -> io::Result<Vec<FrontDoorSessionSummary>> {
+    let entries = fs.readdir(sessions_dir)?;
     let mut sessions = Vec::new();
     for name in entries {
         if !is_session_record_name(&name) {
@@ -885,7 +886,7 @@ pub fn list_front_door_sessions(
         }
     }
     sessions.sort_by_key(|s| s.pid);
-    sessions
+    Ok(sessions)
 }
 
 fn route_file_pid(name: &str) -> Option<u32> {
@@ -961,7 +962,9 @@ pub fn write_launch_route(
         .map_err(|err| err.to_string())?;
     let facts_file = sessions_dir.join(launch_facts_name(launch.pid));
     if facts.is_empty() {
-        let _ = fs.remove_recursive(&facts_file);
+        // Facts left behind would be read as this route's.
+        fs.remove_recursive(&facts_file)
+            .map_err(|err| err.to_string())?;
     } else {
         let facts_doc = json!({
             "version": LAUNCH_FACTS_FILE_VERSION,
@@ -1047,7 +1050,7 @@ pub fn read_launch_route(
         moved_by_override: false,
         chosen_provider: None,
     };
-    read_launch_facts_into(fs, sessions_dir, launch, facts_problem, &mut ctx);
+    read_launch_facts_into(fs, sessions_dir, launch, facts_problem, &mut ctx)?;
     Ok(Some(ctx))
 }
 
@@ -1057,32 +1060,35 @@ fn read_launch_facts_into(
     launch: FrontDoorLaunch,
     facts_problem: &dyn Fn(&str),
     ctx: &mut RouteContext,
-) {
+) -> Result<(), LocalStateFault> {
     let name = launch_facts_name(launch.pid);
-    let Ok(Some(text)) = fs.read_file_utf8(&sessions_dir.join(&name)) else {
-        return;
+    let Some(text) = fs
+        .read_file_utf8(&sessions_dir.join(&name))
+        .map_err(|err| LocalStateFault::from_io(&err))?
+    else {
+        return Ok(());
     };
     let Ok(json) = serde_json::from_str::<Value>(&text) else {
         facts_problem(&format!("{name} is not JSON"));
-        return;
+        return Ok(());
     };
     let Some(obj) = json.as_object() else {
         facts_problem(&format!("{name} is not a facts file this door reads"));
-        return;
+        return Ok(());
     };
     if !check_allowed_keys(obj, &["version", "startedAt", "facts"])
         || obj.get("version").and_then(Value::as_u64) != Some(LAUNCH_FACTS_FILE_VERSION)
     {
         facts_problem(&format!("{name} is not a facts file this door reads"));
-        return;
+        return Ok(());
     }
     let Some(started_at) = obj.get("startedAt").and_then(Value::as_u64) else {
         facts_problem(&format!("{name} is not a facts file this door reads"));
-        return;
+        return Ok(());
     };
     let Some(facts) = obj.get("facts").and_then(Value::as_object) else {
         facts_problem(&format!("{name} is not a facts file this door reads"));
-        return;
+        return Ok(());
     };
     if !check_allowed_keys(
         facts,
@@ -1095,29 +1101,29 @@ fn read_launch_facts_into(
         ],
     ) {
         facts_problem(&format!("{name} is not a facts file this door reads"));
-        return;
+        return Ok(());
     }
     let Ok(credential) = parse_context_text(facts, "credential") else {
         facts_problem(&format!("{name} is not a facts file this door reads"));
-        return;
+        return Ok(());
     };
     let Ok(requested_model) = parse_context_text(facts, "requestedModel") else {
         facts_problem(&format!("{name} is not a facts file this door reads"));
-        return;
+        return Ok(());
     };
     let Ok(served_model) = parse_context_text(facts, "servedModel") else {
         facts_problem(&format!("{name} is not a facts file this door reads"));
-        return;
+        return Ok(());
     };
     let Ok(chosen_provider) = parse_context_text(facts, "chosenProvider") else {
         facts_problem(&format!("{name} is not a facts file this door reads"));
-        return;
+        return Ok(());
     };
     let moved_by_override = match facts.get("movedBy") {
         Some(v) => {
             if v.as_str() != Some("override") {
                 facts_problem(&format!("{name} is not a facts file this door reads"));
-                return;
+                return Ok(());
             }
             true
         }
@@ -1131,6 +1137,7 @@ fn read_launch_facts_into(
         ctx.moved_by_override = moved_by_override;
         ctx.chosen_provider = chosen_provider;
     }
+    Ok(())
 }
 
 /// Records one door's direct listener port under `<records_dir>/<pid>.json`.
@@ -1164,15 +1171,16 @@ fn record_pid(file: &str) -> Option<u32> {
     stem.parse().ok()
 }
 
-/// Lists all valid `frontdoor/direct/<pid>.json` records sorted ascending by PID.
-#[must_use]
+/// Lists all valid `frontdoor/direct/<pid>.json` records sorted ascending by PID, and none when the directory does not exist.
+///
+/// # Errors
+///
+/// Returns the filesystem error when the directory cannot be listed, which says nothing about which doors are running.
 pub fn list_front_door_direct_records(
     fs: &dyn DoorFs,
     records_dir: &Path,
-) -> Vec<FrontDoorDirectRecord> {
-    let Ok(entries) = fs.readdir(records_dir) else {
-        return Vec::new();
-    };
+) -> io::Result<Vec<FrontDoorDirectRecord>> {
+    let entries = fs.readdir(records_dir)?;
     let mut records = Vec::new();
     for file in entries {
         let Some(pid) = record_pid(&file) else {
@@ -1194,7 +1202,7 @@ pub fn list_front_door_direct_records(
         }
     }
     records.sort_by_key(|r| r.pid);
-    records
+    Ok(records)
 }
 
 fn direct_temp_writer_pid(file: &str) -> Option<u32> {
@@ -1263,17 +1271,18 @@ pub fn unmark_front_door_draining(fs: &dyn DoorFs, markers_dir: &Path, pid: u32)
     let _ = fs.remove_recursive(&markers_dir.join(pid.to_string()));
 }
 
-/// Returns sorted PIDs currently marked draining and alive.
-#[must_use]
+/// Returns sorted PIDs currently marked draining and alive, and none when no door has ever drained.
+///
+/// # Errors
+///
+/// Returns the filesystem error when the markers cannot be listed.
 pub fn list_draining_front_doors(
     fs: &dyn DoorFs,
     markers_dir: &Path,
     is_running: &dyn Fn(u32) -> bool,
-) -> Vec<u32> {
-    let Ok(files) = fs.readdir(markers_dir) else {
-        return Vec::new();
-    };
-    let mut pids: Vec<u32> = files
+) -> io::Result<Vec<u32>> {
+    let mut pids: Vec<u32> = fs
+        .readdir(markers_dir)?
         .into_iter()
         .filter_map(|f| {
             (!f.is_empty() && !f.starts_with('0') && f.bytes().all(|b| b.is_ascii_digit()))
@@ -1284,7 +1293,7 @@ pub fn list_draining_front_doors(
         .collect();
     pids.sort_unstable();
     pids.dedup();
-    pids
+    Ok(pids)
 }
 
 /// Writes `frontdoor/codex-homes/<pid>.json`.
@@ -1524,7 +1533,7 @@ mod tests {
             claude_version: Some("2.1.100".to_owned()),
         };
         write_front_door_session(&fs, &sessions_dir, &session).unwrap();
-        let summaries = list_front_door_sessions(&fs, &sessions_dir);
+        let summaries = list_front_door_sessions(&fs, &sessions_dir).unwrap();
         assert_eq!(
             summaries,
             vec![FrontDoorSessionSummary {
@@ -1598,11 +1607,15 @@ mod tests {
             r#"{"version":1,"startedAt":1,"route":{"kind":"anthropic"}}"#,
         )
         .unwrap();
-        let listed = list_front_door_sessions(fs.as_ref(), &sessions_dir);
+        let listed = list_front_door_sessions(fs.as_ref(), &sessions_dir).unwrap();
         let pruned =
             prune_dead_front_door_sessions(fs.as_ref(), &sessions_dir, &listed, &|pid| pid != 100);
         assert_eq!(pruned, vec![100]);
-        assert!(list_front_door_sessions(fs.as_ref(), &sessions_dir).is_empty());
+        assert!(
+            list_front_door_sessions(fs.as_ref(), &sessions_dir)
+                .unwrap()
+                .is_empty()
+        );
         assert!(fs.readdir(&sessions_dir).unwrap().is_empty());
     }
 
