@@ -2187,6 +2187,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             // A door is handed over only over a socket pair, so elsewhere the command that stops this one and starts another is run.
             #[cfg(not(unix))]
             {
+                use crate::real_port::spawn_detached_self;
+
                 let (paths, log) = (paths.clone(), Arc::clone(&log));
                 Arc::new(move || {
                     let log_file = PathBuf::from(&paths.frontdoor_log_path);
