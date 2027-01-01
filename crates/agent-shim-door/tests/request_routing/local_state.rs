@@ -281,13 +281,18 @@ async fn an_overrides_file_that_cannot_be_read_is_the_persons_to_fix() {
 async fn a_provider_whose_file_or_directory_cannot_be_read_just_now_is_retryable_then_served() {
     let world = World::start().await;
     let directory = PathBuf::from(&world.paths.providers_dir);
-    for path in [world.provider_file("z"), directory] {
+    for path in [world.provider_file("z"), directory.clone()] {
         for code in TRANSIENT {
             // An edit, so nothing kept from an earlier read answers for the file.
             let definition = std::fs::read_to_string(world.provider_file("z")).unwrap();
             std::fs::write(world.provider_file("z"), format!("{definition} ")).unwrap();
-            std::fs::write(world.provider_file("touched"), "{}").unwrap();
-            std::fs::remove_file(world.provider_file("touched")).unwrap();
+            // Two changes to a directory within one tick of the file system's clock look like one.
+            let modified = || std::fs::metadata(&directory).unwrap().modified().unwrap();
+            let before = modified();
+            while modified() == before {
+                std::fs::write(world.provider_file("touched"), "{}").unwrap();
+                std::fs::remove_file(world.provider_file("touched")).unwrap();
+            }
             world.fs.fail(&path, Some(code));
             let refused = world.send(main_turn("auto/provider:z/opus")).await;
             assert_eq!(refused.status, 503, "{code} {path:?}: {}", refused.text);
