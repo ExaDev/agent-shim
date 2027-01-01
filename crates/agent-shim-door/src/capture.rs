@@ -370,9 +370,10 @@ struct CaptureWriter {
 }
 
 impl CaptureWriter {
-    fn append(&self, mut record: Map<String, Value>) {
-        record.insert("ts".to_owned(), Value::String((self.now_iso)()));
-        if let Ok(line) = serde_json::to_string(&Value::Object(record)) {
+    fn append(&self, record: Map<String, Value>) {
+        let mut line = Map::from_iter([("ts".to_owned(), Value::String((self.now_iso)()))]);
+        line.extend(record);
+        if let Ok(line) = serde_json::to_string(&Value::Object(line)) {
             append_log_text(
                 &self.dir,
                 &self.file,
