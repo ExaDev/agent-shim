@@ -1,6 +1,7 @@
 //! The door's request path end to end: naming, routing, rewriting and refusing, over the provider files and the ports a door reads.
 
 #[cfg(unix)]
+mod buffered;
 mod headroom_hop;
 mod kept;
 mod local_state;
