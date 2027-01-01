@@ -4,14 +4,15 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
-use globset::{GlobBuilder, GlobMatcher};
 use serde_json::{Map, Value, json};
 
+use crate::base_url::{display_base_url, redact_url_in, with_path};
 use crate::canonical_json::canonical_json;
-use crate::check_report::display_base_url;
 use crate::credentials::CredentialTarget;
 use crate::elapsed_window::within;
+use crate::numbers::json_number;
 use crate::path_join::join_path;
+use crate::resolve::matching::glob_matcher;
 use crate::sha256::{hex, sha256};
 use crate::unicode_tables::FORMAT;
 use crate::width::in_ranges;
@@ -106,44 +107,6 @@ pub fn quoted_for_log(text: &str) -> String {
     out
 }
 
-fn normalized_href(raw_url: &str) -> String {
-    let trimmed = raw_url.trim();
-    if let Some((base, suffix)) = trimmed.split_once(['?', '#']) {
-        let sep = if trimmed.as_bytes()[base.len()] == b'?' {
-            '?'
-        } else {
-            '#'
-        };
-        format!("{}{sep}{suffix}", display_base_url_preserving_auth(base))
-    } else {
-        display_base_url_preserving_auth(trimmed)
-    }
-}
-
-fn display_base_url_preserving_auth(url_no_query: &str) -> String {
-    let Some((scheme, rest)) = url_no_query.split_once("://") else {
-        return url_no_query.to_owned();
-    };
-    let scheme_lower = scheme.to_ascii_lowercase();
-    let (auth, tail) = match rest.split_once('/') {
-        Some((a, t)) => (a, Some(t)),
-        None => (rest, None),
-    };
-    match tail {
-        None | Some("") => format!("{scheme_lower}://{auth}/"),
-        Some(t) => format!("{scheme_lower}://{auth}/{t}"),
-    }
-}
-
-/// Replaces literal occurrences of `url` (or its normalized form) in `text` with `display_base_url(url)`.
-#[must_use]
-pub fn redact_url_in(text: &str, url: &str) -> String {
-    let shown = display_base_url(url);
-    let norm = normalized_href(url);
-    let pass1 = text.replace(url, &shown);
-    pass1.replace(&norm, &shown)
-}
-
 /// Single model listed by a provider's `/v1/models` catalogue endpoint.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CatalogueModel {
@@ -179,7 +142,7 @@ impl CatalogueCache {
     #[must_use]
     pub fn to_json(&self) -> Value {
         let mut obj = Map::new();
-        obj.insert("fetchedAt".to_owned(), json!(self.fetched_at));
+        obj.insert("fetchedAt".to_owned(), json_number(self.fetched_at));
         obj.insert("url".to_owned(), Value::String(self.url.clone()));
         obj.insert(
             "models".to_owned(),
@@ -261,7 +224,7 @@ pub fn catalogue_binding_path(
 /// Formats a [`CatalogueDigest`] as compact JSON.
 #[must_use]
 pub fn catalogue_settings_text(settings: &str, fetched_at: f64) -> String {
-    json!({ "settings": settings, "fetchedAt": fetched_at }).to_string()
+    json!({ "settings": settings, "fetchedAt": json_number(fetched_at) }).to_string()
 }
 
 /// Parses a `CatalogueDigest` JSON file strictly, returning `None` if absent or invalid.
@@ -357,52 +320,16 @@ pub fn is_catalogue_stale(cache: &CatalogueCache, now_ms: f64) -> bool {
     !within(cache.fetched_at, now_ms, CATALOGUE_MAX_AGE_MS)
 }
 
-fn replace_url_pathname(raw_url: &str, pathname_fn: impl FnOnce(&str) -> String) -> String {
-    let (without_hash, hash) = match raw_url.split_once('#') {
-        Some((l, r)) => (l, Some(r)),
-        None => (raw_url, None),
-    };
-    let (without_query, query) = match without_hash.split_once('?') {
-        Some((l, r)) => (l, Some(r)),
-        None => (without_hash, None),
-    };
-    let replaced_base = if let Some((scheme, rest)) = without_query.split_once("://") {
-        let (auth, orig_path) = match rest.split_once('/') {
-            Some((a, p)) => (a, format!("/{p}")),
-            None => (rest, "/".to_owned()),
-        };
-        let next_path = pathname_fn(&orig_path);
-        let slash_path = if next_path.starts_with('/') {
-            next_path
-        } else {
-            format!("/{next_path}")
-        };
-        format!("{scheme}://{auth}{slash_path}")
-    } else {
-        pathname_fn(without_query)
-    };
-    let mut out = replaced_base;
-    if let Some(q) = query {
-        out.push('?');
-        out.push_str(q);
-    }
-    if let Some(h) = hash {
-        out.push('#');
-        out.push_str(h);
-    }
-    out
-}
-
 /// Candidate `/v1/models` URLs for an HTTP provider: configured URL alone, or under base URL then host root.
 #[must_use]
 pub fn catalogue_urls(base_url: &str, configured_url: Option<&str>) -> Vec<String> {
     if let Some(explicit) = configured_url {
         return vec![explicit.to_owned()];
     }
-    let under_base = replace_url_pathname(base_url, |orig| {
+    let under_base = with_path(base_url, |orig| {
         format!("{}/v1/models", orig.trim_end_matches('/'))
     });
-    let under_host = replace_url_pathname(base_url, |_| "/v1/models".to_owned());
+    let under_host = with_path(base_url, |_| "/v1/models".to_owned());
     if under_base == under_host {
         vec![under_base]
     } else {
@@ -412,7 +339,7 @@ pub fn catalogue_urls(base_url: &str, configured_url: Option<&str>) -> Vec<Strin
 
 fn is_model_id(id: &str) -> bool {
     !id.is_empty()
-        && id.chars().count() <= CATALOGUE_MODEL_ID_MAX_CHARS
+        && id.encode_utf16().count() <= CATALOGUE_MODEL_ID_MAX_CHARS
         && !holds_unsafe_character(id)
 }
 
@@ -482,20 +409,6 @@ pub fn parse_catalogue_body(body: &Value) -> Vec<CatalogueModel> {
     out
 }
 
-fn compile_patterns(patterns: &[String]) -> Vec<GlobMatcher> {
-    patterns
-        .iter()
-        .filter_map(|pat| {
-            GlobBuilder::new(pat)
-                .literal_separator(true)
-                .backslash_escape(true)
-                .build()
-                .ok()
-                .map(|g| g.compile_matcher())
-        })
-        .collect()
-}
-
 /// Filters `models` against optional `include` and `exclude` globs.
 #[must_use]
 pub fn filter_catalogue(
@@ -503,6 +416,8 @@ pub fn filter_catalogue(
     include: Option<&[String]>,
     exclude: Option<&[String]>,
 ) -> Vec<CatalogueModel> {
+    let compile_patterns =
+        |patterns: &[String]| -> Vec<_> { patterns.iter().map(|p| glob_matcher(p)).collect() };
     let included = include.map(compile_patterns);
     let excluded = exclude.map(compile_patterns);
     models

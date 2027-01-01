@@ -5,6 +5,7 @@ pub mod agents;
 pub mod ansi;
 pub mod antigravity_core;
 pub mod bar_grid;
+pub mod base_url;
 pub mod cache_file;
 pub mod canonical_json;
 pub mod cascade_loader;

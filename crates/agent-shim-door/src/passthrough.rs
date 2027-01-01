@@ -11,7 +11,8 @@ use http::header::HOST;
 use http::{HeaderMap, Request};
 use http_body_util::BodyExt;
 
-use agent_shim_core::check_report::{could_not_connect_message, display_base_url};
+use agent_shim_core::base_url::display_base_url;
+use agent_shim_core::check_report::could_not_connect_message;
 use agent_shim_core::usage::unified_refusal::quota_refusal_headers;
 use agent_shim_host::dial_target_of;
 use agent_shim_net::error::NetError;

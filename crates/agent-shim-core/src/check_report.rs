@@ -6,7 +6,7 @@ use std::fmt;
 
 use serde_json::{Map, Value, json};
 
-use crate::config_parse::UrlParser;
+use crate::base_url::display_base_url;
 use crate::credentials::cache::{
     CachedCredentialState, CredentialCacheConfig, CredentialCachePort, CredentialCacheStore,
     describe_cached_credential, format_cached_credential_state, parse_credential_source,
@@ -686,43 +686,6 @@ pub fn decide_sign_in(facts: &SignInFacts<'_>) -> SignInAnswer {
 // Base URL redaction & reachability verdicts
 // ---------------------------------------------------------------------------
 
-fn strip_default_port(scheme_lower: &str, authority: &str) -> String {
-    let default_port = match scheme_lower {
-        "http" | "ws" => Some(":80"),
-        "https" | "wss" => Some(":443"),
-        _ => None,
-    };
-    if let Some(def) = default_port
-        && authority.ends_with(def)
-    {
-        return authority[..authority.len() - def.len()].to_owned();
-    }
-    authority.to_owned()
-}
-
-/// Renders a provider base URL without userinfo, query parameters, or fragment.
-#[must_use]
-pub fn display_base_url(base_url: &str) -> String {
-    let before_query = base_url.split(['?', '#']).next().unwrap_or(base_url);
-    let Some((scheme, rest)) = before_query.split_once("://") else {
-        return before_query.to_owned();
-    };
-    let scheme_lower = scheme.to_ascii_lowercase();
-    let (authority, path) = match rest.split_once('/') {
-        Some((auth, tail)) => (auth, Some(tail)),
-        None => (rest, None),
-    };
-    let host_port = authority
-        .rsplit_once('@')
-        .map_or(authority, |(_, right)| right);
-    let clean_host = strip_default_port(&scheme_lower, host_port);
-    match path {
-        None => format!("{scheme_lower}://{clean_host}"),
-        Some("") if !before_query.ends_with('/') => format!("{scheme_lower}://{clean_host}"),
-        Some(tail) => format!("{scheme_lower}://{clean_host}/{tail}"),
-    }
-}
-
 /// Default provider connect timeout or provider override.
 #[must_use]
 pub fn provider_connect_timeout_ms(provider: &Value) -> u64 {
@@ -736,11 +699,10 @@ pub fn provider_connect_timeout_ms(provider: &Value) -> u64 {
 #[must_use]
 pub fn could_not_connect_message(subject: &str, base_url: &str, reason: &str) -> String {
     let shown = display_base_url(base_url);
-    let trimmed = reason.trim();
-    let detail = if trimmed.is_empty() {
+    let detail = if reason.trim().is_empty() {
         "the connection failed with no reason given"
     } else {
-        trimmed
+        reason
     };
     format!("{subject} could not connect to {shown}: {detail}")
 }
@@ -777,7 +739,11 @@ pub fn probe_provider_reachability(
     }
 }
 
-/// Probes several `(name, baseUrl, timeoutMs)` HTTP providers in one batch call.
+/// Probes several `(name, baseUrl, timeoutMs)` HTTP providers in one batch call, naming each that could not be reached.
+///
+/// # Panics
+///
+/// When `batch_probe` answers another number of verdicts than it was given base URLs, since a provider without one would read as reachable.
 #[must_use]
 pub fn probe_provider_reachabilities(
     targets: &[(&str, &str, u64)],
@@ -785,6 +751,11 @@ pub fn probe_provider_reachabilities(
 ) -> BTreeMap<String, String> {
     let raw_targets: Vec<(&str, u64)> = targets.iter().map(|(_, url, ms)| (*url, *ms)).collect();
     let verdicts = batch_probe(&raw_targets);
+    assert_eq!(
+        verdicts.len(),
+        targets.len(),
+        "the batch probe answered another number of verdicts than it was given base URLs"
+    );
     let mut lines = BTreeMap::new();
     for ((name, url, _), verdict) in targets.iter().zip(verdicts) {
         if let ListenerVerdict::Err(reason) = verdict {
@@ -2166,13 +2137,6 @@ impl fmt::Display for CheckReportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
     }
-}
-
-/// Redacts credentials and query parameters from `url` inside `text`.
-#[must_use]
-pub fn redact_url_in(text: &str, url: &str, _parse_url: Option<UrlParser<'_>>) -> String {
-    let shown = display_base_url(url);
-    text.replace(url, &shown)
 }
 
 /// Helper building an empty `CascadeInput` without layers, primarily for embedded callers/tests.

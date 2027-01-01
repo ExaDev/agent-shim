@@ -57,6 +57,7 @@ dependencies = [
  "trilean-eval",
  "trilean-json-shape",
  "unicode-segmentation",
+ "url",
 ]
 
 [[package]]

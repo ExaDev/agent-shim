@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
+use crate::base_url::display_base_url;
 use crate::config_parse::{UrlParser, parse_provider};
 use crate::config_read::array_index;
 use crate::config_schema::TimeZoneCheck;
@@ -267,22 +268,6 @@ pub fn describe_provider_endpoint(provider: &Value) -> String {
             .and_then(Value::as_str)
             .map_or_else(String::new, display_base_url),
     }
-}
-
-fn display_base_url(raw: &str) -> String {
-    // Strip userinfo if embedded cleanly without requiring `url` crate inside core.
-    if let Some((scheme, rest)) = raw.split_once("://")
-        && let Some((authority, tail)) = rest.split_once('/')
-    {
-        let host = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
-        return format!("{scheme}://{host}/{tail}");
-    }
-    if let Some((scheme, rest)) = raw.split_once("://")
-        && let Some((_, host)) = rest.rsplit_once('@')
-    {
-        return format!("{scheme}://{host}");
-    }
-    raw.to_owned()
 }
 
 /// Creates a new provider definition file from `input` JSON (shaped as `add_provider_candidate` expects).

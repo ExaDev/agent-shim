@@ -112,7 +112,7 @@ pub fn canonicalise_entry_key(key: &str, home: &str) -> Result<CanonicalKey, Ent
 }
 
 /// A glob over `/`-separated paths as picomatch reads one with `dot: true` and `nocase: false`: `*` and `?` stop at a separator, dot files are matched, and case matters.
-fn glob_matcher(pattern: &str) -> GlobMatcher {
+pub(crate) fn glob_matcher(pattern: &str) -> GlobMatcher {
     let build = |text: &str| {
         GlobBuilder::new(text)
             .literal_separator(true)

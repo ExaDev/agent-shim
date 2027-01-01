@@ -22,7 +22,7 @@ use super::catalogue::{
     CandidateFetchAttempt, CatalogueModel, catalogue_headers, catalogue_matches_settings,
     catalogue_settings_fingerprint, catalogue_settings_text, catalogue_urls,
     evaluate_catalogue_responses, filter_catalogue, holds_unsafe_character, parse_catalogue_body,
-    parse_catalogue_cache, parse_catalogue_settings, quoted_for_log, redact_url_in,
+    parse_catalogue_cache, parse_catalogue_settings, quoted_for_log,
 };
 use super::claude_session::{
     ClaudeConversation, InitialConversationOutcome, ResumeTarget, SupervisedLaunch,
@@ -526,7 +526,7 @@ fn identity_cascade_picker_catalogue_and_model_picker() {
     assert!(holds_unsafe_character("bad\x1bline"));
     assert_eq!(quoted_for_log("a\u{2028}b"), "\"a\\u2028b\"");
     assert_eq!(
-        redact_url_in(
+        crate::base_url::redact_url_in(
             "failed on https://user:secret@api.example.com/v1?k=1",
             "https://user:secret@api.example.com/v1?k=1"
         ),

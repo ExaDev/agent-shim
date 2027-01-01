@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use agent_shim_core::antigravity_core::translate::{AntigravityEffort, resolve_antigravity_config};
-use agent_shim_core::check_report::{display_base_url, provider_connect_timeout_ms};
+use agent_shim_core::base_url::display_base_url;
+use agent_shim_core::check_report::provider_connect_timeout_ms;
 use agent_shim_core::codex_core::translate::{CodexEffort, resolve_codex_config};
 use agent_shim_core::config_parse::Parsed as ParsedShape;
 use agent_shim_core::config_shapes::provider_result;
