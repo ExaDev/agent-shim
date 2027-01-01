@@ -41,8 +41,9 @@ use agent_shim_door::control_api::{
     RcSessionCommandOptions, RcTitleResult, RcWriteResult, create_door_api_surface,
     create_rc_control_surface,
 };
+use agent_shim_door::door_client::DoorClient;
 use agent_shim_door::events::{
-    DoorEventHub, RcEventFanout, RcSessionEventLog, rc_fanout_on_door_hub,
+    DoorEventHub, RcEventFanout, RcSessionEventLog, RcSessionTransition, rc_fanout_on_door_hub,
 };
 use agent_shim_door::headroom_routing::RealHeadroomSocketTrust;
 use agent_shim_door::listeners::build_frontdoor_http_handler;
@@ -60,6 +61,11 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 const CONTROL_TOKEN: &str = "mcp-e2e-frontdoor-control-token";
 const GENERATION: &str = "gen_mcp_e2e_1";
 const SESSION_1: &str = "cse_mcp_e2e_session_1";
+
+/// What a session waiting on a person asks.
+fn questions() -> Value {
+    json!([{ "question": "Which database?", "header": "Database", "multiSelect": false, "options": [{ "label": "Postgres", "description": "relational" }, { "label": "SQLite" }] }])
+}
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -138,8 +144,10 @@ impl RcRuntimePort for MockRcRuntime {
         })]
     }
 
-    fn pending_of(&self, _session_id: Option<&str>) -> Vec<Value> {
-        Vec::new()
+    fn pending_of(&self, session_id: Option<&str>) -> Vec<Value> {
+        let held = json!({ "sessionId": SESSION_1, "requestId": "req_listed", "type": "can_use_tool", "summary": "AskUserQuestion", "observedAt": 1, "questions": questions() });
+        let asked_for = session_id.is_none_or(|id| id == SESSION_1);
+        asked_for.then_some(held).into_iter().collect()
     }
 
     fn inject<'a>(&'a self, session_id: &'a str, text: &'a str) -> BoxFuture<'a, RcWriteResult> {
@@ -518,6 +526,7 @@ struct TestHttpsDoor {
     port: u16,
     server: HttpServerHandle,
     rc: Arc<MockRcRuntime>,
+    session_events: RcSessionEventLog,
 }
 
 impl TestHttpsDoor {
@@ -545,7 +554,7 @@ impl TestHttpsDoor {
             keychain: Arc::new(NoopDoorKeychainPort),
             rc: rc.clone(),
             fanout,
-            session_events,
+            session_events: session_events.clone(),
             events,
             restart_door: Arc::new(|| {}),
             refresh_catalogues: Arc::new(|| {}),
@@ -740,6 +749,7 @@ impl TestHttpsDoor {
             port,
             server,
             rc,
+            session_events,
         }
     }
 }
@@ -1426,7 +1436,59 @@ async fn live_stdio_mcp_server_talks_to_https_door_respects_dynamic_permissions_
         );
     }
 
-    // 7. Closing stdin causes clean exit and invokes `while_connected` cleanup.
+    // 7. A page of the sessions' transitions, a pending question, and its answer.
+    door.session_events
+        .append(RcSessionTransition::SessionAppeared {
+            session: SESSION_1.to_owned(),
+            at: 1.0,
+        });
+    let answer = |choices: Value| json!({ "session": SESSION_1, "request": "req_q", "approve": true, "choices": choices });
+    let chosen = json!([["SQLite"], [1, { "text": "fmt" }]]);
+    for (id, name, arguments) in [
+        (12, "rcSessions_eventsPage", json!({ "limit": 1 })),
+        (13, "rc_pending", json!({ "session": SESSION_1 })),
+        (14, "rc_answer", answer(chosen.clone())),
+        (15, "rc_answer", answer(json!([[{ "text": "  " }]]))),
+    ] {
+        let params = json!({ "name": name, "arguments": arguments });
+        let call = json!({ "jsonrpc": "2.0", "id": id, "method": "tools/call", "params": params });
+        send_rpc(&mut client_w, call).await;
+        let reply = next_rpc_message(&mut client_r).await.expect("a reply");
+        let text = reply["result"]["content"][0]["text"].as_str();
+        let text = text.expect("a text");
+        let refused = reply["result"]["isError"] == json!(true);
+        assert_eq!(refused, id == 15, "{text}");
+        if refused {
+            continue;
+        }
+        let said: Value = serde_json::from_str(text).expect("json");
+        match name {
+            "rcSessions_eventsPage" => {
+                assert_eq!(said["status"], "ok");
+                assert_eq!(said["events"][0]["kind"], "session-appeared");
+                assert_eq!(said["events"][0]["session"], SESSION_1);
+                assert_eq!(said["events"][0]["sequence"], 1);
+            }
+            "rc_pending" => {
+                assert_eq!(said["pending"][0]["requestId"], "req_listed");
+                assert_eq!(said["pending"][0]["questions"], questions());
+            }
+            _ => {}
+        }
+    }
+    let answer_tool = updated_list["result"]["tools"].as_array().expect("tools");
+    let answer_tool = answer_tool.iter().find(|tool| tool["name"] == "rc_answer");
+    let schema = &answer_tool.expect("the tool")["inputSchema"];
+    assert!(schema["properties"].get("choices").is_some());
+    let decision = RcAnswerDecision {
+        approve: true,
+        message: None,
+        choices: Some(chosen),
+    };
+    let answered = (SESSION_1.to_owned(), "req_q".to_owned(), decision);
+    assert_eq!(door.rc.state.lock().expect("lock").answered, [answered]);
+
+    // 8. Closing stdin causes clean exit and invokes `while_connected` cleanup.
     client_w.shutdown().await.expect("close client stdin");
     assert!(next_rpc_message(&mut client_r).await.is_none());
     server_task
@@ -1435,6 +1497,18 @@ async fn live_stdio_mcp_server_talks_to_https_door_respects_dynamic_permissions_
         .expect("server clean exit");
     assert!(cleanup_called.load(Ordering::SeqCst));
 
+    door.server.close().await;
+}
+
+/// A listener that took the door's port cannot answer as the door.
+#[tokio::test]
+async fn a_client_refuses_a_listener_whose_certificate_another_ca_signed() {
+    let door = TestHttpsDoor::start("other-ca").await;
+    let ca = std::fs::read_to_string(&door.paths.frontdoor_ca_cert_file).expect("the CA");
+    let other = generate_ca(now_unix_secs()).expect("another CA").cert_pem;
+    let client = |ca: String| DoorClient::new(door.port, ca, CONTROL_TOKEN.to_owned());
+    client(ca).fetch_openapi().await.expect("the door answers");
+    client(other).fetch_openapi().await.expect_err("a refusal");
     door.server.close().await;
 }
 
