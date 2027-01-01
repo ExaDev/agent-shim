@@ -4,9 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use agent_shim_core::config_read::read_json_text;
 use agent_shim_core::config_store::{ConfigFs, ConfigStoreError, FsEntryKind, io_error_with_code};
-use agent_shim_core::identity_records::{NameRead, RecordsFault, RecordsPort, name_of_parsed};
 use agent_shim_core::iso_time::{iso_of, parse_iso_ms};
 use agent_shim_core::launcher_core::claude_session::context_tokens_of_transcript;
 use agent_shim_core::launcher_core::farm::{FarmFs, FarmNodeKind};
@@ -14,7 +12,6 @@ use agent_shim_core::path_join::join_path;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::shape::is_instant;
 use agent_shim_core::usage::windows::UsageRecord;
-use agent_shim_host::same_directory;
 use serde_json::{Map, Value, json};
 
 use super::control::{SessionControlPluginPaths, session_control_plugin_paths};
@@ -887,32 +884,5 @@ impl ConfigFs for FarmConfigFsAdapter<'_> {
         let p = path.to_string_lossy();
         self.0.mkdir_private(&p);
         Ok(())
-    }
-}
-
-/// Adapter letting `identity_records::read_identity_records` inspect an injected [`FarmFs`].
-pub struct FarmRecordsPort<'a>(pub &'a dyn FarmFs);
-
-impl RecordsPort for FarmRecordsPort<'_> {
-    fn readdir(&self, directory: &str) -> Result<Vec<String>, RecordsFault> {
-        Ok(self.0.readdir(directory))
-    }
-
-    fn read_name(&self, identity_json: &str) -> Result<NameRead, RecordsFault> {
-        let Some(raw) = self.0.read_file_utf8(identity_json) else {
-            return Ok(NameRead::Absent);
-        };
-        Ok(read_json_text(&raw).map_or(NameRead::Unreadable, |read| name_of_parsed(&read.value)))
-    }
-
-    fn same_directory(&self, first: &str, second: &str) -> bool {
-        same_directory(first, second).unwrap_or(first == second)
-    }
-
-    fn is_symlink(&self, entry: &str) -> bool {
-        matches!(
-            self.0.lstat(entry),
-            Some(st) if st.kind == FarmNodeKind::Symlink
-        )
     }
 }

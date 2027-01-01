@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use agent_shim_core::identity_records::read_identity_records;
 use agent_shim_core::launcher_core::claude_session::{
     InitialConversationOutcome, SupervisedLaunch, combine_caller_settings, has_settings_argument,
     initial_conversation_of, latest_conversation_id,
@@ -14,6 +13,7 @@ use agent_shim_core::launcher_core::farm::FarmFs;
 use agent_shim_core::path_join::join_path;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::sha256::{hex, sha256};
+use agent_shim_core::stores::identities::identity_records;
 use agent_shim_core::usage::pool_pick::PoolDefinition;
 use agent_shim_net::http_server::random_uuid_v4;
 use serde_json::Value;
@@ -42,9 +42,8 @@ use super::ports::{
     watch_session_files,
 };
 use super::registry::{
-    FarmRecordsPort, SessionControl, read_model_move, read_supervised_context_tokens,
-    register_supervised, remove_model_move, supervise_dir_of, unregister_supervised,
-    write_session_control,
+    SessionControl, read_model_move, read_supervised_context_tokens, register_supervised,
+    remove_model_move, supervise_dir_of, unregister_supervised, write_session_control,
 };
 use super::supervisor::{
     ClaimedModelMove, LifecycleRecorderParams, LiveCompactionPort, SupervisorCompaction,
@@ -562,14 +561,13 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
         now_ms: Arc::new(now_epoch_ms),
         log: shared_log,
         name_of: {
-            let fs_n = farm_fs.clone();
-            let ids_dir = params.paths.identities_dir.clone();
+            let paths = params.paths.clone();
             Arc::new(move |id| {
-                let records = read_identity_records(&FarmRecordsPort(&*fs_n), &ids_dir).ok()?;
-                records
+                let records = identity_records(&RealConfigFs, &paths)?;
+                Ok(records
                     .into_iter()
                     .find(|c| c.id == id)
-                    .map(|c| c.name.unwrap_or(c.id))
+                    .map(|c| c.name.unwrap_or(c.id)))
             })
         },
     };

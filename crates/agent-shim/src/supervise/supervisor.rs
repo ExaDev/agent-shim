@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use agent_shim_claude_print::{AbortHandle, AbortSignal, CompactionResult};
+use agent_shim_core::config_store::ConfigStoreError;
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::launcher_core::claude_session::{ClaudeConversation, SupervisedLaunch};
 use agent_shim_core::launcher_core::farm::FarmFs;
@@ -268,6 +269,8 @@ pub type WatchModelMovesFn =
 pub type ContextTokensFn = Arc<dyn Fn(&str) -> Option<u64> + Send + Sync>;
 
 /// Callback resolving a string property for a session or identity id.
+/// The name an identity id has now, none when nothing is stored under it, or why that cannot be read.
+pub type NameOfFn = Arc<dyn Fn(&str) -> Result<Option<String>, ConfigStoreError> + Send + Sync>;
 pub type IdStringFn = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// Optional live in-process compaction hooks supplied into [`SupervisorCompaction`].
@@ -313,7 +316,7 @@ pub struct SupervisorDeps {
     pub reset_terminal: Arc<dyn Fn() + Send + Sync>,
     pub now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
     pub log: Arc<dyn LogPort>,
-    pub name_of: IdStringFn,
+    pub name_of: NameOfFn,
 }
 
 /// Error raised when a supervised identity directory is removed before relaunch (`SupervisedIdentityGoneError`).
@@ -345,11 +348,15 @@ impl std::error::Error for SupervisedIdentityGoneError {}
 
 fn member_name(deps: &SupervisorDeps, id: &str) -> Result<String, LaunchError> {
     (deps.name_of)(id)
+        .map_err(|fault| LaunchError::refused(fault.to_string()))?
         .ok_or_else(|| LaunchError::refused(SupervisedIdentityGoneError::new(id).message))
 }
 
 fn label_of(deps: &SupervisorDeps, id: &str) -> String {
-    (deps.name_of)(id).unwrap_or_else(|| id.to_owned())
+    (deps.name_of)(id)
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| id.to_owned())
 }
 
 #[derive(Clone, Debug)]

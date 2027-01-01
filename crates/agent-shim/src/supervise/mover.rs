@@ -4,8 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use agent_shim_core::config_store::ConfigStoreError;
-use agent_shim_core::identity_records::{identity_id_in, identity_name_in, read_identity_records};
+use agent_shim_core::identity_records::{identity_id_in, identity_name_in};
 use agent_shim_core::iso_time::{iso_of, parse_iso_ms};
 use agent_shim_core::launcher_core::claude_session::project_dir_name_of;
 use agent_shim_core::launcher_core::farm::{FarmFs, FarmNodeKind};
@@ -14,6 +13,7 @@ use agent_shim_core::launcher_core::lock::{
 };
 use agent_shim_core::path_join::join_path;
 use agent_shim_core::paths::LayoutPaths;
+use agent_shim_core::stores::identities::identity_records;
 use agent_shim_core::usage::ANTHROPIC_PROVIDER;
 use agent_shim_core::usage::pool_pick::{PoolDefinition, record_sticky_pick};
 use agent_shim_core::usage::rate_limit::LimitKind;
@@ -24,8 +24,8 @@ use crate::launcher::LogPort;
 use crate::launcher::pool::{PoolLaunchResolution, ResolvePoolParams};
 
 use super::registry::{
-    FarmConfigFsAdapter, FarmRecordsPort, SupervisedSession, committed_context_tokens,
-    live_supervised, register_supervised, supervise_dir_of,
+    FarmConfigFsAdapter, SupervisedSession, committed_context_tokens, live_supervised,
+    register_supervised, supervise_dir_of,
 };
 
 /// A session's own Anthropic request refused for want of quota (`QuotaHit`).
@@ -179,14 +179,11 @@ pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
                 }
             };
 
-            let records = match read_identity_records(
-                &FarmRecordsPort(&*deps.farm_fs),
-                &deps.paths.identities_dir,
-            ) {
+            let records = match identity_records(&*deps.config_fs, &deps.paths) {
                 Ok(records) => records,
                 Err(fault) => {
                     return MoveOutcome::Stay {
-                        reason: ConfigStoreError::from(fault).to_string(),
+                        reason: fault.to_string(),
                     };
                 }
             };
@@ -331,14 +328,11 @@ pub fn create_identity_mover(deps: Arc<MoverDeps>) -> IdentityMoverFn {
         };
 
         let outcome = (|| -> MoveOutcome {
-            let records = match read_identity_records(
-                &FarmRecordsPort(&*deps.farm_fs),
-                &deps.paths.identities_dir,
-            ) {
+            let records = match identity_records(&*deps.config_fs, &deps.paths) {
                 Ok(records) => records,
                 Err(fault) => {
                     return MoveOutcome::Stay {
-                        reason: ConfigStoreError::from(fault).to_string(),
+                        reason: fault.to_string(),
                     };
                 }
             };

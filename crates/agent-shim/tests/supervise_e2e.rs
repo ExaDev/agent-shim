@@ -66,6 +66,7 @@ use agent_shim::supervise::transcript::{
     plugin_turns_after_line,
 };
 use agent_shim_claude_print::{AbortHandle, CompactionResult};
+use agent_shim_core::config_store::ConfigStoreError;
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::launcher_core::claude_session::{ClaudeConversation, SupervisedLaunch};
 use agent_shim_core::launcher_core::farm::FarmFs;
@@ -1927,6 +1928,24 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
         s.session_id == exhausted_sid && s.identity == id_b && s.carried_tokens == Some(8_000)
     }));
 
+    // Identities that cannot be listed are a fault, never an identity that is not there
+    let aside = format!("{}.aside", paths.identities_dir);
+    std::fs::rename(&paths.identities_dir, &aside).unwrap();
+    std::fs::write(&paths.identities_dir, "").unwrap();
+    let unlisted = id_mover(&IdentityMoveRequest {
+        session_id: exhausted_sid.clone(),
+        conversation_id: None,
+        from: id_a.clone(),
+        to: id_b.clone(),
+        context_tokens: Some(8_000),
+    });
+    std::fs::remove_file(&paths.identities_dir).unwrap();
+    std::fs::rename(&aside, &paths.identities_dir).unwrap();
+    let MoveOutcome::Stay { reason } = unlisted else {
+        panic!("moved to an identity that could not be read: {unlisted:?}");
+    };
+    assert!(reason.contains("Not a directory"), "{reason}");
+
     // Identity mover: equals from -> Stay; to beta -> Move
     assert!(matches!(
         id_mover(&IdentityMoveRequest {
@@ -2254,7 +2273,7 @@ fn base_deps(
         reset_terminal: Arc::new(|| {}),
         now_ms: Arc::new(|| 1_700_000_000_000.0),
         log: Arc::new(RecordingLogPort::new()),
-        name_of: Arc::new(move |id| names.lock().unwrap().get(id).cloned()),
+        name_of: Arc::new(move |id| Ok(names.lock().unwrap().get(id).cloned())),
     }
 }
 
@@ -2516,7 +2535,7 @@ fn group5_supervise_loop_normal_hold_cancel_move_sigkill_and_remodel() {
     }
 
     // 4. Pending model_move -> decide_remodel -> relaunch with model: Some(...)
-    {
+    for unreadable in [false, true] {
         let relaunches = Arc::new(Mutex::new(Vec::<SupervisedLaunch>::new()));
         let rel_c = Arc::clone(&relaunches);
         let pending = Arc::new(Mutex::new(Some(ClaimedModelMove {
@@ -2569,10 +2588,20 @@ fn group5_supervise_loop_normal_hold_cancel_move_sigkill_and_remodel() {
             to: req.to.clone(),
             explanation: "model move".to_owned(),
         });
+        if unreadable {
+            deps.name_of = Arc::new(|_| {
+                Err(ConfigStoreError::Io {
+                    path: "identities".into(),
+                    code: Some("EMFILE".to_owned()),
+                    message: "too many open files".to_owned(),
+                })
+            });
+        }
 
         let wakes = wake_holder.take().unwrap();
+        let first = first_launch(&sid);
         rt.block_on(async move {
-            let fut = supervise(&deps, first_launch(&sid));
+            let fut = supervise(&deps, first);
             tokio::spawn(async move {
                 while wakes.lock().unwrap().is_empty() {
                     tokio::time::sleep(Duration::from_millis(5)).await;
@@ -2580,9 +2609,18 @@ fn group5_supervise_loop_normal_hold_cancel_move_sigkill_and_remodel() {
                 let cb = wakes.lock().unwrap().pop().unwrap();
                 cb();
             });
-            let code = fut.await.unwrap();
-            assert_eq!(code, 0);
+            match fut.await {
+                Ok(code) => assert!(code == 0 && !unreadable),
+                // A name that cannot be read is that fault, never an identity that is gone.
+                Err(error) => {
+                    assert!(unreadable, "{error}");
+                    assert!(error.to_string().contains("too many open files"), "{error}");
+                }
+            }
         });
+        if unreadable {
+            continue;
+        }
         let launches = relaunches.lock().unwrap();
         assert_eq!(
             launches[1].model.as_deref(),
