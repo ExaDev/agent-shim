@@ -25,8 +25,9 @@ use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::stores::identities::{IdentityGrant, grants_from_value, list_identities};
 use agent_shim_host::is_time_zone;
 #[cfg(target_os = "macos")]
+use agent_shim_host::keychain::{RealSecurityRunner, system_user};
 use agent_shim_host::keychain::{
-    RealSecurityRunner, claude_code_keychain_service, read_generic_password,
+    SecurityRunner, claude_code_keychain_service, read_generic_password,
 };
 use agent_shim_net::connect::{
     CONNECT_CONNECTOR_PROXY_HOST, CONNECT_INTERCEPT_HOST, ForwardRewriteOutcome, RewriteForwardedFn,
@@ -144,11 +145,17 @@ pub fn lenders_of(
         .collect()
 }
 
-/// Production [`LenderLoginPort`] reading `.credentials.json` via [`DoorFs`] and falling back to
-/// macOS Keychain lookup on Darwin when absent.
+/// How long a read of a lender's Keychain item may take: Claude Code wrote the item, so a read that waits on a person has nobody to answer it.
+const KEYCHAIN_READ_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The Keychain a lender's login is asked of, and the system user Claude Code files its items under.
+type LenderKeychain = (Arc<dyn SecurityRunner + Send + Sync>, String);
+
+/// [`LenderLoginPort`] asking the macOS Keychain on Darwin and reading `.credentials.json` through a [`DoorFs`].
 #[derive(Clone)]
 pub struct DoorLenderLoginPort {
     fs: Arc<dyn DoorFs>,
+    keychain: Option<LenderKeychain>,
 }
 
 impl fmt::Debug for DoorLenderLoginPort {
@@ -159,9 +166,30 @@ impl fmt::Debug for DoorLenderLoginPort {
 }
 
 impl DoorLenderLoginPort {
+    /// Reads this machine's logins: its Keychain on macOS, and the credentials files everywhere.
     #[must_use]
     pub fn new(fs: Arc<dyn DoorFs>) -> Self {
-        Self { fs }
+        #[cfg(target_os = "macos")]
+        let keychain = system_user().map(|user| {
+            let runner: Arc<dyn SecurityRunner + Send + Sync> = Arc::new(RealSecurityRunner);
+            (runner, user)
+        });
+        #[cfg(not(target_os = "macos"))]
+        let keychain = None;
+        Self { fs, keychain }
+    }
+
+    /// Reads logins from the Keychain `runner` answers for, under `account`, and from the credentials files.
+    #[must_use]
+    pub fn with_keychain(
+        fs: Arc<dyn DoorFs>,
+        runner: Arc<dyn SecurityRunner + Send + Sync>,
+        account: String,
+    ) -> Self {
+        Self {
+            fs,
+            keychain: Some((runner, account)),
+        }
     }
 }
 
@@ -172,20 +200,13 @@ impl LenderLoginPort for DoorLenderLoginPort {
     }
 
     fn read_keychain_login(&self, identity_dir: &str) -> Option<String> {
-        let _ = identity_dir;
-        #[cfg(target_os = "macos")]
-        {
-            let service = claude_code_keychain_service(identity_dir);
-            let runner = RealSecurityRunner;
-            let bytes = read_generic_password(&runner, &service, None)
+        let (runner, account) = self.keychain.as_ref()?;
+        let service = claude_code_keychain_service(identity_dir);
+        let bytes =
+            read_generic_password(runner.as_ref(), &service, account, KEYCHAIN_READ_TIMEOUT)
                 .ok()
                 .flatten()?;
-            String::from_utf8(bytes).ok()
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            None
-        }
+        String::from_utf8(bytes).ok()
     }
 }
 

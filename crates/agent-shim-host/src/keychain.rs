@@ -7,6 +7,7 @@
 use std::fmt;
 use std::io::{Read, Write};
 use std::process::{Command, Stdio};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use agent_shim_core::sha256::{hex, sha256};
@@ -86,6 +87,18 @@ impl SecurityRunner for RealSecurityRunner {
     fn run(&self, args: &[&str], stdin: Option<&str>, timeout: Duration) -> SecurityOutput {
         run_within("security", args, stdin, timeout)
     }
+}
+
+/// The system user this process runs as, which Claude Code files its Keychain items under, or `None` when the system names none.
+#[must_use]
+pub fn system_user() -> Option<String> {
+    static USER: OnceLock<Option<String>> = OnceLock::new();
+    USER.get_or_init(|| {
+        let named = run_within("/usr/bin/id", &["-un"], None, ATTRIBUTE_TIMEOUT);
+        let user = named.stdout.trim();
+        (named.status == Some(0) && !user.is_empty()).then(|| user.to_owned())
+    })
+    .clone()
 }
 
 /// Runs `program`, giving it `stdin` and killing it when it takes longer than `timeout`.
@@ -486,18 +499,15 @@ pub fn plan_keychain_login(
 }
 
 /// Read secret bytes for `(service, account)` using `find-generic-password -g`.
-/// Never exposes raw stderr in errors.
+/// Never exposes raw stderr in errors. Naming the account keeps an older item another account left under the service from being read; `timeout` ends a read that waits on a person.
 pub fn read_generic_password(
     runner: &dyn SecurityRunner,
     service: &str,
-    account: Option<&str>,
+    account: &str,
+    timeout: Duration,
 ) -> Result<Option<Vec<u8>>, KeychainError> {
-    let mut args = vec!["find-generic-password", "-s", service];
-    if let Some(acct) = account {
-        args.extend(["-a", acct]);
-    }
-    args.push("-g");
-    let res = runner.run(&args, None, PERSON_PROMPT_TIMEOUT);
+    let args = ["find-generic-password", "-s", service, "-a", account, "-g"];
+    let res = runner.run(&args, None, timeout);
     match res.status {
         Some(0) => {
             let bytes =
@@ -858,6 +868,14 @@ pub fn copy_keychain_login(
 mod tests {
     use super::*;
     use std::cell::RefCell;
+
+    #[cfg(unix)]
+    #[test]
+    fn the_system_user_is_the_one_this_process_runs_as() {
+        let whoami = Command::new("whoami").output().unwrap();
+        let named = String::from_utf8(whoami.stdout).unwrap();
+        assert_eq!(system_user().as_deref(), Some(named.trim()));
+    }
 
     #[derive(Default)]
     struct FakeRunner {

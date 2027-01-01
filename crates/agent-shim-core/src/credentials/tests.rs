@@ -826,30 +826,37 @@ fn lending_logins_rc_artifacts_connectors_tool_surfaces_and_web_search() {
     assert!(!lender_login_usable(&small_exp, 0, 30_000));
 
     let login_port = MockLoginPort {
-        files: BTreeMap::from([(
-            "/ids/lender-a".to_owned(),
-            r#"{"accessToken":"from-file"}"#.to_owned(),
-        )]),
+        files: BTreeMap::from([
+            (
+                "/ids/lender-a".to_owned(),
+                r#"{"accessToken":"stale-file"}"#.to_owned(),
+            ),
+            (
+                "/ids/lender-c".to_owned(),
+                r#"{"accessToken":"from-file"}"#.to_owned(),
+            ),
+            (
+                "/ids/lender-d".to_owned(),
+                r#"{"accessToken":"only-file"}"#.to_owned(),
+            ),
+            ("/ids/lender-e".to_owned(), "not json".to_owned()),
+        ]),
         keychains: BTreeMap::from([
             (
                 "/ids/lender-a".to_owned(),
-                r#"{"accessToken":"from-kc-shadowed"}"#.to_owned(),
+                r#"{"accessToken":"from-keychain"}"#.to_owned(),
             ),
+            ("/ids/lender-c".to_owned(), "not json".to_owned()),
             ("/ids/lender-b".to_owned(), nested.to_owned()),
         ]),
     };
-    assert_eq!(
-        read_lender_login(&login_port, "/ids", "lender-a")
-            .expect("file")
-            .token,
-        "from-file"
-    );
-    assert_eq!(
-        read_lender_login(&login_port, "/ids", "lender-b")
-            .expect("kc")
-            .token,
-        "sk-ant-lender"
-    );
+    let read = |id: &str| read_lender_login(&login_port, "/ids", id).map(|login| login.token);
+    assert_eq!(read("lender-a").as_deref(), Some("from-keychain"));
+    assert_eq!(read("lender-b").as_deref(), Some("sk-ant-lender"));
+    assert_eq!(read("lender-c").as_deref(), Some("from-file"));
+    assert_eq!(read("lender-d").as_deref(), Some("only-file"));
+    assert_eq!(read("lender-e"), None);
+    assert_eq!(read("lender-f"), None);
 
     // 2. Grant views, logins_lent_to, rc_controllers_of
     let g_a = vec![IdentityGrant {
@@ -934,6 +941,27 @@ fn lending_logins_rc_artifacts_connectors_tool_surfaces_and_web_search() {
         }]
     );
     assert!(rc_controllers_of(&views, "lender-b", "cse_1").is_empty());
+    let unscoped = [
+        IdentityGrant {
+            to: "borrower".to_owned(),
+            features: vec!["remote-control".to_owned()],
+            sessions: None,
+        },
+        IdentityGrant {
+            to: "borrower".to_owned(),
+            features: vec!["artifacts".to_owned()],
+            sessions: Some(GrantSessions::All),
+        },
+    ];
+    for grant in unscoped.chunks(1) {
+        let lender = [IdentityGrantView {
+            id: "lender-c",
+            name: "spare",
+            grants: grant,
+            tool_logins: &BTreeMap::new(),
+        }];
+        assert!(rc_controllers_of(&lender, "borrower", "cse_1").is_empty());
+    }
 
     // 3. Artifacts routes, MCP merging, frame owner lookup
     assert_eq!(
@@ -1081,7 +1109,7 @@ fn lending_logins_rc_artifacts_connectors_tool_surfaces_and_web_search() {
     assert_eq!(
         selected,
         Some((
-            "from-file".to_owned(),
+            "from-keychain".to_owned(),
             LentRequest {
                 surface: "design".to_owned(),
                 borrower: "guest".to_owned(),
@@ -1099,6 +1127,20 @@ fn lending_logins_rc_artifacts_connectors_tool_surfaces_and_web_search() {
     assert!(!is_web_search_request_body(
         r#"{"tools":[{"type":"custom","name":"web_search_20250305"}]}"#
     ));
+    assert!(is_web_search_request_body(
+        r#"{"tools":[{"type":"web_search_20991231","name":"web_search"}]}"#
+    ));
+    for other in [
+        r#"{"tools":[{"name":"WebSearch","input_schema":{}}]}"#,
+        r#"{"messages":[{"role":"user","content":"use web_search_20250305 please"}]}"#,
+        r#"{"messages":[{"role":"user","content":"\"type\":\"web_search_20250305\""}],"tools":[]}"#,
+        r#"{"tools":"web_search_20250305"}"#,
+        "not json",
+        "[]",
+        "null",
+    ] {
+        assert!(!is_web_search_request_body(other), "{other}");
+    }
 }
 
 #[test]

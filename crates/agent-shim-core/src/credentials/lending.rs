@@ -92,7 +92,7 @@ pub const fn lender_login_usable(login: &LenderLogin, now_ms: u64, grace_ms: u64
     }
 }
 
-/// Port reading stored login text for a lending identity (file first, Keychain fallback).
+/// Port reading stored login text for a lending identity.
 pub trait LenderLoginPort {
     /// Reads `.credentials.json` inside `identity_dir`, returning `None` when absent or unreadable.
     fn read_credentials_file(&self, identity_dir: &str) -> Option<String>;
@@ -101,8 +101,7 @@ pub trait LenderLoginPort {
     fn read_keychain_login(&self, identity_dir: &str) -> Option<String>;
 }
 
-/// Reads a lender's stored OAuth login, checking `<identities_dir>/<id>/.credentials.json` first
-/// and falling back to its Keychain item.
+/// Reads a lender's stored OAuth login: the one in its Keychain item, which Claude Code renews, and else the one in `<identities_dir>/<id>/.credentials.json`.
 #[must_use]
 pub fn read_lender_login(
     port: &dyn LenderLoginPort,
@@ -111,11 +110,9 @@ pub fn read_lender_login(
 ) -> Option<LenderLogin> {
     let dir = Path::new(identities_dir).join(identity_id);
     let dir_str = dir.to_string_lossy();
-    if let Some(raw) = port.read_credentials_file(&dir_str) {
-        return parse_stored_login(&raw);
-    }
-    let raw = port.read_keychain_login(&dir_str)?;
-    parse_stored_login(&raw)
+    port.read_keychain_login(&dir_str)
+        .and_then(|raw| parse_stored_login(&raw))
+        .or_else(|| parse_stored_login(&port.read_credentials_file(&dir_str)?))
 }
 
 /// Read-only view of an identity's id, display name, grants, and tool-login selections.
