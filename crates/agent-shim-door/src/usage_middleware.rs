@@ -22,8 +22,9 @@ use crate::route::{ModelChoice, parse_provider_path};
 
 const DOOR_ANSWERED_ROUTES: [&str; 2] = ["(unauthorized)", "(unrouted)"];
 
-/// Callback storing one finished request's [`UsageRecord`] beside its response event.
-pub type RecordUsageFn = Arc<dyn Fn(UsageRecord, &RoutedResponseEvent) + Send + Sync>;
+/// Callback storing one finished request's [`UsageRecord`] beside its response event, or saying why it could not; the reason is logged with the request and never reaches it.
+pub type RecordUsageFn =
+    Arc<dyn Fn(UsageRecord, &RoutedResponseEvent) -> Result<(), String> + Send + Sync>;
 
 /// Dependencies injected into [`create_usage_middleware`].
 pub struct UsageMiddlewareDeps {
@@ -653,9 +654,11 @@ impl ResponseBodyObserver for UsageBodyObserver {
             let method = event.method.clone();
             let path = event.path.clone();
             let status = event.status;
-            if catch_unwind(AssertUnwindSafe(|| (deps.record)(record, &event))).is_err() {
+            let recorded = catch_unwind(AssertUnwindSafe(|| (deps.record)(record, &event)))
+                .unwrap_or_else(|_| Err("observer panicked".to_owned()));
+            if let Err(error) = recorded {
                 (deps.log)(&format!(
-                    "usage: could not record {method} {path} ({status}): observer panicked"
+                    "usage: could not record {method} {path} ({status}): {error}"
                 ));
             }
         };
@@ -772,7 +775,10 @@ mod tests {
         let recorded = Arc::new(Mutex::new(Vec::<UsageRecord>::new()));
         let rec_c = Arc::clone(&recorded);
         let mw = create_usage_middleware(UsageMiddlewareDeps {
-            record: Arc::new(move |r, _| rec_c.lock().unwrap().push(r)),
+            record: Arc::new(move |r, _| {
+                rec_c.lock().unwrap().push(r);
+                Ok(())
+            }),
             now: Arc::new(|| 1_250),
             log: Arc::new(|_| {}),
         });
@@ -813,7 +819,10 @@ mod tests {
         let rec_c = Arc::clone(&recorded);
         let log_c = Arc::clone(&logs);
         let mw = create_usage_middleware(UsageMiddlewareDeps {
-            record: Arc::new(move |r, _| rec_c.lock().unwrap().push(r)),
+            record: Arc::new(move |r, _| {
+                rec_c.lock().unwrap().push(r);
+                Ok(())
+            }),
             now: Arc::new(|| 2_000),
             log: Arc::new(move |l| log_c.lock().unwrap().push(l.to_owned())),
         });

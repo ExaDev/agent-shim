@@ -661,10 +661,14 @@ impl DoorUsageStore {
 
     /// Persists one usage record, publishes snapshot changes, updates target observations, and kicks
     /// background quota refresh when bound.
-    pub fn record(&self, usage_record: &UsageRecord) {
+    ///
+    /// # Errors
+    ///
+    /// Propagates lock, log or snapshot persistence errors.
+    pub fn record(&self, usage_record: &UsageRecord) -> Result<(), String> {
         {
             let Ok(_guard) = self.write_lock.lock() else {
-                return;
+                return Err("usage store lock poisoned".to_owned());
             };
             let cfg_fs = DoorConfigFs(Arc::clone(&self.fs));
             let now_cb = || (self.now_ms)();
@@ -677,9 +681,7 @@ impl DoorUsageStore {
                 UsageStore::new(&cfg_fs, &self.paths, self.pid, &now_cb, &acc_cb, &log_cb)
                     .with_publish(&pub_cb)
                     .with_on_record(&rec_cb);
-            if let Err(err) = store.record(usage_record) {
-                (self.log)(&format!("usage: failed recording usage event: {err}"));
-            }
+            store.record(usage_record)?;
         }
 
         if let Some(ref identity) = usage_record.identity
@@ -694,6 +696,7 @@ impl DoorUsageStore {
                 let _ = refresher.refresh(&id, &prov, false).await;
             });
         }
+        Ok(())
     }
 
     /// Records a pulled third-party provider quota snapshot.
@@ -1982,7 +1985,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             let decision = Arc::clone(&headroom_decision);
             move |record, event| {
                 decision.observe(ObservedResponse::of(&record, event));
-                us.record(&record);
+                us.record(&record)
             }
         }),
         now: Arc::clone(&now_u64),
